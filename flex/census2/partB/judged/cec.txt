@@ -1,0 +1,17 @@
+case 0 (the task sheet's example: 1 message, 2 blocks sent): PASS
+case 1 (polls: one answered, one not: 2 messages, 2 blocks sent): PASS
+case 2 (broadcasts: accepted, rejected at block 2: 2 messages, 8 blocks sent): PASS
+case 3 (directed: fails at the header, in the middle, at the last block: 4 messages, 9 blocks sent): PASS
+case 4 (sixteen blocks, all ones then all zeros: 2 messages, 32 blocks sent): PASS
+case 5 (sixteen blocks, the last one fails, then a broadcast rejected at its header: 2 messages, 17 blocks sent): PASS
+case 6 (random 0: 1 message, 3 blocks sent): PASS
+case 7 (random 1: 1 message, 1 block sent): PASS
+case 8 (random 2: 2 messages, 4 blocks sent): PASS
+case 9 (random 3: 4 messages, 8 blocks sent): PASS
+case 10 (random 4: 1 message, 5 blocks sent): PASS
+case 11 (random 5: 2 messages, 5 blocks sent): PASS
+case 12 (random 6: 1 message, 3 blocks sent): PASS
+case 13 (random 7: 4 messages, 17 blocks sent): PASS
+RATE bytes=17 cycles=4746000
+ACCEPT PASS
+exit=0

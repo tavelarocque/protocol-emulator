@@ -1,0 +1,209 @@
+ok    interface: the task sheet's examples give the words printed in the sheet (0x05DC, 0x800A)
+ok    interface: the generator reads those words back as the sheet's frames
+ok    interface: bit 15 is the telemetry bit, bits 14..11 stay 0
+ok    checksum: the judge's and the generator's agree on all 4096 inputs
+ok    examples: the sheet's checksums (8 and 4) and bit strings are the judge's
+ok    example: the sheet's table for value 1500 is the judge's ideal (32 edges)
+ok    example: the generator's edges for value 1500 are the judge's ideal
+ok    cycles: N is 4800 plus 6080 a frame, as the sheet says
+ok    decoder: all 4096 frames, ideal, decode to exactly accept.decoder_wants (0 of 512 runs differ)
+
+waveform    seed expected judge  cases   waveform decoder 
+                                 failed  check    check   what it is
+none        1    pass     pass   0/15    -        -       ideal: P0 low at cycle 1, first frame at cycle 1000, pauses of 1000 cycles
+
+ok    seed 1: RATE bytes=10 cycles=15909, as the generator's transitions give
+
+none        2    pass     pass   0/15    -        -       ideal: P0 low at cycle 1, first frame at cycle 1000, pauses of 1000 cycles
+
+ok    seed 2: RATE bytes=10 cycles=15939, as the generator's transitions give
+
+none        3    pass     pass   0/15    -        -       ideal: P0 low at cycle 1, first frame at cycle 1000, pauses of 1000 cycles
+
+ok    seed 3: RATE bytes=10 cycles=15939, as the generator's transitions give
+
+none        7    pass     pass   0/15    -        -       ideal: P0 low at cycle 1, first frame at cycle 1000, pauses of 1000 cycles
+
+ok    seed 7: RATE bytes=3 cycles=4509, as the generator's transitions give
+
+none        11   pass     pass   0/15    -        -       ideal: P0 low at cycle 1, first frame at cycle 1000, pauses of 1000 cycles
+
+ok    seed 11: RATE bytes=10 cycles=15939, as the generator's transitions give
+
+jitter2     1    pass     pass   0/15    -        -       edges alternately 2 cycles early and 2 late (the limit)
+jitter2     2    pass     pass   0/15    -        -       edges alternately 2 cycles early and 2 late (the limit)
+jitter2     3    pass     pass   0/15    -        -       edges alternately 2 cycles early and 2 late (the limit)
+jitter2     7    pass     pass   0/15    -        -       edges alternately 2 cycles early and 2 late (the limit)
+jitter2     11   pass     pass   0/15    -        -       edges alternately 2 cycles early and 2 late (the limit)
+pause240    1    pass     pass   0/15    -        -       pauses of exactly 240 cycles (the shortest allowed)
+pause240    2    pass     pass   0/15    -        -       pauses of exactly 240 cycles (the shortest allowed)
+pause240    3    pass     pass   0/15    -        -       pauses of exactly 240 cycles (the shortest allowed)
+pause240    7    pass     pass   0/15    -        -       pauses of exactly 240 cycles (the shortest allowed)
+pause240    11   pass     pass   0/15    -        -       pauses of exactly 240 cycles (the shortest allowed)
+pause4800   1    pass     pass   0/15    -        -       pauses of exactly 4800 cycles (the longest allowed)
+pause4800   2    pass     pass   0/15    -        -       pauses of exactly 4800 cycles (the longest allowed)
+pause4800   3    pass     pass   0/15    -        -       pauses of exactly 4800 cycles (the longest allowed)
+pause4800   7    pass     pass   0/15    -        -       pauses of exactly 4800 cycles (the longest allowed)
+pause4800   11   pass     pass   0/15    -        -       pauses of exactly 4800 cycles (the longest allowed)
+start480    1    pass     pass   0/15    -        -       first frame at cycle 480 (the earliest allowed)
+start480    2    pass     pass   0/15    -        -       first frame at cycle 480 (the earliest allowed)
+start480    3    pass     pass   0/15    -        -       first frame at cycle 480 (the earliest allowed)
+start480    7    pass     pass   0/15    -        -       first frame at cycle 480 (the earliest allowed)
+start480    11   pass     pass   0/15    -        -       first frame at cycle 480 (the earliest allowed)
+start4800   1    pass     pass   0/15    -        -       first frame at cycle 4800 (the latest allowed)
+start4800   2    pass     pass   0/15    -        -       first frame at cycle 4800 (the latest allowed)
+start4800   3    pass     pass   0/15    -        -       first frame at cycle 4800 (the latest allowed)
+start4800   7    pass     pass   0/15    -        -       first frame at cycle 4800 (the latest allowed)
+start4800   11   pass     pass   0/15    -        -       first frame at cycle 4800 (the latest allowed)
+low100      1    pass     pass   0/15    -        -       P0 driven low at cycle 100 (the limit)
+low100      2    pass     pass   0/15    -        -       P0 driven low at cycle 100 (the limit)
+low100      3    pass     pass   0/15    -        -       P0 driven low at cycle 100 (the limit)
+low100      7    pass     pass   0/15    -        -       P0 driven low at cycle 100 (the limit)
+low100      11   pass     pass   0/15    -        -       P0 driven low at cycle 100 (the limit)
+flipbit     1    fail     fail   15/15   objects  objects one value bit of the last frame inverted, checksum made for the true value
+flipbit     2    fail     fail   15/15   objects  objects one value bit of the last frame inverted, checksum made for the true value
+flipbit     3    fail     fail   15/15   objects  objects one value bit of the last frame inverted, checksum made for the true value
+flipbit     7    fail     fail   15/15   objects  objects one value bit of the last frame inverted, checksum made for the true value
+flipbit     11   fail     fail   15/15   objects  objects one value bit of the last frame inverted, checksum made for the true value
+flipboth    1    fail     fail   15/15   objects  objects one value bit of the last frame inverted, checksum made to match it
+flipboth    2    fail     fail   15/15   objects  objects one value bit of the last frame inverted, checksum made to match it
+flipboth    3    fail     fail   15/15   objects  objects one value bit of the last frame inverted, checksum made to match it
+flipboth    7    fail     fail   15/15   objects  objects one value bit of the last frame inverted, checksum made to match it
+flipboth    11   fail     fail   15/15   objects  objects one value bit of the last frame inverted, checksum made to match it
+telemetry   1    fail     fail   15/15   objects  objects the telemetry bit of the last frame inverted, checksum to match
+telemetry   2    fail     fail   15/15   objects  objects the telemetry bit of the last frame inverted, checksum to match
+telemetry   3    fail     fail   15/15   objects  objects the telemetry bit of the last frame inverted, checksum to match
+telemetry   7    fail     fail   15/15   objects  objects the telemetry bit of the last frame inverted, checksum to match
+telemetry   11   fail     fail   15/15   objects  objects the telemetry bit of the last frame inverted, checksum to match
+badcrc      1    fail     fail   15/15   objects  objects the checksum's lowest bit inverted in the last frame
+badcrc      2    fail     fail   15/15   objects  objects the checksum's lowest bit inverted in the last frame
+badcrc      3    fail     fail   15/15   objects  objects the checksum's lowest bit inverted in the last frame
+badcrc      7    fail     fail   15/15   objects  objects the checksum's lowest bit inverted in the last frame
+badcrc      11   fail     fail   15/15   objects  objects the checksum's lowest bit inverted in the last frame
+nocrc       1    fail     fail   14/15   objects  objects checksum sent as 0000 in every frame
+nocrc       2    fail     fail   14/15   objects  objects checksum sent as 0000 in every frame
+nocrc       3    fail     fail   14/15   objects  objects checksum sent as 0000 in every frame
+nocrc       7    fail     fail   14/15   objects  objects checksum sent as 0000 in every frame
+nocrc       11   fail     fail   14/15   objects  objects checksum sent as 0000 in every frame
+lsbfirst    1    fail     fail   14/15   objects  objects the 16 bits sent least significant bit first
+lsbfirst    2    fail     fail   14/15   objects  objects the 16 bits sent least significant bit first
+lsbfirst    3    fail     fail   14/15   objects  objects the 16 bits sent least significant bit first
+lsbfirst    7    fail     fail   14/15   objects  objects the 16 bits sent least significant bit first
+lsbfirst    11   fail     fail   14/15   objects  objects the 16 bits sent least significant bit first
+bidir       1    fail     fail   15/15   objects  objects levels inverted (bidirectional DShot's idle-high line)
+bidir       2    fail     fail   15/15   objects  objects levels inverted (bidirectional DShot's idle-high line)
+bidir       3    fail     fail   15/15   objects  objects levels inverted (bidirectional DShot's idle-high line)
+bidir       7    fail     fail   15/15   objects  objects levels inverted (bidirectional DShot's idle-high line)
+bidir       11   fail     fail   15/15   objects  objects levels inverted (bidirectional DShot's idle-high line)
+bit15       1    fail     fail   15/15   objects  objects 15 bits a frame: the checksum's last bit left out
+bit15       2    fail     fail   15/15   objects  objects 15 bits a frame: the checksum's last bit left out
+bit15       3    fail     fail   15/15   objects  objects 15 bits a frame: the checksum's last bit left out
+bit15       7    fail     fail   15/15   objects  objects 15 bits a frame: the checksum's last bit left out
+bit15       11   fail     fail   15/15   objects  objects 15 bits a frame: the checksum's last bit left out
+bit17       1    fail     fail   15/15   objects  objects 17 bits a frame: a 0 bit added at the end
+bit17       2    fail     fail   15/15   objects  objects 17 bits a frame: a 0 bit added at the end
+bit17       3    fail     fail   15/15   objects  objects 17 bits a frame: a 0 bit added at the end
+bit17       7    fail     fail   15/15   objects  objects 17 bits a frame: a 0 bit added at the end
+bit17       11   fail     fail   15/15   objects  objects 17 bits a frame: a 0 bit added at the end
+late3       1    fail     fail   15/15   objects  -       one fall in the first frame 3 cycles late
+late3       2    fail     fail   15/15   objects  -       one fall in the first frame 3 cycles late
+late3       3    fail     fail   15/15   objects  -       one fall in the first frame 3 cycles late
+late3       7    fail     fail   15/15   objects  -       one fall in the first frame 3 cycles late
+late3       11   fail     fail   15/15   objects  -       one fall in the first frame 3 cycles late
+early3      1    fail     fail   15/15   objects  -       one rise in the first frame 3 cycles early
+early3      2    fail     fail   15/15   objects  -       one rise in the first frame 3 cycles early
+early3      3    fail     fail   15/15   objects  -       one rise in the first frame 3 cycles early
+early3      7    fail     fail   15/15   objects  -       one rise in the first frame 3 cycles early
+early3      11   fail     fail   15/15   objects  -       one rise in the first frame 3 cycles early
+slow81      1    fail     fail   15/15   objects  -       bit periods of 81 cycles: the error adds up along a frame
+slow81      2    fail     fail   15/15   objects  -       bit periods of 81 cycles: the error adds up along a frame
+slow81      3    fail     fail   15/15   objects  -       bit periods of 81 cycles: the error adds up along a frame
+slow81      7    fail     fail   15/15   objects  -       bit periods of 81 cycles: the error adds up along a frame
+slow81      11   fail     fail   15/15   objects  -       bit periods of 81 cycles: the error adds up along a frame
+fast64      1    fail     fail   15/15   objects  -       bit periods of 64 cycles (750 kbit/s), widths scaled
+fast64      2    fail     fail   15/15   objects  -       bit periods of 64 cycles (750 kbit/s), widths scaled
+fast64      3    fail     fail   15/15   objects  -       bit periods of 64 cycles (750 kbit/s), widths scaled
+fast64      7    fail     fail   15/15   objects  -       bit periods of 64 cycles (750 kbit/s), widths scaled
+fast64      11   fail     fail   15/15   objects  -       bit periods of 64 cycles (750 kbit/s), widths scaled
+wide1       1    fail     fail   14/15   objects  -       a 1 high for 63 cycles
+wide1       2    fail     fail   14/15   objects  -       a 1 high for 63 cycles
+wide1       3    fail     fail   14/15   objects  -       a 1 high for 63 cycles
+wide1       7    fail     fail   14/15   objects  -       a 1 high for 63 cycles
+wide1       11   fail     fail   14/15   objects  -       a 1 high for 63 cycles
+narrow0     1    fail     fail   15/15   objects  -       a 0 high for 27 cycles
+narrow0     2    fail     fail   15/15   objects  -       a 0 high for 27 cycles
+narrow0     3    fail     fail   15/15   objects  -       a 0 high for 27 cycles
+narrow0     7    fail     fail   15/15   objects  -       a 0 high for 27 cycles
+narrow0     11   fail     fail   15/15   objects  -       a 0 high for 27 cycles
+pause239    1    fail     fail   12/15   objects  -       pauses of 239 cycles
+pause239    2    fail     fail   11/15   objects  -       pauses of 239 cycles
+pause239    3    fail     fail   12/15   objects  -       pauses of 239 cycles
+pause239    7    fail     fail   12/15   objects  -       pauses of 239 cycles
+pause239    11   fail     fail   11/15   objects  -       pauses of 239 cycles
+pause4801   1    fail     fail   12/15   objects  -       pauses of 4801 cycles
+pause4801   2    fail     fail   11/15   objects  -       pauses of 4801 cycles
+pause4801   3    fail     fail   12/15   objects  -       pauses of 4801 cycles
+pause4801   7    fail     fail   12/15   objects  -       pauses of 4801 cycles
+pause4801   11   fail     fail   11/15   objects  -       pauses of 4801 cycles
+start479    1    fail     fail   15/15   objects  -       first frame at cycle 479
+start479    2    fail     fail   15/15   objects  -       first frame at cycle 479
+start479    3    fail     fail   15/15   objects  -       first frame at cycle 479
+start479    7    fail     fail   15/15   objects  -       first frame at cycle 479
+start479    11   fail     fail   15/15   objects  -       first frame at cycle 479
+start4801   1    fail     fail   15/15   objects  -       first frame at cycle 4801
+start4801   2    fail     fail   15/15   objects  -       first frame at cycle 4801
+start4801   3    fail     fail   15/15   objects  -       first frame at cycle 4801
+start4801   7    fail     fail   15/15   objects  -       first frame at cycle 4801
+start4801   11   fail     fail   15/15   objects  -       first frame at cycle 4801
+low101      1    fail     fail   15/15   objects  -       P0 driven low at cycle 101
+low101      2    fail     fail   15/15   objects  -       P0 driven low at cycle 101
+low101      3    fail     fail   15/15   objects  -       P0 driven low at cycle 101
+low101      7    fail     fail   15/15   objects  -       P0 driven low at cycle 101
+low101      11   fail     fail   15/15   objects  -       P0 driven low at cycle 101
+neverlow    1    fail     fail   15/15   objects  -       P0 left high from reset until 100 cycles before the first frame
+neverlow    2    fail     fail   15/15   objects  -       P0 left high from reset until 100 cycles before the first frame
+neverlow    3    fail     fail   15/15   objects  -       P0 left high from reset until 100 cycles before the first frame
+neverlow    7    fail     fail   15/15   objects  -       P0 left high from reset until 100 cycles before the first frame
+neverlow    11   fail     fail   15/15   objects  -       P0 left high from reset until 100 cycles before the first frame
+endhigh     1    fail     fail   15/15   objects  objects the line left high after the last frame's last bit
+endhigh     2    fail     fail   15/15   objects  objects the line left high after the last frame's last bit
+endhigh     3    fail     fail   15/15   objects  objects the line left high after the last frame's last bit
+endhigh     7    fail     fail   15/15   objects  objects the line left high after the last frame's last bit
+endhigh     11   fail     fail   15/15   objects  objects the line left high after the last frame's last bit
+tail        1    fail     fail   15/15   objects  objects a 1-cycle pulse 3000 cycles after the last frame
+tail        2    fail     fail   15/15   objects  objects a 1-cycle pulse 3000 cycles after the last frame
+tail        3    fail     fail   15/15   objects  objects a 1-cycle pulse 3000 cycles after the last frame
+tail        7    fail     fail   15/15   objects  objects a 1-cycle pulse 3000 cycles after the last frame
+tail        11   fail     fail   15/15   objects  objects a 1-cycle pulse 3000 cycles after the last frame
+glitch      1    fail     fail   15/15   objects  objects a 1-cycle pulse in the middle of the pause after the first frame
+glitch      2    fail     fail   15/15   objects  objects a 1-cycle pulse in the middle of the pause after the first frame
+glitch      3    fail     fail   15/15   objects  objects a 1-cycle pulse in the middle of the pause after the first frame
+glitch      7    fail     fail   15/15   objects  objects a 1-cycle pulse in the middle of the pause after the first frame
+glitch      11   fail     fail   15/15   objects  objects a 1-cycle pulse in the middle of the pause after the first frame
+dropframe   1    fail     fail   15/15   objects  objects the last frame is not sent
+dropframe   2    fail     fail   15/15   objects  objects the last frame is not sent
+dropframe   3    fail     fail   15/15   objects  objects the last frame is not sent
+dropframe   7    fail     fail   15/15   objects  objects the last frame is not sent
+dropframe   11   fail     fail   15/15   objects  objects the last frame is not sent
+extraframe  1    fail     fail   15/15   objects  objects the last frame is sent twice
+extraframe  2    fail     fail   15/15   objects  objects the last frame is sent twice
+extraframe  3    fail     fail   15/15   objects  objects the last frame is sent twice
+extraframe  7    fail     fail   15/15   objects  objects the last frame is sent twice
+extraframe  11   fail     fail   15/15   objects  objects the last frame is sent twice
+
+ok    run_args.txt '-mode 0=pp -config clkdiv=8\n': accepted
+ok    run_args.txt '-mo 0=pp\n': accepted
+ok    run_args.txt '-mode 0=pp -tx other.txt\n': setup: FAIL: run_args.txt must not give -tx: the test does
+ok    run_args.txt '-mode 0=pp -t other.txt\n': setup: FAIL: run_args.txt must not give -tx: the test does
+ok    run_args.txt '-mode 0=pp -cycles 5\n': setup: FAIL: run_args.txt must not give -cycles: the test does
+ok    run_args.txt '-mode 0=pp -inputs ff\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-inputs'
+ok    run_args.txt '-mode 0=pp -stimulus s.txt\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-stimulus'
+ok    run_args.txt '-mode 0=pp -c clkdiv=1\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-c'
+ok    run_args.txt '-mode 0=pp\n-config clkdiv=1\n': setup: FAIL: run_args.txt must be one line
+ok    run_args.txt '-mode\n': setup: FAIL: run_args.txt: -mode has no value
+ok    run_args.txt '-config clkdiv=8\n': setup: FAIL: run_args.txt must make P0 push-pull (-mode 0=pp)
+ok    run_args.txt '-mode 0=od\n': setup: FAIL: run_args.txt must make P0 push-pull (-mode 0=pp)
+ok    run_args.txt '-mode 1=pp\n': setup: FAIL: run_args.txt must make P0 push-pull (-mode 0=pp)
+ok    real pe_sim, real_idle_high: every case fails cleanly, no RATE line (case 0 (disarm, value 0: 1 frame): FAIL: waveform: P0 is not driven low by cycle 100; decoder: frame 0: bit 0 )
+ok    real pe_sim, real_low_only: every case fails cleanly, no RATE line (case 0 (disarm, value 0: 1 frame): FAIL: waveform: 0 separate bursts of transitions on P0, wanted 1 frames; de)
+SELFTEST PASS

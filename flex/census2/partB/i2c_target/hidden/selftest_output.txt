@@ -1,0 +1,43 @@
+1. interface and the sheet's example
+  done
+2. waveforms
+  1414 verdicts on seeds [1, 2, 3], 31 waveforms
+    good: ideal                                                 57 cases,  57 pass
+    good: ideal, changes 3 cycles after each fall               57 cases,  57 pass
+    good: ideal, changes 9 cycles after each fall               57 cases,  57 pass
+    good: ideal, changes alternately 3 and 9 cycles after       57 cases,  57 pass
+    good: ideal, SCL left as an input                           57 cases,  57 pass
+    good: ideal, every rx word pushed at the end                57 cases,  57 pass
+    bad:  one bit of a byte sent flipped                        39 cases,  39 fail, caught by decoder, waveform
+    bad:  the chip's address not ACKed                          53 cases,  53 fail, caught by decoder, waveform
+    bad:  another address ACKed                                 31 cases,  31 fail, caught by decoder, waveform
+    bad:  a written byte not ACKed                              36 cases,  36 fail, caught by decoder, waveform
+    bad:  SDA pulled low in the controller's ACK clock          39 cases,  39 fail, caught by decoder, waveform
+    bad:  an ACK held one clock too long                        42 cases,  42 fail, caught by decoder, waveform
+    bad:  SDA left low at the end                               53 cases,  53 fail, caught by decoder, waveform
+    bad:  every change 2 cycles after SCL falls                 53 cases,  53 fail, caught by waveform
+    bad:  every change 10 cycles after SCL falls                53 cases,  53 fail, caught by waveform
+    bad:  one change 10 cycles after SCL falls                  53 cases,  53 fail, caught by waveform
+    bad:  a one-cycle SDA glitch while SCL is high              57 cases,  57 fail, caught by waveform
+    bad:  SDA pulled low in a START's hold                      57 cases,  57 fail, caught by waveform
+    bad:  SCL stretched                                         57 cases,  57 fail, caught by waveform
+    bad:  bytes sent least significant bit first                30 cases,  30 fail, caught by decoder, waveform
+    bad:  a TX word taken after each NACK                       17 cases,  17 fail, caught by decoder, waveform
+    bad:  never drives SDA (a sniffer)                          53 cases,  53 fail, caught by decoder, waveform
+    bad:  rx: a STOP word missing                               49 cases,  49 fail, caught by rx
+    bad:  rx: a STOP word for a transfer ended by repeated START  20 cases,  20 fail, caught by rx
+    bad:  rx: a STOP word after another address                 28 cases,  28 fail, caught by rx
+    bad:  rx: an address word missing                           53 cases,  53 fail, caught by rx
+    bad:  rx: a read marked as a write                          39 cases,  39 fail, caught by rx
+    bad:  rx: one byte wrong                                    36 cases,  36 fail, caught by rx
+    bad:  rx: bit 15 set on a byte                              36 cases,  36 fail, caught by rx
+    bad:  rx: one word too many                                 57 cases,  57 fail, caught by rx
+    bad:  rx: another address reported                          31 cases,  31 fail, caught by rx
+3. RATE span
+  last case: RATE bytes=4 cycles=875
+4. hand-in rules
+  4 good accepted, 12 bad refused
+5. the real simulator
+  idle: 19 cases, 1 pass [1]; e.g. case 2 (the task sheet's example: 2 transfers, 2 bytes): FAIL: waveform: SDA output is 1 in the clock falling at 410 (transfer 0), wanted 0; waveform:
+  pull: 19 cases, 0 pass []; e.g. case 2 (the task sheet's example: 2 transfers, 2 bytes): FAIL: waveform: SDA output changes to 0 at cycle 1, -209 cycles from the SCL fall at 210 (all
+SELFTEST PASS

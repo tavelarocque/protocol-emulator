@@ -1,0 +1,1 @@
+-config clkdiv=20,crc_poly=0x97 -mode 0=pp

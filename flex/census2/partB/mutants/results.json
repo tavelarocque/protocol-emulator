@@ -1,0 +1,610 @@
+{
+ "arinc429": [
+  {
+   "line": 30,
+   "from": "set x, 15",
+   "to": "set x, 14",
+   "verdict": "PASS"
+  },
+  {
+   "line": 35,
+   "from": "f1:     out null, 1             ; feed V's 16 bits (all of the first word)",
+   "to": "f1:     out null, 2",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 48,
+   "from": "w1:     jmp x-- w1 [1]          ; c6 .. c51",
+   "to": "w1:     jmp x-- w1 [2]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 57,
+   "from": "w2:     jmp x-- w2 [1]          ; to c98",
+   "to": "w2:     jmp x-- w2 [2]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 47,
+   "from": "high:   set x, 22 [1]           ; c4, c5",
+   "to": "high:   set x, 21 [1]",
+   "verdict": "FAIL"
+  }
+ ],
+ "caliper": [
+  {
+   "line": 14,
+   "from": "in null, 2      side 1        ; bits 21, 22 = 0",
+   "to": "in null, 3      side 1",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 24,
+   "from": "loexit: mov osr, isr    side 1 [3]    ; t21..24",
+   "to": "loexit: mov osr, isr    side 1 [4]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 9,
+   "from": "mov y, osr      side 1",
+   "to": "mov y, osr      side 0",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 11,
+   "from": "in null, 4      side 1        ; packet bits 16..19 = 0",
+   "to": "in null, 3      side 1",
+   "verdict": "PASS"
+  },
+  {
+   "line": 28,
+   "from": "jmp !x gap      side 1 [7]    ; t13: CLK rises",
+   "to": "jmp !x gap      side 0 [7]",
+   "verdict": "FAIL"
+  }
+ ],
+ "can": [
+  {
+   "line": 23,
+   "from": "jmp y-- CHK1 [1]        ; P+6   run not yet 5 -> CHK1 at P+8",
+   "to": "jmp y-- CHK1 [0]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 167,
+   "from": "in x, 11",
+   "to": "in x, 10",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 98,
+   "from": "in null, 3",
+   "to": "in null, 2",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 139,
+   "from": "set x, 25",
+   "to": "set x, 24",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 32,
+   "from": "D01:    set pins, 1 [4]         ; P     change to 1 (also the stuff 1 slot)",
+   "to": "D01:    set pins, 0 [4]",
+   "verdict": "FAIL"
+  }
+ ],
+ "cec": [
+  {
+   "line": 73,
+   "from": "jmp fail [2]        ; t16..18",
+   "to": "jmp fail [1]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 47,
+   "from": "set pins, 1 [7]     ; t37..44",
+   "to": "set pins, 0 [7]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 50,
+   "from": "bit:    set pins, 0 [5]     ; t0..5   fall",
+   "to": "bit:    set pins, 0 [6]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 23,
+   "from": "dn:     jmp y-- dl [1]",
+   "to": "dn:     jmp y-- dl [0]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 74,
+   "from": "a_dacc: set y, 1            ; t14     flag back, and the word 1",
+   "to": "a_dacc: set y, 2",
+   "verdict": "FAIL"
+  }
+ ],
+ "dht": [
+  {
+   "line": 59,
+   "from": "set x, 30",
+   "to": "set x, 31",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 69,
+   "from": "jmp again [10]",
+   "to": "jmp again [9]",
+   "verdict": "PASS"
+  },
+  {
+   "line": 32,
+   "from": "nop [15]",
+   "to": "nop [14]",
+   "verdict": "PASS"
+  },
+  {
+   "line": 34,
+   "from": "wait 0 pin 0 timeout    ; response low (timeout: no answer)",
+   "to": "wait 0 pin 1 timeout",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 15,
+   "from": "set y, 21 [3]",
+   "to": "set y, 20 [3]",
+   "verdict": "FAIL"
+  }
+ ],
+ "dmx512": [
+  {
+   "line": 18,
+   "from": "set pins, 1     [15]    ; MAB: line high",
+   "to": "set pins, 2     [15]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 19,
+   "from": "set x, 6",
+   "to": "set x, 7",
+   "verdict": "PASS"
+  },
+  {
+   "line": 30,
+   "from": "out pins, 1",
+   "to": "out pins, 2",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 29,
+   "from": "out pins, 1",
+   "to": "out pins, 2",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 15,
+   "from": "set pins, 0     [15]    ; BREAK: line low",
+   "to": "set pins, 0     [14]",
+   "verdict": "PASS"
+  }
+ ],
+ "dshot": [
+  {
+   "line": 26,
+   "from": "set pins, 1             ; rise of checksum bit 0",
+   "to": "set pins, 2",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 8,
+   "from": "gap:    jmp x-- gap [15]        ; 16 x 16 = 256 ticks of idle",
+   "to": "gap:    jmp x-- gap [14]",
+   "verdict": "PASS"
+  },
+  {
+   "line": 17,
+   "from": "in x, 1",
+   "to": "in x, 2",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 8,
+   "from": "gap:    jmp x-- gap [15]        ; 16 x 16 = 256 ticks of idle",
+   "to": "gap:    jmp x-- gap [14]",
+   "verdict": "PASS"
+  },
+  {
+   "line": 32,
+   "from": "set pins, 0 [8]",
+   "to": "set pins, 1 [8]",
+   "verdict": "FAIL"
+  }
+ ],
+ "i2c_ctrl": [
+  {
+   "line": 122,
+   "from": "jmp begin           side 1      ; T+8  -> begin T+9, START T+13",
+   "to": "jmp begin           side 0",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 60,
+   "from": "da1:    jmp !y wend         side 1 [2]  ; T+4",
+   "to": "da1:    jmp !y wend         side 1 [1]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 129,
+   "from": "jmp begin           side 1      ; T+32 -> begin T+33, START T+37",
+   "to": "jmp begin           side 0",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 117,
+   "from": "in x, 3             side 1      ; T+3",
+   "to": "in x, 4             side 1",
+   "verdict": "PASS"
+  },
+  {
+   "line": 62,
+   "from": "aok:    jmp !y rdack        side 1      ; T+3",
+   "to": "aok:    jmp !y rdack        side 0",
+   "verdict": "FAIL"
+  }
+ ],
+ "i2c_target": [
+  {
+   "line": 61,
+   "from": "wait 1 pin 1            ; g+17",
+   "to": "wait 1 pin 2",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 50,
+   "from": "set pins, 0             ; ACK the address",
+   "to": "set pins, 1",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 35,
+   "from": "idle:   wait 0 pin 0            ; SDA falls with SCL high: START",
+   "to": "idle:   wait 0 pin 1",
+   "verdict": "PASS"
+  },
+  {
+   "line": 18,
+   "from": "set pins, 1             ; release SDA",
+   "to": "set pins, 2",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 67,
+   "from": "wait 1 pin 1",
+   "to": "wait 1 pin 0",
+   "verdict": "FAIL"
+  }
+ ],
+ "jtag": [
+  {
+   "line": 54,
+   "from": "jmp !x T1     side 0 [1]   ; R+7",
+   "to": "jmp !x T1     side 1 [1]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 33,
+   "from": "DRp:    pull          side 0 [5]   ; R+13: data word (IR: Y = 1, DR: Y = 0)",
+   "to": "DRp:    pull          side 0 [4]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 48,
+   "from": "set y, 0      side 1       ; R+4: then TMS 1 (Update), TMS 0 (Idle)",
+   "to": "set y, 1      side 1",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 45,
+   "from": "jmp x-- S2    side 1       ; R+1: more bits after this one?",
+   "to": "jmp x-- S2    side 0",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 19,
+   "from": "B:      jmp y-- B1    side 1 [4]   ; R: rise",
+   "to": "B:      jmp y-- B1    side 1 [5]",
+   "verdict": "FAIL"
+  }
+ ],
+ "lfast": [
+  {
+   "line": 41,
+   "from": "read:   set x, 2                ; read: 2 words, LFAST hdr 0x48",
+   "to": "read:   set x, 3",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 80,
+   "from": "cb:     mov pins, isr [4]       ; 400 + 160K + 10j",
+   "to": "cb:     mov pins, isr [5]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 26,
+   "from": "out y, 1                ; c2",
+   "to": "out y, 2",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 75,
+   "from": "jmp x-- word [2]        ; 395 + 160n",
+   "to": "jmp x-- word [1]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 16,
+   "from": "out x, 8                ; X = tag:cmd, already the SIPI header's top byte",
+   "to": "out x, 7",
+   "verdict": "FAIL"
+  }
+ ],
+ "ltc": [
+  {
+   "line": 11,
+   "from": "start:  wait 0 pin 0 timeout    ; P0 is high: times out after 3000 cycles to 'bit'",
+   "to": "start:  wait 0 pin 1 timeout",
+   "verdict": "PASS"
+  },
+  {
+   "line": 63,
+   "from": "in null, 4              ; 264  ISR = 0x0FBF: nibbles F, B",
+   "to": "in null, 5",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 66,
+   "from": "cont:   jmp swapset [7]         ; 252..259 -> 260",
+   "to": "cont:   jmp swapset [8]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 61,
+   "from": "in x, 5                 ; 262",
+   "to": "in x, 6",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 37,
+   "from": "in y, 15                ; 257  ISR = w3 << 1",
+   "to": "in y, 14",
+   "verdict": "FAIL"
+  }
+ ],
+ "pjon": [
+  {
+   "line": 12,
+   "from": "packet: set x, 31",
+   "to": "packet: set x, 30",
+   "verdict": "PASS"
+  },
+  {
+   "line": 22,
+   "from": "l1d:    set x, 15",
+   "to": "l1d:    set x, 16",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 38,
+   "from": "set y, 2                ; R+16",
+   "to": "set y, 3",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 40,
+   "from": "set pins, 0 [12]        ; R+30",
+   "to": "set pins, 0 [13]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 22,
+   "from": "l1d:    set x, 15",
+   "to": "l1d:    set x, 14",
+   "verdict": "FAIL"
+  }
+ ],
+ "sbus": [
+  {
+   "line": 30,
+   "from": "in null, 3 [8]           ; bit counter: 3, full at 11",
+   "to": "in null, 3 [9]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 53,
+   "from": "set x, 13 [9]",
+   "to": "set x, 13 [8]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 43,
+   "from": "set pins, 0 [14]         ; S+225   parity 1: low",
+   "to": "set pins, 0 [15]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 29,
+   "from": "mov isr, null [8]",
+   "to": "mov isr, null [9]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 24,
+   "from": "set pins, 1 [15]         ; E0+125  data bits 4..7 = 0, parity 0",
+   "to": "set pins, 1 [14]",
+   "verdict": "FAIL"
+  }
+ ],
+ "sent": [
+  {
+   "line": 44,
+   "from": "nop             side 1 [1]  ; +2",
+   "to": "nop             side 0 [1]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 22,
+   "from": "set y, 15       side 0 [4]  ; fall, 5 ticks low",
+   "to": "set y, 15       side 1 [4]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 38,
+   "from": "nop             side 1 [7]  ; +8 ; tick 5 is side 1 on either path",
+   "to": "nop             side 0 [7]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 45,
+   "from": "n0:     out x, 1        side 1      ; bit 0",
+   "to": "n0:     out x, 2        side 1",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 53,
+   "from": "out x, 1        side 0      ; C bit 0",
+   "to": "out x, 2        side 0",
+   "verdict": "FAIL"
+  }
+ ],
+ "spacewire": [
+  {
+   "line": 40,
+   "from": "set pins, 3 [4]",
+   "to": "set pins, 4 [4]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 97,
+   "from": "o0:     set pins, 0 [1]         ; T+15",
+   "to": "o0:     set pins, 1 [1]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 33,
+   "from": "set pins, 3 [4]",
+   "to": "set pins, 3 [3]",
+   "verdict": "PASS"
+  },
+  {
+   "line": 73,
+   "from": "set pins, 2 [4]         ; bits 0 0",
+   "to": "set pins, 3 [4]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 62,
+   "from": "eop:    set pins, 2 [4]         ; T+10 EOP: 0 (even)",
+   "to": "eop:    set pins, 3 [4]",
+   "verdict": "FAIL"
+  }
+ ],
+ "tlc5620": [
+  {
+   "line": 7,
+   "from": "top:    pull             side 0        ; next word (stalls with CLK low when none)",
+   "to": "top:    pull             side 1",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 12,
+   "from": "jmp x-- bit      side 0 [4]    ; CLK falls (DAC shifts DATA in)",
+   "to": "jmp x-- bit      side 0 [5]",
+   "verdict": "PASS"
+  },
+  {
+   "line": 13,
+   "from": "set pins, 2      side 0 [2]    ; LOAD low for 3 cycles",
+   "to": "set pins, 2      side 0 [3]",
+   "verdict": "PASS"
+  },
+  {
+   "line": 18,
+   "from": "jmp top          side 0",
+   "to": "jmp top          side 1",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 15,
+   "from": "jmp !y top       side 0        ; no update asked",
+   "to": "jmp !y top       side 1",
+   "verdict": "FAIL"
+  }
+ ],
+ "wiegand": [
+  {
+   "line": 99,
+   "from": "gi:     jmp x-- gi [15]",
+   "to": "gi:     jmp x-- gi [14]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 60,
+   "from": "set y, 2            ; state: 34-bit first half",
+   "to": "set y, 3",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 119,
+   "from": "r26bg:  in pins, 1",
+   "to": "r26bg:  in pins, 2",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 9,
+   "from": "set x, 25",
+   "to": "set x, 24",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 30,
+   "from": "in x, 1",
+   "to": "in x, 2",
+   "verdict": "FAIL"
+  }
+ ],
+ "xy2_100": [
+  {
+   "line": 18,
+   "from": "b0:     mov pins, null     side 1       ; 0  rise, X=Y=0",
+   "to": "b0:     mov pins, null     side 0",
+   "verdict": "PASS"
+  },
+  {
+   "line": 12,
+   "from": "mov isr, osr       side 0 [7]   ; ISR = X word, ISR count 0",
+   "to": "mov isr, osr       side 0 [6]",
+   "verdict": "PASS"
+  },
+  {
+   "line": 14,
+   "from": "mov y, osr         side 0 [7]",
+   "to": "mov y, osr         side 1 [7]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 33,
+   "from": "out y, 1           side 0 [1]   ; 12 fall; Y = next Y bit (CRC feed)",
+   "to": "out y, 1           side 0 [2]",
+   "verdict": "FAIL"
+  },
+  {
+   "line": 22,
+   "from": "nop                side 0 [4]   ; 20",
+   "to": "nop                side 0 [3]",
+   "verdict": "FAIL"
+  }
+ ]
+}

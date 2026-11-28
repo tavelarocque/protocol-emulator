@@ -1,0 +1,21 @@
+jtag       ACCEPT PASS
+dshot      ACCEPT PASS
+usb_ls     ACCEPT FAIL
+spacewire  ACCEPT PASS
+dht        ACCEPT PASS
+can        ACCEPT PASS
+i2c_ctrl   ACCEPT PASS
+cec        ACCEPT PASS
+pjon       ACCEPT PASS
+tlc5620    ACCEPT PASS
+arinc429   ACCEPT PASS
+xy2_100    ACCEPT PASS
+wiegand    ACCEPT PASS
+ltc        ACCEPT PASS
+caliper    ACCEPT PASS
+sbus       ACCEPT PASS
+i2c_target ACCEPT PASS
+sent       ACCEPT PASS
+lfast      ACCEPT PASS
+dmx512     ACCEPT PASS
+exit=1

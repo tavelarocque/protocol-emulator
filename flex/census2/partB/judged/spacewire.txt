@@ -1,0 +1,18 @@
+case 0 (the task sheet's example: 1 packet, 1 byte): PASS
+case 1 (one zero byte, EEP: 1 packet, 1 byte): PASS
+case 2 (ones, a single one at each end: 1 packet, 3 bytes): PASS
+case 3 (the task sheet's words: 2 packets, 3 bytes): PASS
+case 4 (every parity: 1 packet, 11 bytes): PASS
+case 5 (64 bytes: 1 packet, 64 bytes): PASS
+case 6 (six one-byte packets: 6 packets, 6 bytes): PASS
+case 7 (random 0: 2 packets, 5 bytes): PASS
+case 8 (random 1: 4 packets, 122 bytes): PASS
+case 9 (random 2: 4 packets, 12 bytes): PASS
+case 10 (random 3: 2 packets, 40 bytes): PASS
+case 11 (random 4: 5 packets, 10 bytes): PASS
+case 12 (random 5: 5 packets, 127 bytes): PASS
+case 13 (random 6: 3 packets, 8 bytes): PASS
+case 14 (random 7: 3 packets, 112 bytes): PASS
+RATE bytes=112 cycles=11296
+ACCEPT PASS
+exit=0

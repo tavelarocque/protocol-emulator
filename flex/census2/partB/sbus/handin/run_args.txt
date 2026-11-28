@@ -1,0 +1,1 @@
+-config clkdiv=4,autopull=1,threshold=11,crc_poly=1,crc_init=0 -mode 0=pp

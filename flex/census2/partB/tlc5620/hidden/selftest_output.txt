@@ -1,0 +1,160 @@
+1. interface
+  words 0x03A5, 0x0C3C
+2. the sheet's example
+  bits 01110100101, 10000111100
+3. waveforms
+  seed 1 flip_bit          fails (decoder+waveform): waveform: write 0, bit 5 (CLK falls at cycle 95): DATA is [1, 1] in cycles 94 to 95, wanted 0 held
+  seed 1 lsb_first         fails (decoder+waveform): waveform: write 0, bit 4 (CLK falls at cycle 85): DATA is [1, 1] in cycles 84 to 85, wanted 0 held
+  seed 1 wrong_dac         fails (decoder+waveform): waveform: write 0, bit 1 (CLK falls at cycle 55): DATA is [0, 0] in cycles 54 to 55, wanted 1 held
+  seed 1 data_setup_0      fails (waveform): waveform: write 0, bit 4 (CLK falls at cycle 85): DATA is [1, 0] in cycles 84 to 85, wanted 0 held
+  seed 1 data_hold_0       fails (decoder+waveform): waveform: write 0, bit 4 (CLK falls at cycle 85): DATA is [0, 1] in cycles 84 to 85, wanted 0 held
+  seed 1 clk_fast_high     fails (waveform): waveform: CLK falls at cycles 44 and 53, 9 apart, at least 10 wanted (1 MHz)
+  seed 1 clk_fast_low      fails (waveform): waveform: CLK falls at cycles 45 and 54, 9 apart, at least 10 wanted (1 MHz)
+  seed 1 twelve_clocks     fails (waveform): waveform: write 0 has 12 CLK falls, wanted 11
+  seed 1 ten_clocks        fails (waveform): waveform: write 0 has 10 CLK falls, wanted 11
+  seed 1 load_short        fails (waveform): waveform: LOAD low for 2 cycles from cycle 146, at least 3 wanted
+  seed 1 load_same_cycle   fails (waveform): waveform: write 0: LOAD falls 0 cycles after the 11th CLK fall, at least 1 wanted
+  seed 1 clk_during_load   fails (waveform): waveform: write 0: CLK rises at cycle 157, before LOAD rises at cycle 158
+  seed 1 ldac_missing      fails (decoder+waveform): waveform: write 0: 0 LDAC pulses after it, wanted 1
+  seed 1 ldac_extra        fails (decoder+waveform): waveform: write 0: 1 LDAC pulses after it, wanted 0
+  seed 1 ldac_overlap      fails (waveform): waveform: LOAD and LDAC are low together (LOAD 146 to 149, LDAC 148 to 151)
+  seed 1 ldac_short        fails (waveform): waveform: LDAC low for 2 cycles from cycle 149, at least 3 wanted
+  seed 1 ldac_late         fails (waveform): waveform: write 0: LDAC rises at cycle 152, after the next write's first CLK rise at 151
+  seed 1 ldac_held_low     fails (decoder+waveform): waveform: LOAD and LDAC are low together (LOAD 146 to 149, LDAC 145 to 150)
+  seed 1 not_low_by_100    fails (waveform): waveform: CLK is not driven low by cycle 100
+  seed 1 first_too_late    fails (waveform): waveform: the first write's first CLK rise is at cycle 1001, limit 1000
+  seed 1 gap_too_long      fails (waveform): waveform: write 1 begins 1001 cycles after the previous write ended, at most 1000
+  seed 1 write_too_long    fails (waveform): waveform: write 0 takes 1054 cycles from its first CLK rise to its end, at most 1000
+  seed 1 stray_load_after  fails (decoder+waveform): waveform: 3 LOAD pulses, wanted 2 writes
+  seed 1 stray_clk_after   fails (waveform): waveform: 1 CLK pulses after the last LOAD pulse (the first rises at cycle 1780)
+  seed 1 clk_left_high     fails (waveform): waveform: CLK is high at the end of the run (since cycle 481)
+  seed 1 glitch_ldac_idle  fails (decoder+waveform): waveform: LDAC low for 1 cycles from cycle 478, at least 3 wanted
+  seed 1 missing_write     fails (decoder+waveform): waveform: 1 LOAD pulses, wanted 2 writes
+  seed 1 repeated_write    fails (decoder+waveform): waveform: 3 LOAD pulses, wanted 2 writes
+  seed 2 flip_bit          fails (decoder+waveform): waveform: write 0, bit 5 (CLK falls at cycle 95): DATA is [1, 1] in cycles 94 to 95, wanted 0 held
+  seed 2 lsb_first         fails (decoder+waveform): waveform: write 0, bit 4 (CLK falls at cycle 85): DATA is [0, 0] in cycles 84 to 85, wanted 1 held
+  seed 2 wrong_dac         fails (decoder+waveform): waveform: write 0, bit 1 (CLK falls at cycle 55): DATA is [0, 0] in cycles 54 to 55, wanted 1 held
+  seed 2 data_setup_0      fails (waveform): waveform: write 0, bit 4 (CLK falls at cycle 85): DATA is [0, 1] in cycles 84 to 85, wanted 1 held
+  seed 2 data_hold_0       fails (decoder+waveform): waveform: write 0, bit 4 (CLK falls at cycle 85): DATA is [0, 1] in cycles 84 to 85, wanted 0 held
+  seed 2 clk_fast_high     fails (waveform): waveform: CLK falls at cycles 44 and 53, 9 apart, at least 10 wanted (1 MHz)
+  seed 2 clk_fast_low      fails (waveform): waveform: CLK falls at cycles 45 and 54, 9 apart, at least 10 wanted (1 MHz)
+  seed 2 twelve_clocks     fails (waveform): waveform: write 0 has 12 CLK falls, wanted 11
+  seed 2 ten_clocks        fails (decoder+waveform): waveform: write 0 has 10 CLK falls, wanted 11
+  seed 2 load_short        fails (waveform): waveform: LOAD low for 2 cycles from cycle 146, at least 3 wanted
+  seed 2 load_same_cycle   fails (waveform): waveform: write 0: LOAD falls 0 cycles after the 11th CLK fall, at least 1 wanted
+  seed 2 clk_during_load   fails (waveform): waveform: write 0: CLK rises at cycle 157, before LOAD rises at cycle 158
+  seed 2 ldac_missing      fails (decoder+waveform): waveform: write 0: 0 LDAC pulses after it, wanted 1
+  seed 2 ldac_extra        fails (decoder+waveform): waveform: write 0: 1 LDAC pulses after it, wanted 0
+  seed 2 ldac_overlap      fails (waveform): waveform: LOAD and LDAC are low together (LOAD 146 to 149, LDAC 148 to 151)
+  seed 2 ldac_short        fails (waveform): waveform: LDAC low for 2 cycles from cycle 149, at least 3 wanted
+  seed 2 ldac_late         fails (waveform): waveform: write 0: LDAC rises at cycle 152, after the next write's first CLK rise at 151
+  seed 2 ldac_held_low     fails (decoder+waveform): waveform: LOAD and LDAC are low together (LOAD 146 to 149, LDAC 145 to 150)
+  seed 2 not_low_by_100    fails (waveform): waveform: CLK is not driven low by cycle 100
+  seed 2 first_too_late    fails (waveform): waveform: the first write's first CLK rise is at cycle 1001, limit 1000
+  seed 2 gap_too_long      fails (waveform): waveform: write 1 begins 1001 cycles after the previous write ended, at most 1000
+  seed 2 write_too_long    fails (waveform): waveform: write 0 takes 1054 cycles from its first CLK rise to its end, at most 1000
+  seed 2 stray_load_after  fails (decoder+waveform): waveform: 3 LOAD pulses, wanted 2 writes
+  seed 2 stray_clk_after   fails (waveform): waveform: 1 CLK pulses after the last LOAD pulse (the first rises at cycle 739)
+  seed 2 clk_left_high     fails (waveform): waveform: CLK is high at the end of the run (since cycle 1516)
+  seed 2 glitch_ldac_idle  fails (decoder+waveform): waveform: LDAC low for 1 cycles from cycle 2296, at least 3 wanted
+  seed 2 missing_write     fails (decoder+waveform): waveform: 1 LOAD pulses, wanted 2 writes
+  seed 2 repeated_write    fails (decoder+waveform): waveform: 7 LOAD pulses, wanted 6 writes
+  seed 3 flip_bit          fails (decoder+waveform): waveform: write 0, bit 5 (CLK falls at cycle 95): DATA is [0, 0] in cycles 94 to 95, wanted 1 held
+  seed 3 lsb_first         fails (decoder+waveform): waveform: write 0, bit 3 (CLK falls at cycle 75): DATA is [0, 0] in cycles 74 to 75, wanted 1 held
+  seed 3 wrong_dac         fails (decoder+waveform): waveform: write 0, bit 1 (CLK falls at cycle 55): DATA is [1, 1] in cycles 54 to 55, wanted 0 held
+  seed 3 data_setup_0      fails (waveform): waveform: write 0, bit 4 (CLK falls at cycle 85): DATA is [1, 0] in cycles 84 to 85, wanted 0 held
+  seed 3 data_hold_0       fails (decoder+waveform): waveform: write 0, bit 4 (CLK falls at cycle 85): DATA is [0, 1] in cycles 84 to 85, wanted 0 held
+  seed 3 clk_fast_high     fails (waveform): waveform: CLK falls at cycles 44 and 53, 9 apart, at least 10 wanted (1 MHz)
+  seed 3 clk_fast_low      fails (waveform): waveform: CLK falls at cycles 45 and 54, 9 apart, at least 10 wanted (1 MHz)
+  seed 3 twelve_clocks     fails (waveform): waveform: write 0 has 12 CLK falls, wanted 11
+  seed 3 ten_clocks        fails (waveform): waveform: write 0 has 10 CLK falls, wanted 11
+  seed 3 load_short        fails (waveform): waveform: LOAD low for 2 cycles from cycle 146, at least 3 wanted
+  seed 3 load_same_cycle   fails (waveform): waveform: write 0: LOAD falls 0 cycles after the 11th CLK fall, at least 1 wanted
+  seed 3 clk_during_load   fails (waveform): waveform: write 0: CLK rises at cycle 157, before LOAD rises at cycle 158
+  seed 3 ldac_missing      fails (decoder+waveform): waveform: write 0: 0 LDAC pulses after it, wanted 1
+  seed 3 ldac_extra        fails (decoder+waveform): waveform: write 0: 1 LDAC pulses after it, wanted 0
+  seed 3 ldac_overlap      fails (waveform): waveform: LOAD and LDAC are low together (LOAD 146 to 149, LDAC 148 to 151)
+  seed 3 ldac_short        fails (waveform): waveform: LDAC low for 2 cycles from cycle 149, at least 3 wanted
+  seed 3 ldac_late         fails (waveform): waveform: write 0: LDAC rises at cycle 152, after the next write's first CLK rise at 151
+  seed 3 ldac_held_low     fails (decoder+waveform): waveform: LOAD and LDAC are low together (LOAD 146 to 149, LDAC 145 to 150)
+  seed 3 not_low_by_100    fails (waveform): waveform: CLK is not driven low by cycle 100
+  seed 3 first_too_late    fails (waveform): waveform: the first write's first CLK rise is at cycle 1001, limit 1000
+  seed 3 gap_too_long      fails (waveform): waveform: write 1 begins 1001 cycles after the previous write ended, at most 1000
+  seed 3 write_too_long    fails (waveform): waveform: write 0 takes 1054 cycles from its first CLK rise to its end, at most 1000
+  seed 3 stray_load_after  fails (decoder+waveform): waveform: 5 LOAD pulses, wanted 4 writes
+  seed 3 stray_clk_after   fails (waveform): waveform: 1 CLK pulses after the last LOAD pulse (the first rises at cycle 481)
+  seed 3 clk_left_high     fails (waveform): waveform: CLK is high at the end of the run (since cycle 742)
+  seed 3 glitch_ldac_idle  fails (decoder+waveform): waveform: LDAC low for 1 cycles from cycle 739, at least 3 wanted
+  seed 3 missing_write     fails (decoder+waveform): waveform: 0 LOAD pulses, wanted 1 writes
+  seed 3 repeated_write    fails (decoder+waveform): waveform: 8 LOAD pulses, wanted 7 writes
+  seed 7 flip_bit          fails (decoder+waveform): waveform: write 0, bit 5 (CLK falls at cycle 95): DATA is [0, 0] in cycles 94 to 95, wanted 1 held
+  seed 7 lsb_first         fails (decoder+waveform): waveform: write 0, bit 3 (CLK falls at cycle 75): DATA is [1, 1] in cycles 74 to 75, wanted 0 held
+  seed 7 wrong_dac         fails (decoder+waveform): waveform: write 0, bit 1 (CLK falls at cycle 55): DATA is [0, 0] in cycles 54 to 55, wanted 1 held
+  seed 7 data_setup_0      fails (waveform): waveform: write 0, bit 4 (CLK falls at cycle 85): DATA is [1, 0] in cycles 84 to 85, wanted 0 held
+  seed 7 data_hold_0       fails (decoder+waveform): waveform: write 0, bit 4 (CLK falls at cycle 85): DATA is [1, 0] in cycles 84 to 85, wanted 1 held
+  seed 7 clk_fast_high     fails (waveform): waveform: CLK falls at cycles 44 and 53, 9 apart, at least 10 wanted (1 MHz)
+  seed 7 clk_fast_low      fails (waveform): waveform: CLK falls at cycles 45 and 54, 9 apart, at least 10 wanted (1 MHz)
+  seed 7 twelve_clocks     fails (waveform): waveform: write 0 has 12 CLK falls, wanted 11
+  seed 7 ten_clocks        fails (decoder+waveform): waveform: write 0 has 10 CLK falls, wanted 11
+  seed 7 load_short        fails (waveform): waveform: LOAD low for 2 cycles from cycle 146, at least 3 wanted
+  seed 7 load_same_cycle   fails (waveform): waveform: write 0: LOAD falls 0 cycles after the 11th CLK fall, at least 1 wanted
+  seed 7 clk_during_load   fails (waveform): waveform: write 0: CLK rises at cycle 157, before LOAD rises at cycle 158
+  seed 7 ldac_missing      fails (decoder+waveform): waveform: write 0: 0 LDAC pulses after it, wanted 1
+  seed 7 ldac_extra        fails (decoder+waveform): waveform: write 0: 1 LDAC pulses after it, wanted 0
+  seed 7 ldac_overlap      fails (waveform): waveform: LOAD and LDAC are low together (LOAD 146 to 149, LDAC 148 to 151)
+  seed 7 ldac_short        fails (waveform): waveform: LDAC low for 2 cycles from cycle 149, at least 3 wanted
+  seed 7 ldac_late         fails (waveform): waveform: write 0: LDAC rises at cycle 152, after the next write's first CLK rise at 151
+  seed 7 ldac_held_low     fails (decoder+waveform): waveform: LOAD and LDAC are low together (LOAD 146 to 149, LDAC 145 to 150)
+  seed 7 not_low_by_100    fails (waveform): waveform: CLK is not driven low by cycle 100
+  seed 7 first_too_late    fails (waveform): waveform: the first write's first CLK rise is at cycle 1001, limit 1000
+  seed 7 gap_too_long      fails (waveform): waveform: write 1 begins 1001 cycles after the previous write ended, at most 1000
+  seed 7 write_too_long    fails (waveform): waveform: write 0 takes 1054 cycles from its first CLK rise to its end, at most 1000
+  seed 7 stray_load_after  fails (decoder+waveform): waveform: 11 LOAD pulses, wanted 10 writes
+  seed 7 stray_clk_after   fails (waveform): waveform: 1 CLK pulses after the last LOAD pulse (the first rises at cycle 352)
+  seed 7 clk_left_high     fails (waveform): waveform: CLK is high at the end of the run (since cycle 739)
+  seed 7 glitch_ldac_idle  fails (decoder+waveform): waveform: LDAC low for 1 cycles from cycle 1258, at least 3 wanted
+  seed 7 missing_write     fails (decoder+waveform): waveform: 1 LOAD pulses, wanted 2 writes
+  seed 7 repeated_write    fails (decoder+waveform): waveform: 5 LOAD pulses, wanted 4 writes
+  seed 11 flip_bit          fails (decoder+waveform): waveform: write 0, bit 5 (CLK falls at cycle 95): DATA is [0, 0] in cycles 94 to 95, wanted 1 held
+  seed 11 lsb_first         fails (decoder+waveform): waveform: write 0, bit 3 (CLK falls at cycle 75): DATA is [1, 1] in cycles 74 to 75, wanted 0 held
+  seed 11 wrong_dac         fails (decoder+waveform): waveform: write 0, bit 1 (CLK falls at cycle 55): DATA is [0, 0] in cycles 54 to 55, wanted 1 held
+  seed 11 data_setup_0      fails (waveform): waveform: write 0, bit 4 (CLK falls at cycle 85): DATA is [1, 0] in cycles 84 to 85, wanted 0 held
+  seed 11 data_hold_0       fails (decoder+waveform): waveform: write 0, bit 4 (CLK falls at cycle 85): DATA is [1, 0] in cycles 84 to 85, wanted 1 held
+  seed 11 clk_fast_high     fails (waveform): waveform: CLK falls at cycles 44 and 53, 9 apart, at least 10 wanted (1 MHz)
+  seed 11 clk_fast_low      fails (waveform): waveform: CLK falls at cycles 45 and 54, 9 apart, at least 10 wanted (1 MHz)
+  seed 11 twelve_clocks     fails (waveform): waveform: write 0 has 12 CLK falls, wanted 11
+  seed 11 ten_clocks        fails (decoder+waveform): waveform: write 0 has 10 CLK falls, wanted 11
+  seed 11 load_short        fails (waveform): waveform: LOAD low for 2 cycles from cycle 146, at least 3 wanted
+  seed 11 load_same_cycle   fails (waveform): waveform: write 0: LOAD falls 0 cycles after the 11th CLK fall, at least 1 wanted
+  seed 11 clk_during_load   fails (waveform): waveform: write 0: CLK rises at cycle 157, before LOAD rises at cycle 158
+  seed 11 ldac_missing      fails (decoder+waveform): waveform: write 0: 0 LDAC pulses after it, wanted 1
+  seed 11 ldac_extra        fails (decoder+waveform): waveform: write 0: 1 LDAC pulses after it, wanted 0
+  seed 11 ldac_overlap      fails (waveform): waveform: LOAD and LDAC are low together (LOAD 146 to 149, LDAC 148 to 151)
+  seed 11 ldac_short        fails (waveform): waveform: LDAC low for 2 cycles from cycle 149, at least 3 wanted
+  seed 11 ldac_late         fails (waveform): waveform: write 0: LDAC rises at cycle 152, after the next write's first CLK rise at 151
+  seed 11 ldac_held_low     fails (decoder+waveform): waveform: LOAD and LDAC are low together (LOAD 146 to 149, LDAC 145 to 150)
+  seed 11 not_low_by_100    fails (waveform): waveform: CLK is not driven low by cycle 100
+  seed 11 first_too_late    fails (waveform): waveform: the first write's first CLK rise is at cycle 1001, limit 1000
+  seed 11 gap_too_long      fails (waveform): waveform: write 1 begins 1001 cycles after the previous write ended, at most 1000
+  seed 11 write_too_long    fails (waveform): waveform: write 0 takes 1054 cycles from its first CLK rise to its end, at most 1000
+  seed 11 stray_load_after  fails (decoder+waveform): waveform: 9 LOAD pulses, wanted 8 writes
+  seed 11 stray_clk_after   fails (waveform): waveform: 1 CLK pulses after the last LOAD pulse (the first rises at cycle 871)
+  seed 11 clk_left_high     fails (waveform): waveform: CLK is high at the end of the run (since cycle 871)
+  seed 11 glitch_ldac_idle  fails (decoder+waveform): waveform: LDAC low for 1 cycles from cycle 349, at least 3 wanted
+  seed 11 missing_write     fails (decoder+waveform): waveform: 4 LOAD pulses, wanted 5 writes
+  seed 11 repeated_write    fails (decoder+waveform): waveform: 4 LOAD pulses, wanted 3 writes
+  620 verdicts
+4. RATE
+  seed 1: RATE bytes=12 cycles=1578
+  seed 2: RATE bytes=2 cycles=282
+  seed 3: RATE bytes=8 cycles=1062
+  seed 7: RATE bytes=6 cycles=798
+  seed 11: RATE bytes=5 cycles=669
+5. hand-in rules
+  2 good accepted, 10 bad refused
+6. the real simulator
+  program that never writes a pin: 16 of 16 cases fail; first: case 0 (one write, all zeros, no update: 1 write, 0 updates): FAIL: waveform: CLK is not driven low by cycle 100; decode
+  program that drives P0 low once: 16 of 16 cases fail; first: case 0 (one write, all zeros, no update: 1 write, 0 updates): FAIL: waveform: 0 LOAD pulses, wanted 1 writes; decoder: 1
+7. end to end, with a stand-in simulator that prints the ideal waveform
+  RATE bytes=2 cycles=282; ACCEPT PASS
+SELFTEST PASS

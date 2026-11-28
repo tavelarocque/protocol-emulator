@@ -1,0 +1,1 @@
+-config in_msb_first=1,timeout=100,timeout_vector=33 -mode 0=od

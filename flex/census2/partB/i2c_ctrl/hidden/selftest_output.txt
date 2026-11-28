@@ -1,0 +1,157 @@
+ok    interface: the example is the words 0x11EB, 0x026B, 0x0017, 0x00C4
+ok    interface: the firmware pushes 0x009E, 0x0100, 0x0100
+ok    interface: a one-byte write of 0x55 to 0x20 is 0x0120, 0x0055
+ok    interface: status words 0x0200, 0x0300, 0x0400, and read bytes before a timeout
+ok    interface: the stand-in reads the judge's words back into the same transactions
+ok    example: the sheet's table has every SCL fall, rise and bit of the plan (47 low phases)
+ok    example: START at 1000, repeated START at 3032, STOP at 6022
+ok    example: the sheet's stimulus file is the judge's (14 lines)
+ok    example: N = 8022
+ok    example: the ideal bus passes and decodes as wanted
+ok    example: the decoder sees a repeated START
+ok    seed 1, none (ideal: every edge on its place, SDA set 10 cycles after each fall, timeout after 30 ms): pass
+ok    seed 1: RATE line ['RATE bytes=10 cycles=11446'] equals the generator's span (RATE bytes=10 cycles=11446)
+ok    seed 1, jitter2 (every SCL edge and every START/Sr/STOP edge alternately 2 late and 2 early): pass
+ok    seed 1, late2 (every SCL release, so every edge after it, 2 cycles late (until a stretch re-anchors)): pass
+ok    seed 1, early2 (every SCL release 2 cycles early): pass
+ok    seed 1, lat8 (after a stretch, every edge 8 cycles late (the window)): pass
+ok    seed 1, latm8 (after a stretch, every edge 8 cycles early (the window; SCL high 40 after the stretch)): pass
+ok    seed 1, dat3 (SDA changed 3 cycles after each SCL fall (the earliest allowed)): pass
+ok    seed 1, dat34 (SDA changed 34 cycles after each SCL fall (the latest allowed)): pass
+ok    seed 1, to_min (gives up 25 ms after letting SCL go (the earliest allowed)): pass
+ok    seed 1, to_max (gives up 35 ms after letting SCL go (the latest allowed)): pass
+ok    seed 1, pushlate (every rx word pushed only at the end of its transaction (the timeout word on time)): pass
+ok    seed 1, flipbit (the last bit the controller sends in the run inverted): fail, 7 of 16 cases; first: waveform: transaction 1, clock 25 (the chip's bit): the chip's SDA output is 1 when SCL rises at cycle 5766, wanted 0; decoder: annotation 12 is 'Data
+ok    seed 1, lsbfirst (data bytes written and read least significant bit first): fail, 15 of 16 cases; first: waveform: transaction 1, clock 9 (the chip's bit): the chip's SDA output is 1 when SCL rises at cycle 4072, wanted 0; decoder: annotation 10 is 'Data 
+ok    seed 1, rwflip (the R/W bit of every address byte inverted): fail, 16 of 16 cases; first: waveform: transaction 0, clock 7 (the chip's bit): the chip's SDA output is 0 when SCL rises at cycle 1832, wanted 1; decoder: annotation 1 is 'Write'
+ok    seed 1, acklast (the last byte of a read acknowledged instead of NACKed): fail, 10 of 16 cases; first: waveform: transaction 0, clock 17 (the chip's bit): the chip's SDA output is 0 when SCL rises at cycle 2872, wanted 1; decoder: annotation 5 is 'ACK',
+ok    seed 1, nackall (every byte of a read NACKed): fail, 9 of 16 cases; first: waveform: transaction 1, clock 17 (the chip's bit): the chip's SDA output is 1 when SCL rises at cycle 5936, wanted 0; decoder: annotation 14 is 'NACK
+ok    seed 1, rxwrong (the last read byte pushed with bit 0 inverted): fail, 10 of 16 cases; first: rx: rx word 0 is '0x009f', wanted '0x009e'
+ok    seed 1, rxmissing (the last rx word not pushed): fail, 16 of 16 cases; first: rx: 2 rx words, wanted 3 (first extra or missing: '0x0100')
+ok    seed 1, rxextra (one extra rx word, 0, at the end): fail, 16 of 16 cases; first: rx: 4 rx words, wanted 3 (first extra or missing: '0x0000')
+ok    seed 1, status1 (the done word pushed as 0x0001 instead of 0x0100): fail, 15 of 16 cases; first: rx: rx word 1 is '0x0001', wanted '0x0100'
+ok    seed 1, nosr (a STOP and a new START where a repeated START was asked): fail, 9 of 16 cases; first: waveform: the chip's SCL output has 58 edges, wanted 94; waveform: SCL fall of transaction 1, clock 0 is at cycle 3176, place 3080 (+-2); decoder: ann
+ok    seed 1, late3 (the sixth SCL fall of the run 3 cycles late): fail, 16 of 16 cases; first: waveform: SCL fall of transaction 0, clock 5 is at cycle 1571, place 1568 (+-2)
+ok    seed 1, early3 (the sixth SCL fall of the run 3 cycles early): fail, 16 of 16 cases; first: waveform: SCL fall of transaction 0, clock 5 is at cycle 1565, place 1568 (+-2)
+ok    seed 1, period105 (a clock of 105 cycles: the error adds up): fail, 16 of 16 cases; first: waveform: SCL fall of transaction 0, clock 3 is at cycle 1363, place 1360 (+-2); decoder: annotation 4 is 'Stop', wanted 'Data read: 9E'
+ok    seed 1, nosync (ignores stretching: clocks on as if SCL had risen): fail, 10 of 16 cases; first: waveform: SCL fall of transaction 1, clock 19 is at cycle 5056, place 5086 (+-8)
+ok    seed 1, to_early (gives up 1 cycle before 25 ms): fail, 4 of 16 cases; first: waveform: the timeout word is not pushed between 250000 and 350000 cycles after the chip released SCL at cycle 3962 (pushed: 253961)
+ok    seed 1, to_late (gives up 1 cycle after 35 ms): fail, 4 of 16 cases; first: waveform: the timeout word is not pushed between 250000 and 350000 cycles after the chip released SCL at cycle 3962 (pushed: 353963)
+ok    seed 1, to_never (never gives up: waits for the stretch to end and carries on): fail, 4 of 16 cases; first: waveform: the chip's SCL output has 94 edges, wanted 112; waveform: SCL fall of transaction 1, clock 0 is at cycle 356010, place 356162 (+-8); decoder
+ok    seed 1, to_nostop (after giving up, does not pull SDA low, so no STOP follows): fail, 3 of 16 cases; first: waveform: the chip's SDA output falls at cycle 359660 while SCL is high; next wanted: the STOP rise at 359556 (+-8); decoder: annotation 12 is 'Start 
+ok    seed 1, dat2 (SDA changed 2 cycles after each SCL fall): fail, 16 of 16 cases; first: waveform: the chip's SDA output changes at cycle 1050, 2 cycles after SCL fell at 1048 (transaction 0, clock 0; allowed 3 to 34)
+ok    seed 1, dat35 (SDA changed 35 cycles after each SCL fall): fail, 16 of 16 cases; first: waveform: the chip's SDA output changes at cycle 1083, 35 cycles after SCL fell at 1048 (transaction 0, clock 0; allowed 3 to 34)
+ok    seed 1, lowshort (after a stretch, falls 8 late and releases 2 early: SCL low 46 cycles): fail, 10 of 16 cases; first: waveform: SCL low for 46 cycles at cycle 5094 (at least 47)
+ok    seed 1, highshort (after a stretch, releases 8 late and falls 8 early: SCL high 32 cycles): fail, 10 of 16 cases; first: waveform: SCL high for 32 cycles at cycle 5150 (at least 40)
+ok    seed 1, hdshort (after a stretch, START's SDA fall 8 late and the first SCL fall 1 early: hold 39): fail, 6 of 16 cases; first: waveform: START at cycle 166793: SCL falls 39 cycles later (at least 40)
+ok    seed 1, stopearly3 (the first STOP's SDA rise 3 cycles early): fail, 8 of 16 cases; first: waveform: the chip's SDA output rises at cycle 4893 while SCL is high; next wanted: the STOP rise at 4896 (+-2)
+ok    seed 1, sdaglitch (a one-cycle SDA pulse while SCL is high in the 20th clock): fail, 15 of 16 cases; first: waveform: the chip's SDA output falls at cycle 3156 while SCL is high; next wanted: the STOP rise at 6022 (+-8)
+ok    seed 1, sclglitch (a one-cycle SCL low pulse in the high phase of the 20th clock): fail, 15 of 16 cases; first: waveform: the chip's SCL output has 96 edges, wanted 94; waveform: SCL fall of transaction 1, clock 1 is at cycle 3156, place 3184 (+-2); decoder: ann
+ok    seed 1, startglitch (SDA pulled low for one cycle at cycle 5, before the first START): fail, 16 of 16 cases; first: waveform: the chip's SDA output falls at cycle 5 while SCL is high; next wanted: the START fall at 1000 (+-2)
+ok    seed 1, sdalowend (SDA left low 100 cycles before the end of the run): fail, 16 of 16 cases; first: waveform: the chip's SDA output changes at cycle 7922, after the last STOP; decoder: 16 annotations, wanted 15 (first extra or missing: 'Start')
+ok    seed 1, nackgoon (after a data byte is not acknowledged, writes the rest of the bytes): fail, 1 of 16 cases; first: waveform: SCL fall of transaction 3, clock 0 is at cycle 9152, place 9304 (+-2); decoder: annotation 24 is 'Data write: 33', wanted 'Stop'; rx: rx wor
+ok    seed 1, nodiscard (after a NACK, does not throw away the transaction's remaining words): fail, 4 of 16 cases; first: simulator: pe_sim exited with status 3: ideal_wave: header word 0x0033 asks for 0 bytes
+ok    seed 2, none (ideal: every edge on its place, SDA set 10 cycles after each fall, timeout after 30 ms): pass
+ok    seed 2: RATE line ['RATE bytes=6 cycles=6088'] equals the generator's span (RATE bytes=6 cycles=6088)
+ok    seed 2, jitter2 (every SCL edge and every START/Sr/STOP edge alternately 2 late and 2 early): pass
+ok    seed 2, late2 (every SCL release, so every edge after it, 2 cycles late (until a stretch re-anchors)): pass
+ok    seed 2, early2 (every SCL release 2 cycles early): pass
+ok    seed 2, lat8 (after a stretch, every edge 8 cycles late (the window)): pass
+ok    seed 2, latm8 (after a stretch, every edge 8 cycles early (the window; SCL high 40 after the stretch)): pass
+ok    seed 2, dat3 (SDA changed 3 cycles after each SCL fall (the earliest allowed)): pass
+ok    seed 2, dat34 (SDA changed 34 cycles after each SCL fall (the latest allowed)): pass
+ok    seed 2, to_min (gives up 25 ms after letting SCL go (the earliest allowed)): pass
+ok    seed 2, to_max (gives up 35 ms after letting SCL go (the latest allowed)): pass
+ok    seed 2, pushlate (every rx word pushed only at the end of its transaction (the timeout word on time)): pass
+ok    seed 2, flipbit (the last bit the controller sends in the run inverted): fail, 6 of 16 cases; first: waveform: transaction 1, clock 25 (the chip's bit): the chip's SDA output is 1 when SCL rises at cycle 5766, wanted 0; decoder: annotation 12 is 'Data
+ok    seed 2, lsbfirst (data bytes written and read least significant bit first): fail, 16 of 16 cases; first: waveform: transaction 1, clock 9 (the chip's bit): the chip's SDA output is 1 when SCL rises at cycle 4072, wanted 0; decoder: annotation 10 is 'Data 
+ok    seed 2, rwflip (the R/W bit of every address byte inverted): fail, 16 of 16 cases; first: waveform: transaction 0, clock 7 (the chip's bit): the chip's SDA output is 0 when SCL rises at cycle 1832, wanted 1; decoder: annotation 1 is 'Write'
+ok    seed 2, acklast (the last byte of a read acknowledged instead of NACKed): fail, 14 of 16 cases; first: waveform: transaction 0, clock 17 (the chip's bit): the chip's SDA output is 0 when SCL rises at cycle 2872, wanted 1; decoder: annotation 5 is 'ACK',
+ok    seed 2, nackall (every byte of a read NACKed): fail, 11 of 16 cases; first: waveform: transaction 1, clock 17 (the chip's bit): the chip's SDA output is 1 when SCL rises at cycle 5936, wanted 0; decoder: annotation 14 is 'NACK
+ok    seed 2, rxwrong (the last read byte pushed with bit 0 inverted): fail, 14 of 16 cases; first: rx: rx word 0 is '0x009f', wanted '0x009e'
+ok    seed 2, rxmissing (the last rx word not pushed): fail, 16 of 16 cases; first: rx: 2 rx words, wanted 3 (first extra or missing: '0x0100')
+ok    seed 2, rxextra (one extra rx word, 0, at the end): fail, 16 of 16 cases; first: rx: 4 rx words, wanted 3 (first extra or missing: '0x0000')
+ok    seed 2, status1 (the done word pushed as 0x0001 instead of 0x0100): fail, 16 of 16 cases; first: rx: rx word 1 is '0x0001', wanted '0x0100'
+ok    seed 2, nosr (a STOP and a new START where a repeated START was asked): fail, 10 of 16 cases; first: waveform: the chip's SCL output has 58 edges, wanted 94; waveform: SCL fall of transaction 1, clock 0 is at cycle 3176, place 3080 (+-2); decoder: ann
+ok    seed 2, late3 (the sixth SCL fall of the run 3 cycles late): fail, 16 of 16 cases; first: waveform: SCL fall of transaction 0, clock 5 is at cycle 1571, place 1568 (+-2)
+ok    seed 2, early3 (the sixth SCL fall of the run 3 cycles early): fail, 16 of 16 cases; first: waveform: SCL fall of transaction 0, clock 5 is at cycle 1565, place 1568 (+-2)
+ok    seed 2, period105 (a clock of 105 cycles: the error adds up): fail, 16 of 16 cases; first: waveform: SCL fall of transaction 0, clock 3 is at cycle 1363, place 1360 (+-2); decoder: annotation 4 is 'Stop', wanted 'Data read: 9E'
+ok    seed 2, nosync (ignores stretching: clocks on as if SCL had risen): fail, 9 of 16 cases; first: waveform: SCL fall of transaction 1, clock 19 is at cycle 5056, place 5086 (+-8)
+ok    seed 2, to_early (gives up 1 cycle before 25 ms): fail, 4 of 16 cases; first: waveform: the timeout word is not pushed between 250000 and 350000 cycles after the chip released SCL at cycle 3962 (pushed: 253961)
+ok    seed 2, to_late (gives up 1 cycle after 35 ms): fail, 4 of 16 cases; first: waveform: the timeout word is not pushed between 250000 and 350000 cycles after the chip released SCL at cycle 3962 (pushed: 353963)
+ok    seed 2, to_never (never gives up: waits for the stretch to end and carries on): fail, 4 of 16 cases; first: waveform: the chip's SCL output has 94 edges, wanted 112; waveform: SCL fall of transaction 1, clock 0 is at cycle 356010, place 356162 (+-8); decoder
+ok    seed 2, to_nostop (after giving up, does not pull SDA low, so no STOP follows): fail, 3 of 16 cases; first: waveform: the chip's SDA output falls at cycle 359660 while SCL is high; next wanted: the STOP rise at 359556 (+-8); decoder: annotation 12 is 'Start 
+ok    seed 2, dat2 (SDA changed 2 cycles after each SCL fall): fail, 16 of 16 cases; first: waveform: the chip's SDA output changes at cycle 1050, 2 cycles after SCL fell at 1048 (transaction 0, clock 0; allowed 3 to 34)
+ok    seed 2, dat35 (SDA changed 35 cycles after each SCL fall): fail, 16 of 16 cases; first: waveform: the chip's SDA output changes at cycle 1083, 35 cycles after SCL fell at 1048 (transaction 0, clock 0; allowed 3 to 34)
+ok    seed 2, lowshort (after a stretch, falls 8 late and releases 2 early: SCL low 46 cycles): fail, 7 of 16 cases; first: waveform: SCL low for 46 cycles at cycle 5094 (at least 47)
+ok    seed 2, highshort (after a stretch, releases 8 late and falls 8 early: SCL high 32 cycles): fail, 7 of 16 cases; first: waveform: SCL high for 32 cycles at cycle 5150 (at least 40)
+ok    seed 2, hdshort (after a stretch, START's SDA fall 8 late and the first SCL fall 1 early: hold 39): fail, 4 of 16 cases; first: waveform: START at cycle 166793: SCL falls 39 cycles later (at least 40)
+ok    seed 2, stopearly3 (the first STOP's SDA rise 3 cycles early): fail, 11 of 16 cases; first: waveform: the chip's SDA output rises at cycle 4893 while SCL is high; next wanted: the STOP rise at 4896 (+-2)
+ok    seed 2, sdaglitch (a one-cycle SDA pulse while SCL is high in the 20th clock): fail, 16 of 16 cases; first: waveform: the chip's SDA output falls at cycle 3156 while SCL is high; next wanted: the STOP rise at 6022 (+-8)
+ok    seed 2, sclglitch (a one-cycle SCL low pulse in the high phase of the 20th clock): fail, 16 of 16 cases; first: waveform: the chip's SCL output has 96 edges, wanted 94; waveform: SCL fall of transaction 1, clock 1 is at cycle 3156, place 3184 (+-2); decoder: ann
+ok    seed 2, startglitch (SDA pulled low for one cycle at cycle 5, before the first START): fail, 16 of 16 cases; first: waveform: the chip's SDA output falls at cycle 5 while SCL is high; next wanted: the START fall at 1000 (+-2)
+ok    seed 2, sdalowend (SDA left low 100 cycles before the end of the run): fail, 16 of 16 cases; first: waveform: the chip's SDA output changes at cycle 7922, after the last STOP; decoder: 16 annotations, wanted 15 (first extra or missing: 'Start')
+ok    seed 2, nackgoon (after a data byte is not acknowledged, writes the rest of the bytes): fail, 1 of 16 cases; first: waveform: SCL fall of transaction 3, clock 0 is at cycle 9152, place 9304 (+-2); decoder: annotation 24 is 'Data write: 33', wanted 'Stop'; rx: rx wor
+ok    seed 2, nodiscard (after a NACK, does not throw away the transaction's remaining words): fail, 3 of 16 cases; first: simulator: pe_sim exited with status 3: ideal_wave: header word 0x0033 asks for 0 bytes
+ok    seed 3, none (ideal: every edge on its place, SDA set 10 cycles after each fall, timeout after 30 ms): pass
+ok    seed 3: RATE line ['RATE bytes=3 cycles=5869'] equals the generator's span (RATE bytes=3 cycles=5869)
+ok    seed 3, jitter2 (every SCL edge and every START/Sr/STOP edge alternately 2 late and 2 early): pass
+ok    seed 3, late2 (every SCL release, so every edge after it, 2 cycles late (until a stretch re-anchors)): pass
+ok    seed 3, early2 (every SCL release 2 cycles early): pass
+ok    seed 3, lat8 (after a stretch, every edge 8 cycles late (the window)): pass
+ok    seed 3, latm8 (after a stretch, every edge 8 cycles early (the window; SCL high 40 after the stretch)): pass
+ok    seed 3, dat3 (SDA changed 3 cycles after each SCL fall (the earliest allowed)): pass
+ok    seed 3, dat34 (SDA changed 34 cycles after each SCL fall (the latest allowed)): pass
+ok    seed 3, to_min (gives up 25 ms after letting SCL go (the earliest allowed)): pass
+ok    seed 3, to_max (gives up 35 ms after letting SCL go (the latest allowed)): pass
+ok    seed 3, pushlate (every rx word pushed only at the end of its transaction (the timeout word on time)): pass
+ok    seed 3, flipbit (the last bit the controller sends in the run inverted): fail, 6 of 16 cases; first: waveform: transaction 1, clock 25 (the chip's bit): the chip's SDA output is 1 when SCL rises at cycle 5766, wanted 0; decoder: annotation 12 is 'Data
+ok    seed 3, lsbfirst (data bytes written and read least significant bit first): fail, 16 of 16 cases; first: waveform: transaction 1, clock 9 (the chip's bit): the chip's SDA output is 1 when SCL rises at cycle 4072, wanted 0; decoder: annotation 10 is 'Data 
+ok    seed 3, rwflip (the R/W bit of every address byte inverted): fail, 16 of 16 cases; first: waveform: transaction 0, clock 7 (the chip's bit): the chip's SDA output is 0 when SCL rises at cycle 1832, wanted 1; decoder: annotation 1 is 'Write'
+ok    seed 3, acklast (the last byte of a read acknowledged instead of NACKed): fail, 11 of 16 cases; first: waveform: transaction 0, clock 17 (the chip's bit): the chip's SDA output is 0 when SCL rises at cycle 2872, wanted 1; decoder: annotation 5 is 'ACK',
+ok    seed 3, nackall (every byte of a read NACKed): fail, 10 of 16 cases; first: waveform: transaction 1, clock 17 (the chip's bit): the chip's SDA output is 1 when SCL rises at cycle 5936, wanted 0; decoder: annotation 14 is 'NACK
+ok    seed 3, rxwrong (the last read byte pushed with bit 0 inverted): fail, 11 of 16 cases; first: rx: rx word 0 is '0x009f', wanted '0x009e'
+ok    seed 3, rxmissing (the last rx word not pushed): fail, 16 of 16 cases; first: rx: 2 rx words, wanted 3 (first extra or missing: '0x0100')
+ok    seed 3, rxextra (one extra rx word, 0, at the end): fail, 16 of 16 cases; first: rx: 4 rx words, wanted 3 (first extra or missing: '0x0000')
+ok    seed 3, status1 (the done word pushed as 0x0001 instead of 0x0100): fail, 16 of 16 cases; first: rx: rx word 1 is '0x0001', wanted '0x0100'
+ok    seed 3, nosr (a STOP and a new START where a repeated START was asked): fail, 8 of 16 cases; first: waveform: the chip's SCL output has 58 edges, wanted 94; waveform: SCL fall of transaction 1, clock 0 is at cycle 3176, place 3080 (+-2); decoder: ann
+ok    seed 3, late3 (the sixth SCL fall of the run 3 cycles late): fail, 16 of 16 cases; first: waveform: SCL fall of transaction 0, clock 5 is at cycle 1571, place 1568 (+-2)
+ok    seed 3, early3 (the sixth SCL fall of the run 3 cycles early): fail, 16 of 16 cases; first: waveform: SCL fall of transaction 0, clock 5 is at cycle 1565, place 1568 (+-2)
+ok    seed 3, period105 (a clock of 105 cycles: the error adds up): fail, 16 of 16 cases; first: waveform: SCL fall of transaction 0, clock 3 is at cycle 1363, place 1360 (+-2); decoder: annotation 4 is 'Stop', wanted 'Data read: 9E'
+ok    seed 3, nosync (ignores stretching: clocks on as if SCL had risen): fail, 11 of 16 cases; first: waveform: SCL fall of transaction 1, clock 19 is at cycle 5056, place 5086 (+-8)
+ok    seed 3, to_early (gives up 1 cycle before 25 ms): fail, 4 of 16 cases; first: waveform: the timeout word is not pushed between 250000 and 350000 cycles after the chip released SCL at cycle 3962 (pushed: 253961)
+ok    seed 3, to_late (gives up 1 cycle after 35 ms): fail, 4 of 16 cases; first: waveform: the timeout word is not pushed between 250000 and 350000 cycles after the chip released SCL at cycle 3962 (pushed: 353963)
+ok    seed 3, to_never (never gives up: waits for the stretch to end and carries on): fail, 4 of 16 cases; first: waveform: the chip's SCL output has 94 edges, wanted 112; waveform: SCL fall of transaction 1, clock 0 is at cycle 356010, place 356162 (+-8); decoder
+ok    seed 3, to_nostop (after giving up, does not pull SDA low, so no STOP follows): fail, 1 of 16 cases; first: waveform: the chip's SDA output falls at cycle 359660 while SCL is high; next wanted: the STOP rise at 359556 (+-8); decoder: annotation 12 is 'Start 
+ok    seed 3, dat2 (SDA changed 2 cycles after each SCL fall): fail, 16 of 16 cases; first: waveform: the chip's SDA output changes at cycle 1050, 2 cycles after SCL fell at 1048 (transaction 0, clock 0; allowed 3 to 34)
+ok    seed 3, dat35 (SDA changed 35 cycles after each SCL fall): fail, 16 of 16 cases; first: waveform: the chip's SDA output changes at cycle 1083, 35 cycles after SCL fell at 1048 (transaction 0, clock 0; allowed 3 to 34)
+ok    seed 3, lowshort (after a stretch, falls 8 late and releases 2 early: SCL low 46 cycles): fail, 10 of 16 cases; first: waveform: SCL low for 46 cycles at cycle 5094 (at least 47)
+ok    seed 3, highshort (after a stretch, releases 8 late and falls 8 early: SCL high 32 cycles): fail, 10 of 16 cases; first: waveform: SCL high for 32 cycles at cycle 5150 (at least 40)
+ok    seed 3, hdshort (after a stretch, START's SDA fall 8 late and the first SCL fall 1 early: hold 39): fail, 8 of 16 cases; first: waveform: START at cycle 166793: SCL falls 39 cycles later (at least 40)
+ok    seed 3, stopearly3 (the first STOP's SDA rise 3 cycles early): fail, 5 of 16 cases; first: waveform: the chip's SDA output rises at cycle 4893 while SCL is high; next wanted: the STOP rise at 4896 (+-2)
+ok    seed 3, sdaglitch (a one-cycle SDA pulse while SCL is high in the 20th clock): fail, 15 of 16 cases; first: waveform: the chip's SDA output falls at cycle 3156 while SCL is high; next wanted: the STOP rise at 6022 (+-8)
+ok    seed 3, sclglitch (a one-cycle SCL low pulse in the high phase of the 20th clock): fail, 15 of 16 cases; first: waveform: the chip's SCL output has 96 edges, wanted 94; waveform: SCL fall of transaction 1, clock 1 is at cycle 3156, place 3184 (+-2); decoder: ann
+ok    seed 3, startglitch (SDA pulled low for one cycle at cycle 5, before the first START): fail, 16 of 16 cases; first: waveform: the chip's SDA output falls at cycle 5 while SCL is high; next wanted: the START fall at 1000 (+-2)
+ok    seed 3, sdalowend (SDA left low 100 cycles before the end of the run): fail, 16 of 16 cases; first: waveform: the chip's SDA output changes at cycle 7922, after the last STOP; decoder: 16 annotations, wanted 15 (first extra or missing: 'Start')
+ok    seed 3, nackgoon (after a data byte is not acknowledged, writes the rest of the bytes): fail, 1 of 16 cases; first: waveform: SCL fall of transaction 3, clock 0 is at cycle 9152, place 9304 (+-2); decoder: annotation 24 is 'Data write: 33', wanted 'Stop'; rx: rx wor
+ok    seed 3, nodiscard (after a NACK, does not throw away the transaction's remaining words): fail, 4 of 16 cases; first: simulator: pe_sim exited with status 3: ideal_wave: header word 0x0033 asks for 0 bytes
+ok    hand-in rules: '-mode 0=od -mode 1=od\n' is accepted
+ok    hand-in rules: '-mode 1=od -mode 0=od -config clkdiv=4\n' is accepted
+ok    hand-in rules: '-con clkdiv=2,timeout=100 -m 0=od -m 1=od\n' is accepted
+ok    hand-in rules: '-mode=0=od\n' is refused
+ok    hand-in rules: '-mode 0=pp -mode 1=od\n' is refused
+ok    hand-in rules: '-mode 0=od -mode 1=pp\n' is refused
+ok    hand-in rules: '-mode 0=od\n' is refused
+ok    hand-in rules: '-mode 0=od -mode 1=od -cycles 5\n' is refused
+ok    hand-in rules: '-mode 0=od -mode 1=od -tx x\n' is refused
+ok    hand-in rules: '-mode 0=od -mode 1=od -stimulus x\n' is refused
+ok    hand-in rules: '-mode 0=od -mode 1=od -inputs 0xff\n' is refused
+ok    hand-in rules: '-mode 0=od -mode 1=od -c\n' is refused
+ok    hand-in rules: '-mode 0=od\n-mode 1=od\n' is refused
+ok    real pe_sim, idle program: all 16 cases fail cleanly (waveform: the chip's SCL output has 0 edges, wanted 94; decoder: 1 annotations, wanted 15 (first ext)
+ok    real pe_sim, sclow program: all 16 cases fail cleanly (waveform: the chip's SCL output has 1 edges, wanted 94; waveform: SCL fall of transaction 0, clock 0)
+SELFTEST PASS
+
+real	6m50.751s
+user	9m0.161s
+sys	0m32.913s

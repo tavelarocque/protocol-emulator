@@ -1,0 +1,142 @@
+ok    interface: the task sheet's example gives the words printed in the sheet (0x0000, 0x0001, 0x01C3, 0x0017, 0x0141)
+ok    interface: bit 8 only on the last byte of each packet, the start code first; a start code alone is one word
+ok    example: the sheet's table is the judge's ideal (12 edges)
+ok    example: 0xC3 goes out least significant bit first, as the sheet says
+ok    example: the generator's slot edges are the judge's ideal
+
+waveform    seed expected judge  cases   waveform decoder 
+                                 failed  check    check   what it is
+none        1    pass     pass   0/15    -        -       ideal: first BREAK at cycle 1000, BREAK 176 us, MAB 16 us, MTBF 10 cycles, MBB 10 cycles or padded to BREAK to BREAK of exactly 1204 us
+none        2    pass     pass   0/15    -        -       ideal: first BREAK at cycle 1000, BREAK 176 us, MAB 16 us, MTBF 10 cycles, MBB 10 cycles or padded to BREAK to BREAK of exactly 1204 us
+none        3    pass     pass   0/15    -        -       ideal: first BREAK at cycle 1000, BREAK 176 us, MAB 16 us, MTBF 10 cycles, MBB 10 cycles or padded to BREAK to BREAK of exactly 1204 us
+none        7    pass     pass   0/15    -        -       ideal: first BREAK at cycle 1000, BREAK 176 us, MAB 16 us, MTBF 10 cycles, MBB 10 cycles or padded to BREAK to BREAK of exactly 1204 us
+none        11   pass     pass   0/15    -        -       ideal: first BREAK at cycle 1000, BREAK 176 us, MAB 16 us, MTBF 10 cycles, MBB 10 cycles or padded to BREAK to BREAK of exactly 1204 us
+jitter4     1    pass     pass   0/15    -        -       every edge inside a slot 4 cycles late or early, alternately (the limit)
+jitter4     2    pass     pass   0/15    -        -       every edge inside a slot 4 cycles late or early, alternately (the limit)
+jitter4     3    pass     pass   0/15    -        -       every edge inside a slot 4 cycles late or early, alternately (the limit)
+jitter4     7    pass     pass   0/15    -        -       every edge inside a slot 4 cycles late or early, alternately (the limit)
+jitter4     11   pass     pass   0/15    -        -       every edge inside a slot 4 cycles late or early, alternately (the limit)
+mtbf4       1    pass     pass   0/15    -        -       MTBF of exactly 4 cycles (the shortest allowed)
+mtbf4       2    pass     pass   0/15    -        -       MTBF of exactly 4 cycles (the shortest allowed)
+mtbf4       3    pass     pass   0/15    -        -       MTBF of exactly 4 cycles (the shortest allowed)
+mtbf4       7    pass     pass   0/15    -        -       MTBF of exactly 4 cycles (the shortest allowed)
+mtbf4       11   pass     pass   0/15    -        -       MTBF of exactly 4 cycles (the shortest allowed)
+mtbf5000    1    pass     pass   0/15    -        -       MTBF of exactly 5000 cycles (the limit)
+mtbf5000    2    pass     pass   0/15    -        -       MTBF of exactly 5000 cycles (the limit)
+mtbf5000    3    pass     pass   0/15    -        -       MTBF of exactly 5000 cycles (the limit)
+mtbf5000    7    pass     pass   0/15    -        -       MTBF of exactly 5000 cycles (the limit)
+mtbf5000    11   pass     pass   0/15    -        -       MTBF of exactly 5000 cycles (the limit)
+break4600   1    pass     pass   0/15    -        -       BREAK of exactly 4600 cycles (the shortest allowed)
+break4600   2    pass     pass   0/15    -        -       BREAK of exactly 4600 cycles (the shortest allowed)
+break4600   3    pass     pass   0/15    -        -       BREAK of exactly 4600 cycles (the shortest allowed)
+break4600   7    pass     pass   0/15    -        -       BREAK of exactly 4600 cycles (the shortest allowed)
+break4600   11   pass     pass   0/15    -        -       BREAK of exactly 4600 cycles (the shortest allowed)
+break50000  1    pass     pass   0/15    -        -       BREAK of exactly 50000 cycles (the limit)
+break50000  2    pass     pass   0/15    -        -       BREAK of exactly 50000 cycles (the limit)
+break50000  3    pass     pass   0/15    -        -       BREAK of exactly 50000 cycles (the limit)
+break50000  7    pass     pass   0/15    -        -       BREAK of exactly 50000 cycles (the limit)
+break50000  11   pass     pass   0/15    -        -       BREAK of exactly 50000 cycles (the limit)
+mab600      1    pass     pass   0/15    -        -       MAB of exactly 600 cycles (the shortest allowed)
+mab600      2    pass     pass   0/15    -        -       MAB of exactly 600 cycles (the shortest allowed)
+mab600      3    pass     pass   0/15    -        -       MAB of exactly 600 cycles (the shortest allowed)
+mab600      7    pass     pass   0/15    -        -       MAB of exactly 600 cycles (the shortest allowed)
+mab600      11   pass     pass   0/15    -        -       MAB of exactly 600 cycles (the shortest allowed)
+mab50000    1    pass     pass   0/15    -        -       MAB of exactly 50000 cycles (the limit)
+mab50000    2    pass     pass   0/15    -        -       MAB of exactly 50000 cycles (the limit)
+mab50000    3    pass     pass   0/15    -        -       MAB of exactly 50000 cycles (the limit)
+mab50000    7    pass     pass   0/15    -        -       MAB of exactly 50000 cycles (the limit)
+mab50000    11   pass     pass   0/15    -        -       MAB of exactly 50000 cycles (the limit)
+mbb4        1    pass     pass   0/15    -        -       MBB of exactly 4 cycles, short packets padded in the MAB instead
+mbb4        2    pass     pass   0/15    -        -       MBB of exactly 4 cycles, short packets padded in the MAB instead
+mbb4        3    pass     pass   0/15    -        -       MBB of exactly 4 cycles, short packets padded in the MAB instead
+mbb4        7    pass     pass   0/15    -        -       MBB of exactly 4 cycles, short packets padded in the MAB instead
+mbb4        11   pass     pass   0/15    -        -       MBB of exactly 4 cycles, short packets padded in the MAB instead
+mbb100000   1    pass     pass   0/15    -        -       MBB of exactly 100000 cycles (the limit)
+mbb100000   2    pass     pass   0/15    -        -       MBB of exactly 100000 cycles (the limit)
+mbb100000   3    pass     pass   0/15    -        -       MBB of exactly 100000 cycles (the limit)
+mbb100000   7    pass     pass   0/15    -        -       MBB of exactly 100000 cycles (the limit)
+mbb100000   11   pass     pass   0/15    -        -       MBB of exactly 100000 cycles (the limit)
+start50000  1    pass     pass   0/15    -        -       first BREAK at cycle 50000 (the limit)
+start50000  2    pass     pass   0/15    -        -       first BREAK at cycle 50000 (the limit)
+start50000  3    pass     pass   0/15    -        -       first BREAK at cycle 50000 (the limit)
+start50000  7    pass     pass   0/15    -        -       first BREAK at cycle 50000 (the limit)
+start50000  11   pass     pass   0/15    -        -       first BREAK at cycle 50000 (the limit)
+flipbit     1    fail     fail   15/15   objects  objects one data bit of the last packet inverted
+flipbit     2    fail     fail   15/15   objects  objects one data bit of the last packet inverted
+msbfirst    1    fail     fail   12/15   objects  objects bytes sent most significant bit first
+msbfirst    2    fail     fail   12/15   objects  objects bytes sent most significant bit first
+inverted    1    fail     fail   15/15   objects  objects the whole line inverted: idle low, BREAK high
+inverted    2    fail     fail   15/15   objects  objects the whole line inverted: idle low, BREAK high
+onestop     1    fail     fail   14/15   objects  objects one stop bit: the next slot starts 2000 cycles after the last
+onestop     2    fail     fail   14/15   objects  objects one stop bit: the next slot starts 2000 cycles after the last
+nostart     1    fail     fail   15/15   objects  objects the start code is not sent
+nostart     2    fail     fail   15/15   objects  objects the start code is not sent
+late5       1    fail     fail   13/15   objects  -       one edge inside a slot 5 cycles late
+late5       2    fail     fail   13/15   objects  -       one edge inside a slot 5 cycles late
+early5      1    fail     fail   13/15   objects  -       one edge inside a slot 5 cycles early
+early5      2    fail     fail   13/15   objects  -       one edge inside a slot 5 cycles early
+slow201     1    fail     fail   15/15   objects  -       bits of 201 cycles: the error adds up along a slot
+slow201     2    fail     fail   15/15   objects  -       bits of 201 cycles: the error adds up along a slot
+fast196     1    fail     fail   15/15   objects  objects bits of 196 cycles (2 percent fast)
+fast196     2    fail     fail   15/15   objects  objects bits of 196 cycles (2 percent fast)
+mtbf3       1    fail     fail   14/15   objects  -       MTBF of 3 cycles
+mtbf3       2    fail     fail   14/15   objects  -       MTBF of 3 cycles
+mtbf0       1    fail     fail   14/15   objects  objects MTBF of 0 (E1.11 allows it; this sheet does not, for the decoder)
+mtbf0       2    fail     fail   14/15   objects  objects MTBF of 0 (E1.11 allows it; this sheet does not, for the decoder)
+mbb3        1    fail     fail   8/15    objects  -       MBB of 3 cycles, short packets padded in the MAB
+mbb3        2    fail     fail   8/15    objects  -       MBB of 3 cycles, short packets padded in the MAB
+mtbf5001    1    fail     fail   14/15   objects  -       MTBF of 5001 cycles
+mtbf5001    2    fail     fail   14/15   objects  -       MTBF of 5001 cycles
+break4599   1    fail     fail   15/15   objects  -       BREAK of 4599 cycles
+break4599   2    fail     fail   15/15   objects  -       BREAK of 4599 cycles
+break50001  1    fail     fail   15/15   objects  -       BREAK of 50001 cycles
+break50001  2    fail     fail   15/15   objects  -       BREAK of 50001 cycles
+break80us   1    fail     fail   15/15   objects  objects BREAK of 80 us (4000 cycles), shorter than the decoder's 88
+break80us   2    fail     fail   15/15   objects  objects BREAK of 80 us (4000 cycles), shorter than the decoder's 88
+mab599      1    fail     fail   15/15   objects  -       MAB of 599 cycles
+mab599      2    fail     fail   15/15   objects  -       MAB of 599 cycles
+mab50001    1    fail     fail   15/15   objects  -       MAB of 50001 cycles
+mab50001    2    fail     fail   15/15   objects  -       MAB of 50001 cycles
+mbb100001   1    fail     fail   8/15    objects  -       MBB of 100001 cycles
+mbb100001   2    fail     fail   8/15    objects  -       MBB of 100001 cycles
+b2b60199    1    fail     fail   7/15    objects  -       BREAK to BREAK of 60199 cycles
+b2b60199    2    fail     fail   6/15    objects  -       BREAK to BREAK of 60199 cycles
+start50001  1    fail     fail   15/15   objects  -       first BREAK at cycle 50001
+start50001  2    fail     fail   15/15   objects  -       first BREAK at cycle 50001
+glitch      1    fail     fail   15/15   objects  objects a one-cycle low pulse in the MBB or after the last packet
+glitch      2    fail     fail   15/15   objects  objects a one-cycle low pulse in the MBB or after the last packet
+tail        1    fail     fail   15/15   objects  objects a 1000-cycle low pulse 10000 cycles after the last packet
+tail        2    fail     fail   15/15   objects  objects a 1000-cycle low pulse 10000 cycles after the last packet
+dropslot    1    fail     fail   15/15   objects  objects the last slot of the last packet is not sent
+dropslot    2    fail     fail   15/15   objects  objects the last slot of the last packet is not sent
+extraslot   1    fail     fail   15/15   objects  objects the last slot of the last packet is sent twice
+extraslot   2    fail     fail   15/15   objects  objects the last slot of the last packet is sent twice
+droppkt     1    fail     fail   15/15   objects  objects the last packet is not sent
+droppkt     2    fail     fail   15/15   objects  objects the last packet is not sent
+extrapkt    1    fail     fail   15/15   objects  objects the last packet is sent twice
+extrapkt    2    fail     fail   15/15   objects  objects the last packet is sent twice
+
+ok    seed 1: RATE bytes=631 cycles=1413100, as the generator's edges give
+ok    seed 2: RATE bytes=401 cycles=895400, as the generator's edges give
+ok    seed 3: RATE bytes=562 cycles=1260410, as the generator's edges give
+ok    seed 7: RATE bytes=391 cycles=873300, as the generator's edges give
+ok    seed 11: RATE bytes=608 cycles=1362070, as the generator's edges give
+
+ok    run_args.txt '-mode 0=pp -config clkdiv=8\n': accepted
+ok    run_args.txt '-mo 0=pp\n': accepted
+ok    run_args.txt '-mode 0=pp -mode 1=pp -config set_base=0\n': accepted
+ok    run_args.txt '-config clkdiv=8\n': setup: FAIL: run_args.txt must make P0 push-pull (it is in)
+ok    run_args.txt '-mode 0=od\n': setup: FAIL: run_args.txt must make P0 push-pull (it is od)
+ok    run_args.txt '-mode 0=pp -mode 0=in\n': setup: FAIL: run_args.txt must make P0 push-pull (it is in)
+ok    run_args.txt '-mode 0=pp -tx other.txt\n': setup: FAIL: run_args.txt must not give -tx: the test does or does not use it
+ok    run_args.txt '-mode 0=pp -t other.txt\n': setup: FAIL: run_args.txt must not give -tx: the test does or does not use it
+ok    run_args.txt '-mode 0=pp -cycles 5\n': setup: FAIL: run_args.txt must not give -cycles: the test does or does not use it
+ok    run_args.txt '-mode 0=pp -inputs 0xff\n': setup: FAIL: run_args.txt must not give -inputs: the test does or does not use it
+ok    run_args.txt '-mode 0=pp -stimulus s.txt\n': setup: FAIL: run_args.txt must not give -stimulus: the test does or does not use it
+ok    run_args.txt '-mode 0=pp -c clkdiv=1\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-c'
+ok    run_args.txt '-mode 0=pp\n-config clkdiv=1\n': setup: FAIL: run_args.txt must be one line
+ok    run_args.txt '-mode\n': setup: FAIL: run_args.txt: -mode has no value
+ok    real pe_sim, real_idle_high: every case fails cleanly, no RATE line (case 0 (one slot of 0x00: 1 packet, 2 bytes): FAIL: waveform: packet 0: no BREAK (the line has no more edges); decoder: )
+ok    real pe_sim, real_low_only: every case fails cleanly, no RATE line (case 0 (one slot of 0x00: 1 packet, 2 bytes): FAIL: waveform: packet 0: the BREAK never ends; decoder: packet 0: the dec)
+SELFTEST PASS
+exit 0

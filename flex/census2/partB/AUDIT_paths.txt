@@ -1,0 +1,73 @@
+## spacewire (agent-a17f58d38fe9e3160.jsonl): 17 tool calls
+system paths: -
+
+## ltc (agent-a187e7c12f6bdd10b.jsonl): 20 tool calls
+system paths: -
+
+## xy2_100 (agent-a20395e536222b2a3.jsonl): 18 tool calls
+system paths: -
+
+## dht (agent-a26156444632b8b02.jsonl): 20 tool calls
+system paths: -
+
+## cec (agent-a2f06ebb7cb49fb0d.jsonl): 23 tool calls
+system paths: -
+OUTSIDE Bash FLAG .. :: {"command": "cd WORKSPACE/kits/cec && ./pe_sim run cec.s -tx t_ex.tx -stimulus t_ex.stim -cycles 3000000 $(cat run_args.txt) > out_ex.txt; head -6 out_ex.txt; echo ...; tail -6 out_ex.txt; wc -l out_ex.txt", "description": "Run 1
+
+## jtag (agent-a2f19174bb438844c.jsonl): 17 tool calls
+system paths: -
+
+## arinc429 (agent-a39aaad3956c16c30.jsonl): 21 tool calls
+system paths: -
+
+## i2c_ctrl (agent-a49634a88bb5080d1.jsonl): 27 tool calls
+system paths: -
+OUTSIDE Bash /^[ :: {"command": "cd WORKSPACE/kits/i2c_ctrl && awk 'BEGIN{a=0} {l=$0; sub(/;.*/,\"\",l); gsub(/^[ \\t]+|[ \\t]+$/,\"\",l); if(l==\"\"
+OUTSIDE Bash ~ :: {"command": "cd WORKSPACE/kits/i2c_ctrl && awk 'BEGIN{a=0} {l=$0; sub(/;.*/,\"\",l); gsub(/^[ \\t]+|[ \\t]+$/,\"\",l); if(l==\"\"
+OUTSIDE Bash /^\.align/ :: {"command": "cd WORKSPACE/kits/i2c_ctrl && awk 'BEGIN{a=0} {l=$0; sub(/;.*/,\"\",l); gsub(/^[ \\t]+|[ \\t]+$/,\"\",l); if(l==\"\"
+OUTSIDE Bash ~ :: {"command": "cd WORKSPACE/kits/i2c_ctrl && awk 'BEGIN{a=0} {l=$0; sub(/;.*/,\"\",l); gsub(/^[ \\t]+|[ \\t]+$/,\"\",l); if(l==\"\"
+OUTSIDE Bash /^\./ :: {"command": "cd WORKSPACE/kits/i2c_ctrl && awk 'BEGIN{a=0} {l=$0; sub(/;.*/,\"\",l); gsub(/^[ \\t]+|[ \\t]+$/,\"\",l); if(l==\"\"
+OUTSIDE Bash /^[ :: {"command": "cd WORKSPACE/kits/i2c_ctrl && awk 'BEGIN{a=0} {l=$0; sub(/;.*/,\"\",l); gsub(/^[ \\t]+|[ \\t]+$/,\"\",l); if(l==\"\"
+
+## dshot (agent-a6c9728c628e60a91.jsonl): 12 tool calls
+system paths: -
+
+## lfast (agent-a707fad4253805a5c.jsonl): 18 tool calls
+system paths: -
+
+## usb_ls (agent-a8cfd2e2d88924d61.jsonl): 19 tool calls
+system paths: -
+OUTSIDE Bash /^ :: {"command": "cd WORKSPACE/kits/usb_ls && sed -i '/^        \\.page 1$/d' t1.s && python3 -c \"\nlines=open('t1.s').read().split('
+
+## can (agent-aa00af3fbb9fbe7b2.jsonl): 40 tool calls
+system paths: -
+OUTSIDE Bash /0, :: {"command": "cd WORKSPACE/kits/can && echo \"17-20. Seeds 25, 30, 35, 10 (several losses each): all exact.\" >> notes.md; python3
+
+## tlc5620 (agent-aa43bdf456b8f3e48.jsonl): 15 tool calls
+system paths: -
+
+## caliper (agent-aac6aefad1f549d7a.jsonl): 17 tool calls
+system paths: -
+
+## i2c_target (agent-ac15089f4d7ac9310.jsonl): 22 tool calls
+system paths: -
+
+## wiegand (agent-ac29345ab0ba9fa6d.jsonl): 25 tool calls
+system paths: -
+OUTSIDE Bash FLAG .. :: {"command": "cd WORKSPACE/kits/wiegand && printf '0x0001\\n0x007A\\n0x3039\\n' > t_tx.txt && echo \"0 ff\" > t_stim.txt && ./pe_sim run wiegand.s -tx t_tx.txt -stimulus t_stim.txt -cycles 820000 $(cat run_args.txt) > raw.out; hea
+
+## sent (agent-ac407bb3485be45b8.jsonl): 20 tool calls
+system paths: -
+
+## dmx512 (agent-ace626a27ac120a41.jsonl): 18 tool calls
+system paths: -
+
+## pjon (agent-ad78b8e633b71e441.jsonl): 17 tool calls
+system paths: -
+
+## usb_ls (agent-ad9b700caab5a64cc.jsonl): 28 tool calls
+system paths: -
+
+## sbus (agent-af35e1f5dcddff295.jsonl): 19 tool calls
+system paths: -
+

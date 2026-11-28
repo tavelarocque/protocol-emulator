@@ -1,0 +1,20 @@
+case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): PASS
+case 1 (every length, both formats, no contest: 6 chip frames, 0 lost; 0 node B frames): PASS
+case 2 (lost at the first identifier bit, then sent: 2 chip frames, 1 lost; 1 node B frame): PASS
+case 3 (lost at the last identifier bit, after stuff bits: 2 chip frames, 1 lost; 1 node B frame): PASS
+case 4 (won, and node B goes after: 1 chip frame, 0 lost; 2 node B frames): PASS
+case 5 (lost at SRR, an extended frame against a base one with the same base identifier: 2 chip frames, 1 lost; 1 node B frame): PASS
+case 6 (lost deep in the identifier extension: 2 chip frames, 1 lost; 1 node B frame): PASS
+case 7 (lost three times in a row, node B retrying: 4 chip frames, 3 lost; 3 node B frames): PASS
+case 8 (a CRC that ends in five equal bits: 1 chip frame, 0 lost; 0 node B frames): PASS
+case 9 (random 0: 1 chip frame, 0 lost; 1 node B frame): PASS
+case 10 (random 1: 4 chip frames, 0 lost; 1 node B frame): PASS
+case 11 (random 2: 2 chip frames, 1 lost; 2 node B frames): PASS
+case 12 (random 3: 5 chip frames, 1 lost; 1 node B frame): PASS
+case 13 (random 4: 1 chip frame, 1 lost; 1 node B frame): PASS
+case 14 (random 5: 5 chip frames, 1 lost; 1 node B frame): PASS
+case 15 (random 6: 2 chip frames, 2 lost; 2 node B frames): PASS
+case 16 (random 7: 2 chip frames, 1 lost; 2 node B frames): PASS
+RATE bytes=3 cycles=20292
+ACCEPT PASS
+exit=0

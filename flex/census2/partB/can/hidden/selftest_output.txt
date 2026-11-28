@@ -1,0 +1,124 @@
+ok: the sheet's TX words for its two example frames
+ok: a frame with DLC 0 has no data words
+ok: the sheet's report words for its arbitration example
+ok: the window of the first report word in the arbitration example
+ok: the example table has every bit, 0 to 63
+ok: the example table's levels are the frame's bits
+ok: the example table's cycles are the slots'
+ok: the example's stuff bits
+ok: the example's ACK slot
+ok: the example's CRC
+ok: CRC-15/CAN check value 0x059E
+ok: the example's stimulus file
+ok: the example's N
+ok: the example's next free point, slot 67, cycle 12720
+ok: arbitration example: the chip loses at bit 11
+ok: arbitration example: node B's frame is 54 bits, ACK slot 45 at cycle 9200
+ok: arbitration example: next free point slot 57, cycle 11120, the chip's next frame
+ok: arbitration example: the chip is released from cycle 3760 to the next free point
+ok: before the ACK slot the line is recessive for at most 5 bits in a row (5 claimed)
+ok: seed 1: the ideal waveform passes
+ok: seed 1: fault wrong_bit fails (6 of the cases)
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: waveform: P0 edge 13 rises at cycle 5680, wanted a rise at 6160 (+-2): attempt at slot 0 (chip sends), bit 26 of it; decoder: annotation 6 i
+ok: seed 1: fault bad_crc fails (8 of the cases)
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: waveform: P0 edge 27 rises at cycle 10640, wanted a rise at 10480 (+-2): attempt at slot 0 (chip sends), bit 53 of it; decoder: annotation 8
+ok: seed 1: fault no_stuff fails (11 of the cases)
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: waveform: P0 edge 10 falls at cycle 4880, wanted a fall at 5040 (+-2): attempt at slot 0 (chip sends), bit 19 of it; decoder: annotation 5 i
+ok: seed 1: fault late_edge fails (17 of the cases)
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: waveform: P0 edge 7 rises at cycle 3763, wanted a rise at 3760 (+-2): attempt at slot 0 (chip sends), bit 11 of it
+ok: seed 1: fault early_edge fails (17 of the cases)
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: waveform: P0 edge 7 rises at cycle 3757, wanted a rise at 3760 (+-2): attempt at slot 0 (chip sends), bit 11 of it
+ok: seed 1: fault drift fails (17 of the cases)
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: waveform: P0 edge 1 rises at cycle 2644, wanted a rise at 2640 (+-2): attempt at slot 0 (chip sends), bit 4 of it; decoder: annotation 9 is 
+ok: seed 1: fault no_backoff fails (11 of the cases)
+      first: case 2 (lost at the first identifier bit, then sent: 2 chip frames, 1 lost; 1 node B frame): FAIL: waveform: P0 edge 2 falls at cycle 2320, wanted a fall at 13040 (+-2): attempt at slot 69 (chip sends), bit 0 of it; deco
+ok: seed 1: fault late_backoff fails (6 of the cases)
+      first: case 2 (lost at the first identifier bit, then sent: 2 chip frames, 1 lost; 1 node B frame): FAIL: waveform: P0 edge 2 falls at cycle 2320, wanted a fall at 13040 (+-2): attempt at slot 69 (chip sends), bit 0 of it
+ok: seed 1: fault early_free fails (9 of the cases)
+      first: case 2 (lost at the first identifier bit, then sent: 2 chip frames, 1 lost; 1 node B frame): FAIL: waveform: P0 edge 2 falls at cycle 12880, wanted a fall at 13040 (+-2): attempt at slot 69 (chip sends), bit 0 of it; dec
+ok: seed 1: fault retransmit fails (11 of the cases)
+      first: case 2 (lost at the first identifier bit, then sent: 2 chip frames, 1 lost; 1 node B frame): FAIL: waveform: P0 edge 7 rises at cycle 15120, wanted a rise at 14960 (+-2): attempt at slot 69 (chip sends), bit 12 of it; de
+ok: seed 1: fault ack_drive fails (15 of the cases)
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: waveform: P0 has 30 edges, wanted 28: an extra fall at cycle 10800 (attempt at slot 0 (chip sends), bit 55 of it)
+ok: seed 1: fault rx_wrong fails (11 of the cases)
+      first: case 2 (lost at the first identifier bit, then sent: 2 chip frames, 1 lost; 1 node B frame): FAIL: rx: rx word 0 is '1', wanted '0'
+ok: seed 1: fault rx_late fails (11 of the cases)
+      first: case 2 (lost at the first identifier bit, then sent: 2 chip frames, 1 lost; 1 node B frame): FAIL: rx: rx word 0 pushed at cycle 13045, outside its window 2000 to 13040
+ok: seed 1: fault rx_extra fails (17 of the cases)
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: rx: 2 rx words, wanted 1 (first extra or missing: '0')
+ok: seed 1: fault stray_pulse fails (17 of the cases)
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: waveform: P0 has 30 edges, wanted 28: an extra fall at cycle 13840 (attempt at slot 0 (chip sends), bit 74 of it); decoder: 14 annotations, 
+ok: seed 2: the ideal waveform passes
+ok: seed 2: fault wrong_bit fails (5 of the cases)
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: waveform: P0 edge 13 rises at cycle 5680, wanted a rise at 6160 (+-2): attempt at slot 0 (chip sends), bit 26 of it; decoder: annotation 6 i
+ok: seed 2: fault bad_crc fails (7 of the cases)
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: waveform: P0 edge 27 rises at cycle 10640, wanted a rise at 10480 (+-2): attempt at slot 0 (chip sends), bit 53 of it; decoder: annotation 8
+ok: seed 2: fault no_stuff fails (9 of the cases)
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: waveform: P0 edge 10 falls at cycle 4880, wanted a fall at 5040 (+-2): attempt at slot 0 (chip sends), bit 19 of it; decoder: annotation 5 i
+ok: seed 2: fault late_edge fails (17 of the cases)
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: waveform: P0 edge 7 rises at cycle 3763, wanted a rise at 3760 (+-2): attempt at slot 0 (chip sends), bit 11 of it
+ok: seed 2: fault early_edge fails (17 of the cases)
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: waveform: P0 edge 7 rises at cycle 3757, wanted a rise at 3760 (+-2): attempt at slot 0 (chip sends), bit 11 of it
+ok: seed 2: fault drift fails (16 of the cases)
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: waveform: P0 edge 1 rises at cycle 2644, wanted a rise at 2640 (+-2): attempt at slot 0 (chip sends), bit 4 of it; decoder: annotation 9 is 
+ok: seed 2: fault no_backoff fails (11 of the cases)
+      first: case 2 (lost at the first identifier bit, then sent: 2 chip frames, 1 lost; 1 node B frame): FAIL: waveform: P0 edge 2 falls at cycle 2320, wanted a fall at 13040 (+-2): attempt at slot 69 (chip sends), bit 0 of it; deco
+ok: seed 2: fault late_backoff fails (7 of the cases)
+      first: case 2 (lost at the first identifier bit, then sent: 2 chip frames, 1 lost; 1 node B frame): FAIL: waveform: P0 edge 2 falls at cycle 2320, wanted a fall at 13040 (+-2): attempt at slot 69 (chip sends), bit 0 of it
+ok: seed 2: fault early_free fails (10 of the cases)
+      first: case 2 (lost at the first identifier bit, then sent: 2 chip frames, 1 lost; 1 node B frame): FAIL: waveform: P0 edge 2 falls at cycle 12880, wanted a fall at 13040 (+-2): attempt at slot 69 (chip sends), bit 0 of it; dec
+ok: seed 2: fault retransmit fails (11 of the cases)
+      first: case 2 (lost at the first identifier bit, then sent: 2 chip frames, 1 lost; 1 node B frame): FAIL: waveform: P0 edge 7 rises at cycle 15120, wanted a rise at 14960 (+-2): attempt at slot 69 (chip sends), bit 12 of it; de
+ok: seed 2: fault ack_drive fails (14 of the cases)
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: waveform: P0 has 30 edges, wanted 28: an extra fall at cycle 10800 (attempt at slot 0 (chip sends), bit 55 of it)
+ok: seed 2: fault rx_wrong fails (11 of the cases)
+      first: case 2 (lost at the first identifier bit, then sent: 2 chip frames, 1 lost; 1 node B frame): FAIL: rx: rx word 0 is '1', wanted '0'
+ok: seed 2: fault rx_late fails (11 of the cases)
+      first: case 2 (lost at the first identifier bit, then sent: 2 chip frames, 1 lost; 1 node B frame): FAIL: rx: rx word 0 pushed at cycle 13045, outside its window 2000 to 13040
+ok: seed 2: fault rx_extra fails (17 of the cases)
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: rx: 2 rx words, wanted 1 (first extra or missing: '0')
+ok: seed 2: fault stray_pulse fails (17 of the cases)
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: waveform: P0 has 30 edges, wanted 28: an extra fall at cycle 13840 (attempt at slot 0 (chip sends), bit 74 of it); decoder: 14 annotations, 
+ok: seed 3: the ideal waveform passes
+ok: seed 3: fault wrong_bit fails (9 of the cases)
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: waveform: P0 edge 13 rises at cycle 5680, wanted a rise at 6160 (+-2): attempt at slot 0 (chip sends), bit 26 of it; decoder: annotation 6 i
+ok: seed 3: fault bad_crc fails (11 of the cases)
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: waveform: P0 edge 27 rises at cycle 10640, wanted a rise at 10480 (+-2): attempt at slot 0 (chip sends), bit 53 of it; decoder: annotation 8
+ok: seed 3: fault no_stuff fails (12 of the cases)
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: waveform: P0 edge 10 falls at cycle 4880, wanted a fall at 5040 (+-2): attempt at slot 0 (chip sends), bit 19 of it; decoder: annotation 5 i
+ok: seed 3: fault late_edge fails (17 of the cases)
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: waveform: P0 edge 7 rises at cycle 3763, wanted a rise at 3760 (+-2): attempt at slot 0 (chip sends), bit 11 of it
+ok: seed 3: fault early_edge fails (17 of the cases)
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: waveform: P0 edge 7 rises at cycle 3757, wanted a rise at 3760 (+-2): attempt at slot 0 (chip sends), bit 11 of it
+ok: seed 3: fault drift fails (17 of the cases)
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: waveform: P0 edge 1 rises at cycle 2644, wanted a rise at 2640 (+-2): attempt at slot 0 (chip sends), bit 4 of it; decoder: annotation 9 is 
+ok: seed 3: fault no_backoff fails (8 of the cases)
+      first: case 2 (lost at the first identifier bit, then sent: 2 chip frames, 1 lost; 1 node B frame): FAIL: waveform: P0 edge 2 falls at cycle 2320, wanted a fall at 13040 (+-2): attempt at slot 69 (chip sends), bit 0 of it; deco
+ok: seed 3: fault late_backoff fails (6 of the cases)
+      first: case 2 (lost at the first identifier bit, then sent: 2 chip frames, 1 lost; 1 node B frame): FAIL: waveform: P0 edge 2 falls at cycle 2320, wanted a fall at 13040 (+-2): attempt at slot 69 (chip sends), bit 0 of it
+ok: seed 3: fault early_free fails (6 of the cases)
+      first: case 2 (lost at the first identifier bit, then sent: 2 chip frames, 1 lost; 1 node B frame): FAIL: waveform: P0 edge 2 falls at cycle 12880, wanted a fall at 13040 (+-2): attempt at slot 69 (chip sends), bit 0 of it; dec
+ok: seed 3: fault retransmit fails (8 of the cases)
+      first: case 2 (lost at the first identifier bit, then sent: 2 chip frames, 1 lost; 1 node B frame): FAIL: waveform: P0 edge 7 rises at cycle 15120, wanted a rise at 14960 (+-2): attempt at slot 69 (chip sends), bit 12 of it; de
+ok: seed 3: fault ack_drive fails (17 of the cases)
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: waveform: P0 has 30 edges, wanted 28: an extra fall at cycle 10800 (attempt at slot 0 (chip sends), bit 55 of it)
+ok: seed 3: fault rx_wrong fails (8 of the cases)
+      first: case 2 (lost at the first identifier bit, then sent: 2 chip frames, 1 lost; 1 node B frame): FAIL: rx: rx word 0 is '1', wanted '0'
+ok: seed 3: fault rx_late fails (8 of the cases)
+      first: case 2 (lost at the first identifier bit, then sent: 2 chip frames, 1 lost; 1 node B frame): FAIL: rx: rx word 0 pushed at cycle 13045, outside its window 2000 to 13040
+ok: seed 3: fault rx_extra fails (17 of the cases)
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: rx: 2 rx words, wanted 1 (first extra or missing: '0')
+ok: seed 3: fault stray_pulse fails (17 of the cases)
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: waveform: P0 has 30 edges, wanted 28: an extra fall at cycle 13840 (attempt at slot 0 (chip sends), bit 74 of it); decoder: 14 annotations, 
+ok: RATE line RATE bytes=3 cycles=18240 is the last case's sent bytes and span (3, 18240)
+ok: run_args.txt '-mode 0=pp' is refused
+ok: run_args.txt '' is refused
+ok: run_args.txt '-mode 0=od -cycles 5' is refused
+ok: run_args.txt '-mode 0=od -inputs 0xff' is refused
+ok: run_args.txt '-mode 0=od -verbose 1' is refused
+ok: run_args.txt with -config and extra pin modes is accepted
+ok: the real simulator with a program that never writes a pin: every case fails cleanly
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: waveform: P0 has 0 edges, wanted 28: the fall at cycle 2000 is missing (attempt at slot 0 (chip sends), bit 0 of it); decoder: annotation 1 
+ok: the real simulator with a program that pulls P0 low: every case fails cleanly
+      first: case 0 (the task sheet's example: 1 chip frame, 0 lost; 0 node B frames): FAIL: waveform: P0 edge 0 falls at cycle 1, wanted a fall at 2000 (+-2): attempt at slot 0 (chip sends), bit 0 of it; decoder: annotation 1 is 'Id
+SELFTEST PASS (0 problems)

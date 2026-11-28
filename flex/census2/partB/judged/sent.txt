@@ -1,0 +1,19 @@
+case 0 (all zeros: 1 frame): PASS
+case 1 (all fifteens: 1 frame): PASS
+case 2 (the task sheet's example: 1 frame): PASS
+case 3 (the task sheet's words: 2 frames): PASS
+case 4 (status 0 to 7: 8 frames): PASS
+case 5 (status 8 to 15: 8 frames): PASS
+case 6 (CRC values 0 to 7: 8 frames): PASS
+case 7 (CRC values 8 to 15: 8 frames): PASS
+case 8 (random 0: 1 frame): PASS
+case 9 (random 1: 4 frames): PASS
+case 10 (random 2: 1 frame): PASS
+case 11 (random 3: 4 frames): PASS
+case 12 (random 4: 1 frame): PASS
+case 13 (random 5: 7 frames): PASS
+case 14 (random 6: 2 frames): PASS
+case 15 (random 7: 8 frames): PASS
+RATE bytes=28 cycles=75630
+ACCEPT PASS
+exit=0

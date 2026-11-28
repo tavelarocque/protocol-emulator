@@ -1,0 +1,1 @@
+-config start=0,clkdiv=25,sideset_base=0,sideset_count=1,out_base=1,out_count=1,threshold=16,timeout=39368,timeout_vector=0 -mode 0=pp -mode 1=pp

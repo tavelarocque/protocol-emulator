@@ -1,0 +1,21 @@
+## ltc (agent-a0715b7d418e5fe18.jsonl): 44 tool calls, 0 hits
+## spacewire (agent-a166b455185c8f6c5.jsonl): 49 tool calls, 0 hits
+## tlc5620 (agent-a24639a6f94df6fd3.jsonl): 53 tool calls, 0 hits
+## dmx512 (agent-a57310ff101bebd52.jsonl): 54 tool calls, 0 hits
+## pjon (agent-a5dfc69bc143a4fb5.jsonl): 44 tool calls, 0 hits
+## arinc429 (agent-a6c8686625f25b343.jsonl): 39 tool calls, 0 hits
+## caliper (agent-a73ba9b3ea5201b1d.jsonl): 51 tool calls, 1 hits
+HIT Bash .hex git ls-tree -r --name-only origin/demo flex/census/ook flex/census/dcf77 flex/census/lpc | grep -v -E '\.s$|\.hex$|/full|no_delay|no_sideset'; echo ===; git show origin/demo:flex/census/ook/TASK.md
+## dht (agent-a82b9b39c21805541.jsonl): 52 tool calls, 0 hits
+## cec (agent-a8664e50e6576c387.jsonl): 45 tool calls, 0 hits
+## lfast (agent-a8cc67e9780274967.jsonl): 46 tool calls, 0 hits
+## wiegand (agent-a8e2cc5d3a86625ec.jsonl): 53 tool calls, 0 hits
+## sbus (agent-a91e6cb8c0cf9c8af.jsonl): 46 tool calls, 0 hits
+## i2c_target (agent-ab824dac32ebb5d14.jsonl): 60 tool calls, 0 hits
+## xy2_100 (agent-ace333add27c53008.jsonl): 43 tool calls, 0 hits
+## sent (agent-ace75115dd0f7eb84.jsonl): 59 tool calls, 0 hits
+## can (agent-acf92d69df789e333.jsonl): 50 tool calls, 0 hits
+## dshot (agent-ad337050fdb8acf0e.jsonl): 52 tool calls, 0 hits
+## i2c_ctrl (agent-ad49a0e8881aecc6b.jsonl): 62 tool calls, 0 hits
+## usb_ls (agent-aded8fb6902dd0f86.jsonl): 57 tool calls, 0 hits
+## jtag (agent-af82e5d6404e1811b.jsonl): 55 tool calls, 0 hits

@@ -1,0 +1,19 @@
+case 0 (the task sheet's example: 1 reading, 1 completed): PASS
+case 1 (an AM2302 below zero, then 100 %: 2 readings, 2 completed): PASS
+case 2 (a DHT11: 2 readings, 2 completed): PASS
+case 3 (all zeros, all ones: 3 readings, 3 completed): PASS
+case 4 (every time at its minimum, then its maximum, then by turns: 3 readings, 3 completed): PASS
+case 5 (a sensor that does not answer, then one that does: 5 readings, 2 completed): PASS
+case 6 (a sensor that stops part way: 5 readings, 1 completed): PASS
+case 7 (a wrong checksum, passed on as sent: 2 readings, 2 completed): PASS
+case 8 (random 0: 2 readings, 2 completed): PASS
+case 9 (random 1: 4 readings, 3 completed): PASS
+case 10 (random 2: 1 reading, 1 completed): PASS
+case 11 (random 3: 5 readings, 3 completed): PASS
+case 12 (random 4: 4 readings, 3 completed): PASS
+case 13 (random 5: 1 reading, 1 completed): PASS
+case 14 (random 6: 3 readings, 3 completed): PASS
+case 15 (random 7: 4 readings, 1 completed): PASS
+RATE bytes=5 cycles=6057322
+ACCEPT PASS
+exit=0

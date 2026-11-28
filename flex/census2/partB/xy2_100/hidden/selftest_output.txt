@@ -1,0 +1,210 @@
+interface
+  ok
+code
+  ok: 2000 words
+waveforms, seed 1
+  pass, as it must: ideal
+  pass, as it must: data changes 8 cycles before its rising edge (hold 5, the limit)
+  pass, as it must: data changes 7 cycles after its rising edge (setup 5, the limit)
+  pass, as it must: CLK high 10 cycles
+  pass, as it must: CLK high 15 cycles
+  pass, as it must: every rising edge up to 1 cycle off
+  pass, as it must: first rise at cycle 1000
+  pass, as it must: CLK low at cycle 100, first rise at 110
+  pass, as it must: lines held after the closing rising edge
+  pass, as it must: lines moved 7 cycles after the closing rising edge
+  fail, as it must: one X bit flipped [decoder+waveform] waveform: X wrong at the falling edge of CLK at cycle 712 (frame 0, position bit 10)
+  fail, as it must: Y parity wrong [decoder+waveform] waveform: Y wrong at the falling edge of CLK at cycle 1487 (frame 1, the parity bit)
+  fail, as it must: X least significant bit first [decoder+waveform] waveform: X wrong at the falling edge of CLK at cycle 587 (frame 0, position bit 15)
+  fail, as it must: control bits 000 [decoder+waveform] waveform: X and Y wrong at the falling edge of CLK at cycle 562 (frame 0, control bit 2)
+  fail, as it must: SYNC low for 2 bits [decoder+waveform] waveform: SYNC wrong at the falling edge of CLK at cycle 962 (frame 0, position bit 0)
+  fail, as it must: SYNC high through the parity bit [decoder+waveform] waveform: SYNC wrong at the falling edge of CLK at cycle 987 (frame 0, the parity bit)
+  fail, as it must: X and Y swapped [decoder+waveform] waveform: X and Y wrong at the falling edge of CLK at cycle 587 (frame 0, position bit 15)
+  fail, as it must: a pair missing [decoder+waveform] waveform: 61 rising edges of CLK, wanted 81 (20 for each of 4 pairs and one to close the last)
+  fail, as it must: a pair sent twice [decoder+waveform] waveform: 101 rising edges of CLK, wanted 81 (20 for each of 4 pairs and one to close the last)
+  fail, as it must: no closing rising edge [decoder+waveform] waveform: 80 rising edges of CLK, wanted 81 (20 for each of 4 pairs and one to close the last)
+  fail, as it must: the last pair sent again [decoder+waveform] waveform: 101 rising edges of CLK, wanted 81 (20 for each of 4 pairs and one to close the last)
+  fail, as it must: a frame of zeros after the last pair [decoder+waveform] waveform: 101 rising edges of CLK, wanted 81 (20 for each of 4 pairs and one to close the last)
+  fail, as it must: CLK falls after the closing rising edge [waveform] waveform: CLK falls again after the rising edge that closes the last frame (cycle 2500)
+  fail, as it must: SYNC changes 11 cycles after the closing rising edge [waveform] waveform: SYNC changes at cycle 2511, 11 cycles after the rising edge that closes the last frame (at most 10)
+  fail, as it must: one rising edge 2 cycles late [waveform] waveform: rising edge 30 of CLK is 752 cycles after the first, ideal 750 (limit +-1)
+  fail, as it must: period 26 [waveform] waveform: rising edge 2 of CLK is 52 cycles after the first, ideal 50 (limit +-1)
+  fail, as it must: high 9 [waveform] waveform: CLK high for 9 cycles from cycle 500, 10 to 15 allowed
+  fail, as it must: high 16 [waveform] waveform: CLK high for 16 cycles from cycle 500, 10 to 15 allowed
+  fail, as it must: setup 4 [waveform] waveform: SYNC changes at cycle 508, 4 cycles from a falling edge of CLK at 512 (at least 5)
+  fail, as it must: hold 4 [waveform] waveform: SYNC changes at cycle 966, 4 cycles from a falling edge of CLK at 962 (at least 5)
+  fail, as it must: a gap of one bit between frames 0 and 1 [waveform] waveform: rising edge 20 of CLK is 525 cycles after the first, ideal 500 (limit +-1)
+  fail, as it must: CLK low only at cycle 101 [waveform] waveform: CLK is not driven low by cycle 100
+  fail, as it must: first rise at 1001 [waveform] waveform: the first rising edge of CLK is at cycle 1001, limit 1000
+  fail, as it must: CLK low 9 cycles before the first rise [waveform] waveform: CLK is low only 9 cycles before its first rising edge, at least 10 wanted
+  fail, as it must: a CLK pulse before the first frame [decoder+waveform] waveform: rising edge 1 of CLK is 60 cycles after the first, ideal 25 (limit +-1)
+  fail, as it must: a glitch on X [waveform] waveform: X changes 3 times between cycles 1112 and 1137, at most once between two falling edges of CLK
+  10 good passed, 26 broken failed, of 10 and 26
+  RATE bytes=16 cycles=2498
+waveforms, seed 2
+  pass, as it must: ideal
+  pass, as it must: data changes 8 cycles before its rising edge (hold 5, the limit)
+  pass, as it must: data changes 7 cycles after its rising edge (setup 5, the limit)
+  pass, as it must: CLK high 10 cycles
+  pass, as it must: CLK high 15 cycles
+  pass, as it must: every rising edge up to 1 cycle off
+  pass, as it must: first rise at cycle 1000
+  pass, as it must: CLK low at cycle 100, first rise at 110
+  pass, as it must: lines held after the closing rising edge
+  pass, as it must: lines moved 7 cycles after the closing rising edge
+  fail, as it must: one X bit flipped [decoder+waveform] waveform: X wrong at the falling edge of CLK at cycle 712 (frame 0, position bit 10)
+  fail, as it must: Y parity wrong [decoder+waveform] waveform: Y wrong at the falling edge of CLK at cycle 1487 (frame 1, the parity bit)
+  fail, as it must: X least significant bit first [decoder+waveform] waveform: X wrong at the falling edge of CLK at cycle 687 (frame 0, position bit 11)
+  fail, as it must: control bits 000 [decoder+waveform] waveform: X and Y wrong at the falling edge of CLK at cycle 562 (frame 0, control bit 2)
+  fail, as it must: SYNC low for 2 bits [decoder+waveform] waveform: SYNC wrong at the falling edge of CLK at cycle 962 (frame 0, position bit 0)
+  fail, as it must: SYNC high through the parity bit [decoder+waveform] waveform: SYNC wrong at the falling edge of CLK at cycle 987 (frame 0, the parity bit)
+  fail, as it must: X and Y swapped [decoder+waveform] waveform: X and Y wrong at the falling edge of CLK at cycle 712 (frame 0, position bit 10)
+  fail, as it must: a pair missing [decoder+waveform] waveform: 41 rising edges of CLK, wanted 61 (20 for each of 3 pairs and one to close the last)
+  fail, as it must: a pair sent twice [decoder+waveform] waveform: 81 rising edges of CLK, wanted 61 (20 for each of 3 pairs and one to close the last)
+  fail, as it must: no closing rising edge [decoder+waveform] waveform: 60 rising edges of CLK, wanted 61 (20 for each of 3 pairs and one to close the last)
+  fail, as it must: the last pair sent again [decoder+waveform] waveform: 81 rising edges of CLK, wanted 61 (20 for each of 3 pairs and one to close the last)
+  fail, as it must: a frame of zeros after the last pair [decoder+waveform] waveform: 81 rising edges of CLK, wanted 61 (20 for each of 3 pairs and one to close the last)
+  fail, as it must: CLK falls after the closing rising edge [waveform] waveform: CLK falls again after the rising edge that closes the last frame (cycle 2000)
+  fail, as it must: SYNC changes 11 cycles after the closing rising edge [waveform] waveform: SYNC changes at cycle 2011, 11 cycles after the rising edge that closes the last frame (at most 10)
+  fail, as it must: one rising edge 2 cycles late [waveform] waveform: rising edge 30 of CLK is 752 cycles after the first, ideal 750 (limit +-1)
+  fail, as it must: period 26 [waveform] waveform: rising edge 2 of CLK is 52 cycles after the first, ideal 50 (limit +-1)
+  fail, as it must: high 9 [waveform] waveform: CLK high for 9 cycles from cycle 500, 10 to 15 allowed
+  fail, as it must: high 16 [waveform] waveform: CLK high for 16 cycles from cycle 500, 10 to 15 allowed
+  fail, as it must: setup 4 [waveform] waveform: SYNC changes at cycle 508, 4 cycles from a falling edge of CLK at 512 (at least 5)
+  fail, as it must: hold 4 [waveform] waveform: SYNC changes at cycle 966, 4 cycles from a falling edge of CLK at 962 (at least 5)
+  fail, as it must: a gap of one bit between frames 0 and 1 [waveform] waveform: rising edge 20 of CLK is 525 cycles after the first, ideal 500 (limit +-1)
+  fail, as it must: CLK low only at cycle 101 [waveform] waveform: CLK is not driven low by cycle 100
+  fail, as it must: first rise at 1001 [waveform] waveform: the first rising edge of CLK is at cycle 1001, limit 1000
+  fail, as it must: CLK low 9 cycles before the first rise [waveform] waveform: CLK is low only 9 cycles before its first rising edge, at least 10 wanted
+  fail, as it must: a CLK pulse before the first frame [decoder+waveform] waveform: rising edge 1 of CLK is 60 cycles after the first, ideal 25 (limit +-1)
+  fail, as it must: a glitch on X [waveform] waveform: X changes 3 times between cycles 1112 and 1137, at most once between two falling edges of CLK
+  10 good passed, 26 broken failed, of 10 and 26
+  RATE bytes=12 cycles=1998
+waveforms, seed 3
+  pass, as it must: ideal
+  pass, as it must: data changes 8 cycles before its rising edge (hold 5, the limit)
+  pass, as it must: data changes 7 cycles after its rising edge (setup 5, the limit)
+  pass, as it must: CLK high 10 cycles
+  pass, as it must: CLK high 15 cycles
+  pass, as it must: every rising edge up to 1 cycle off
+  pass, as it must: first rise at cycle 1000
+  pass, as it must: CLK low at cycle 100, first rise at 110
+  pass, as it must: lines held after the closing rising edge
+  pass, as it must: lines moved 7 cycles after the closing rising edge
+  fail, as it must: one X bit flipped [decoder+waveform] waveform: X wrong at the falling edge of CLK at cycle 712 (frame 0, position bit 10)
+  fail, as it must: Y parity wrong [decoder+waveform] waveform: Y wrong at the falling edge of CLK at cycle 1487 (frame 1, the parity bit)
+  fail, as it must: X least significant bit first [decoder+waveform] waveform: X wrong at the falling edge of CLK at cycle 637 (frame 0, position bit 13)
+  fail, as it must: control bits 000 [decoder+waveform] waveform: X and Y wrong at the falling edge of CLK at cycle 562 (frame 0, control bit 2)
+  fail, as it must: SYNC low for 2 bits [decoder+waveform] waveform: SYNC wrong at the falling edge of CLK at cycle 962 (frame 0, position bit 0)
+  fail, as it must: SYNC high through the parity bit [decoder+waveform] waveform: SYNC wrong at the falling edge of CLK at cycle 987 (frame 0, the parity bit)
+  fail, as it must: X and Y swapped [decoder+waveform] waveform: X and Y wrong at the falling edge of CLK at cycle 587 (frame 0, position bit 15)
+  fail, as it must: a pair missing [decoder+waveform] waveform: 61 rising edges of CLK, wanted 81 (20 for each of 4 pairs and one to close the last)
+  fail, as it must: a pair sent twice [decoder+waveform] waveform: 101 rising edges of CLK, wanted 81 (20 for each of 4 pairs and one to close the last)
+  fail, as it must: no closing rising edge [decoder+waveform] waveform: 80 rising edges of CLK, wanted 81 (20 for each of 4 pairs and one to close the last)
+  fail, as it must: the last pair sent again [decoder+waveform] waveform: 101 rising edges of CLK, wanted 81 (20 for each of 4 pairs and one to close the last)
+  fail, as it must: a frame of zeros after the last pair [decoder+waveform] waveform: 101 rising edges of CLK, wanted 81 (20 for each of 4 pairs and one to close the last)
+  fail, as it must: CLK falls after the closing rising edge [waveform] waveform: CLK falls again after the rising edge that closes the last frame (cycle 2500)
+  fail, as it must: SYNC changes 11 cycles after the closing rising edge [waveform] waveform: SYNC changes at cycle 2511, 11 cycles after the rising edge that closes the last frame (at most 10)
+  fail, as it must: one rising edge 2 cycles late [waveform] waveform: rising edge 30 of CLK is 752 cycles after the first, ideal 750 (limit +-1)
+  fail, as it must: period 26 [waveform] waveform: rising edge 2 of CLK is 52 cycles after the first, ideal 50 (limit +-1)
+  fail, as it must: high 9 [waveform] waveform: CLK high for 9 cycles from cycle 500, 10 to 15 allowed
+  fail, as it must: high 16 [waveform] waveform: CLK high for 16 cycles from cycle 500, 10 to 15 allowed
+  fail, as it must: setup 4 [waveform] waveform: SYNC changes at cycle 508, 4 cycles from a falling edge of CLK at 512 (at least 5)
+  fail, as it must: hold 4 [waveform] waveform: SYNC changes at cycle 966, 4 cycles from a falling edge of CLK at 962 (at least 5)
+  fail, as it must: a gap of one bit between frames 0 and 1 [waveform] waveform: rising edge 20 of CLK is 525 cycles after the first, ideal 500 (limit +-1)
+  fail, as it must: CLK low only at cycle 101 [waveform] waveform: CLK is not driven low by cycle 100
+  fail, as it must: first rise at 1001 [waveform] waveform: the first rising edge of CLK is at cycle 1001, limit 1000
+  fail, as it must: CLK low 9 cycles before the first rise [waveform] waveform: CLK is low only 9 cycles before its first rising edge, at least 10 wanted
+  fail, as it must: a CLK pulse before the first frame [decoder+waveform] waveform: rising edge 1 of CLK is 60 cycles after the first, ideal 25 (limit +-1)
+  fail, as it must: a glitch on X [waveform] waveform: X changes 2 times between cycles 1112 and 1137, at most once between two falling edges of CLK
+  10 good passed, 26 broken failed, of 10 and 26
+  RATE bytes=16 cycles=2498
+waveforms, seed 7
+  pass, as it must: ideal
+  pass, as it must: data changes 8 cycles before its rising edge (hold 5, the limit)
+  pass, as it must: data changes 7 cycles after its rising edge (setup 5, the limit)
+  pass, as it must: CLK high 10 cycles
+  pass, as it must: CLK high 15 cycles
+  pass, as it must: every rising edge up to 1 cycle off
+  pass, as it must: first rise at cycle 1000
+  pass, as it must: CLK low at cycle 100, first rise at 110
+  pass, as it must: lines held after the closing rising edge
+  pass, as it must: lines moved 7 cycles after the closing rising edge
+  fail, as it must: one X bit flipped [decoder+waveform] waveform: X wrong at the falling edge of CLK at cycle 712 (frame 0, position bit 10)
+  fail, as it must: Y parity wrong [decoder+waveform] waveform: Y wrong at the falling edge of CLK at cycle 1487 (frame 1, the parity bit)
+  fail, as it must: X least significant bit first [decoder+waveform] waveform: X wrong at the falling edge of CLK at cycle 612 (frame 0, position bit 14)
+  fail, as it must: control bits 000 [decoder+waveform] waveform: X and Y wrong at the falling edge of CLK at cycle 562 (frame 0, control bit 2)
+  fail, as it must: SYNC low for 2 bits [decoder+waveform] waveform: SYNC wrong at the falling edge of CLK at cycle 962 (frame 0, position bit 0)
+  fail, as it must: SYNC high through the parity bit [decoder+waveform] waveform: SYNC wrong at the falling edge of CLK at cycle 987 (frame 0, the parity bit)
+  fail, as it must: X and Y swapped [decoder+waveform] waveform: X and Y wrong at the falling edge of CLK at cycle 587 (frame 0, position bit 15)
+  fail, as it must: a pair missing [decoder+waveform] waveform: 81 rising edges of CLK, wanted 101 (20 for each of 5 pairs and one to close the last)
+  fail, as it must: a pair sent twice [decoder+waveform] waveform: 121 rising edges of CLK, wanted 101 (20 for each of 5 pairs and one to close the last)
+  fail, as it must: no closing rising edge [decoder+waveform] waveform: 100 rising edges of CLK, wanted 101 (20 for each of 5 pairs and one to close the last)
+  fail, as it must: the last pair sent again [decoder+waveform] waveform: 121 rising edges of CLK, wanted 101 (20 for each of 5 pairs and one to close the last)
+  fail, as it must: a frame of zeros after the last pair [decoder+waveform] waveform: 121 rising edges of CLK, wanted 101 (20 for each of 5 pairs and one to close the last)
+  fail, as it must: CLK falls after the closing rising edge [waveform] waveform: CLK falls again after the rising edge that closes the last frame (cycle 3000)
+  fail, as it must: SYNC changes 11 cycles after the closing rising edge [waveform] waveform: SYNC changes at cycle 3011, 11 cycles after the rising edge that closes the last frame (at most 10)
+  fail, as it must: one rising edge 2 cycles late [waveform] waveform: rising edge 30 of CLK is 752 cycles after the first, ideal 750 (limit +-1)
+  fail, as it must: period 26 [waveform] waveform: rising edge 2 of CLK is 52 cycles after the first, ideal 50 (limit +-1)
+  fail, as it must: high 9 [waveform] waveform: CLK high for 9 cycles from cycle 500, 10 to 15 allowed
+  fail, as it must: high 16 [waveform] waveform: CLK high for 16 cycles from cycle 500, 10 to 15 allowed
+  fail, as it must: setup 4 [waveform] waveform: SYNC changes at cycle 508, 4 cycles from a falling edge of CLK at 512 (at least 5)
+  fail, as it must: hold 4 [waveform] waveform: SYNC changes at cycle 966, 4 cycles from a falling edge of CLK at 962 (at least 5)
+  fail, as it must: a gap of one bit between frames 0 and 1 [waveform] waveform: rising edge 20 of CLK is 525 cycles after the first, ideal 500 (limit +-1)
+  fail, as it must: CLK low only at cycle 101 [waveform] waveform: CLK is not driven low by cycle 100
+  fail, as it must: first rise at 1001 [waveform] waveform: the first rising edge of CLK is at cycle 1001, limit 1000
+  fail, as it must: CLK low 9 cycles before the first rise [waveform] waveform: CLK is low only 9 cycles before its first rising edge, at least 10 wanted
+  fail, as it must: a CLK pulse before the first frame [decoder+waveform] waveform: rising edge 1 of CLK is 60 cycles after the first, ideal 25 (limit +-1)
+  fail, as it must: a glitch on X [waveform] waveform: X changes 2 times between cycles 1112 and 1137, at most once between two falling edges of CLK
+  10 good passed, 26 broken failed, of 10 and 26
+  RATE bytes=20 cycles=2998
+waveforms, seed 11
+  pass, as it must: ideal
+  pass, as it must: data changes 8 cycles before its rising edge (hold 5, the limit)
+  pass, as it must: data changes 7 cycles after its rising edge (setup 5, the limit)
+  pass, as it must: CLK high 10 cycles
+  pass, as it must: CLK high 15 cycles
+  pass, as it must: every rising edge up to 1 cycle off
+  pass, as it must: first rise at cycle 1000
+  pass, as it must: CLK low at cycle 100, first rise at 110
+  pass, as it must: lines held after the closing rising edge
+  pass, as it must: lines moved 7 cycles after the closing rising edge
+  fail, as it must: one X bit flipped [decoder+waveform] waveform: X wrong at the falling edge of CLK at cycle 712 (frame 0, position bit 10)
+  fail, as it must: Y parity wrong [decoder+waveform] waveform: Y wrong at the falling edge of CLK at cycle 1487 (frame 1, the parity bit)
+  fail, as it must: X least significant bit first [decoder+waveform] waveform: X wrong at the falling edge of CLK at cycle 612 (frame 0, position bit 14)
+  fail, as it must: control bits 000 [decoder+waveform] waveform: X and Y wrong at the falling edge of CLK at cycle 562 (frame 0, control bit 2)
+  fail, as it must: SYNC low for 2 bits [decoder+waveform] waveform: SYNC wrong at the falling edge of CLK at cycle 962 (frame 0, position bit 0)
+  fail, as it must: SYNC high through the parity bit [decoder+waveform] waveform: SYNC wrong at the falling edge of CLK at cycle 987 (frame 0, the parity bit)
+  fail, as it must: X and Y swapped [decoder+waveform] waveform: X and Y wrong at the falling edge of CLK at cycle 687 (frame 0, position bit 11)
+  fail, as it must: a pair missing [decoder+waveform] waveform: 101 rising edges of CLK, wanted 121 (20 for each of 6 pairs and one to close the last)
+  fail, as it must: a pair sent twice [decoder+waveform] waveform: 141 rising edges of CLK, wanted 121 (20 for each of 6 pairs and one to close the last)
+  fail, as it must: no closing rising edge [decoder+waveform] waveform: 120 rising edges of CLK, wanted 121 (20 for each of 6 pairs and one to close the last)
+  fail, as it must: the last pair sent again [decoder+waveform] waveform: 141 rising edges of CLK, wanted 121 (20 for each of 6 pairs and one to close the last)
+  fail, as it must: a frame of zeros after the last pair [decoder+waveform] waveform: 141 rising edges of CLK, wanted 121 (20 for each of 6 pairs and one to close the last)
+  fail, as it must: CLK falls after the closing rising edge [waveform] waveform: CLK falls again after the rising edge that closes the last frame (cycle 3500)
+  fail, as it must: SYNC changes 11 cycles after the closing rising edge [waveform] waveform: SYNC changes at cycle 3511, 11 cycles after the rising edge that closes the last frame (at most 10)
+  fail, as it must: one rising edge 2 cycles late [waveform] waveform: rising edge 30 of CLK is 752 cycles after the first, ideal 750 (limit +-1)
+  fail, as it must: period 26 [waveform] waveform: rising edge 2 of CLK is 52 cycles after the first, ideal 50 (limit +-1)
+  fail, as it must: high 9 [waveform] waveform: CLK high for 9 cycles from cycle 500, 10 to 15 allowed
+  fail, as it must: high 16 [waveform] waveform: CLK high for 16 cycles from cycle 500, 10 to 15 allowed
+  fail, as it must: setup 4 [waveform] waveform: SYNC changes at cycle 508, 4 cycles from a falling edge of CLK at 512 (at least 5)
+  fail, as it must: hold 4 [waveform] waveform: SYNC changes at cycle 966, 4 cycles from a falling edge of CLK at 962 (at least 5)
+  fail, as it must: a gap of one bit between frames 0 and 1 [waveform] waveform: rising edge 20 of CLK is 525 cycles after the first, ideal 500 (limit +-1)
+  fail, as it must: CLK low only at cycle 101 [waveform] waveform: CLK is not driven low by cycle 100
+  fail, as it must: first rise at 1001 [waveform] waveform: the first rising edge of CLK is at cycle 1001, limit 1000
+  fail, as it must: CLK low 9 cycles before the first rise [waveform] waveform: CLK is low only 9 cycles before its first rising edge, at least 10 wanted
+  fail, as it must: a CLK pulse before the first frame [decoder+waveform] waveform: rising edge 1 of CLK is 60 cycles after the first, ideal 25 (limit +-1)
+  fail, as it must: a glitch on X [waveform] waveform: X changes 2 times between cycles 1112 and 1137, at most once between two falling edges of CLK
+  10 good passed, 26 broken failed, of 10 and 26
+  RATE bytes=24 cycles=3498
+waveforms in all: 50 good passed, 130 broken failed, of 50 and 130
+hand-in rules
+  4 good accepted and 12 bad refused, unless WRONG above
+end to end, through accept.py's main with a stand-in simulator
+  ideal (jittered): ACCEPT PASS, RATE bytes=4 cycles=997
+  one X bit flipped: ACCEPT FAIL, no RATE line
+  hold 4: ACCEPT FAIL, no RATE line
+the real simulator
+  idle: 16 cases, all failed cleanly; first: case 0 (one pair, both axes at the centre: 1 pair): FAIL: waveform: CLK is not driven low by cycle 100; decoder: axis X:
+  low_once: 16 cases, all failed cleanly; first: case 0 (one pair, both axes at the centre: 1 pair): FAIL: waveform: CLK never rises; decoder: axis X: 0 annotations, wan
+SELFTEST PASS

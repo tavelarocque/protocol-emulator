@@ -1,0 +1,220 @@
+ok    interface: the sheet's example gives the words printed in the sheet (0x00AC, 0x03E0, 0x0713, 0x03E8, then 0x0400 twelve times, then 0x0009)
+ok    interface: 17 words a frame, flags bit 0 ch17, bit 1 ch18, bit 2 frame lost, bit 3 failsafe
+ok    example: the sheet's 25 bytes are the judge's and the generator's (0F AC 00 DF C4 D1 07 40 00 02 10 80 00 04 20 00 01 08 40 00 02 10 80 09 00)
+ok    example: the sheet's table for its first three bytes is the judge's ideal (14 transitions)
+ok    example: the sheet states the frame's 94 transitions
+ok    example: the generator's transitions for the example are the judge's ideal
+ok    frame: 300 bits, 25 bytes of 12, in every case; 14 cases
+
+waveform     seed expected judge  cases   waveform decoder 
+                                  failed  check    check   what it is
+none         1    pass     pass   0/14    -        -       ideal: P0 low at cycle 1, first frame at cycle 8000, frames every 100000 cycles
+
+ok    seed 1: RATE bytes=23 cycles=37799, as the generator's transitions give
+
+none         2    pass     pass   0/14    -        -       ideal: P0 low at cycle 1, first frame at cycle 8000, frames every 100000 cycles
+
+ok    seed 2: RATE bytes=23 cycles=37799, as the generator's transitions give
+
+none         3    pass     pass   0/14    -        -       ideal: P0 low at cycle 1, first frame at cycle 8000, frames every 100000 cycles
+
+ok    seed 3: RATE bytes=92 cycles=337799, as the generator's transitions give
+
+none         7    pass     pass   0/14    -        -       ideal: P0 low at cycle 1, first frame at cycle 8000, frames every 100000 cycles
+
+ok    seed 7: RATE bytes=23 cycles=37799, as the generator's transitions give
+
+none         11   pass     pass   0/14    -        -       ideal: P0 low at cycle 1, first frame at cycle 8000, frames every 100000 cycles
+
+ok    seed 11: RATE bytes=69 cycles=237799, as the generator's transitions give
+
+jitter2      1    pass     pass   0/14    -        -       every other transition 2 cycles late, the rest 2 early (the limit)
+jitter2      2    pass     pass   0/14    -        -       every other transition 2 cycles late, the rest 2 early (the limit)
+jitter2      3    pass     pass   0/14    -        -       every other transition 2 cycles late, the rest 2 early (the limit)
+jitter2      7    pass     pass   0/14    -        -       every other transition 2 cycles late, the rest 2 early (the limit)
+jitter2      11   pass     pass   0/14    -        -       every other transition 2 cycles late, the rest 2 early (the limit)
+period70000  1    pass     pass   0/14    -        -       frames every 70000 cycles (7 ms, the limit)
+period70000  2    pass     pass   0/14    -        -       frames every 70000 cycles (7 ms, the limit)
+period70000  3    pass     pass   0/14    -        -       frames every 70000 cycles (7 ms, the limit)
+period70000  7    pass     pass   0/14    -        -       frames every 70000 cycles (7 ms, the limit)
+period70000  11   pass     pass   0/14    -        -       frames every 70000 cycles (7 ms, the limit)
+period140000 1    pass     pass   0/14    -        -       frames every 140000 cycles (14 ms, the limit)
+period140000 2    pass     pass   0/14    -        -       frames every 140000 cycles (14 ms, the limit)
+period140000 3    pass     pass   0/14    -        -       frames every 140000 cycles (14 ms, the limit)
+period140000 7    pass     pass   0/14    -        -       frames every 140000 cycles (14 ms, the limit)
+period140000 11   pass     pass   0/14    -        -       frames every 140000 cycles (14 ms, the limit)
+uneven       1    pass     pass   0/14    -        -       frame periods alternating 70000 and 140000
+uneven       2    pass     pass   0/14    -        -       frame periods alternating 70000 and 140000
+uneven       3    pass     pass   0/14    -        -       frame periods alternating 70000 and 140000
+uneven       7    pass     pass   0/14    -        -       frame periods alternating 70000 and 140000
+uneven       11   pass     pass   0/14    -        -       frame periods alternating 70000 and 140000
+start5000    1    pass     pass   0/14    -        -       first frame at cycle 5000 (the earliest allowed)
+start5000    2    pass     pass   0/14    -        -       first frame at cycle 5000 (the earliest allowed)
+start5000    3    pass     pass   0/14    -        -       first frame at cycle 5000 (the earliest allowed)
+start5000    7    pass     pass   0/14    -        -       first frame at cycle 5000 (the earliest allowed)
+start5000    11   pass     pass   0/14    -        -       first frame at cycle 5000 (the earliest allowed)
+start70000   1    pass     pass   0/14    -        -       first frame at cycle 70000 (the limit)
+start70000   2    pass     pass   0/14    -        -       first frame at cycle 70000 (the limit)
+start70000   3    pass     pass   0/14    -        -       first frame at cycle 70000 (the limit)
+start70000   7    pass     pass   0/14    -        -       first frame at cycle 70000 (the limit)
+start70000   11   pass     pass   0/14    -        -       first frame at cycle 70000 (the limit)
+low100       1    pass     pass   0/14    -        -       P0 driven low at cycle 100 (the limit)
+low100       2    pass     pass   0/14    -        -       P0 driven low at cycle 100 (the limit)
+low100       3    pass     pass   0/14    -        -       P0 driven low at cycle 100 (the limit)
+low100       7    pass     pass   0/14    -        -       P0 driven low at cycle 100 (the limit)
+low100       11   pass     pass   0/14    -        -       P0 driven low at cycle 100 (the limit)
+flipbit      1    fail     fail   14/14   objects  objects one channel bit of the last frame inverted, parity made to match
+flipbit      2    fail     fail   14/14   objects  objects one channel bit of the last frame inverted, parity made to match
+flipbit      3    fail     fail   14/14   objects  objects one channel bit of the last frame inverted, parity made to match
+flipbit      7    fail     fail   14/14   objects  objects one channel bit of the last frame inverted, parity made to match
+flipbit      11   fail     fail   14/14   objects  objects one channel bit of the last frame inverted, parity made to match
+badparity    1    fail     fail   14/14   objects  objects one parity bit of the last frame inverted
+badparity    2    fail     fail   14/14   objects  objects one parity bit of the last frame inverted
+badparity    3    fail     fail   14/14   objects  objects one parity bit of the last frame inverted
+badparity    7    fail     fail   14/14   objects  objects one parity bit of the last frame inverted
+badparity    11   fail     fail   14/14   objects  objects one parity bit of the last frame inverted
+oddparity    1    fail     fail   14/14   objects  objects odd parity on every byte
+oddparity    2    fail     fail   14/14   objects  objects odd parity on every byte
+oddparity    3    fail     fail   14/14   objects  objects odd parity on every byte
+oddparity    7    fail     fail   14/14   objects  objects odd parity on every byte
+oddparity    11   fail     fail   14/14   objects  objects odd parity on every byte
+noparity     1    fail     fail   14/14   objects  objects no parity bit (11-bit bytes)
+noparity     2    fail     fail   14/14   objects  objects no parity bit (11-bit bytes)
+noparity     3    fail     fail   14/14   objects  objects no parity bit (11-bit bytes)
+noparity     7    fail     fail   14/14   objects  objects no parity bit (11-bit bytes)
+noparity     11   fail     fail   14/14   objects  objects no parity bit (11-bit bytes)
+onestop      1    fail     fail   14/14   objects  objects one stop bit (11-bit bytes)
+onestop      2    fail     fail   14/14   objects  objects one stop bit (11-bit bytes)
+onestop      3    fail     fail   14/14   objects  objects one stop bit (11-bit bytes)
+onestop      7    fail     fail   14/14   objects  objects one stop bit (11-bit bytes)
+onestop      11   fail     fail   14/14   objects  objects one stop bit (11-bit bytes)
+msbfirst     1    fail     fail   14/14   objects  objects bytes sent most significant bit first
+msbfirst     2    fail     fail   14/14   objects  objects bytes sent most significant bit first
+msbfirst     3    fail     fail   14/14   objects  objects bytes sent most significant bit first
+msbfirst     7    fail     fail   14/14   objects  objects bytes sent most significant bit first
+msbfirst     11   fail     fail   14/14   objects  objects bytes sent most significant bit first
+chanmsb      1    fail     fail   11/14   objects  objects each channel packed most significant bit first
+chanmsb      2    fail     fail   11/14   objects  objects each channel packed most significant bit first
+chanmsb      3    fail     fail   11/14   objects  objects each channel packed most significant bit first
+chanmsb      7    fail     fail   11/14   objects  objects each channel packed most significant bit first
+chanmsb      11   fail     fail   11/14   objects  objects each channel packed most significant bit first
+flagswap     1    fail     fail   8/14    objects  objects frame lost and failsafe in each other's bits
+flagswap     2    fail     fail   7/14    objects  objects frame lost and failsafe in each other's bits
+flagswap     3    fail     fail   10/14   objects  objects frame lost and failsafe in each other's bits
+flagswap     7    fail     fail   9/14    objects  objects frame lost and failsafe in each other's bits
+flagswap     11   fail     fail   10/14   objects  objects frame lost and failsafe in each other's bits
+header00     1    fail     fail   14/14   objects  objects header 0x00 instead of 0x0F
+header00     2    fail     fail   14/14   objects  objects header 0x00 instead of 0x0F
+header00     3    fail     fail   14/14   objects  objects header 0x00 instead of 0x0F
+header00     7    fail     fail   14/14   objects  objects header 0x00 instead of 0x0F
+header00     11   fail     fail   14/14   objects  objects header 0x00 instead of 0x0F
+footer04     1    fail     fail   14/14   objects  objects footer 0x04 instead of 0x00
+footer04     2    fail     fail   14/14   objects  objects footer 0x04 instead of 0x00
+footer04     3    fail     fail   14/14   objects  objects footer 0x04 instead of 0x00
+footer04     7    fail     fail   14/14   objects  objects footer 0x04 instead of 0x00
+footer04     11   fail     fail   14/14   objects  objects footer 0x04 instead of 0x00
+nofooter     1    fail     fail   14/14   objects  objects 24 bytes, no footer
+nofooter     2    fail     fail   14/14   objects  objects 24 bytes, no footer
+nofooter     3    fail     fail   14/14   objects  objects 24 bytes, no footer
+nofooter     7    fail     fail   14/14   objects  objects 24 bytes, no footer
+nofooter     11   fail     fail   14/14   objects  objects 24 bytes, no footer
+upright      1    fail     fail   14/14   objects  objects the line not inverted: idle high, start bit low
+upright      2    fail     fail   14/14   objects  objects the line not inverted: idle high, start bit low
+upright      3    fail     fail   14/14   objects  objects the line not inverted: idle high, start bit low
+upright      7    fail     fail   14/14   objects  objects the line not inverted: idle high, start bit low
+upright      11   fail     fail   14/14   objects  objects the line not inverted: idle high, start bit low
+late3        1    fail     fail   14/14   objects  -       one transition 3 cycles late
+late3        2    fail     fail   14/14   objects  -       one transition 3 cycles late
+late3        3    fail     fail   14/14   objects  -       one transition 3 cycles late
+late3        7    fail     fail   14/14   objects  -       one transition 3 cycles late
+late3        11   fail     fail   14/14   objects  -       one transition 3 cycles late
+early3       1    fail     fail   14/14   objects  -       one transition 3 cycles early
+early3       2    fail     fail   14/14   objects  -       one transition 3 cycles early
+early3       3    fail     fail   14/14   objects  -       one transition 3 cycles early
+early3       7    fail     fail   14/14   objects  -       one transition 3 cycles early
+early3       11   fail     fail   14/14   objects  -       one transition 3 cycles early
+slow101      1    fail     fail   14/14   objects  -       bits of 101 cycles: the error adds up along a frame
+slow101      2    fail     fail   14/14   objects  -       bits of 101 cycles: the error adds up along a frame
+slow101      3    fail     fail   14/14   objects  -       bits of 101 cycles: the error adds up along a frame
+slow101      7    fail     fail   14/14   objects  -       bits of 101 cycles: the error adds up along a frame
+slow101      11   fail     fail   14/14   objects  -       bits of 101 cycles: the error adds up along a frame
+fast98       1    fail     fail   14/14   objects  -       bits of 98 cycles
+fast98       2    fail     fail   14/14   objects  -       bits of 98 cycles
+fast98       3    fail     fail   14/14   objects  -       bits of 98 cycles
+fast98       7    fail     fail   14/14   objects  -       bits of 98 cycles
+fast98       11   fail     fail   14/14   objects  -       bits of 98 cycles
+gap1bit      1    fail     fail   14/14   objects  -       one bit time of idle between bytes 11 and 12
+gap1bit      2    fail     fail   14/14   objects  -       one bit time of idle between bytes 11 and 12
+gap1bit      3    fail     fail   14/14   objects  -       one bit time of idle between bytes 11 and 12
+gap1bit      7    fail     fail   14/14   objects  -       one bit time of idle between bytes 11 and 12
+gap1bit      11   fail     fail   14/14   objects  -       one bit time of idle between bytes 11 and 12
+gap13bits    1    fail     fail   14/14   objects  objects 13 bit times of idle between bytes 11 and 12
+gap13bits    2    fail     fail   14/14   objects  objects 13 bit times of idle between bytes 11 and 12
+gap13bits    3    fail     fail   14/14   objects  objects 13 bit times of idle between bytes 11 and 12
+gap13bits    7    fail     fail   14/14   objects  objects 13 bit times of idle between bytes 11 and 12
+gap13bits    11   fail     fail   14/14   objects  objects 13 bit times of idle between bytes 11 and 12
+period69999  1    fail     fail   8/14    objects  -       frames every 69999 cycles
+period69999  2    fail     fail   7/14    objects  -       frames every 69999 cycles
+period69999  3    fail     fail   11/14   objects  -       frames every 69999 cycles
+period69999  7    fail     fail   8/14    objects  -       frames every 69999 cycles
+period69999  11   fail     fail   9/14    objects  -       frames every 69999 cycles
+period140001 1    fail     fail   8/14    objects  -       frames every 140001 cycles
+period140001 2    fail     fail   7/14    objects  -       frames every 140001 cycles
+period140001 3    fail     fail   11/14   objects  -       frames every 140001 cycles
+period140001 7    fail     fail   8/14    objects  -       frames every 140001 cycles
+period140001 11   fail     fail   9/14    objects  -       frames every 140001 cycles
+start4999    1    fail     fail   14/14   objects  -       first frame at cycle 4999
+start4999    2    fail     fail   14/14   objects  -       first frame at cycle 4999
+start4999    3    fail     fail   14/14   objects  -       first frame at cycle 4999
+start4999    7    fail     fail   14/14   objects  -       first frame at cycle 4999
+start4999    11   fail     fail   14/14   objects  -       first frame at cycle 4999
+start70001   1    fail     fail   14/14   objects  -       first frame at cycle 70001
+start70001   2    fail     fail   14/14   objects  -       first frame at cycle 70001
+start70001   3    fail     fail   14/14   objects  -       first frame at cycle 70001
+start70001   7    fail     fail   14/14   objects  -       first frame at cycle 70001
+start70001   11   fail     fail   14/14   objects  -       first frame at cycle 70001
+low101       1    fail     fail   14/14   objects  -       P0 driven low at cycle 101
+low101       2    fail     fail   14/14   objects  -       P0 driven low at cycle 101
+low101       3    fail     fail   14/14   objects  -       P0 driven low at cycle 101
+low101       7    fail     fail   14/14   objects  -       P0 driven low at cycle 101
+low101       11   fail     fail   14/14   objects  -       P0 driven low at cycle 101
+tail         1    fail     fail   14/14   objects  objects a 1-cycle pulse 20000 cycles after the last frame
+tail         2    fail     fail   14/14   objects  objects a 1-cycle pulse 20000 cycles after the last frame
+tail         3    fail     fail   14/14   objects  objects a 1-cycle pulse 20000 cycles after the last frame
+tail         7    fail     fail   14/14   objects  objects a 1-cycle pulse 20000 cycles after the last frame
+tail         11   fail     fail   14/14   objects  objects a 1-cycle pulse 20000 cycles after the last frame
+glitch       1    fail     fail   14/14   objects  objects a 1-cycle pulse between the first frame and the next
+glitch       2    fail     fail   14/14   objects  objects a 1-cycle pulse between the first frame and the next
+glitch       3    fail     fail   14/14   objects  objects a 1-cycle pulse between the first frame and the next
+glitch       7    fail     fail   14/14   objects  objects a 1-cycle pulse between the first frame and the next
+glitch       11   fail     fail   14/14   objects  objects a 1-cycle pulse between the first frame and the next
+dropframe    1    fail     fail   14/14   objects  objects the last frame is not sent
+dropframe    2    fail     fail   14/14   objects  objects the last frame is not sent
+dropframe    3    fail     fail   14/14   objects  objects the last frame is not sent
+dropframe    7    fail     fail   14/14   objects  objects the last frame is not sent
+dropframe    11   fail     fail   14/14   objects  objects the last frame is not sent
+extraframe   1    fail     fail   14/14   objects  objects the last frame is sent twice
+extraframe   2    fail     fail   14/14   objects  objects the last frame is sent twice
+extraframe   3    fail     fail   14/14   objects  objects the last frame is sent twice
+extraframe   7    fail     fail   14/14   objects  objects the last frame is sent twice
+extraframe   11   fail     fail   14/14   objects  objects the last frame is sent twice
+
+ok    run_args.txt '-mode 0=pp -config clkdiv=10\n': accepted
+ok    run_args.txt '-mo 0=pp\n': accepted
+ok    run_args.txt '-mode 0=pp -mode 3=in\n': accepted
+ok    run_args.txt '-mode 0=pp -tx other.txt\n': setup: FAIL: run_args.txt must not give -tx: the test does
+ok    run_args.txt '-mode 0=pp -t other.txt\n': setup: FAIL: run_args.txt must not give -tx: the test does
+ok    run_args.txt '-mode 0=pp -cycles 5\n': setup: FAIL: run_args.txt must not give -cycles: the test does
+ok    run_args.txt '-mode 0=pp -inputs 0xff\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-inputs'
+ok    run_args.txt '-mode 0=pp -stimulus s.txt\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-stimulus'
+ok    run_args.txt '-mode 0=pp -c clkdiv=1\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-c'
+ok    run_args.txt '-mode 0=pp\n-config clkdiv=1\n': setup: FAIL: run_args.txt must be one line
+ok    run_args.txt '-mode\n': setup: FAIL: run_args.txt: -mode has no value
+ok    run_args.txt '-config clkdiv=10\n': setup: FAIL: run_args.txt must make P0 push-pull (-mode 0=pp)
+ok    run_args.txt '-mode 0=od\n': setup: FAIL: run_args.txt must make P0 push-pull (-mode 0=pp)
+ok    run_args.txt '-mode 0=pp -mode 1=pp\n': setup: FAIL: run_args.txt makes P1 an output; only P0 may be one
+ok    run_args.txt '-mode 0=pp -mode 7=od\n': setup: FAIL: run_args.txt makes P7 an output; only P0 may be one
+ok    run_args.txt '-mode 0=push\n': setup: FAIL: run_args.txt: -mode '0=push' is not P=pp|od|in
+ok    real pe_sim, real_idle_high: every case fails cleanly, no RATE line (case 0 (all zero: 1 frame): FAIL: waveform: P0 is not driven low by cycle 100; decoder: sbus_futaba: frame 0 h)
+ok    real pe_sim, real_low_only: every case fails cleanly, no RATE line (case 0 (all zero: 1 frame): FAIL: waveform: 0 separate bursts of transitions on P0, wanted 1 frames; decoder: )
+SELFTEST PASS

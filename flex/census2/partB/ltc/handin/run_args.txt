@@ -1,0 +1,1 @@
+-config threshold=4,crc_poly=1,crc_init=1,timeout=3000,timeout_vector=6 -mode 0=pp

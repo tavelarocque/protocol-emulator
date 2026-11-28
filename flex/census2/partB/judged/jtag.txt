@@ -1,0 +1,18 @@
+case 0 (the task sheet's example: 3 commands, 12 scan bits): PASS
+case 1 (resets and idles only: 4 commands, 0 scan bits): PASS
+case 2 (shortest scans: 5 commands, 6 scan bits): PASS
+case 3 (all zeros and all ones: 5 commands, 80 scan bits): PASS
+case 4 (word boundaries: 6 commands, 111 scan bits): PASS
+case 5 (a long idle and a reset between scans: 6 commands, 62 scan bits): PASS
+case 6 (a session: 8 commands, 55 scan bits): PASS
+case 7 (random 0: 2 commands, 5 scan bits): PASS
+case 8 (random 1: 12 commands, 207 scan bits): PASS
+case 9 (random 2: 4 commands, 50 scan bits): PASS
+case 10 (random 3: 9 commands, 112 scan bits): PASS
+case 11 (random 4: 2 commands, 14 scan bits): PASS
+case 12 (random 5: 5 commands, 52 scan bits): PASS
+case 13 (random 6: 3 commands, 42 scan bits): PASS
+case 14 (random 7: 5 commands, 79 scan bits): PASS
+RATE bytes=12 cycles=7525
+ACCEPT PASS
+exit=0

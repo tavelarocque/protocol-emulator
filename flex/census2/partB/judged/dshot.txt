@@ -1,0 +1,18 @@
+case 0 (disarm, value 0: 1 frame): PASS
+case 1 (full throttle, every value bit 1: 1 frame): PASS
+case 2 (the task sheet's two examples: 2 frames): PASS
+case 3 (telemetry bit alone, and with every value bit: 2 frames): PASS
+case 4 (the last command and the first throttle: 2 frames): PASS
+case 5 (alternating bits, both phases: 4 frames): PASS
+case 6 (eight frames, one value bit each: 8 frames): PASS
+case 7 (random 0: 3 frames): PASS
+case 8 (random 1: 7 frames): PASS
+case 9 (random 2: 1 frame): PASS
+case 10 (random 3: 4 frames): PASS
+case 11 (random 4: 4 frames): PASS
+case 12 (random 5: 6 frames): PASS
+case 13 (random 6: 6 frames): PASS
+case 14 (random 7: 7 frames): PASS
+RATE bytes=10 cycles=13136
+ACCEPT PASS
+exit=0

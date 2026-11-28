@@ -1,0 +1,17 @@
+case 0 (the task sheet's example: 2 frames, 12 bytes): PASS
+case 1 (every field zero, a read of 4 bytes: 1 frame, 6 bytes): PASS
+case 2 (every field ones, a write: 1 frame, 10 bytes): PASS
+case 3 (reads and writes of each width: 6 frames, 48 bytes): PASS
+case 4 (trigger, JTAG ID and streaming writes: 4 frames, 72 bytes): PASS
+case 5 (six JTAG ID requests: 6 frames, 12 bytes): PASS
+case 6 (random 0: 2 frames, 8 bytes): PASS
+case 7 (random 1: 4 frames, 48 bytes): PASS
+case 8 (random 2: 5 frames, 62 bytes): PASS
+case 9 (random 3: 5 frames, 42 bytes): PASS
+case 10 (random 4: 6 frames, 64 bytes): PASS
+case 11 (random 5: 5 frames, 42 bytes): PASS
+case 12 (random 6: 5 frames, 66 bytes): PASS
+case 13 (random 7: 3 frames, 26 bytes): PASS
+RATE bytes=26 cycles=4249
+ACCEPT PASS
+exit=0

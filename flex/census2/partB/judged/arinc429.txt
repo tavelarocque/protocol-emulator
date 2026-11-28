@@ -1,0 +1,17 @@
+case 0 (the task sheet's example: 1 word): PASS
+case 1 (all zeros, then all ones: 2 words): PASS
+case 2 (all ones, then all zeros: 2 words): PASS
+case 3 (one bit set in each field, both ends: 4 words): PASS
+case 4 (alternating bits: 2 words): PASS
+case 5 (eight words: 8 words): PASS
+case 6 (random 0: 1 word): PASS
+case 7 (random 1: 7 words): PASS
+case 8 (random 2: 3 words): PASS
+case 9 (random 3: 6 words): PASS
+case 10 (random 4: 1 word): PASS
+case 11 (random 5: 7 words): PASS
+case 12 (random 6: 3 words): PASS
+case 13 (random 7: 4 words): PASS
+RATE bytes=16 cycles=15093
+ACCEPT PASS
+exit=0

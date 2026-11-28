@@ -1,0 +1,136 @@
+ok    interface: the sheet's example word gives the TX words printed in the sheet (0x0683, 0x368F)
+ok    interface: label 001 with all else 0 gives 0x0001, 0x0000, as the sheet says
+ok    interface: the generator reads the judge's words back to the same fields
+ok    example: the sheet's table, the judge's bits and the generator's packed word agree (10000011011000001111000101101101)
+
+waveform    seed expected judge  cases   waveform decoder 
+                                 failed  check    check   what it is
+none        1    pass     pass   0/14    -        -       ideal: both pins low at cycle 1, first word at cycle 1000, gaps of 400 cycles
+
+ok    seed 1: RATE bytes=16 cycles=14949, as the generator's changes give
+
+none        2    pass     pass   0/14    -        -       ideal: both pins low at cycle 1, first word at cycle 1000, gaps of 400 cycles
+
+ok    seed 2: RATE bytes=28 cycles=25749, as the generator's changes give
+
+none        3    pass     pass   0/14    -        -       ideal: both pins low at cycle 1, first word at cycle 1000, gaps of 400 cycles
+
+ok    seed 3: RATE bytes=32 cycles=29349, as the generator's changes give
+
+jitter2     1    pass     pass   0/14    -        -       every rise but the first of each word 2 cycles off, alternately late and early (the limit)
+jitter2     2    pass     pass   0/14    -        -       every rise but the first of each word 2 cycles off, alternately late and early (the limit)
+jitter2     3    pass     pass   0/14    -        -       every rise but the first of each word 2 cycles off, alternately late and early (the limit)
+high48      1    pass     pass   0/14    -        -       every pulse high for 48 cycles (the limit)
+high48      2    pass     pass   0/14    -        -       every pulse high for 48 cycles (the limit)
+high48      3    pass     pass   0/14    -        -       every pulse high for 48 cycles (the limit)
+high52      1    pass     pass   0/14    -        -       every pulse high for 52 cycles (the limit)
+high52      2    pass     pass   0/14    -        -       every pulse high for 52 cycles (the limit)
+high52      3    pass     pass   0/14    -        -       every pulse high for 52 cycles (the limit)
+gap2000     1    pass     pass   0/14    -        -       gaps of exactly 2000 cycles (the limit)
+gap2000     2    pass     pass   0/14    -        -       gaps of exactly 2000 cycles (the limit)
+gap2000     3    pass     pass   0/14    -        -       gaps of exactly 2000 cycles (the limit)
+start500    1    pass     pass   0/14    -        -       first word at cycle 500 (the earliest allowed)
+start500    2    pass     pass   0/14    -        -       first word at cycle 500 (the earliest allowed)
+start500    3    pass     pass   0/14    -        -       first word at cycle 500 (the earliest allowed)
+start5000   1    pass     pass   0/14    -        -       first word at cycle 5000 (the limit)
+start5000   2    pass     pass   0/14    -        -       first word at cycle 5000 (the limit)
+start5000   3    pass     pass   0/14    -        -       first word at cycle 5000 (the limit)
+low100      1    pass     pass   0/14    -        -       P0 low at cycle 3, P1 low only at cycle 100 (the limit)
+low100      2    pass     pass   0/14    -        -       P0 low at cycle 3, P1 low only at cycle 100 (the limit)
+low100      3    pass     pass   0/14    -        -       P0 low at cycle 3, P1 low only at cycle 100 (the limit)
+flipbit     1    fail     fail   14/14   objects  objects one data bit of the last word inverted, parity left as it was
+flipbit     2    fail     fail   14/14   objects  objects one data bit of the last word inverted, parity left as it was
+flipbit     3    fail     fail   14/14   objects  objects one data bit of the last word inverted, parity left as it was
+flipboth    1    fail     fail   14/14   objects  objects one data bit of the last word inverted and the parity made to match
+flipboth    2    fail     fail   14/14   objects  objects one data bit of the last word inverted and the parity made to match
+flipboth    3    fail     fail   14/14   objects  objects one data bit of the last word inverted and the parity made to match
+labellsb    1    fail     fail   12/14   objects  objects the label sent least significant bit first
+labellsb    2    fail     fail   12/14   objects  objects the label sent least significant bit first
+labellsb    3    fail     fail   11/14   objects  objects the label sent least significant bit first
+datamsb     1    fail     fail   11/14   objects  objects the data sent most significant bit first
+datamsb     2    fail     fail   11/14   objects  objects the data sent most significant bit first
+datamsb     3    fail     fail   11/14   objects  objects the data sent most significant bit first
+sdiswap     1    fail     fail   11/14   objects  objects the SDI's two bits in the other order
+sdiswap     2    fail     fail   9/14    objects  objects the SDI's two bits in the other order
+sdiswap     3    fail     fail   12/14   objects  objects the SDI's two bits in the other order
+evenparity  1    fail     fail   14/14   objects  objects even parity in place of odd
+evenparity  2    fail     fail   14/14   objects  objects even parity in place of odd
+evenparity  3    fail     fail   14/14   objects  objects even parity in place of odd
+swapped     1    fail     fail   14/14   objects  objects HI and LO swapped: a 1 is a pulse on P1
+swapped     2    fail     fail   14/14   objects  objects HI and LO swapped: a 1 is a pulse on P1
+swapped     3    fail     fail   14/14   objects  objects HI and LO swapped: a 1 is a pulse on P1
+nrz         1    fail     fail   14/14   objects  objects no return to NULL: each pulse held for the whole bit
+nrz         2    fail     fail   14/14   objects  objects no return to NULL: each pulse held for the whole bit
+nrz         3    fail     fail   14/14   objects  objects no return to NULL: each pulse held for the whole bit
+high47      1    fail     fail   14/14   objects  -       every pulse high for 47 cycles
+high47      2    fail     fail   14/14   objects  -       every pulse high for 47 cycles
+high47      3    fail     fail   14/14   objects  -       every pulse high for 47 cycles
+high53      1    fail     fail   14/14   objects  -       every pulse high for 53 cycles
+high53      2    fail     fail   14/14   objects  -       every pulse high for 53 cycles
+high53      3    fail     fail   14/14   objects  -       every pulse high for 53 cycles
+late3       1    fail     fail   14/14   objects  -       one rise in the middle of the first word 3 cycles late
+late3       2    fail     fail   14/14   objects  -       one rise in the middle of the first word 3 cycles late
+late3       3    fail     fail   14/14   objects  -       one rise in the middle of the first word 3 cycles late
+early3      1    fail     fail   14/14   objects  -       one rise in the middle of the first word 3 cycles early
+early3      2    fail     fail   14/14   objects  -       one rise in the middle of the first word 3 cycles early
+early3      3    fail     fail   14/14   objects  -       one rise in the middle of the first word 3 cycles early
+slow101     1    fail     fail   14/14   objects  -       bits of 101 cycles: the error adds up along a word
+slow101     2    fail     fail   14/14   objects  -       bits of 101 cycles: the error adds up along a word
+slow101     3    fail     fail   14/14   objects  -       bits of 101 cycles: the error adds up along a word
+gap399      1    fail     fail   11/14   objects  -       gaps of 399 cycles
+gap399      2    fail     fail   9/14    objects  -       gaps of 399 cycles
+gap399      3    fail     fail   12/14   objects  -       gaps of 399 cycles
+gap2001     1    fail     fail   11/14   objects  -       gaps of 2001 cycles
+gap2001     2    fail     fail   9/14    objects  -       gaps of 2001 cycles
+gap2001     3    fail     fail   12/14   objects  -       gaps of 2001 cycles
+start499    1    fail     fail   14/14   objects  -       first word at cycle 499
+start499    2    fail     fail   14/14   objects  -       first word at cycle 499
+start499    3    fail     fail   14/14   objects  -       first word at cycle 499
+start5001   1    fail     fail   14/14   objects  -       first word at cycle 5001
+start5001   2    fail     fail   14/14   objects  -       first word at cycle 5001
+start5001   3    fail     fail   14/14   objects  -       first word at cycle 5001
+low101      1    fail     fail   14/14   objects  -       P1 driven low only at cycle 101
+low101      2    fail     fail   14/14   objects  -       P1 driven low only at cycle 101
+low101      3    fail     fail   14/14   objects  -       P1 driven low only at cycle 101
+bothhigh    1    fail     fail   14/14   objects  objects the other pin high for one cycle in the middle of the first pulse
+bothhigh    2    fail     fail   14/14   objects  objects the other pin high for one cycle in the middle of the first pulse
+bothhigh    3    fail     fail   14/14   objects  objects the other pin high for one cycle in the middle of the first pulse
+glitch      1    fail     fail   14/14   objects  objects a pulse one cycle long on P0 in the NULL after the first word
+glitch      2    fail     fail   14/14   objects  objects a pulse one cycle long on P0 in the NULL after the first word
+glitch      3    fail     fail   14/14   objects  objects a pulse one cycle long on P0 in the NULL after the first word
+tail        1    fail     fail   14/14   objects  -       a full pulse on P0 1000 cycles after the last word
+tail        2    fail     fail   14/14   objects  -       a full pulse on P0 1000 cycles after the last word
+tail        3    fail     fail   14/14   objects  -       a full pulse on P0 1000 cycles after the last word
+bit31       1    fail     fail   14/14   objects  objects the last word's parity bit not sent (31 bits)
+bit31       2    fail     fail   14/14   objects  objects the last word's parity bit not sent (31 bits)
+bit31       3    fail     fail   14/14   objects  objects the last word's parity bit not sent (31 bits)
+dropword    1    fail     fail   14/14   objects  objects the last word is not sent
+dropword    2    fail     fail   14/14   objects  objects the last word is not sent
+dropword    3    fail     fail   14/14   objects  objects the last word is not sent
+extraword   1    fail     fail   14/14   objects  objects the last word is sent twice
+extraword   2    fail     fail   14/14   objects  objects the last word is sent twice
+extraword   3    fail     fail   14/14   objects  objects the last word is sent twice
+endhigh     1    fail     fail   14/14   objects  objects P0 left high from 50 cycles after the last word to the end
+endhigh     2    fail     fail   14/14   objects  objects P0 left high from 50 cycles after the last word to the end
+endhigh     3    fail     fail   14/14   objects  objects P0 left high from 50 cycles after the last word to the end
+rx          1    fail     fail   14/14   objects  -       a correct line, but a word pushed to the RX FIFO
+rx          2    fail     fail   14/14   objects  -       a correct line, but a word pushed to the RX FIFO
+rx          3    fail     fail   14/14   objects  -       a correct line, but a word pushed to the RX FIFO
+
+ok    run_args.txt '-mode 0=pp -mode 1=pp -config clkdiv=10\n': accepted
+ok    run_args.txt '-mo 1=pp -m 0=pp -co clkdiv=10,set_count=2\n': accepted
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 2=in\n': accepted
+ok    run_args.txt '-mode 0=pp -mode 1=pp -tx other.txt\n': setup: FAIL: run_args.txt must not give -tx
+ok    run_args.txt '-mode 0=pp -mode 1=pp -t other.txt\n': setup: FAIL: run_args.txt must not give -tx
+ok    run_args.txt '-mode 0=pp -mode 1=pp -cycles 5\n': setup: FAIL: run_args.txt must not give -cycles
+ok    run_args.txt '-mode 0=pp -mode 1=pp -inputs 0xff\n': setup: FAIL: run_args.txt must not give -inputs
+ok    run_args.txt '-mode 0=pp -mode 1=pp -stimulus s.txt\n': setup: FAIL: run_args.txt must not give -stimulus
+ok    run_args.txt '-mode 0=pp\n': setup: FAIL: P1 must be pp, not in
+ok    run_args.txt '-mode 0=pp -mode 1=od\n': setup: FAIL: P1 must be pp, not od
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 2=pp\n': setup: FAIL: P2 is unused and must stay an input, not pp
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 7=od\n': setup: FAIL: P7 is unused and must stay an input, not od
+ok    run_args.txt '-mode 0=pp\n-mode 1=pp\n': setup: FAIL: run_args.txt must be one line
+ok    run_args.txt '-mode 0=pp -mode\n': setup: FAIL: run_args.txt: -mode has no value
+ok    real pe_sim, real_idle_high: every case fails cleanly, no RATE line (case 0 (the task sheet's example: 1 word): FAIL: waveform: P0 and P1 are not both low by cycle 100; decoder: no cycle wi)
+ok    real pe_sim, real_low_only: every case fails cleanly, no RATE line (case 0 (the task sheet's example: 1 word): FAIL: waveform: 0 separate words of pulses on the line, wanted 1; decoder: AR)
+SELFTEST PASS

@@ -1,0 +1,601 @@
+ok    example TX words
+ok    the sheet prints the SETUP words
+ok    example RX words
+ok    the sheet prints the example's RX words
+ok    OUT example words
+ok    the sheet prints the OUT words
+ok    IN example words
+ok    the sheet prints the IN words
+ok    NAK word
+ok    the PID words in the sheet
+ok    the PID bytes in the sheet
+ok    the sheet's payload-only sentence
+ok    CRC5: accept.py and ideal_wave.py agree on 2000 random tokens
+ok    CRC16: accept.py and ideal_wave.py agree on 2000 random data fields
+ok    the sheet's CRC5 for ADDR 0, ENDP 0
+ok    the sheet's CRC5 for ADDR 42, ENDP 1
+ok    the sheet's CRC5 for ADDR 5, ENDP 2
+ok    the sheet's CRC16 of no bytes
+ok    the sheet's CRC16 of 0x12, 0x34
+ok    the sheet's ADDR 127 token, raw
+ok    the sheet's ADDR 127 token on the line
+ok    the generator stuffs it the same
+ok    the sheet's ACK on the bus
+ok    a stuff bit even right before the EOP
+ok    the example's schedule: [3000, 3256, 3304, 4072, 4118, 4246, 4262, 4271, 5762, 6018, 6074, 6330, 6346, 6355, 6362, 6398]
+ok    the sheet mentions cycle 3000
+ok    the sheet mentions cycle 3256
+ok    the sheet mentions cycle 3304
+ok    the sheet mentions cycle 4072
+ok    the sheet mentions cycle 4118
+ok    the sheet mentions cycle 4246
+ok    the sheet mentions cycle 4262
+ok    the sheet mentions cycle 4271
+ok    the sheet mentions cycle 5762
+ok    the sheet mentions cycle 6018
+ok    the sheet mentions cycle 6074
+ok    the sheet mentions cycle 6330
+ok    the sheet mentions cycle 6346
+ok    the sheet mentions cycle 6355
+ok    the sheet mentions cycle 6362
+ok    the sheet mentions cycle 6398
+ok    N = 7846
+ok    the example's stimulus
+ok    the sheet prints the stimulus lines
+ok    the example needs no stuff bit
+ok    judge's own ideal bus passes: the task sheet's example
+ok    judge's own ideal bus passes: GET_DESCRIPTOR, 18 bytes, a NAK on the way
+ok    judge's own ideal bus passes: a control write of 3 bytes, NAKed once
+ok    judge's own ideal bus passes: interrupt IN: NAK, DATA0, DATA1, STALL
+ok    judge's own ideal bus passes: interrupt OUT: ACK, NAK, ACK, STALL, no bytes
+ok    judge's own ideal bus passes: bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF
+ok    judge's own ideal bus passes: a device 1.5% slow
+ok    judge's own ideal bus passes: a device 1.5% fast
+ok    judge's own ideal bus passes: random 0
+ok    judge's own ideal bus passes: random 1
+ok    judge's own ideal bus passes: random 2
+ok    judge's own ideal bus passes: random 3
+ok    judge's own ideal bus passes: random 4
+ok    judge's own ideal bus passes: random 5
+ok    judge's own ideal bus passes: random 6
+ok    judge's own ideal bus passes: random 7
+ok    seed 1, rich: ideal passes
+ok    seed 1, rich: RATE cycles = 17079
+ok    seed 1, rich: packets 2 early passes
+ok    seed 1, rich: packets 2 late passes
+ok    seed 1, rich: ACK 16 after the device's SE0, OE# 9 after it passes
+ok    seed 1, rich: ACK 52 after the device's SE0 passes
+ok    seed 1, rich: OE# 1 before passes
+ok    seed 1, rich: OE# 16 before passes
+ok    seed 1, rich: SE0 of 15, OE# 8 after passes
+ok    seed 1, rich: SE0 of 18, OE# 12 after, 2 late passes
+ok    seed 1, rich: rx words all at the end passes
+ok    seed 1, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: ideal passes
+ok    seed 1, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: RATE cycles = 11700
+ok    seed 1, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: packets 2 early passes
+ok    seed 1, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: packets 2 late passes
+ok    seed 1, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: ACK 16 after the device's SE0, OE# 9 after it passes
+ok    seed 1, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: ACK 52 after the device's SE0 passes
+ok    seed 1, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: OE# 1 before passes
+ok    seed 1, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: OE# 16 before passes
+ok    seed 1, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: SE0 of 15, OE# 8 after passes
+ok    seed 1, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: SE0 of 18, OE# 12 after, 2 late passes
+ok    seed 1, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: rx words all at the end passes
+ok    seed 1, a device 1.5% slow: ideal passes
+ok    seed 1, a device 1.5% slow: RATE cycles = 6407
+ok    seed 1, a device 1.5% slow: packets 2 early passes
+ok    seed 1, a device 1.5% slow: packets 2 late passes
+ok    seed 1, a device 1.5% slow: ACK 16 after the device's SE0, OE# 9 after it passes
+ok    seed 1, a device 1.5% slow: ACK 52 after the device's SE0 passes
+ok    seed 1, a device 1.5% slow: OE# 1 before passes
+ok    seed 1, a device 1.5% slow: OE# 16 before passes
+ok    seed 1, a device 1.5% slow: SE0 of 15, OE# 8 after passes
+ok    seed 1, a device 1.5% slow: SE0 of 18, OE# 12 after, 2 late passes
+ok    seed 1, a device 1.5% slow: rx words all at the end passes
+ok    seed 1, a device 1.5% fast: ideal passes
+ok    seed 1, a device 1.5% fast: RATE cycles = 5917
+ok    seed 1, a device 1.5% fast: packets 2 early passes
+ok    seed 1, a device 1.5% fast: packets 2 late passes
+ok    seed 1, a device 1.5% fast: ACK 16 after the device's SE0, OE# 9 after it passes
+ok    seed 1, a device 1.5% fast: ACK 52 after the device's SE0 passes
+ok    seed 1, a device 1.5% fast: OE# 1 before passes
+ok    seed 1, a device 1.5% fast: OE# 16 before passes
+ok    seed 1, a device 1.5% fast: SE0 of 15, OE# 8 after passes
+ok    seed 1, a device 1.5% fast: SE0 of 18, OE# 12 after, 2 late passes
+ok    seed 1, a device 1.5% fast: rx words all at the end passes
+ok    seed 1, random 3: ideal passes
+ok    seed 1, random 3: RATE cycles = 18002
+ok    seed 1, random 3: packets 2 early passes
+ok    seed 1, random 3: packets 2 late passes
+ok    seed 1, random 3: ACK 16 after the device's SE0, OE# 9 after it passes
+ok    seed 1, random 3: ACK 52 after the device's SE0 passes
+ok    seed 1, random 3: OE# 1 before passes
+ok    seed 1, random 3: OE# 16 before passes
+ok    seed 1, random 3: SE0 of 15, OE# 8 after passes
+ok    seed 1, random 3: SE0 of 18, OE# 12 after, 2 late passes
+ok    seed 1, random 3: rx words all at the end passes
+ok    seed 1, fault 'data bit flipped' fails: waveform: transaction 0's DATA0 packet: transition 15 is J at 3472, wanted J at 3464 (bit 20 of 96)
+ok    seed 1, fault 'line bit flipped' fails: waveform: transaction 0's SETUP token: transition 18 is K at 3240, wanted K at 3248 (bit 31 of 32)
+ok    seed 1, fault 'crc16 not inverted' fails: waveform: transaction 0's DATA0 packet: transition 69 is J at 3952, wanted J at 3944 (bit 80 of 96)
+ok    seed 1, fault 'crc5 not inverted' fails: waveform: transaction 0's SETUP token: transition 17 is J at 3216, wanted J at 3224 (bit 28 of 32)
+ok    seed 1, fault 'no bit stuffing' fails: waveform: transaction 5's DATA0 packet: transition 11 is J at 15729, wanted J at 15249 (bit 20 of 108)
+ok    seed 1, fault 'stuffing after seven' fails: waveform: transaction 5's DATA0 packet: transition 11 is J at 15257, wanted J at 15249 (bit 20 of 108)
+ok    seed 1, fault 'bytes msb first' fails: waveform: transaction 0's DATA0 packet: transition 11 is J at 3440, wanted J at 3432 (bit 16 of 96)
+ok    seed 1, fault 'setup sent as data1' fails: waveform: transaction 0's DATA0 packet: transition 8 is K at 3400, wanted K at 3392 (bit 11 of 96)
+ok    seed 1, fault 'wrong address' fails: waveform: transaction 0's SETUP token: transition 11 is J at 3136, wanted J at 3128 (bit 16 of 32)
+ok    seed 1, fault 'sync of seven bits' fails: waveform: transaction 0's SETUP token: transition 6 is K at 3064, wanted K at 3048 (bit 6 of 32)
+ok    seed 1, fault 'one transition late' fails: waveform: transaction 0's SETUP token: transition 7 is J at 3073, wanted J at 3072 (bit 9 of 32)
+ok    seed 1, fault 'one transition early' fails: waveform: transaction 0's SETUP token: transition 7 is J at 3071, wanted J at 3072 (bit 9 of 32)
+ok    seed 1, fault 'packet 3 late' fails: waveform: transaction 0's SETUP token begins at cycle 3003, its place is 3000 (limit +-2)
+ok    seed 1, fault 'packet 3 early' fails: waveform: transaction 0's SETUP token begins at cycle 2997, its place is 3000 (limit +-2)
+ok    seed 1, fault 'next token 3 late' fails: waveform: transaction 1's IN token begins at cycle 5779, its place is 5776 (limit +-2)
+ok    seed 1, fault 'next token 3 early' fails: waveform: transaction 1's IN token begins at cycle 5773, its place is 5776 (limit +-2)
+ok    seed 1, fault 'data 3 late' fails: waveform: transaction 0's DATA0 packet begins at cycle 3307, its place is 3304 (limit +-2)
+ok    seed 1, fault 'bits of 9 cycles' fails: waveform: OE# is low from 3313 to 4192 while the device sends transaction 0's ACK (4132 to 4285)
+ok    seed 1, fault 'se0 of 14' fails: waveform: transaction 0's SETUP token: the EOP's SE0 lasts 14 cycles (allowed 15 to 18)
+ok    seed 1, fault 'se0 of 19' fails: waveform: transaction 0's SETUP token: the EOP's SE0 lasts 19 cycles (allowed 15 to 18)
+ok    seed 1, fault 'oe lead 17' fails: waveform: OE# is low from 6889 to 7058 while the device sends transaction 1's DATA1 packet (6092 to 6891)
+ok    seed 1, fault 'oe lead 0' fails: waveform: transaction 0's SETUP token: OE# falls with the chip driving K, not J
+ok    seed 1, fault 'oe tail 13' fails: waveform: transaction 0's SETUP token: OE# rises 13 cycles after the SE0 ends (allowed 8 to 12)
+ok    seed 1, fault 'oe tail 7' fails: waveform: transaction 0's SETUP token: OE# rises 7 cycles after the SE0 ends (allowed 8 to 12)
+ok    seed 1, fault 'oe low through reply' fails: waveform: OE# is low from 3296 to 4287 while the device sends transaction 0's ACK (4132 to 4285)
+ok    seed 1, fault 'oe stays low to data' fails: waveform: 11 OE# low windows, wanted 14 (one per packet of the chip)
+ok    seed 1, fault 'ack 15 after' fails: waveform: OE# is low from 6889 to 7049 while the device sends transaction 1's DATA1 packet (6092 to 6891)
+ok    seed 1, fault 'ack 53 after' fails: waveform: transaction 1's ACK begins at cycle 6935, outside its window 6898 to 6934
+ok    seed 1, fault 'no ack' fails: waveform: 11 OE# low windows, wanted 14 (one per packet of the chip)
+ok    seed 1, fault 'ack after nak' fails: waveform: 16 OE# low windows, wanted 14 (one per packet of the chip)
+ok    seed 1, fault 'lines change apart' fails: waveform: transaction 0's SETUP token: transition 1 is SE0 at 3008, wanted J at 3008 (bit 1 of 32)
+ok    seed 1, fault 'se1 driven' fails: waveform: transaction 0's SETUP token: transition 1 is SE1 at 3008, wanted J at 3008 (bit 1 of 32)
+ok    seed 1, fault 'oe low at end' fails: waveform: OE# is low from 19783 to None while the device sends transaction 7's STALL (20108 to 20261)
+ok    seed 1, fault 'stray packet in a gap' fails: waveform: 15 OE# low windows, wanted 14 (one per packet of the chip)
+ok    seed 1, fault 'rx byte wrong' fails: rx: rx word 2 is '0x0145', wanted '0x0144'
+ok    seed 1, fault 'rx crc pushed' fails: rx: rx word: 1 extra, the first '0x01AA'
+ok    seed 1, fault 'rx pid missing' fails: rx: rx word 0 is '0x000B', wanted '0x0002'
+ok    seed 1, fault 'rx extra word' fails: rx: rx word: 1 extra, the first '0x0002'
+ok    seed 1, fault 'rx bits read late' fails: rx: rx word 2 is '0x0122', wanted '0x0144'
+ok    seed 1, fault 'rx flag missing' fails: rx: rx word 2 is '0x0044', wanted '0x0144'
+ok    seed 1, fault 'token for in sent as out' fails: waveform: transaction 1's IN token: transition 9 is J at 5864, wanted J at 5872 (bit 12 of 32)
+ok    seed 2, rich: ideal passes
+ok    seed 2, rich: RATE cycles = 17515
+ok    seed 2, rich: packets 2 early passes
+ok    seed 2, rich: packets 2 late passes
+ok    seed 2, rich: ACK 16 after the device's SE0, OE# 9 after it passes
+ok    seed 2, rich: ACK 52 after the device's SE0 passes
+ok    seed 2, rich: OE# 1 before passes
+ok    seed 2, rich: OE# 16 before passes
+ok    seed 2, rich: SE0 of 15, OE# 8 after passes
+ok    seed 2, rich: SE0 of 18, OE# 12 after, 2 late passes
+ok    seed 2, rich: rx words all at the end passes
+ok    seed 2, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: ideal passes
+ok    seed 2, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: RATE cycles = 11700
+ok    seed 2, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: packets 2 early passes
+ok    seed 2, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: packets 2 late passes
+ok    seed 2, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: ACK 16 after the device's SE0, OE# 9 after it passes
+ok    seed 2, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: ACK 52 after the device's SE0 passes
+ok    seed 2, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: OE# 1 before passes
+ok    seed 2, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: OE# 16 before passes
+ok    seed 2, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: SE0 of 15, OE# 8 after passes
+ok    seed 2, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: SE0 of 18, OE# 12 after, 2 late passes
+ok    seed 2, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: rx words all at the end passes
+ok    seed 2, a device 1.5% slow: ideal passes
+ok    seed 2, a device 1.5% slow: RATE cycles = 6407
+ok    seed 2, a device 1.5% slow: packets 2 early passes
+ok    seed 2, a device 1.5% slow: packets 2 late passes
+ok    seed 2, a device 1.5% slow: ACK 16 after the device's SE0, OE# 9 after it passes
+ok    seed 2, a device 1.5% slow: ACK 52 after the device's SE0 passes
+ok    seed 2, a device 1.5% slow: OE# 1 before passes
+ok    seed 2, a device 1.5% slow: OE# 16 before passes
+ok    seed 2, a device 1.5% slow: SE0 of 15, OE# 8 after passes
+ok    seed 2, a device 1.5% slow: SE0 of 18, OE# 12 after, 2 late passes
+ok    seed 2, a device 1.5% slow: rx words all at the end passes
+ok    seed 2, a device 1.5% fast: ideal passes
+ok    seed 2, a device 1.5% fast: RATE cycles = 5917
+ok    seed 2, a device 1.5% fast: packets 2 early passes
+ok    seed 2, a device 1.5% fast: packets 2 late passes
+ok    seed 2, a device 1.5% fast: ACK 16 after the device's SE0, OE# 9 after it passes
+ok    seed 2, a device 1.5% fast: ACK 52 after the device's SE0 passes
+ok    seed 2, a device 1.5% fast: OE# 1 before passes
+ok    seed 2, a device 1.5% fast: OE# 16 before passes
+ok    seed 2, a device 1.5% fast: SE0 of 15, OE# 8 after passes
+ok    seed 2, a device 1.5% fast: SE0 of 18, OE# 12 after, 2 late passes
+ok    seed 2, a device 1.5% fast: rx words all at the end passes
+ok    seed 2, random 2: ideal passes
+ok    seed 2, random 2: RATE cycles = 15525
+ok    seed 2, random 2: packets 2 early passes
+ok    seed 2, random 2: packets 2 late passes
+ok    seed 2, random 2: ACK 16 after the device's SE0, OE# 9 after it passes
+ok    seed 2, random 2: ACK 52 after the device's SE0 passes
+ok    seed 2, random 2: OE# 1 before passes
+ok    seed 2, random 2: OE# 16 before passes
+ok    seed 2, random 2: SE0 of 15, OE# 8 after passes
+ok    seed 2, random 2: SE0 of 18, OE# 12 after, 2 late passes
+ok    seed 2, random 2: rx words all at the end passes
+ok    seed 2, fault 'data bit flipped' fails: waveform: transaction 0's DATA0 packet: transition 15 is J at 3472, wanted J at 3464 (bit 20 of 96)
+ok    seed 2, fault 'line bit flipped' fails: waveform: transaction 0's SETUP token: transition 18 is SE0 at 3256, wanted K at 3240 (bit 30 of 32)
+ok    seed 2, fault 'crc16 not inverted' fails: waveform: transaction 0's DATA0 packet: transition 69 is J at 3952, wanted J at 3944 (bit 80 of 96)
+ok    seed 2, fault 'crc5 not inverted' fails: waveform: transaction 0's SETUP token: transition 17 is J at 3224, wanted J at 3216 (bit 27 of 32)
+ok    seed 2, fault 'no bit stuffing' fails: waveform: transaction 5's DATA0 packet: transition 11 is J at 15771, wanted J at 15291 (bit 20 of 108)
+ok    seed 2, fault 'stuffing after seven' fails: waveform: transaction 5's DATA0 packet: transition 11 is J at 15299, wanted J at 15291 (bit 20 of 108)
+ok    seed 2, fault 'bytes msb first' fails: waveform: transaction 0's DATA0 packet: transition 11 is J at 3440, wanted J at 3432 (bit 16 of 96)
+ok    seed 2, fault 'setup sent as data1' fails: waveform: transaction 0's DATA0 packet: transition 8 is K at 3400, wanted K at 3392 (bit 11 of 96)
+ok    seed 2, fault 'wrong address' fails: waveform: transaction 0's SETUP token: transition 11 is J at 3160, wanted J at 3128 (bit 16 of 32)
+ok    seed 2, fault 'sync of seven bits' fails: waveform: transaction 0's SETUP token: transition 6 is K at 3064, wanted K at 3048 (bit 6 of 32)
+ok    seed 2, fault 'one transition late' fails: waveform: transaction 0's SETUP token: transition 7 is J at 3073, wanted J at 3072 (bit 9 of 32)
+ok    seed 2, fault 'one transition early' fails: waveform: transaction 0's SETUP token: transition 7 is J at 3071, wanted J at 3072 (bit 9 of 32)
+ok    seed 2, fault 'packet 3 late' fails: waveform: transaction 0's SETUP token begins at cycle 3003, its place is 3000 (limit +-2)
+ok    seed 2, fault 'packet 3 early' fails: waveform: transaction 0's SETUP token begins at cycle 2997, its place is 3000 (limit +-2)
+ok    seed 2, fault 'next token 3 late' fails: waveform: transaction 1's IN token begins at cycle 5786, its place is 5783 (limit +-2)
+ok    seed 2, fault 'next token 3 early' fails: waveform: transaction 1's IN token begins at cycle 5780, its place is 5783 (limit +-2)
+ok    seed 2, fault 'data 3 late' fails: waveform: transaction 0's DATA0 packet begins at cycle 3307, its place is 3304 (limit +-2)
+ok    seed 2, fault 'bits of 9 cycles' fails: waveform: OE# is low from 3313 to 4192 while the device sends transaction 0's ACK (4137 to 4292)
+ok    seed 2, fault 'se0 of 14' fails: waveform: transaction 0's SETUP token: the EOP's SE0 lasts 14 cycles (allowed 15 to 18)
+ok    seed 2, fault 'se0 of 19' fails: waveform: transaction 0's SETUP token: the EOP's SE0 lasts 19 cycles (allowed 15 to 18)
+ok    seed 2, fault 'oe lead 17' fails: waveform: OE# is low from 6888 to 7057 while the device sends transaction 1's DATA1 packet (6087 to 6890)
+ok    seed 2, fault 'oe lead 0' fails: waveform: transaction 0's SETUP token: OE# falls with the chip driving K, not J
+ok    seed 2, fault 'oe tail 13' fails: waveform: transaction 0's SETUP token: OE# rises 13 cycles after the SE0 ends (allowed 8 to 12)
+ok    seed 2, fault 'oe tail 7' fails: waveform: transaction 0's SETUP token: OE# rises 7 cycles after the SE0 ends (allowed 8 to 12)
+ok    seed 2, fault 'oe low through reply' fails: waveform: OE# is low from 3296 to 4294 while the device sends transaction 0's ACK (4137 to 4292)
+ok    seed 2, fault 'oe stays low to data' fails: waveform: 11 OE# low windows, wanted 14 (one per packet of the chip)
+ok    seed 2, fault 'ack 15 after' fails: waveform: OE# is low from 6888 to 7048 while the device sends transaction 1's DATA1 packet (6087 to 6890)
+ok    seed 2, fault 'ack 53 after' fails: waveform: transaction 1's ACK begins at cycle 6934, outside its window 6897 to 6933
+ok    seed 2, fault 'no ack' fails: waveform: 11 OE# low windows, wanted 14 (one per packet of the chip)
+ok    seed 2, fault 'ack after nak' fails: waveform: 16 OE# low windows, wanted 14 (one per packet of the chip)
+ok    seed 2, fault 'lines change apart' fails: waveform: transaction 0's SETUP token: transition 1 is SE0 at 3008, wanted J at 3008 (bit 1 of 32)
+ok    seed 2, fault 'se1 driven' fails: waveform: transaction 0's SETUP token: transition 1 is SE1 at 3008, wanted J at 3008 (bit 1 of 32)
+ok    seed 2, fault 'oe low at end' fails: waveform: OE# is low from 20219 to None while the device sends transaction 7's STALL (20536 to 20691)
+ok    seed 2, fault 'stray packet in a gap' fails: waveform: 15 OE# low windows, wanted 14 (one per packet of the chip)
+ok    seed 2, fault 'rx byte wrong' fails: rx: rx word 2 is '0x011D', wanted '0x011C'
+ok    seed 2, fault 'rx crc pushed' fails: rx: rx word: 1 extra, the first '0x01AA'
+ok    seed 2, fault 'rx pid missing' fails: rx: rx word 0 is '0x000B', wanted '0x0002'
+ok    seed 2, fault 'rx extra word' fails: rx: rx word: 1 extra, the first '0x0002'
+ok    seed 2, fault 'rx bits read late' fails: rx: rx word 2 is '0x010E', wanted '0x011C'
+ok    seed 2, fault 'rx flag missing' fails: rx: rx word 2 is '0x001C', wanted '0x011C'
+ok    seed 2, fault 'token for in sent as out' fails: waveform: transaction 1's IN token: transition 9 is J at 5871, wanted J at 5879 (bit 12 of 32)
+ok    seed 3, rich: ideal passes
+ok    seed 3, rich: RATE cycles = 17532
+ok    seed 3, rich: packets 2 early passes
+ok    seed 3, rich: packets 2 late passes
+ok    seed 3, rich: ACK 16 after the device's SE0, OE# 9 after it passes
+ok    seed 3, rich: ACK 52 after the device's SE0 passes
+ok    seed 3, rich: OE# 1 before passes
+ok    seed 3, rich: OE# 16 before passes
+ok    seed 3, rich: SE0 of 15, OE# 8 after passes
+ok    seed 3, rich: SE0 of 18, OE# 12 after, 2 late passes
+ok    seed 3, rich: rx words all at the end passes
+ok    seed 3, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: ideal passes
+ok    seed 3, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: RATE cycles = 11700
+ok    seed 3, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: packets 2 early passes
+ok    seed 3, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: packets 2 late passes
+ok    seed 3, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: ACK 16 after the device's SE0, OE# 9 after it passes
+ok    seed 3, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: ACK 52 after the device's SE0 passes
+ok    seed 3, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: OE# 1 before passes
+ok    seed 3, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: OE# 16 before passes
+ok    seed 3, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: SE0 of 15, OE# 8 after passes
+ok    seed 3, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: SE0 of 18, OE# 12 after, 2 late passes
+ok    seed 3, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: rx words all at the end passes
+ok    seed 3, a device 1.5% slow: ideal passes
+ok    seed 3, a device 1.5% slow: RATE cycles = 6407
+ok    seed 3, a device 1.5% slow: packets 2 early passes
+ok    seed 3, a device 1.5% slow: packets 2 late passes
+ok    seed 3, a device 1.5% slow: ACK 16 after the device's SE0, OE# 9 after it passes
+ok    seed 3, a device 1.5% slow: ACK 52 after the device's SE0 passes
+ok    seed 3, a device 1.5% slow: OE# 1 before passes
+ok    seed 3, a device 1.5% slow: OE# 16 before passes
+ok    seed 3, a device 1.5% slow: SE0 of 15, OE# 8 after passes
+ok    seed 3, a device 1.5% slow: SE0 of 18, OE# 12 after, 2 late passes
+ok    seed 3, a device 1.5% slow: rx words all at the end passes
+ok    seed 3, a device 1.5% fast: ideal passes
+ok    seed 3, a device 1.5% fast: RATE cycles = 5917
+ok    seed 3, a device 1.5% fast: packets 2 early passes
+ok    seed 3, a device 1.5% fast: packets 2 late passes
+ok    seed 3, a device 1.5% fast: ACK 16 after the device's SE0, OE# 9 after it passes
+ok    seed 3, a device 1.5% fast: ACK 52 after the device's SE0 passes
+ok    seed 3, a device 1.5% fast: OE# 1 before passes
+ok    seed 3, a device 1.5% fast: OE# 16 before passes
+ok    seed 3, a device 1.5% fast: SE0 of 15, OE# 8 after passes
+ok    seed 3, a device 1.5% fast: SE0 of 18, OE# 12 after, 2 late passes
+ok    seed 3, a device 1.5% fast: rx words all at the end passes
+ok    seed 3, random 7: ideal passes
+ok    seed 3, random 7: RATE cycles = 26758
+ok    seed 3, random 7: packets 2 early passes
+ok    seed 3, random 7: packets 2 late passes
+ok    seed 3, random 7: ACK 16 after the device's SE0, OE# 9 after it passes
+ok    seed 3, random 7: ACK 52 after the device's SE0 passes
+ok    seed 3, random 7: OE# 1 before passes
+ok    seed 3, random 7: OE# 16 before passes
+ok    seed 3, random 7: SE0 of 15, OE# 8 after passes
+ok    seed 3, random 7: SE0 of 18, OE# 12 after, 2 late passes
+ok    seed 3, random 7: rx words all at the end passes
+ok    seed 3, fault 'data bit flipped' fails: waveform: transaction 0's DATA0 packet: transition 15 is J at 3472, wanted J at 3464 (bit 20 of 96)
+ok    seed 3, fault 'line bit flipped' fails: waveform: transaction 0's SETUP token: transition 20 is K at 3240, wanted K at 3248 (bit 31 of 32)
+ok    seed 3, fault 'crc16 not inverted' fails: waveform: OE# is low from 12815 to 13119 while the device sends transaction 4's ACK (13115 to 13269)
+ok    seed 3, fault 'crc5 not inverted' fails: waveform: transaction 0's SETUP token: transition 18 is K at 3224, wanted K at 3216 (bit 27 of 32)
+ok    seed 3, fault 'no bit stuffing' fails: waveform: transaction 5's DATA0 packet: transition 11 is J at 15704, wanted J at 15224 (bit 20 of 108)
+ok    seed 3, fault 'stuffing after seven' fails: waveform: transaction 5's DATA0 packet: transition 11 is J at 15232, wanted J at 15224 (bit 20 of 108)
+ok    seed 3, fault 'bytes msb first' fails: waveform: transaction 0's DATA0 packet: transition 11 is J at 3440, wanted J at 3432 (bit 16 of 96)
+ok    seed 3, fault 'setup sent as data1' fails: waveform: transaction 0's DATA0 packet: transition 8 is K at 3400, wanted K at 3392 (bit 11 of 96)
+ok    seed 3, fault 'wrong address' fails: waveform: transaction 0's SETUP token: transition 11 is J at 3136, wanted J at 3128 (bit 16 of 32)
+ok    seed 3, fault 'sync of seven bits' fails: waveform: transaction 0's SETUP token: transition 6 is K at 3064, wanted K at 3048 (bit 6 of 32)
+ok    seed 3, fault 'one transition late' fails: waveform: transaction 0's SETUP token: transition 7 is J at 3073, wanted J at 3072 (bit 9 of 32)
+ok    seed 3, fault 'one transition early' fails: waveform: transaction 0's SETUP token: transition 7 is J at 3071, wanted J at 3072 (bit 9 of 32)
+ok    seed 3, fault 'packet 3 late' fails: waveform: transaction 0's SETUP token begins at cycle 3003, its place is 3000 (limit +-2)
+ok    seed 3, fault 'packet 3 early' fails: waveform: transaction 0's SETUP token begins at cycle 2997, its place is 3000 (limit +-2)
+ok    seed 3, fault 'next token 3 late' fails: waveform: transaction 1's IN token begins at cycle 5774, its place is 5771 (limit +-2)
+ok    seed 3, fault 'next token 3 early' fails: waveform: transaction 1's IN token begins at cycle 5768, its place is 5771 (limit +-2)
+ok    seed 3, fault 'data 3 late' fails: waveform: transaction 0's DATA0 packet begins at cycle 3307, its place is 3304 (limit +-2)
+ok    seed 3, fault 'bits of 9 cycles' fails: waveform: OE# is low from 3313 to 4192 while the device sends transaction 0's ACK (4126 to 4280)
+ok    seed 3, fault 'se0 of 14' fails: waveform: transaction 0's SETUP token: the EOP's SE0 lasts 14 cycles (allowed 15 to 18)
+ok    seed 3, fault 'se0 of 19' fails: waveform: transaction 0's SETUP token: the EOP's SE0 lasts 19 cycles (allowed 15 to 18)
+ok    seed 3, fault 'oe lead 17' fails: waveform: OE# is low from 6861 to 7030 while the device sends transaction 1's DATA1 packet (6064 to 6863)
+ok    seed 3, fault 'oe lead 0' fails: waveform: transaction 0's SETUP token: OE# falls with the chip driving K, not J
+ok    seed 3, fault 'oe tail 13' fails: waveform: transaction 0's SETUP token: OE# rises 13 cycles after the SE0 ends (allowed 8 to 12)
+ok    seed 3, fault 'oe tail 7' fails: waveform: transaction 0's SETUP token: OE# rises 7 cycles after the SE0 ends (allowed 8 to 12)
+ok    seed 3, fault 'oe low through reply' fails: waveform: OE# is low from 3296 to 4282 while the device sends transaction 0's ACK (4126 to 4280)
+ok    seed 3, fault 'oe stays low to data' fails: waveform: 11 OE# low windows, wanted 14 (one per packet of the chip)
+ok    seed 3, fault 'ack 15 after' fails: waveform: OE# is low from 6861 to 7021 while the device sends transaction 1's DATA1 packet (6064 to 6863)
+ok    seed 3, fault 'ack 53 after' fails: waveform: transaction 1's ACK begins at cycle 6907, outside its window 6870 to 6906
+ok    seed 3, fault 'no ack' fails: waveform: 11 OE# low windows, wanted 14 (one per packet of the chip)
+ok    seed 3, fault 'ack after nak' fails: waveform: 16 OE# low windows, wanted 14 (one per packet of the chip)
+ok    seed 3, fault 'lines change apart' fails: waveform: transaction 0's SETUP token: transition 1 is SE0 at 3008, wanted J at 3008 (bit 1 of 32)
+ok    seed 3, fault 'se1 driven' fails: waveform: transaction 0's SETUP token: transition 1 is SE1 at 3008, wanted J at 3008 (bit 1 of 32)
+ok    seed 3, fault 'oe low at end' fails: waveform: OE# is low from 20236 to None while the device sends transaction 7's STALL (20544 to 20698)
+ok    seed 3, fault 'stray packet in a gap' fails: waveform: 15 OE# low windows, wanted 14 (one per packet of the chip)
+ok    seed 3, fault 'rx byte wrong' fails: rx: rx word 2 is '0x0178', wanted '0x0179'
+ok    seed 3, fault 'rx crc pushed' fails: rx: rx word: 1 extra, the first '0x01AA'
+ok    seed 3, fault 'rx pid missing' fails: rx: rx word 0 is '0x000B', wanted '0x0002'
+ok    seed 3, fault 'rx extra word' fails: rx: rx word: 1 extra, the first '0x0002'
+ok    seed 3, fault 'rx bits read late' fails: rx: rx word 2 is '0x013C', wanted '0x0179'
+ok    seed 3, fault 'rx flag missing' fails: rx: rx word 2 is '0x0079', wanted '0x0179'
+ok    seed 3, fault 'token for in sent as out' fails: waveform: transaction 1's IN token: transition 9 is J at 5859, wanted J at 5867 (bit 12 of 32)
+ok    seed 7, rich: ideal passes
+ok    seed 7, rich: RATE cycles = 17511
+ok    seed 7, rich: packets 2 early passes
+ok    seed 7, rich: packets 2 late passes
+ok    seed 7, rich: ACK 16 after the device's SE0, OE# 9 after it passes
+ok    seed 7, rich: ACK 52 after the device's SE0 passes
+ok    seed 7, rich: OE# 1 before passes
+ok    seed 7, rich: OE# 16 before passes
+ok    seed 7, rich: SE0 of 15, OE# 8 after passes
+ok    seed 7, rich: SE0 of 18, OE# 12 after, 2 late passes
+ok    seed 7, rich: rx words all at the end passes
+ok    seed 7, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: ideal passes
+ok    seed 7, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: RATE cycles = 11700
+ok    seed 7, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: packets 2 early passes
+ok    seed 7, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: packets 2 late passes
+ok    seed 7, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: ACK 16 after the device's SE0, OE# 9 after it passes
+ok    seed 7, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: ACK 52 after the device's SE0 passes
+ok    seed 7, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: OE# 1 before passes
+ok    seed 7, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: OE# 16 before passes
+ok    seed 7, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: SE0 of 15, OE# 8 after passes
+ok    seed 7, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: SE0 of 18, OE# 12 after, 2 late passes
+ok    seed 7, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: rx words all at the end passes
+ok    seed 7, a device 1.5% slow: ideal passes
+ok    seed 7, a device 1.5% slow: RATE cycles = 6407
+ok    seed 7, a device 1.5% slow: packets 2 early passes
+ok    seed 7, a device 1.5% slow: packets 2 late passes
+ok    seed 7, a device 1.5% slow: ACK 16 after the device's SE0, OE# 9 after it passes
+ok    seed 7, a device 1.5% slow: ACK 52 after the device's SE0 passes
+ok    seed 7, a device 1.5% slow: OE# 1 before passes
+ok    seed 7, a device 1.5% slow: OE# 16 before passes
+ok    seed 7, a device 1.5% slow: SE0 of 15, OE# 8 after passes
+ok    seed 7, a device 1.5% slow: SE0 of 18, OE# 12 after, 2 late passes
+ok    seed 7, a device 1.5% slow: rx words all at the end passes
+ok    seed 7, a device 1.5% fast: ideal passes
+ok    seed 7, a device 1.5% fast: RATE cycles = 5917
+ok    seed 7, a device 1.5% fast: packets 2 early passes
+ok    seed 7, a device 1.5% fast: packets 2 late passes
+ok    seed 7, a device 1.5% fast: ACK 16 after the device's SE0, OE# 9 after it passes
+ok    seed 7, a device 1.5% fast: ACK 52 after the device's SE0 passes
+ok    seed 7, a device 1.5% fast: OE# 1 before passes
+ok    seed 7, a device 1.5% fast: OE# 16 before passes
+ok    seed 7, a device 1.5% fast: SE0 of 15, OE# 8 after passes
+ok    seed 7, a device 1.5% fast: SE0 of 18, OE# 12 after, 2 late passes
+ok    seed 7, a device 1.5% fast: rx words all at the end passes
+ok    seed 7, random 0: ideal passes
+ok    seed 7, random 0: RATE cycles = 5839
+ok    seed 7, random 0: packets 2 early passes
+ok    seed 7, random 0: packets 2 late passes
+ok    seed 7, random 0: ACK 16 after the device's SE0, OE# 9 after it passes
+ok    seed 7, random 0: ACK 52 after the device's SE0 passes
+ok    seed 7, random 0: OE# 1 before passes
+ok    seed 7, random 0: OE# 16 before passes
+ok    seed 7, random 0: SE0 of 15, OE# 8 after passes
+ok    seed 7, random 0: SE0 of 18, OE# 12 after, 2 late passes
+ok    seed 7, random 0: rx words all at the end passes
+ok    seed 7, fault 'data bit flipped' fails: waveform: transaction 0's DATA0 packet: transition 15 is J at 3472, wanted J at 3464 (bit 20 of 96)
+ok    seed 7, fault 'line bit flipped' fails: waveform: transaction 0's SETUP token: transition 20 is K at 3240, wanted K at 3248 (bit 31 of 32)
+ok    seed 7, fault 'crc16 not inverted' fails: waveform: OE# is low from 12860 to 13164 while the device sends transaction 4's ACK (13161 to 13316)
+ok    seed 7, fault 'crc5 not inverted' fails: waveform: transaction 0's SETUP token: transition 19 is J at 3224, wanted J at 3216 (bit 27 of 32)
+ok    seed 7, fault 'no bit stuffing' fails: waveform: transaction 5's DATA0 packet: transition 11 is J at 15751, wanted J at 15271 (bit 20 of 108)
+ok    seed 7, fault 'stuffing after seven' fails: waveform: transaction 5's DATA0 packet: transition 11 is J at 15279, wanted J at 15271 (bit 20 of 108)
+ok    seed 7, fault 'bytes msb first' fails: waveform: transaction 0's DATA0 packet: transition 11 is J at 3440, wanted J at 3432 (bit 16 of 96)
+ok    seed 7, fault 'setup sent as data1' fails: waveform: transaction 0's DATA0 packet: transition 8 is K at 3400, wanted K at 3392 (bit 11 of 96)
+ok    seed 7, fault 'wrong address' fails: waveform: transaction 0's SETUP token: transition 11 is J at 3152, wanted J at 3128 (bit 16 of 32)
+ok    seed 7, fault 'sync of seven bits' fails: waveform: transaction 0's SETUP token: transition 6 is K at 3064, wanted K at 3048 (bit 6 of 32)
+ok    seed 7, fault 'one transition late' fails: waveform: transaction 0's SETUP token: transition 7 is J at 3073, wanted J at 3072 (bit 9 of 32)
+ok    seed 7, fault 'one transition early' fails: waveform: transaction 0's SETUP token: transition 7 is J at 3071, wanted J at 3072 (bit 9 of 32)
+ok    seed 7, fault 'packet 3 late' fails: waveform: transaction 0's SETUP token begins at cycle 3003, its place is 3000 (limit +-2)
+ok    seed 7, fault 'packet 3 early' fails: waveform: transaction 0's SETUP token begins at cycle 2997, its place is 3000 (limit +-2)
+ok    seed 7, fault 'next token 3 late' fails: waveform: transaction 1's IN token begins at cycle 5777, its place is 5774 (limit +-2)
+ok    seed 7, fault 'next token 3 early' fails: waveform: transaction 1's IN token begins at cycle 5771, its place is 5774 (limit +-2)
+ok    seed 7, fault 'data 3 late' fails: waveform: transaction 0's DATA0 packet begins at cycle 3307, its place is 3304 (limit +-2)
+ok    seed 7, fault 'bits of 9 cycles' fails: waveform: OE# is low from 3313 to 4192 while the device sends transaction 0's ACK (4128 to 4283)
+ok    seed 7, fault 'se0 of 14' fails: waveform: transaction 0's SETUP token: the EOP's SE0 lasts 14 cycles (allowed 15 to 18)
+ok    seed 7, fault 'se0 of 19' fails: waveform: transaction 0's SETUP token: the EOP's SE0 lasts 19 cycles (allowed 15 to 18)
+ok    seed 7, fault 'oe lead 17' fails: waveform: OE# is low from 6888 to 7057 while the device sends transaction 1's DATA1 packet (6086 to 6890)
+ok    seed 7, fault 'oe lead 0' fails: waveform: transaction 0's SETUP token: OE# falls with the chip driving K, not J
+ok    seed 7, fault 'oe tail 13' fails: waveform: transaction 0's SETUP token: OE# rises 13 cycles after the SE0 ends (allowed 8 to 12)
+ok    seed 7, fault 'oe tail 7' fails: waveform: transaction 0's SETUP token: OE# rises 7 cycles after the SE0 ends (allowed 8 to 12)
+ok    seed 7, fault 'oe low through reply' fails: waveform: OE# is low from 3296 to 4285 while the device sends transaction 0's ACK (4128 to 4283)
+ok    seed 7, fault 'oe stays low to data' fails: waveform: 11 OE# low windows, wanted 14 (one per packet of the chip)
+ok    seed 7, fault 'ack 15 after' fails: waveform: OE# is low from 6888 to 7048 while the device sends transaction 1's DATA1 packet (6086 to 6890)
+ok    seed 7, fault 'ack 53 after' fails: waveform: transaction 1's ACK begins at cycle 6934, outside its window 6897 to 6933
+ok    seed 7, fault 'no ack' fails: waveform: 11 OE# low windows, wanted 14 (one per packet of the chip)
+ok    seed 7, fault 'ack after nak' fails: waveform: 16 OE# low windows, wanted 14 (one per packet of the chip)
+ok    seed 7, fault 'lines change apart' fails: waveform: transaction 0's SETUP token: transition 1 is SE0 at 3008, wanted J at 3008 (bit 1 of 32)
+ok    seed 7, fault 'se1 driven' fails: waveform: transaction 0's SETUP token: transition 1 is SE1 at 3008, wanted J at 3008 (bit 1 of 32)
+ok    seed 7, fault 'oe low at end' fails: waveform: OE# is low from 20215 to None while the device sends transaction 7's STALL (20527 to 20682)
+ok    seed 7, fault 'stray packet in a gap' fails: waveform: 15 OE# low windows, wanted 14 (one per packet of the chip)
+ok    seed 7, fault 'rx byte wrong' fails: rx: rx word 2 is '0x01A4', wanted '0x01A5'
+ok    seed 7, fault 'rx crc pushed' fails: rx: rx word: 1 extra, the first '0x01AA'
+ok    seed 7, fault 'rx pid missing' fails: rx: rx word 0 is '0x000B', wanted '0x0002'
+ok    seed 7, fault 'rx extra word' fails: rx: rx word: 1 extra, the first '0x0002'
+ok    seed 7, fault 'rx bits read late' fails: rx: rx word 2 is '0x01D2', wanted '0x01A5'
+ok    seed 7, fault 'rx flag missing' fails: rx: rx word 2 is '0x00A5', wanted '0x01A5'
+ok    seed 7, fault 'token for in sent as out' fails: waveform: transaction 1's IN token: transition 9 is J at 5862, wanted J at 5870 (bit 12 of 32)
+ok    seed 11, rich: ideal passes
+ok    seed 11, rich: RATE cycles = 17177
+ok    seed 11, rich: packets 2 early passes
+ok    seed 11, rich: packets 2 late passes
+ok    seed 11, rich: ACK 16 after the device's SE0, OE# 9 after it passes
+ok    seed 11, rich: ACK 52 after the device's SE0 passes
+ok    seed 11, rich: OE# 1 before passes
+ok    seed 11, rich: OE# 16 before passes
+ok    seed 11, rich: SE0 of 15, OE# 8 after passes
+ok    seed 11, rich: SE0 of 18, OE# 12 after, 2 late passes
+ok    seed 11, rich: rx words all at the end passes
+ok    seed 11, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: ideal passes
+ok    seed 11, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: RATE cycles = 11700
+ok    seed 11, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: packets 2 early passes
+ok    seed 11, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: packets 2 late passes
+ok    seed 11, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: ACK 16 after the device's SE0, OE# 9 after it passes
+ok    seed 11, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: ACK 52 after the device's SE0 passes
+ok    seed 11, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: OE# 1 before passes
+ok    seed 11, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: OE# 16 before passes
+ok    seed 11, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: SE0 of 15, OE# 8 after passes
+ok    seed 11, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: SE0 of 18, OE# 12 after, 2 late passes
+ok    seed 11, bit stuffing everywhere: address 127, endpoint 15, bytes 0xFF: rx words all at the end passes
+ok    seed 11, a device 1.5% slow: ideal passes
+ok    seed 11, a device 1.5% slow: RATE cycles = 6407
+ok    seed 11, a device 1.5% slow: packets 2 early passes
+ok    seed 11, a device 1.5% slow: packets 2 late passes
+ok    seed 11, a device 1.5% slow: ACK 16 after the device's SE0, OE# 9 after it passes
+ok    seed 11, a device 1.5% slow: ACK 52 after the device's SE0 passes
+ok    seed 11, a device 1.5% slow: OE# 1 before passes
+ok    seed 11, a device 1.5% slow: OE# 16 before passes
+ok    seed 11, a device 1.5% slow: SE0 of 15, OE# 8 after passes
+ok    seed 11, a device 1.5% slow: SE0 of 18, OE# 12 after, 2 late passes
+ok    seed 11, a device 1.5% slow: rx words all at the end passes
+ok    seed 11, a device 1.5% fast: ideal passes
+ok    seed 11, a device 1.5% fast: RATE cycles = 5917
+ok    seed 11, a device 1.5% fast: packets 2 early passes
+ok    seed 11, a device 1.5% fast: packets 2 late passes
+ok    seed 11, a device 1.5% fast: ACK 16 after the device's SE0, OE# 9 after it passes
+ok    seed 11, a device 1.5% fast: ACK 52 after the device's SE0 passes
+ok    seed 11, a device 1.5% fast: OE# 1 before passes
+ok    seed 11, a device 1.5% fast: OE# 16 before passes
+ok    seed 11, a device 1.5% fast: SE0 of 15, OE# 8 after passes
+ok    seed 11, a device 1.5% fast: SE0 of 18, OE# 12 after, 2 late passes
+ok    seed 11, a device 1.5% fast: rx words all at the end passes
+ok    seed 11, random 1: ideal passes
+ok    seed 11, random 1: RATE cycles = 25559
+ok    seed 11, random 1: packets 2 early passes
+ok    seed 11, random 1: packets 2 late passes
+ok    seed 11, random 1: ACK 16 after the device's SE0, OE# 9 after it passes
+ok    seed 11, random 1: ACK 52 after the device's SE0 passes
+ok    seed 11, random 1: OE# 1 before passes
+ok    seed 11, random 1: OE# 16 before passes
+ok    seed 11, random 1: SE0 of 15, OE# 8 after passes
+ok    seed 11, random 1: SE0 of 18, OE# 12 after, 2 late passes
+ok    seed 11, random 1: rx words all at the end passes
+ok    seed 11, fault 'data bit flipped' fails: waveform: transaction 0's DATA0 packet: transition 15 is J at 3472, wanted J at 3464 (bit 20 of 96)
+ok    seed 11, fault 'line bit flipped' fails: waveform: transaction 0's SETUP token: transition 22 is K at 3248, wanted K at 3240 (bit 30 of 32)
+ok    seed 11, fault 'crc16 not inverted' fails: waveform: transaction 0's DATA0 packet: transition 69 is J at 3952, wanted J at 3944 (bit 80 of 96)
+ok    seed 11, fault 'crc5 not inverted' fails: waveform: transaction 0's SETUP token: transition 20 is K at 3232, wanted K at 3216 (bit 27 of 32)
+ok    seed 11, fault 'no bit stuffing' fails: waveform: transaction 5's DATA0 packet: transition 11 is J at 15766, wanted J at 15286 (bit 20 of 108)
+ok    seed 11, fault 'stuffing after seven' fails: waveform: transaction 5's DATA0 packet: transition 11 is J at 15294, wanted J at 15286 (bit 20 of 108)
+ok    seed 11, fault 'bytes msb first' fails: waveform: transaction 0's DATA0 packet: transition 11 is J at 3440, wanted J at 3432 (bit 16 of 96)
+ok    seed 11, fault 'setup sent as data1' fails: waveform: transaction 0's DATA0 packet: transition 8 is K at 3400, wanted K at 3392 (bit 11 of 96)
+ok    seed 11, fault 'wrong address' fails: waveform: transaction 0's SETUP token: transition 11 is J at 3136, wanted J at 3128 (bit 16 of 32)
+ok    seed 11, fault 'sync of seven bits' fails: waveform: transaction 0's SETUP token: transition 6 is K at 3064, wanted K at 3048 (bit 6 of 32)
+ok    seed 11, fault 'one transition late' fails: waveform: transaction 0's SETUP token: transition 7 is J at 3073, wanted J at 3072 (bit 9 of 32)
+ok    seed 11, fault 'one transition early' fails: waveform: transaction 0's SETUP token: transition 7 is J at 3071, wanted J at 3072 (bit 9 of 32)
+ok    seed 11, fault 'packet 3 late' fails: waveform: transaction 0's SETUP token begins at cycle 3003, its place is 3000 (limit +-2)
+ok    seed 11, fault 'packet 3 early' fails: waveform: transaction 0's SETUP token begins at cycle 2997, its place is 3000 (limit +-2)
+ok    seed 11, fault 'next token 3 late' fails: waveform: transaction 1's IN token begins at cycle 5777, its place is 5774 (limit +-2)
+ok    seed 11, fault 'next token 3 early' fails: waveform: transaction 1's IN token begins at cycle 5771, its place is 5774 (limit +-2)
+ok    seed 11, fault 'data 3 late' fails: waveform: transaction 0's DATA0 packet begins at cycle 3307, its place is 3304 (limit +-2)
+ok    seed 11, fault 'bits of 9 cycles' fails: waveform: OE# is low from 3313 to 4192 while the device sends transaction 0's ACK (4128 to 4283)
+ok    seed 11, fault 'se0 of 14' fails: waveform: transaction 0's SETUP token: the EOP's SE0 lasts 14 cycles (allowed 15 to 18)
+ok    seed 11, fault 'se0 of 19' fails: waveform: transaction 0's SETUP token: the EOP's SE0 lasts 19 cycles (allowed 15 to 18)
+ok    seed 11, fault 'oe lead 17' fails: waveform: OE# is low from 6907 to 7076 while the device sends transaction 1's DATA1 packet (6089 to 6909)
+ok    seed 11, fault 'oe lead 0' fails: waveform: transaction 0's SETUP token: OE# falls with the chip driving K, not J
+ok    seed 11, fault 'oe tail 13' fails: waveform: transaction 0's SETUP token: OE# rises 13 cycles after the SE0 ends (allowed 8 to 12)
+ok    seed 11, fault 'oe tail 7' fails: waveform: transaction 0's SETUP token: OE# rises 7 cycles after the SE0 ends (allowed 8 to 12)
+ok    seed 11, fault 'oe low through reply' fails: waveform: OE# is low from 3296 to 4285 while the device sends transaction 0's ACK (4128 to 4283)
+ok    seed 11, fault 'oe stays low to data' fails: waveform: 11 OE# low windows, wanted 14 (one per packet of the chip)
+ok    seed 11, fault 'ack 15 after' fails: waveform: OE# is low from 6907 to 7067 while the device sends transaction 1's DATA1 packet (6089 to 6909)
+ok    seed 11, fault 'ack 53 after' fails: waveform: transaction 1's ACK begins at cycle 6953, outside its window 6916 to 6952
+ok    seed 11, fault 'no ack' fails: waveform: 11 OE# low windows, wanted 14 (one per packet of the chip)
+ok    seed 11, fault 'ack after nak' fails: waveform: 16 OE# low windows, wanted 14 (one per packet of the chip)
+ok    seed 11, fault 'lines change apart' fails: waveform: transaction 0's SETUP token: transition 1 is SE0 at 3008, wanted J at 3008 (bit 1 of 32)
+ok    seed 11, fault 'se1 driven' fails: waveform: transaction 0's SETUP token: transition 1 is SE1 at 3008, wanted J at 3008 (bit 1 of 32)
+ok    seed 11, fault 'oe low at end' fails: waveform: OE# is low from 19881 to None while the device sends transaction 7's STALL (20207 to 20362)
+ok    seed 11, fault 'stray packet in a gap' fails: waveform: 15 OE# low windows, wanted 14 (one per packet of the chip)
+ok    seed 11, fault 'rx byte wrong' fails: rx: rx word 2 is '0x01E6', wanted '0x01E7'
+ok    seed 11, fault 'rx crc pushed' fails: rx: rx word: 1 extra, the first '0x01AA'
+ok    seed 11, fault 'rx pid missing' fails: rx: rx word 0 is '0x000B', wanted '0x0002'
+ok    seed 11, fault 'rx extra word' fails: rx: rx word: 1 extra, the first '0x0002'
+ok    seed 11, fault 'rx bits read late' fails: rx: rx word 2 is '0x0173', wanted '0x01E7'
+ok    seed 11, fault 'rx flag missing' fails: rx: rx word 2 is '0x00E7', wanted '0x01E7'
+ok    seed 11, fault 'token for in sent as out' fails: waveform: transaction 1's IN token: transition 9 is J at 5862, wanted J at 5870 (bit 12 of 32)
+which checks caught each fault:
+    data bit flipped             decoder, waveform
+    line bit flipped             decoder, waveform
+    crc16 not inverted           decoder, waveform
+    crc5 not inverted            decoder, waveform
+    no bit stuffing              decoder, waveform
+    stuffing after seven         decoder, waveform
+    bytes msb first              decoder, waveform
+    setup sent as data1          decoder, waveform
+    wrong address                decoder, waveform
+    sync of seven bits           decoder, waveform
+    one transition late          waveform
+    one transition early         waveform
+    packet 3 late                waveform
+    packet 3 early               waveform
+    next token 3 late            waveform
+    next token 3 early           waveform
+    data 3 late                  waveform
+    bits of 9 cycles             decoder, waveform
+    se0 of 14                    waveform
+    se0 of 19                    waveform
+    oe lead 17                   waveform
+    oe lead 0                    waveform
+    oe tail 13                   waveform
+    oe tail 7                    waveform
+    oe low through reply         waveform
+    oe stays low to data         waveform
+    ack 15 after                 waveform
+    ack 53 after                 waveform
+    no ack                       decoder, waveform
+    ack after nak                decoder, waveform
+    lines change apart           waveform
+    se1 driven                   waveform
+    oe low at end                waveform
+    stray packet in a gap        decoder, waveform
+    rx byte wrong                rx
+    rx crc pushed                rx
+    rx pid missing               rx
+    rx extra word                rx
+    rx bits read late            rx
+    rx flag missing              rx
+    token for in sent as out     decoder, waveform
+ok    run_args accepted: -mode 0=pp -mode 1=pp -mode 2=pp
+ok    run_args accepted: -config clkdiv=1,crc_poly=0xA001 -mode 0=pp -mode 1=pp -mode 2=pp -mode 3=in
+ok    run_args accepted: -m 0=pp -m 1=pp -m 2=pp -con sideset_base=0
+ok    run_args refused: -mode 0=pp -mode 1=pp (pin modes must be P0, P1, P2 pp (VPO, VMO, OE#) and P3, P4 inputs (VP, VM); got P2=in)
+ok    run_args refused: -mode 0=pp -mode 1=pp -mode 2=od (pin modes must be P0, P1, P2 pp (VPO, VMO, OE#) and P3, P4 inputs (VP, VM); got P2=od)
+ok    run_args refused: -mode 0=od -mode 1=pp -mode 2=pp (pin modes must be P0, P1, P2 pp (VPO, VMO, OE#) and P3, P4 inputs (VP, VM); got P0=od)
+ok    run_args refused: -mode 0=pp -mode 1=pp -mode 2=pp -mode 3=pp (pin modes must be P0, P1, P2 pp (VPO, VMO, OE#) and P3, P4 inputs (VP, VM); got P3=pp)
+ok    run_args refused: -mode 0=pp -mode 1=pp -mode 2=pp -mode 4=od (pin modes must be P0, P1, P2 pp (VPO, VMO, OE#) and P3, P4 inputs (VP, VM); got P4=od)
+ok    run_args refused: -mode 0=pp -mode 1=pp -mode 2=pp -tx f (run_args.txt must not give -tx: the test does)
+ok    run_args refused: -mode 0=pp -mode 1=pp -mode 2=pp -stimulus f (run_args.txt must not give -stimulus: the test does)
+ok    run_args refused: -mode 0=pp -mode 1=pp -mode 2=pp -cycles 5 (run_args.txt must not give -cycles: the test does)
+ok    run_args refused: -mode 0=pp -mode 1=pp -mode 2=pp -inputs 0xff (run_args.txt must not give -inputs: the test does)
+ok    run_args refused: -mode 0=pp -mode 1=pp -mode 2=pp -config (run_args.txt: -config has no value)
+ok    run_args refused: -mode 0=pp -mode 1=pp -mode 2=pp -t 1 (run_args.txt must not give -tx: the test does)
+ok    run_args refused: -mode 0=pp -mode 1=pp -mode 2=pp -c clkdiv=2 (run_args.txt may hold only -config and -mode flags, not '-c')
+ok    real pe_sim, idle program: all 16 cases fail cleanly, no RATE (case 0 (the task sheet's example: 2 transactions, 8 bytes, device bit 8.000 cycles): FAIL: waveform: 0 OE# low windows, wanted 4 (one per pa)
+ok    real pe_sim, OE# low once program: all 16 cases fail cleanly, no RATE (case 0 (the task sheet's example: 2 transactions, 8 bytes, device bit 8.000 cycles): FAIL: waveform: OE# is low from 1 to None while the dev)
+SELFTEST PASS

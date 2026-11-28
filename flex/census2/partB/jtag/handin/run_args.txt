@@ -1,0 +1,1 @@
+-config clkdiv=5,sideset_base=0,sideset_count=1,set_base=1,set_count=1,out_base=2,out_count=1,in_base=3,threshold=16 -mode 0=pp -mode 1=pp -mode 2=pp

@@ -1,0 +1,22 @@
+case 0 (a probe of the chip: 1 transfer, 0 bytes): PASS
+case 1 (a probe of another address: 1 transfer, 0 bytes): PASS
+case 2 (the task sheet's example: 2 transfers, 2 bytes): PASS
+case 3 (a write of three bytes: 1 transfer, 3 bytes): PASS
+case 4 (a read of two bytes: 1 transfer, 2 bytes): PASS
+case 5 (all zeros and all ones, both ways: 2 transfers, 10 bytes): PASS
+case 6 (every address one bit away, writes and reads: 10 transfers, 1 byte): PASS
+case 7 (the address shifted, reversed and as its 8-bit form: 5 transfers, 2 bytes): PASS
+case 8 (eight bytes each way: 2 transfers, 16 bytes): PASS
+case 9 (repeated STARTs between every kind: 7 transfers, 5 bytes): PASS
+case 10 (reads then a write, and a read after another address: 5 transfers, 5 bytes): PASS
+case 11 (random 0: 2 transfers, 9 bytes): PASS
+case 12 (random 1: 8 transfers, 32 bytes): PASS
+case 13 (random 2: 4 transfers, 6 bytes): PASS
+case 14 (random 3: 7 transfers, 11 bytes): PASS
+case 15 (random 4: 1 transfer, 2 bytes): PASS
+case 16 (random 5: 8 transfers, 10 bytes): PASS
+case 17 (random 6: 2 transfers, 4 bytes): PASS
+case 18 (random 7: 1 transfer, 4 bytes): PASS
+RATE bytes=4 cycles=874
+ACCEPT PASS
+exit=0

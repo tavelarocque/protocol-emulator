@@ -1,0 +1,17 @@
+case 0 (all zero: 1 frame): PASS
+case 1 (all ones: 1 frame): PASS
+case 2 (the task sheet's example: 1 frame): PASS
+case 3 (alternating bits, two frames: 2 frames): PASS
+case 4 (each flag alone, typical values: 4 frames): PASS
+case 5 (walking one, five frames: 5 frames): PASS
+case 6 (random 0: 2 frames): PASS
+case 7 (random 1: 5 frames): PASS
+case 8 (random 2: 4 frames): PASS
+case 9 (random 3: 1 frame): PASS
+case 10 (random 4: 2 frames): PASS
+case 11 (random 5: 3 frames): PASS
+case 12 (random 6: 1 frame): PASS
+case 13 (random 7: 1 frame): PASS
+RATE bytes=23 cycles=87168
+ACCEPT PASS
+exit=0

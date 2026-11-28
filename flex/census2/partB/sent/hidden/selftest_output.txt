@@ -1,0 +1,137 @@
+ok    interface: the task sheet's example gives the words printed in the sheet (0x6123, 0x0ABC, 0x940D, 0x027F)
+ok    interface: the generator reads the judge's words back into the same frames
+ok    CRC: the decoder's test vectors and the sheet's check values (5, 15, 8)
+ok    CRC: judge, decoder and generator agree on 100000 random frames (0 differ)
+ok    CRC: the judge's CRC is not the legacy one (7 of 7 vectors differ)
+ok    example: the sheet's table is the judge's ideal and the generator's (falls [0, 1680, 2220, 2610, 3030, 3480, 4140, 4830, 5550, 6150])
+
+waveform    seed expected judge  cases   waveform decoder 
+                                 failed  check    check   what it is
+none        1    pass     pass   0/16    -        -       ideal: first frame at cycle 3000, pause pulses of 150 ticks
+
+ok    seed 1: RATE bytes=28 cycles=81930, as the generator's edges give
+
+none        2    pass     pass   0/16    -        -       ideal: first frame at cycle 3000, pause pulses of 150 ticks
+
+ok    seed 2: RATE bytes=3 cycles=5820, as the generator's edges give
+
+none        3    pass     pass   0/16    -        -       ideal: first frame at cycle 3000, pause pulses of 150 ticks
+
+ok    seed 3: RATE bytes=14 cycles=37800, as the generator's edges give
+
+jitter2     1    pass     pass   0/16    -        -       every edge 2 cycles off its ideal place, alternately late and early (the limit)
+jitter2     2    pass     pass   0/16    -        -       every edge 2 cycles off its ideal place, alternately late and early (the limit)
+jitter2     3    pass     pass   0/16    -        -       every edge 2 cycles off its ideal place, alternately late and early (the limit)
+pause110    1    pass     pass   0/16    -        -       pause pulses of 110 ticks (the shortest allowed)
+pause110    2    pass     pass   0/16    -        -       pause pulses of 110 ticks (the shortest allowed)
+pause110    3    pass     pass   0/16    -        -       pause pulses of 110 ticks (the shortest allowed)
+pause768    1    pass     pass   0/16    -        -       pause pulses of 768 ticks (the longest allowed)
+pause768    2    pass     pass   0/16    -        -       pause pulses of 768 ticks (the longest allowed)
+pause768    3    pass     pass   0/16    -        -       pause pulses of 768 ticks (the longest allowed)
+pausevary   1    pass     pass   0/16    -        -       a different pause pulse in every frame, 110 to 768 ticks
+pausevary   2    pass     pass   0/16    -        -       a different pause pulse in every frame, 110 to 768 ticks
+pausevary   3    pass     pass   0/16    -        -       a different pause pulse in every frame, 110 to 768 ticks
+start20000  1    pass     pass   0/16    -        -       first frame at cycle 20000 (the limit)
+start20000  2    pass     pass   0/16    -        -       first frame at cycle 20000 (the limit)
+start20000  3    pass     pass   0/16    -        -       first frame at cycle 20000 (the limit)
+start1      1    pass     pass   0/16    -        -       first frame at cycle 1
+start1      2    pass     pass   0/16    -        -       first frame at cycle 1
+start1      3    pass     pass   0/16    -        -       first frame at cycle 1
+flipnib     1    fail     fail   16/16   objects  objects one data nibble of the last frame one higher (CRC left as it was)
+flipnib     2    fail     fail   16/16   objects  objects one data nibble of the last frame one higher (CRC left as it was)
+flipnib     3    fail     fail   16/16   objects  objects one data nibble of the last frame one higher (CRC left as it was)
+flipcrc     1    fail     fail   16/16   objects  objects the CRC nibble of the last frame one higher
+flipcrc     2    fail     fail   16/16   objects  objects the CRC nibble of the last frame one higher
+flipcrc     3    fail     fail   16/16   objects  objects the CRC nibble of the last frame one higher
+legacycrc   1    fail     fail   16/16   objects  objects the legacy CRC (no zero nibble at the end)
+legacycrc   2    fail     fail   15/16   objects  objects the legacy CRC (no zero nibble at the end)
+legacycrc   3    fail     fail   16/16   objects  objects the legacy CRC (no zero nibble at the end)
+crcstatus   1    fail     fail   15/16   objects  objects the CRC taken over the status nibble too
+crcstatus   2    fail     fail   15/16   objects  objects the CRC taken over the status nibble too
+crcstatus   3    fail     fail   15/16   objects  objects the CRC taken over the status nibble too
+swapwords   1    fail     fail   14/16   objects  objects D1 to D3 and D4 to D6 swapped
+swapwords   2    fail     fail   14/16   objects  objects D1 to D3 and D4 to D6 swapped
+swapwords   3    fail     fail   14/16   objects  objects D1 to D3 and D4 to D6 swapped
+status0     1    fail     fail   15/16   objects  objects the status nibble always sent as 0
+status0     2    fail     fail   15/16   objects  objects the status nibble always sent as 0
+status0     3    fail     fail   15/16   objects  objects the status nibble always sent as 0
+late3       1    fail     fail   16/16   objects  -       one falling edge 3 cycles late
+late3       2    fail     fail   16/16   objects  -       one falling edge 3 cycles late
+late3       3    fail     fail   16/16   objects  -       one falling edge 3 cycles late
+early3      1    fail     fail   16/16   objects  -       one rising edge 3 cycles early
+early3      2    fail     fail   16/16   objects  -       one rising edge 3 cycles early
+early3      3    fail     fail   16/16   objects  -       one rising edge 3 cycles early
+low4        1    fail     fail   16/16   objects  -       low times of 4 ticks
+low4        2    fail     fail   16/16   objects  -       low times of 4 ticks
+low4        3    fail     fail   16/16   objects  -       low times of 4 ticks
+low6        1    fail     fail   16/16   objects  -       low times of 6 ticks
+low6        2    fail     fail   16/16   objects  -       low times of 6 ticks
+low6        3    fail     fail   16/16   objects  -       low times of 6 ticks
+tick31      1    fail     fail   16/16   objects  objects a tick of 31 cycles (3.1 us)
+tick31      2    fail     fail   16/16   objects  objects a tick of 31 cycles (3.1 us)
+tick31      3    fail     fail   16/16   objects  objects a tick of 31 cycles (3.1 us)
+tick29      1    fail     fail   16/16   objects  objects a tick of 29 cycles
+tick29      2    fail     fail   16/16   objects  objects a tick of 29 cycles
+tick29      3    fail     fail   16/16   objects  objects a tick of 29 cycles
+cal55       1    fail     fail   16/16   objects  objects calibration pulses of 55 ticks
+cal55       2    fail     fail   16/16   objects  objects calibration pulses of 55 ticks
+cal55       3    fail     fail   16/16   objects  objects calibration pulses of 55 ticks
+nib11       1    fail     fail   16/16   objects  objects nibbles of 11 + value ticks
+nib11       2    fail     fail   16/16   objects  objects nibbles of 11 + value ticks
+nib11       3    fail     fail   16/16   objects  objects nibbles of 11 + value ticks
+pause100    1    fail     fail   10/16   objects  objects pause pulses of 100 ticks
+pause100    2    fail     fail   9/16    objects  objects pause pulses of 100 ticks
+pause100    3    fail     fail   12/16   objects  objects pause pulses of 100 ticks
+pause109    1    fail     fail   10/16   objects  -       pause pulses of 109 ticks
+pause109    2    fail     fail   9/16    objects  -       pause pulses of 109 ticks
+pause109    3    fail     fail   12/16   objects  -       pause pulses of 109 ticks
+pause769    1    fail     fail   10/16   objects  -       pause pulses of 769 ticks
+pause769    2    fail     fail   9/16    objects  -       pause pulses of 769 ticks
+pause769    3    fail     fail   12/16   objects  -       pause pulses of 769 ticks
+pausehalf   1    fail     fail   10/16   objects  -       pause pulses of 150.5 ticks (15 cycles off a whole tick)
+pausehalf   2    fail     fail   9/16    objects  -       pause pulses of 150.5 ticks (15 cycles off a whole tick)
+pausehalf   3    fail     fail   12/16   objects  -       pause pulses of 150.5 ticks (15 cycles off a whole tick)
+nopause     1    fail     fail   16/16   objects  objects no pause pulse: frames back to back
+nopause     2    fail     fail   16/16   objects  objects no pause pulse: frames back to back
+nopause     3    fail     fail   16/16   objects  objects no pause pulse: frames back to back
+start20001  1    fail     fail   16/16   objects  -       first frame at cycle 20001
+start20001  2    fail     fail   16/16   objects  -       first frame at cycle 20001
+start20001  3    fail     fail   16/16   objects  -       first frame at cycle 20001
+earlydip    1    fail     fail   16/16   objects  objects a 1-cycle low pulse at cycle 50, before the first frame
+earlydip    2    fail     fail   16/16   objects  objects a 1-cycle low pulse at cycle 50, before the first frame
+earlydip    3    fail     fail   16/16   objects  objects a 1-cycle low pulse at cycle 50, before the first frame
+glitch      1    fail     fail   16/16   objects  objects a 1-cycle high glitch in the middle of a pulse's low time
+glitch      2    fail     fail   16/16   objects  objects a 1-cycle high glitch in the middle of a pulse's low time
+glitch      3    fail     fail   16/16   objects  objects a 1-cycle high glitch in the middle of a pulse's low time
+endlow      1    fail     fail   16/16   objects  -       the line falls again 200 ticks after the last pause pulse and stays low
+endlow      2    fail     fail   16/16   objects  -       the line falls again 200 ticks after the last pause pulse and stays low
+endlow      3    fail     fail   16/16   objects  -       the line falls again 200 ticks after the last pause pulse and stays low
+tail        1    fail     fail   16/16   objects  objects a whole extra pulse after the last frame's pause pulse
+tail        2    fail     fail   16/16   objects  objects a whole extra pulse after the last frame's pause pulse
+tail        3    fail     fail   16/16   objects  objects a whole extra pulse after the last frame's pause pulse
+repeat      1    fail     fail   16/16   objects  objects the last frame sent twice
+repeat      2    fail     fail   16/16   objects  objects the last frame sent twice
+repeat      3    fail     fail   16/16   objects  objects the last frame sent twice
+drop        1    fail     fail   16/16   objects  objects the last frame not sent
+drop        2    fail     fail   16/16   objects  objects the last frame not sent
+drop        3    fail     fail   16/16   objects  objects the last frame not sent
+inverted    1    fail     fail   16/16   objects  objects the line inverted: idles low, pulses high
+inverted    2    fail     fail   16/16   objects  objects the line inverted: idles low, pulses high
+inverted    3    fail     fail   16/16   objects  objects the line inverted: idles low, pulses high
+
+ok    run_args.txt '-mode 0=pp -config clkdiv=15\n': accepted
+ok    run_args.txt '-mo 0=pp -mode 1=od\n': accepted
+ok    run_args.txt '-mode 0=od\n': setup: FAIL: run_args.txt must make P0 push-pull with -mode 0=pp (P0 modes given: ['od'])
+ok    run_args.txt '-config clkdiv=15\n': setup: FAIL: run_args.txt must make P0 push-pull with -mode 0=pp (P0 modes given: none)
+ok    run_args.txt '-mode 0=pp -mode 0=od\n': setup: FAIL: run_args.txt must make P0 push-pull with -mode 0=pp (P0 modes given: ['pp', 'od'])
+ok    run_args.txt '-mode 0=pp -tx other.txt\n': setup: FAIL: run_args.txt must not give -tx: the test does
+ok    run_args.txt '-mode 0=pp -t other.txt\n': setup: FAIL: run_args.txt must not give -tx: the test does
+ok    run_args.txt '-mode 0=pp -cycles 5\n': setup: FAIL: run_args.txt must not give -cycles: the test does
+ok    run_args.txt '-mode 0=pp -inputs 0xff\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-inputs'
+ok    run_args.txt '-mode 0=pp -stimulus s.txt\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-stimulus'
+ok    run_args.txt '-mode 0=pp -c clkdiv=1\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-c'
+ok    run_args.txt '-mode 0=pp\n-config clkdiv=1\n': setup: FAIL: run_args.txt must be one line
+ok    run_args.txt '-mode\n': setup: FAIL: run_args.txt: -mode has no value
+ok    real pe_sim, real_idle_high: every case fails cleanly, no RATE line (case 0 (all zeros: 1 frame): FAIL: waveform: P0 never falls: no frame was sent; decoder: decoded 0 frames, wan)
+ok    real pe_sim, real_low_only: every case fails cleanly, no RATE line (case 0 (all zeros: 1 frame): FAIL: waveform: P0 is low at the end of the run (a falling edge after the last pu)
+SELFTEST PASS

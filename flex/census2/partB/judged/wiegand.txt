@@ -1,0 +1,18 @@
+case 0 (the task sheet's example: 1 sent, 0 received): PASS
+case 1 (a 34-bit frame: 1 sent, 0 received): PASS
+case 2 (all zeros and all ones, both formats: 4 sent, 0 received): PASS
+case 3 (receive 26-bit frames, parity right and wrong: 0 sent, listen 26, 4 received): PASS
+case 4 (receive 34-bit frames: 0 sent, listen 34, 3 received): PASS
+case 5 (shortest and longest reader pulses and gaps: 0 sent, listen 26, 3 received): PASS
+case 6 (send, then listen: 2 sent, listen 34, 2 received): PASS
+case 7 (random 0, send: 2 sent, 0 received): PASS
+case 8 (random 1, listen: 0 sent, listen 26, 1 received): PASS
+case 9 (random 2, both: 1 sent, listen 26, 3 received): PASS
+case 10 (random 3, send: 2 sent, 0 received): PASS
+case 11 (random 4, listen: 0 sent, listen 34, 1 received): PASS
+case 12 (random 5, both: 3 sent, listen 34, 1 received): PASS
+case 13 (random 6, send: 4 sent, 0 received): PASS
+case 14 (random 7, listen: 0 sent, listen 34, 4 received): PASS
+RATE bytes=16 cycles=3142357
+ACCEPT PASS
+exit=0

@@ -1,0 +1,112 @@
+ok    example: the host sends the one word 0x0001
+ok    example: R(0) = 30000 and L(0) = 33984
+ok    example: N = L(0) + 2200000
+ok    example: a second reading would be due at 2043984
+ok    example: the stimulus lines the sheet prints
+ok    example: bit 8 rises at 30772, bit 40 at 33908
+ok    example: the words 0x0001, 0x00E7, 0x0000, 0x00EA, 0x00D2
+ok    example: no answer gives the stimulus '0 ff', L(0) = R(0), next due at 2040000
+ok    the sheet carries the host-words sentence
+ok    the sheet has no em-dash
+ok    run_args '-mode 0=od' accepted
+ok    run_args '-mo 0=od -config clkdiv=1' accepted
+ok    run_args '-config timeout=500,in_base=0 -mode 0=od' accepted
+ok    run_args '-mode 0=od -mode 1=pp' accepted
+ok    run_args '-mode 0=pp' refused as a setup failure: setup: FAIL: P0 (DATA) must be open-drain (-mode 0=od); got P0=pp
+ok    run_args '' refused as a setup failure: setup: FAIL: P0 (DATA) must be open-drain (-mode 0=od); got P0=in
+ok    run_args '-mode 1=od' refused as a setup failure: setup: FAIL: P0 (DATA) must be open-drain (-mode 0=od); got P0=in
+ok    run_args '-mode 0=od -tx x' refused as a setup failure: setup: FAIL: run_args.txt must not give -tx: the test does
+ok    run_args '-mode 0=od -stimulus s' refused as a setup failure: setup: FAIL: run_args.txt must not give -stimulus: the test does
+ok    run_args '-mode 0=od -cycles 5' refused as a setup failure: setup: FAIL: run_args.txt must not give -cycles: the test does
+ok    run_args '-mode 0=od -inputs 0xff' refused as a setup failure: setup: FAIL: run_args.txt must not give -inputs: the test does
+ok    run_args '-mode 0=od -c x' refused as a setup failure: setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-c'
+ok    run_args '-mode 0=od\n-config clkdiv=2' refused as a setup failure: setup: FAIL: run_args.txt must be one line
+ok    run_args '-mode' refused as a setup failure: setup: FAIL: run_args.txt: -mode has no value
+ok    real pe_sim, loop program (not reader firmware): all 16 cases fail cleanly; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: waveform: the chip pulls P0 low 0 times, wanted 1 start pulses; rx: reading
+ok    real pe_sim, pull_low program (not reader firmware): all 16 cases fail cleanly; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: waveform: P0 is pulled low from cycle 1 to the end of the run; rx: reading 
+ok    seed 1, none (the ideal reader): passes 
+ok    seed 1: RATE line 'RATE bytes=5 cycles=6056844' equals the stand-in's own span (RATE bytes=5 cycles=6056844)
+ok    seed 2, none (the ideal reader): passes 
+ok    seed 2: RATE line 'RATE bytes=0 cycles=20234' equals the stand-in's own span (RATE bytes=0 cycles=20234)
+ok    seed 3, none (the ideal reader): passes 
+ok    seed 3: RATE line 'RATE bytes=15 cycles=4051222' equals the stand-in's own span (RATE bytes=15 cycles=4051222)
+ok    seed 1, early10 (every release 10 cycles early): passes 
+ok    seed 2, early10 (every release 10 cycles early): passes 
+ok    seed 3, early10 (every release 10 cycles early): passes 
+ok    seed 1, late10 (every release 10 cycles late): passes 
+ok    seed 2, late10 (every release 10 cycles late): passes 
+ok    seed 3, late10 (every release 10 cycles late): passes 
+ok    seed 1, alt10 (releases 10 early and 10 late by turns): passes 
+ok    seed 2, alt10 (releases 10 early and 10 late by turns): passes 
+ok    seed 3, alt10 (releases 10 early and 10 late by turns): passes 
+ok    seed 1, short (every start pulse 18000 cycles): passes 
+ok    seed 2, short (every start pulse 18000 cycles): passes 
+ok    seed 3, short (every start pulse 18000 cycles): passes 
+ok    seed 1, long (every start pulse 20000 cycles): passes 
+ok    seed 2, long (every start pulse 20000 cycles): passes 
+ok    seed 3, long (every start pulse 20000 cycles): passes 
+ok    seed 1, latest (every word 2000 cycles after the line's last rise): passes 
+ok    seed 2, latest (every word 2000 cycles after the line's last rise): passes 
+ok    seed 3, latest (every word 2000 cycles after the line's last rise): passes 
+ok    seed 1, nobytes (a reading that ends in the flag pushes only the flag): passes 
+ok    seed 2, nobytes (a reading that ends in the flag pushes only the flag): passes 
+ok    seed 3, nobytes (a reading that ends in the flag pushes only the flag): passes 
+ok    seed 1, slowflag (the flag 1999 cycles after the line's last rise): passes 
+ok    seed 2, slowflag (the flag 1999 cycles after the line's last rise): passes 
+ok    seed 3, slowflag (the flag 1999 cycles after the line's last rise): passes 
+ok    seed 1, flip (one bit of the first completed reading inverted): fails (16 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: rx: reading 0: word 1 is 0x00a7, wanted 0x00e7
+ok    seed 2, flip (one bit of the first completed reading inverted): fails (15 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: rx: reading 0: word 1 is 0x00a7, wanted 0x00e7
+ok    seed 3, flip (one bit of the first completed reading inverted): fails (16 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: rx: reading 0: word 1 is 0x00a7, wanted 0x00e7
+ok    seed 1, late11 (the second reading released 11 cycles late): fails (13 cases) ; first: case 1 (an AM2302 below zero, then 100 %: 2 readings, 2 completed): FAIL: waveform: reading 1: the start pulse is released at cycle 2043920, its place is 204390
+ok    seed 2, late11 (the second reading released 11 cycles late): fails (13 cases) ; first: case 1 (an AM2302 below zero, then 100 %: 2 readings, 2 completed): FAIL: waveform: reading 1: the start pulse is released at cycle 2043920, its place is 204390
+ok    seed 3, late11 (the second reading released 11 cycles late): fails (14 cases) ; first: case 1 (an AM2302 below zero, then 100 %: 2 readings, 2 completed): FAIL: waveform: reading 1: the start pulse is released at cycle 2043920, its place is 204390
+ok    seed 1, early11 (the first reading released 11 cycles early): fails (16 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: waveform: reading 0: the start pulse is released at cycle 29989, its place is 30000 (limit +-10
+ok    seed 2, early11 (the first reading released 11 cycles early): fails (16 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: waveform: reading 0: the start pulse is released at cycle 29989, its place is 30000 (limit +-10
+ok    seed 3, early11 (the first reading released 11 cycles early): fails (16 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: waveform: reading 0: the start pulse is released at cycle 29989, its place is 30000 (limit +-10
+ok    seed 1, short1 (the first start pulse 17999 cycles): fails (16 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: waveform: reading 0: the start pulse is 17999 cycles long (18000 to 20000 allowed)
+ok    seed 2, short1 (the first start pulse 17999 cycles): fails (16 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: waveform: reading 0: the start pulse is 17999 cycles long (18000 to 20000 allowed)
+ok    seed 3, short1 (the first start pulse 17999 cycles): fails (16 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: waveform: reading 0: the start pulse is 17999 cycles long (18000 to 20000 allowed)
+ok    seed 1, long1 (the first start pulse 20001 cycles): fails (16 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: waveform: reading 0: the start pulse is 20001 cycles long (18000 to 20000 allowed)
+ok    seed 2, long1 (the first start pulse 20001 cycles): fails (16 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: waveform: reading 0: the start pulse is 20001 cycles long (18000 to 20000 allowed)
+ok    seed 3, long1 (the first start pulse 20001 cycles): fails (16 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: waveform: reading 0: the start pulse is 20001 cycles long (18000 to 20000 allowed)
+ok    seed 1, lsb (bytes put together least significant bit first): fails (16 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: rx: reading 0: word 0 is 0x0080, wanted 0x0001
+ok    seed 2, lsb (bytes put together least significant bit first): fails (15 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: rx: reading 0: word 0 is 0x0080, wanted 0x0001
+ok    seed 3, lsb (bytes put together least significant bit first): fails (16 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: rx: reading 0: word 0 is 0x0080, wanted 0x0001
+ok    seed 1, noflag (nothing pushed for a reading the sensor did not complete): fails (6 cases) ; first: case 5 (a sensor that does not answer, then one that does: 5 readings, 2 completed): FAIL: rx: reading 0 (not completed): a byte word at cycle 2040862, outside 
+ok    seed 2, noflag (nothing pushed for a reading the sensor did not complete): fails (7 cases) ; first: case 5 (a sensor that does not answer, then one that does: 5 readings, 2 completed): FAIL: rx: reading 0 (not completed): a byte word at cycle 2040862, outside 
+ok    seed 3, noflag (nothing pushed for a reading the sensor did not complete): fails (8 cases) ; first: case 5 (a sensor that does not answer, then one that does: 5 readings, 2 completed): FAIL: rx: reading 0 (not completed): a byte word at cycle 2040862, outside 
+ok    seed 1, flaggood (the flag also after every completed reading): fails (16 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: rx: 1 words pushed after the last reading's (first: 0x0100 at cycle 34184)
+ok    seed 2, flaggood (the flag also after every completed reading): fails (15 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: rx: 1 words pushed after the last reading's (first: 0x0100 at cycle 34184)
+ok    seed 3, flaggood (the flag also after every completed reading): fails (16 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: rx: 1 words pushed after the last reading's (first: 0x0100 at cycle 34184)
+ok    seed 1, anchor (the next reading timed from this one's release, not from the line's last rise): fails (13 cases) ; first: case 1 (an AM2302 below zero, then 100 %: 2 readings, 2 completed): FAIL: waveform: reading 1: the start pulse is released at cycle 2046000, its place is 204390
+ok    seed 2, anchor (the next reading timed from this one's release, not from the line's last rise): fails (13 cases) ; first: case 1 (an AM2302 below zero, then 100 %: 2 readings, 2 completed): FAIL: waveform: reading 1: the start pulse is released at cycle 2046000, its place is 204390
+ok    seed 3, anchor (the next reading timed from this one's release, not from the line's last rise): fails (14 cases) ; first: case 1 (an AM2302 below zero, then 100 %: 2 readings, 2 completed): FAIL: waveform: reading 1: the start pulse is released at cycle 2046000, its place is 204390
+ok    seed 1, endfall (the next reading timed from the last bit's fall instead of the end's rise): fails (13 cases) ; first: case 1 (an AM2302 below zero, then 100 %: 2 readings, 2 completed): FAIL: waveform: reading 1: the start pulse is released at cycle 2043858, its place is 204390
+ok    seed 2, endfall (the next reading timed from the last bit's fall instead of the end's rise): fails (12 cases) ; first: case 1 (an AM2302 below zero, then 100 %: 2 readings, 2 completed): FAIL: waveform: reading 1: the start pulse is released at cycle 2043858, its place is 204390
+ok    seed 3, endfall (the next reading timed from the last bit's fall instead of the end's rise): fails (13 cases) ; first: case 1 (an AM2302 below zero, then 100 %: 2 readings, 2 completed): FAIL: waveform: reading 1: the start pulse is released at cycle 2043858, its place is 204390
+ok    seed 1, fixcheck (the checksum byte computed instead of passed on): fails (5 cases) ; first: case 3 (all zeros, all ones: 3 readings, 3 completed): FAIL: rx: reading 1: word 4 is 0x00fc, wanted 0x00ff
+ok    seed 2, fixcheck (the checksum byte computed instead of passed on): fails (2 cases) ; first: case 3 (all zeros, all ones: 3 readings, 3 completed): FAIL: rx: reading 1: word 4 is 0x00fc, wanted 0x00ff
+ok    seed 3, fixcheck (the checksum byte computed instead of passed on): fails (2 cases) ; first: case 3 (all zeros, all ones: 3 readings, 3 completed): FAIL: rx: reading 1: word 4 is 0x00fc, wanted 0x00ff
+ok    seed 1, extra (one reading more than the host asked for): fails (16 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: waveform: the chip pulls P0 low 2 times, wanted 1 start pulses (the first one too many: low fro
+ok    seed 2, extra (one reading more than the host asked for): fails (16 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: waveform: the chip pulls P0 low 2 times, wanted 1 start pulses (the first one too many: low fro
+ok    seed 3, extra (one reading more than the host asked for): fails (16 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: waveform: the chip pulls P0 low 2 times, wanted 1 start pulses (the first one too many: low fro
+ok    seed 1, wordlate (every byte 2001 cycles after the end): fails (16 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: rx: reading 0: byte 0 pushed at cycle 35985, 2001 cycles after the sensor's end (at most 2000)
+ok    seed 2, wordlate (every byte 2001 cycles after the end): fails (15 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: rx: reading 0: byte 0 pushed at cycle 35985, 2001 cycles after the sensor's end (at most 2000)
+ok    seed 3, wordlate (every byte 2001 cycles after the end): fails (16 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: rx: reading 0: byte 0 pushed at cycle 35985, 2001 cycles after the sensor's end (at most 2000)
+ok    seed 1, flaglate (the flag 2001 cycles after the line's last rise): fails (6 cases) ; first: case 5 (a sensor that does not answer, then one that does: 5 readings, 2 completed): FAIL: rx: reading 0: the flag pushed at cycle 32001, outside 30000 to 32000
+ok    seed 2, flaglate (the flag 2001 cycles after the line's last rise): fails (7 cases) ; first: case 5 (a sensor that does not answer, then one that does: 5 readings, 2 completed): FAIL: rx: reading 0: the flag pushed at cycle 32001, outside 30000 to 32000
+ok    seed 3, flaglate (the flag 2001 cycles after the line's last rise): fails (8 cases) ; first: case 5 (a sensor that does not answer, then one that does: 5 readings, 2 completed): FAIL: rx: reading 0: the flag pushed at cycle 32001, outside 30000 to 32000
+ok    seed 1, glitch (P0 pulled low for one cycle in the middle of the first frame): fails (14 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: waveform: the chip pulls P0 low 2 times, wanted 1 start pulses (the first one too many: low fro
+ok    seed 2, glitch (P0 pulled low for one cycle in the middle of the first frame): fails (13 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: waveform: the chip pulls P0 low 2 times, wanted 1 start pulses (the first one too many: low fro
+ok    seed 3, glitch (P0 pulled low for one cycle in the middle of the first frame): fails (12 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: waveform: the chip pulls P0 low 2 times, wanted 1 start pulses (the first one too many: low fro
+ok    seed 1, thresh (a bit taken as 1 only if its high lasts 76 cycles or more): fails (16 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: rx: reading 0: word 0 is 0x0000, wanted 0x0001
+ok    seed 2, thresh (a bit taken as 1 only if its high lasts 76 cycles or more): fails (15 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: rx: reading 0: word 0 is 0x0000, wanted 0x0001
+ok    seed 3, thresh (a bit taken as 1 only if its high lasts 76 cycles or more): fails (16 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: rx: reading 0: word 0 is 0x0000, wanted 0x0001
+ok    seed 1, zeros (five zero bytes instead of the flag when the sensor never answers): fails (3 cases) ; first: case 5 (a sensor that does not answer, then one that does: 5 readings, 2 completed): FAIL: rx: reading 0 (not completed): a byte word at cycle 2040862, outside 
+ok    seed 2, zeros (five zero bytes instead of the flag when the sensor never answers): fails (2 cases) ; first: case 5 (a sensor that does not answer, then one that does: 5 readings, 2 completed): FAIL: rx: reading 0 (not completed): a byte word at cycle 2040862, outside 
+ok    seed 3, zeros (five zero bytes instead of the flag when the sensor never answers): fails (6 cases) ; first: case 5 (a sensor that does not answer, then one that does: 5 readings, 2 completed): FAIL: rx: reading 0 (not completed): a byte word at cycle 2040862, outside 
+ok    seed 1, notail (the 40th bit's byte pushed only after the end, which comes late): fails (16 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: rx: reading 0: byte 4 pushed at cycle 35985, 2001 cycles after the sensor's end (at most 2000)
+ok    seed 2, notail (the 40th bit's byte pushed only after the end, which comes late): fails (15 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: rx: reading 0: byte 4 pushed at cycle 35985, 2001 cycles after the sensor's end (at most 2000)
+ok    seed 3, notail (the 40th bit's byte pushed only after the end, which comes late): fails (16 cases) ; first: case 0 (the task sheet's example: 1 reading, 1 completed): FAIL: rx: reading 0: byte 4 pushed at cycle 35985, 2001 cycles after the sensor's end (at most 2000)
+SELFTEST PASS
+exit 0

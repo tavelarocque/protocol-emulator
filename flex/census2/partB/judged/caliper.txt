@@ -1,0 +1,17 @@
+case 0 (the task sheet's example: 1 reading: -25.4mm): PASS
+case 1 (the task sheet's two readings: 2 readings: -25.4mm, 1.2345in): PASS
+case 2 (zero: 1 reading: 0.0mm): PASS
+case 3 (the extremes: 4 readings: 655.35mm, -32.7675in, 0.0in, 0.01mm): PASS
+case 4 (alternating bits: 4 readings: 10.9225in, -436.9mm, -0.1275in, 652.8mm): PASS
+case 5 (one reading six times: 6 readings: 150.0mm, 150.0mm, 150.0mm, 150.0mm, 150.0mm, 150.0mm): PASS
+case 6 (random 0: 1 reading: -16.716in): PASS
+case 7 (random 1: 6 readings: 13.7595in, 2.76mm, 20.803in, 0.4755in, 32.4935in, 136.37mm): PASS
+case 8 (random 2: 3 readings: -109.01mm, -372.45mm, 15.908in): PASS
+case 9 (random 3: 5 readings: 143.83mm, 8.023in, -194.37mm, 11.0485in, 23.152in): PASS
+case 10 (random 4: 3 readings: -8.47in, -27.0925in, 150.12mm): PASS
+case 11 (random 5: 6 readings: -30.01mm, 5.4545in, 1.7935in, -380.48mm, -7.4495in, -7.4835in): PASS
+case 12 (random 6: 2 readings: 16.9355in, 295.4mm): PASS
+case 13 (random 7: 6 readings: -165.9mm, 8.5835in, -19.26mm, 13.902in, -136.37mm, -11.11mm): PASS
+RATE bytes=18 cycles=5015275
+ACCEPT PASS
+exit=0

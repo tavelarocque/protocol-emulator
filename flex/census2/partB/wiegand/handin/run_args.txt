@@ -1,0 +1,1 @@
+-config clkdiv=20,set_base=0,set_count=2,in_base=2,threshold=16,out_msb_first=1,in_msb_first=1,crc_poly=1,crc_init=0,crc_in=1 -mode 0=pp -mode 1=pp

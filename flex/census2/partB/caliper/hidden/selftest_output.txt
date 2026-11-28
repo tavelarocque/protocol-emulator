@@ -1,0 +1,100 @@
+ok    interface: the task sheet's example gives the words printed in the sheet
+ok    interface: magnitude word then flags word, bit 0 negative, bit 1 inches
+ok    example: the packet for -25.40 mm is the sheet's bits (001101111001000000001000)
+ok    example: the decoder texts are -25.4mm and 1.2345in
+ok    example: the generator's packed word gives the judge's bits
+ok    interface: -cycles as the sheet gives it
+
+waveform    seed expected judge  cases   waveform decoder 
+                                 failed  check    check   what it is
+none        1    pass     pass   0/14    -        -       ideal: first packet at cycle 5000, one every 1,000,000 cycles, DATA 100 cycles after each fall
+none        2    pass     pass   0/14    -        -       ideal: first packet at cycle 5000, one every 1,000,000 cycles, DATA 100 cycles after each fall
+jitter2     1    pass     pass   0/14    -        -       every CLK edge 2 cycles off its place, alternately late and early (the limit)
+jitter2     2    pass     pass   0/14    -        -       every CLK edge 2 cycles off its place, alternately late and early (the limit)
+dataearly   1    pass     pass   0/14    -        -       DATA changes 25 cycles after the CLK fall (the earliest allowed)
+dataearly   2    pass     pass   0/14    -        -       DATA changes 25 cycles after the CLK fall (the earliest allowed)
+datalate    1    pass     pass   0/14    -        -       DATA changes 100 cycles before the CLK rise (the latest allowed)
+datalate    2    pass     pass   0/14    -        -       DATA changes 100 cycles before the CLK rise (the latest allowed)
+per990000   1    pass     pass   0/14    -        -       packets 990,000 cycles apart (the limit)
+per990000   2    pass     pass   0/14    -        -       packets 990,000 cycles apart (the limit)
+per1010000  1    pass     pass   0/14    -        -       packets 1,010,000 cycles apart (the limit)
+per1010000  2    pass     pass   0/14    -        -       packets 1,010,000 cycles apart (the limit)
+first1      1    pass     pass   0/14    -        -       first packet's first fall at cycle 1
+first1      2    pass     pass   0/14    -        -       first packet's first fall at cycle 1
+first1M     1    pass     pass   0/14    -        -       first packet's first fall at cycle 1,000,000 (the limit)
+first1M     2    pass     pass   0/14    -        -       first packet's first fall at cycle 1,000,000 (the limit)
+flipbit     1    fail     fail   14/14   objects  objects one magnitude bit of the last packet inverted
+flipbit     2    fail     fail   14/14   objects  objects one magnitude bit of the last packet inverted
+flipsign    1    fail     fail   14/14   objects  objects the sign bit of the last packet inverted
+flipsign    2    fail     fail   14/14   objects  objects the sign bit of the last packet inverted
+flipinch    1    fail     fail   14/14   objects  objects the inch bit of the last packet inverted
+flipinch    2    fail     fail   14/14   objects  objects the inch bit of the last packet inverted
+msbfirst    1    fail     fail   13/14   objects  objects the magnitude sent most significant bit first
+msbfirst    2    fail     fail   13/14   objects  objects the magnitude sent most significant bit first
+reserved    1    fail     fail   14/14   objects  -       reserved bit 16 set to 1 in every packet (the decoder ignores it)
+reserved    2    fail     fail   14/14   objects  -       reserved bit 16 set to 1 in every packet (the decoder ignores it)
+signbit21   1    fail     fail   10/14   objects  objects the sign sent in bit 21 instead of bit 20
+signbit21   2    fail     fail   11/14   objects  objects the sign sent in bit 21 instead of bit 20
+datainvert  1    fail     fail   14/14   objects  objects DATA inverted
+datainvert  2    fail     fail   14/14   objects  objects DATA inverted
+clkinvert   1    fail     fail   14/14   objects  objects CLK idles low and pulses high (DATA read at the end of each low half)
+clkinvert   2    fail     fail   14/14   objects  objects CLK idles low and pulses high (DATA read at the end of each low half)
+bits23      1    fail     fail   14/14   objects  objects the last packet has 23 bits
+bits23      2    fail     fail   14/14   objects  objects the last packet has 23 bits
+bits25      1    fail     fail   14/14   objects  objects the last packet has 25 bits
+bits25      2    fail     fail   14/14   objects  objects the last packet has 25 bits
+late3       1    fail     fail   14/14   objects  -       one CLK rise 3 cycles late
+late3       2    fail     fail   14/14   objects  -       one CLK rise 3 cycles late
+early3      1    fail     fail   14/14   objects  -       one CLK fall 3 cycles early
+early3      2    fail     fail   14/14   objects  -       one CLK fall 3 cycles early
+slow651     1    fail     fail   14/14   objects  -       bits of 651 cycles: the error adds up along a packet
+slow651     2    fail     fail   14/14   objects  -       bits of 651 cycles: the error adds up along a packet
+fast600     1    fail     fail   14/14   objects  -       bits of 600 cycles
+fast600     2    fail     fail   14/14   objects  -       bits of 600 cycles
+duty        1    fail     fail   14/14   objects  -       CLK low 300 cycles and high 350 in every bit
+duty        2    fail     fail   14/14   objects  -       CLK low 300 cycles and high 350 in every bit
+datafall    1    fail     fail   14/14   objects  -       DATA changes in the same cycle as the CLK fall
+datafall    2    fail     fail   14/14   objects  -       DATA changes in the same cycle as the CLK fall
+data24      1    fail     fail   14/14   objects  -       DATA changes 24 cycles after the CLK fall
+data24      2    fail     fail   14/14   objects  -       DATA changes 24 cycles after the CLK fall
+data99      1    fail     fail   14/14   objects  -       DATA changes 99 cycles before the CLK rise
+data99      2    fail     fail   14/14   objects  -       DATA changes 99 cycles before the CLK rise
+datahigh    1    fail     fail   13/14   objects  -       DATA changes while CLK is high, 100 cycles after the rise before its bit
+datahigh    2    fail     fail   13/14   objects  -       DATA changes while CLK is high, 100 cycles after the rise before its bit
+glitch      1    fail     fail   14/14   objects  -       a DATA pulse of 20 cycles inside one low phase, level right at the rise
+glitch      2    fail     fail   14/14   objects  -       a DATA pulse of 20 cycles inside one low phase, level right at the rise
+datagap     1    fail     fail   11/14   objects  -       DATA changes between two packets
+datagap     2    fail     fail   10/14   objects  -       DATA changes between two packets
+datastart   1    fail     fail   14/14   objects  -       DATA driven low before the first packet
+datastart   2    fail     fail   14/14   objects  -       DATA driven low before the first packet
+per989999   1    fail     fail   11/14   objects  -       packets 989,999 cycles apart
+per989999   2    fail     fail   10/14   objects  -       packets 989,999 cycles apart
+per1010001  1    fail     fail   11/14   objects  -       packets 1,010,001 cycles apart
+per1010001  2    fail     fail   10/14   objects  -       packets 1,010,001 cycles apart
+first1M1    1    fail     fail   14/14   objects  -       first packet's first fall at cycle 1,000,001
+first1M1    2    fail     fail   14/14   objects  -       first packet's first fall at cycle 1,000,001
+missing     1    fail     fail   14/14   objects  objects the last reading never sent
+missing     2    fail     fail   14/14   objects  objects the last reading never sent
+repeat      1    fail     fail   14/14   objects  objects the first reading sent twice
+repeat      2    fail     fail   14/14   objects  objects the first reading sent twice
+stray       1    fail     fail   14/14   objects  objects a stray CLK pulse 500,000 cycles after the last packet
+stray       2    fail     fail   14/14   objects  objects a stray CLK pulse 500,000 cycles after the last packet
+
+ok    seed 1: RATE bytes=18 cycles=5015275, as the generator's edges give
+ok    seed 2: RATE bytes=18 cycles=5015275, as the generator's edges give
+
+ok    run_args.txt '-mode 0=pp -mode 1=pp -config clkdiv=25\n': accepted
+ok    run_args.txt '-mo 0=pp -mo 1=pp\n': accepted
+ok    run_args.txt '-mode 0=pp\n': setup: FAIL: pin modes must be P0 pp (CLK) and P1 pp (DATA); got P1=in
+ok    run_args.txt '-mode 0=pp -mode 1=od\n': setup: FAIL: pin modes must be P0 pp (CLK) and P1 pp (DATA); got P1=od
+ok    run_args.txt '-mode 0=pp -mode 1=pp -tx other.txt\n': setup: FAIL: run_args.txt must not give -tx: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=pp -t other.txt\n': setup: FAIL: run_args.txt must not give -tx: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=pp -cycles 5\n': setup: FAIL: run_args.txt must not give -cycles: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=pp -inputs ff\n': setup: FAIL: run_args.txt must not give -inputs: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=pp -stimulus s.txt\n': setup: FAIL: run_args.txt must not give -stimulus: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=pp -c clkdiv=1\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-c'
+ok    run_args.txt '-mode 0=pp -mode 1=pp\n-config clkdiv=1\n': setup: FAIL: run_args.txt must be one line
+ok    run_args.txt '-mode\n': setup: FAIL: run_args.txt: -mode has no value
+ok    real pe_sim, real_idle: every case fails cleanly, no RATE line (case 0 (the task sheet's example: 1 reading: -25.4mm): FAIL: waveform: CLK has 0 pulses, wanted 24 (24 per reading); dec)
+ok    real pe_sim, real_low_only: every case fails cleanly, no RATE line (case 0 (the task sheet's example: 1 reading: -25.4mm): FAIL: waveform: CLK is low at the end of the run (last fall at cy)
+SELFTEST PASS

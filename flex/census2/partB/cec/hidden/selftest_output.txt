@@ -1,0 +1,89 @@
+interface: ok
+example: ok
+seed 1 none        must pass: PASS, 0/14 cases failed
+  RATE bytes=17 cycles=4746000
+seed 1 late200     must pass: PASS, 0/14 cases failed
+seed 1 early200    must pass: PASS, 0/14 cases failed
+seed 1 jitter200   must pass: PASS, 0/14 cases failed
+seed 1 pushlate    must pass: PASS, 0/14 cases failed
+seed 1 flipbit     must fail: FAIL, 14/14 cases failed  [case 0 (the task sheet's example: 1 message, 2 blocks sent): FAIL: waveform: P0 edge 17 is a rise at cycle 369000; wanted the message 0 block 0 bit 0 ]
+seed 1 lsbfirst    must fail: FAIL, 13/14 cases failed  [case 0 (the task sheet's example: 1 message, 2 blocks sent): FAIL: waveform: P0 edge 5 is a rise at cycle 234000; wanted the message 0 block 0 bit 6 r]
+seed 1 late201     must fail: FAIL, 14/14 cases failed  [case 0 (the task sheet's example: 1 message, 2 blocks sent): FAIL: waveform: P0 edge 6 is a fall at cycle 243201; wanted the message 0 block 0 bit 5 f]
+seed 1 drift       must fail: FAIL, 1/14 cases failed  [case 4 (sixteen blocks, all ones then all zeros: 2 messages, 32 blocks sent): FAIL: waveform: P0 edge 406 is a fall at cycle 5232201; wanted the messa]
+seed 1 startshort  must fail: FAIL, 14/14 cases failed  [case 0 (the task sheet's example: 1 message, 2 blocks sent): FAIL: waveform: P0 edge 1 is a rise at cycle 186000; wanted the message 0 start bit rise ]
+seed 1 zero14      must fail: FAIL, 14/14 cases failed  [case 0 (the task sheet's example: 1 message, 2 blocks sent): FAIL: waveform: P0 edge 3 is a rise at cycle 209000; wanted the message 0 block 0 bit 7 r]
+seed 1 noeom       must fail: FAIL, 13/14 cases failed  [case 0 (the task sheet's example: 1 message, 2 blocks sent): FAIL: waveform: P0 edge 39 is a rise at cycle 642000; wanted the message 0 block 1 EOM ri]
+seed 1 eomall      must fail: FAIL, 12/14 cases failed  [case 0 (the task sheet's example: 1 message, 2 blocks sent): FAIL: waveform: P0 edge 19 is a rise at cycle 393000; wanted the message 0 block 0 EOM ri]
+seed 1 ackzero     must fail: FAIL, 14/14 cases failed  [case 0 (the task sheet's example: 1 message, 2 blocks sent): FAIL: waveform: P0 edge 21 is a rise at cycle 426000; wanted the message 0 block 0 ACK ri]
+seed 1 nostop      must fail: FAIL, 6/14 cases failed  [case 2 (broadcasts: accepted, rejected at block 2: 2 messages, 8 blocks sent): FAIL: waveform: P0 has 178 edges, 164 wanted: an extra fall at cycle 23]
+seed 1 directbc    must fail: FAIL, 6/14 cases failed  [case 2 (broadcasts: accepted, rejected at block 2: 2 messages, 8 blocks sent): FAIL: waveform: P0 edge 22 is a fall at cycle 603000; wanted the messag]
+seed 1 rxraw       must fail: FAIL, 13/14 cases failed  [case 0 (the task sheet's example: 1 message, 2 blocks sent): FAIL: rx: rx word 0 is '0x0000', wanted '0x0001']
+seed 1 rxmissing   must fail: FAIL, 14/14 cases failed  [case 0 (the task sheet's example: 1 message, 2 blocks sent): FAIL: rx: 1 rx words, wanted 2 (first extra or missing: '0x0001')]
+seed 1 rxextra     must fail: FAIL, 14/14 cases failed  [case 0 (the task sheet's example: 1 message, 2 blocks sent): FAIL: rx: 3 rx words, wanted 2 (first extra or missing: '0x0001')]
+seed 1 gap6        must fail: FAIL, 9/14 cases failed  [case 1 (polls: one answered, one not: 2 messages, 2 blocks sent): FAIL: waveform: P0 edge 22 is a fall at cycle 579000; wanted the message 1 start bit]
+seed 1 firstearly  must fail: FAIL, 14/14 cases failed  [case 0 (the task sheet's example: 1 message, 2 blocks sent): FAIL: waveform: P0 edge 0 is a fall at cycle 140000; wanted the message 0 start bit fall ]
+seed 1 glitch      must fail: FAIL, 14/14 cases failed  [case 0 (the task sheet's example: 1 message, 2 blocks sent): FAIL: waveform: P0 has 44 edges, 42 wanted: an extra fall at cycle 658000]
+seed 1 nodiscard   must fail: FAIL, 6/14 cases failed  [case 2 (broadcasts: accepted, rejected at block 2: 2 messages, 8 blocks sent): FAIL: simulator: pe_sim exited with status 1: the TX words are not what]
+seed 1 pp_high     must fail: FAIL, 14/14 cases failed  [case 0 (the task sheet's example: 1 message, 2 blocks sent): FAIL: waveform: P0 edge 21 is a rise at cycle 414000; wanted the message 0 block 0 ACK ri]
+seed 2 none        must pass: PASS, 0/14 cases failed
+  RATE bytes=10 cycles=2427000
+seed 2 late200     must pass: PASS, 0/14 cases failed
+seed 2 early200    must pass: PASS, 0/14 cases failed
+seed 2 jitter200   must pass: PASS, 0/14 cases failed
+seed 2 pushlate    must pass: PASS, 0/14 cases failed
+seed 2 flipbit     must fail: FAIL, 14/14 cases failed  [case 0 (the task sheet's example: 1 message, 2 blocks sent): FAIL: waveform: P0 edge 17 is a rise at cycle 369000; wanted the message 0 block 0 bit 0 ]
+seed 2 late201     must fail: FAIL, 14/14 cases failed  [case 0 (the task sheet's example: 1 message, 2 blocks sent): FAIL: waveform: P0 edge 6 is a fall at cycle 243201; wanted the message 0 block 0 bit 5 f]
+seed 2 nostop      must fail: FAIL, 6/14 cases failed  [case 2 (broadcasts: accepted, rejected at block 2: 2 messages, 8 blocks sent): FAIL: waveform: P0 has 178 edges, 164 wanted: an extra fall at cycle 23]
+seed 2 directbc    must fail: FAIL, 8/14 cases failed  [case 2 (broadcasts: accepted, rejected at block 2: 2 messages, 8 blocks sent): FAIL: waveform: P0 edge 22 is a fall at cycle 603000; wanted the messag]
+seed 2 nodiscard   must fail: FAIL, 6/14 cases failed  [case 2 (broadcasts: accepted, rejected at block 2: 2 messages, 8 blocks sent): FAIL: simulator: pe_sim exited with status 1: the TX words are not what]
+seed 3 none        must pass: PASS, 0/14 cases failed
+  RATE bytes=5 cycles=1440000
+seed 3 late200     must pass: PASS, 0/14 cases failed
+seed 3 early200    must pass: PASS, 0/14 cases failed
+seed 3 jitter200   must pass: PASS, 0/14 cases failed
+seed 3 pushlate    must pass: PASS, 0/14 cases failed
+seed 3 flipbit     must fail: FAIL, 14/14 cases failed  [case 0 (the task sheet's example: 1 message, 2 blocks sent): FAIL: waveform: P0 edge 17 is a rise at cycle 369000; wanted the message 0 block 0 bit 0 ]
+seed 3 late201     must fail: FAIL, 14/14 cases failed  [case 0 (the task sheet's example: 1 message, 2 blocks sent): FAIL: waveform: P0 edge 6 is a fall at cycle 243201; wanted the message 0 block 0 bit 5 f]
+seed 3 nostop      must fail: FAIL, 4/14 cases failed  [case 2 (broadcasts: accepted, rejected at block 2: 2 messages, 8 blocks sent): FAIL: waveform: P0 has 178 edges, 164 wanted: an extra fall at cycle 23]
+seed 3 directbc    must fail: FAIL, 5/14 cases failed  [case 2 (broadcasts: accepted, rejected at block 2: 2 messages, 8 blocks sent): FAIL: waveform: P0 edge 22 is a fall at cycle 603000; wanted the messag]
+seed 3 nodiscard   must fail: FAIL, 4/14 cases failed  [case 2 (broadcasts: accepted, rejected at block 2: 2 messages, 8 blocks sent): FAIL: simulator: pe_sim exited with status 1: the TX words are not what]
+seed 7 none        must pass: PASS, 0/14 cases failed
+  RATE bytes=14 cycles=4026000
+seed 7 late200     must pass: PASS, 0/14 cases failed
+seed 7 early200    must pass: PASS, 0/14 cases failed
+seed 7 jitter200   must pass: PASS, 0/14 cases failed
+seed 7 pushlate    must pass: PASS, 0/14 cases failed
+seed 7 flipbit     must fail: FAIL, 14/14 cases failed  [case 0 (the task sheet's example: 1 message, 2 blocks sent): FAIL: waveform: P0 edge 17 is a rise at cycle 369000; wanted the message 0 block 0 bit 0 ]
+seed 7 late201     must fail: FAIL, 14/14 cases failed  [case 0 (the task sheet's example: 1 message, 2 blocks sent): FAIL: waveform: P0 edge 6 is a fall at cycle 243201; wanted the message 0 block 0 bit 5 f]
+seed 7 nostop      must fail: FAIL, 9/14 cases failed  [case 2 (broadcasts: accepted, rejected at block 2: 2 messages, 8 blocks sent): FAIL: waveform: P0 has 178 edges, 164 wanted: an extra fall at cycle 23]
+seed 7 directbc    must fail: FAIL, 8/14 cases failed  [case 2 (broadcasts: accepted, rejected at block 2: 2 messages, 8 blocks sent): FAIL: waveform: P0 edge 22 is a fall at cycle 603000; wanted the messag]
+seed 7 nodiscard   must fail: FAIL, 9/14 cases failed  [case 2 (broadcasts: accepted, rejected at block 2: 2 messages, 8 blocks sent): FAIL: simulator: pe_sim exited with status 1: the TX words are not what]
+seed 11 none        must pass: PASS, 0/14 cases failed
+  RATE bytes=3 cycles=960000
+seed 11 late200     must pass: PASS, 0/14 cases failed
+seed 11 early200    must pass: PASS, 0/14 cases failed
+seed 11 jitter200   must pass: PASS, 0/14 cases failed
+seed 11 pushlate    must pass: PASS, 0/14 cases failed
+seed 11 flipbit     must fail: FAIL, 14/14 cases failed  [case 0 (the task sheet's example: 1 message, 2 blocks sent): FAIL: waveform: P0 edge 17 is a rise at cycle 369000; wanted the message 0 block 0 bit 0 ]
+seed 11 late201     must fail: FAIL, 14/14 cases failed  [case 0 (the task sheet's example: 1 message, 2 blocks sent): FAIL: waveform: P0 edge 6 is a fall at cycle 243201; wanted the message 0 block 0 bit 5 f]
+seed 11 nostop      must fail: FAIL, 8/14 cases failed  [case 2 (broadcasts: accepted, rejected at block 2: 2 messages, 8 blocks sent): FAIL: waveform: P0 has 178 edges, 164 wanted: an extra fall at cycle 23]
+seed 11 directbc    must fail: FAIL, 8/14 cases failed  [case 2 (broadcasts: accepted, rejected at block 2: 2 messages, 8 blocks sent): FAIL: waveform: P0 edge 22 is a fall at cycle 603000; wanted the messag]
+seed 11 nodiscard   must fail: FAIL, 8/14 cases failed  [case 2 (broadcasts: accepted, rejected at block 2: 2 messages, 8 blocks sent): FAIL: simulator: pe_sim exited with status 1: the TX words are not what]
+waveforms: 64 verdicts
+run_args '-mode 0=od'                                       accepted
+run_args '-mode 0=od -config clkdiv=1000'                   accepted
+run_args '-config clkdiv=100,set_base=0 -mode 0=od -mode 1=in' accepted
+run_args '-mo 0=od -con clkdiv=1000'                        accepted
+run_args '-mode 0=pp'                                       refused
+run_args ''                                                 refused
+run_args '-mode 0=in'                                       refused
+run_args '-mode 0=od -tx x'                                 refused
+run_args '-mode 0=od -stimulus x'                           refused
+run_args '-mode 0=od -cycles 5'                             refused
+run_args '-mode 0=od -inputs 0xff'                          refused
+run_args '-mode 0=od -c'                                    refused
+run_args '-mode 0=od\n-config clkdiv=2'                     refused
+run_args '-mode 0=od -s x'                                  refused
+real pe_sim, idle: every case fails cleanly
+real pe_sim, low_once: every case fails cleanly
+SELFTEST PASS

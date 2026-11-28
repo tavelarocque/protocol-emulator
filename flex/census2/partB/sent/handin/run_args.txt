@@ -1,0 +1,1 @@
+-config clkdiv=30,sideset_base=0,sideset_count=1,out_msb_first=1,threshold=12,crc_poly=0xB,crc_init=0xC -mode 0=pp

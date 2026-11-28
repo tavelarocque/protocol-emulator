@@ -1,0 +1,146 @@
+ok    interface: the sheet's example run gives the words printed in the sheet (0x0001, 0x007A, 0x3039, 0x0002, 0x1234, 0xABCD, 0x0003)
+ok    interface: the stand-in reads those words back into the same commands
+ok    interface: the sheet has the host-words sentence
+ok    example: the sheet's 26-bit frame is the judge's (10111101000110000001110011)
+ok    example: the sheet's 34-bit frame is the judge's (1000100100011010010101011110011011)
+ok    example: the sheet's edges for the example (20000, 40000, 520000, next frame 820000) are the judge's schedule
+ok    example: the sheet's receive example gives the sheet's words, status 0 and 1
+ok    coding: judge and stand-in agree on 4000 random frames, parity bits and status words
+
+result      seed expected judge  cases   waveform decoder rx     
+                                 failed  check    check   check  what it is
+none        1    pass     pass   0/15    -        -       -      ideal: every edge on its place, each frame's words 2 cycles after its last pulse ends
+ok    seed 1: RATE bytes=16 cycles=3142357, as the stand-in's own output and the stimulus give
+none        2    pass     pass   0/15    -        -       -      ideal: every edge on its place, each frame's words 2 cycles after its last pulse ends
+ok    seed 2: RATE bytes=6 cycles=1225580, as the stand-in's own output and the stimulus give
+none        3    pass     pass   0/15    -        -       -      ideal: every edge on its place, each frame's words 2 cycles after its last pulse ends
+ok    seed 3: RATE bytes=16 cycles=3458746, as the stand-in's own output and the stimulus give
+none        7    pass     pass   0/15    -        -       -      ideal: every edge on its place, each frame's words 2 cycles after its last pulse ends
+ok    seed 7: RATE bytes=12 cycles=2953095, as the stand-in's own output and the stimulus give
+none        11   pass     pass   0/15    -        -       -      ideal: every edge on its place, each frame's words 2 cycles after its last pulse ends
+ok    seed 11: RATE bytes=3 cycles=335133, as the stand-in's own output and the stimulus give
+late10      1    pass     pass   0/15    -        -       -      every edge 10 cycles late (the limit)
+late10      2    pass     pass   0/15    -        -       -      every edge 10 cycles late (the limit)
+late10      3    pass     pass   0/15    -        -       -      every edge 10 cycles late (the limit)
+early10     1    pass     pass   0/15    -        -       -      every edge 10 cycles early (the limit)
+early10     2    pass     pass   0/15    -        -       -      every edge 10 cycles early (the limit)
+early10     3    pass     pass   0/15    -        -       -      every edge 10 cycles early (the limit)
+jitter10    1    pass     pass   0/15    -        -       -      pulses alternately 10 cycles early and 10 late
+jitter10    2    pass     pass   0/15    -        -       -      pulses alternately 10 cycles early and 10 late
+jitter10    3    pass     pass   0/15    -        -       -      pulses alternately 10 cycles early and 10 late
+wide        1    pass     pass   0/15    -        -       -      every pulse falls 10 early and rises 10 late (820 cycles low)
+wide        2    pass     pass   0/15    -        -       -      every pulse falls 10 early and rises 10 late (820 cycles low)
+wide        3    pass     pass   0/15    -        -       -      every pulse falls 10 early and rises 10 late (820 cycles low)
+narrow      1    pass     pass   0/15    -        -       -      every pulse falls 10 late and rises 10 early (780 low)
+narrow      2    pass     pass   0/15    -        -       -      every pulse falls 10 late and rises 10 early (780 low)
+narrow      3    pass     pass   0/15    -        -       -      every pulse falls 10 late and rises 10 early (780 low)
+deadline    1    pass     pass   0/15    -        -       -      each frame's words pushed 10 ms after the fall of its last pulse (the latest allowed)
+deadline    2    pass     pass   0/15    -        -       -      each frame's words pushed 10 ms after the fall of its last pulse (the latest allowed)
+deadline    3    pass     pass   0/15    -        -       -      each frame's words pushed 10 ms after the fall of its last pulse (the latest allowed)
+atfall      1    pass     pass   0/15    -        -       -      each frame's words pushed in the cycle its last pulse falls
+atfall      2    pass     pass   0/15    -        -       -      each frame's words pushed in the cycle its last pulse falls
+atfall      3    pass     pass   0/15    -        -       -      each frame's words pushed in the cycle its last pulse falls
+flipbit     1    fail     fail   9/15    objects  objects -      one card number bit of the last frame sent inverted, parity left as it was
+flipbit     2    fail     fail   9/15    objects  objects -      one card number bit of the last frame sent inverted, parity left as it was
+flipbit     3    fail     fail   9/15    objects  objects -      one card number bit of the last frame sent inverted, parity left as it was
+bad_e       1    fail     fail   9/15    objects  objects -      the first frame's leading parity bit inverted
+bad_e       2    fail     fail   9/15    objects  objects -      the first frame's leading parity bit inverted
+bad_e       3    fail     fail   9/15    objects  objects -      the first frame's leading parity bit inverted
+bad_o       1    fail     fail   9/15    objects  objects -      the last frame's trailing parity bit inverted
+bad_o       2    fail     fail   9/15    objects  objects -      the last frame's trailing parity bit inverted
+bad_o       3    fail     fail   9/15    objects  objects -      the last frame's trailing parity bit inverted
+parity_all  1    fail     fail   6/15    objects  objects -      parity bits over all the data, not over each half
+parity_all  2    fail     fail   7/15    objects  objects -      parity bits over all the data, not over each half
+parity_all  3    fail     fail   7/15    objects  objects -      parity bits over all the data, not over each half
+lsbfirst    1    fail     fail   8/15    objects  objects -      facility code and card number sent least significant bit first
+lsbfirst    2    fail     fail   8/15    objects  objects -      facility code and card number sent least significant bit first
+lsbfirst    3    fail     fail   8/15    objects  objects -      facility code and card number sent least significant bit first
+swaplines   1    fail     fail   9/15    objects  objects -      D0 and D1 swapped: a 0 sent on D1
+swaplines   2    fail     fail   9/15    objects  objects -      D0 and D1 swapped: a 0 sent on D1
+swaplines   3    fail     fail   9/15    objects  objects -      D0 and D1 swapped: a 0 sent on D1
+as34        1    fail     fail   5/15    objects  objects -      26-bit frames sent as 34-bit frames, the facility code widened
+as34        2    fail     fail   6/15    objects  objects -      26-bit frames sent as 34-bit frames, the facility code widened
+as34        3    fail     fail   7/15    objects  objects -      26-bit frames sent as 34-bit frames, the facility code widened
+late11      1    fail     fail   9/15    objects  -       -      one pulse falls and rises 11 cycles late
+late11      2    fail     fail   9/15    objects  -       -      one pulse falls and rises 11 cycles late
+late11      3    fail     fail   9/15    objects  -       -      one pulse falls and rises 11 cycles late
+short11     1    fail     fail   9/15    objects  -       -      one pulse rises 11 cycles early
+short11     2    fail     fail   9/15    objects  -       -      one pulse rises 11 cycles early
+short11     3    fail     fail   9/15    objects  -       -      one pulse rises 11 cycles early
+long11      1    fail     fail   9/15    objects  -       -      one pulse rises 11 cycles late
+long11      2    fail     fail   9/15    objects  -       -      one pulse rises 11 cycles late
+long11      3    fail     fail   9/15    objects  -       -      one pulse rises 11 cycles late
+slow1       1    fail     fail   9/15    objects  -       -      pulses 20001 cycles apart: the error adds up along a frame
+slow1       2    fail     fail   9/15    objects  -       -      pulses 20001 cycles apart: the error adds up along a frame
+slow1       3    fail     fail   9/15    objects  -       -      pulses 20001 cycles apart: the error adds up along a frame
+first11     1    fail     fail   9/15    objects  -       -      the first frame 11 cycles late
+first11     2    fail     fail   9/15    objects  -       -      the first frame 11 cycles late
+first11     3    fail     fail   9/15    objects  -       -      the first frame 11 cycles late
+gap11       1    fail     fail   6/15    objects  -       -      the second frame 11 cycles late
+gap11       2    fail     fail   5/15    objects  -       -      the second frame 11 cycles late
+gap11       3    fail     fail   4/15    objects  -       -      the second frame 11 cycles late
+overlap     1    fail     fail   7/15    objects  objects -      D1 also low for 10 us inside one D0 pulse
+overlap     2    fail     fail   5/15    objects  objects -      D1 also low for 10 us inside one D0 pulse
+overlap     3    fail     fail   5/15    objects  objects -      D1 also low for 10 us inside one D0 pulse
+glitch      1    fail     fail   9/15    objects  -       -      a one-cycle low pulse on D1 5 ms after the first frame
+glitch      2    fail     fail   9/15    objects  -       -      a one-cycle low pulse on D1 5 ms after the first frame
+glitch      3    fail     fail   9/15    objects  -       -      a one-cycle low pulse on D1 5 ms after the first frame
+dropframe   1    fail     fail   9/15    objects  objects -      the last frame to send not sent
+dropframe   2    fail     fail   9/15    objects  objects -      the last frame to send not sent
+dropframe   3    fail     fail   9/15    objects  objects -      the last frame to send not sent
+dupframe    1    fail     fail   3/15    objects  objects -      the last frame to send sent twice
+dupframe    2    fail     fail   3/15    objects  objects -      the last frame to send sent twice
+dupframe    3    fail     fail   3/15    objects  objects -      the last frame to send sent twice
+stuck       1    fail     fail   9/15    objects  -       -      the last pulse never rises
+stuck       2    fail     fail   9/15    objects  -       -      the last pulse never rises
+stuck       3    fail     fail   9/15    objects  -       -      the last pulse never rises
+rxflip      1    fail     fail   9/15    -        -       objects the facility code of the last frame received with its low bit wrong
+rxflip      2    fail     fail   9/15    -        -       objects the facility code of the last frame received with its low bit wrong
+rxflip      3    fail     fail   9/15    -        -       objects the facility code of the last frame received with its low bit wrong
+nocheck     1    fail     fail   6/15    -        -       objects status always 0: parity not checked
+nocheck     2    fail     fail   7/15    -        -       objects status always 0: parity not checked
+nocheck     3    fail     fail   8/15    -        -       objects status always 0: parity not checked
+swapstatus  1    fail     fail   5/15    -        -       objects status bits 0 and 1 swapped
+swapstatus  2    fail     fail   6/15    -        -       objects status bits 0 and 1 swapped
+swapstatus  3    fail     fail   6/15    -        -       objects status bits 0 and 1 swapped
+rxdrop      1    fail     fail   9/15    -        -       objects the last word not pushed
+rxdrop      2    fail     fail   9/15    -        -       objects the last word not pushed
+rxdrop      3    fail     fail   9/15    -        -       objects the last word not pushed
+rxextra     1    fail     fail   9/15    -        -       objects one word too many, after the last
+rxextra     2    fail     fail   9/15    -        -       objects one word too many, after the last
+rxextra     3    fail     fail   9/15    -        -       objects one word too many, after the last
+rxlate      1    fail     fail   9/15    -        -       objects the last frame's words pushed 10 ms and 1 cycle after its last fall
+rxlate      2    fail     fail   9/15    -        -       objects the last frame's words pushed 10 ms and 1 cycle after its last fall
+rxlate      3    fail     fail   9/15    -        -       objects the last frame's words pushed 10 ms and 1 cycle after its last fall
+rxearly     1    fail     fail   9/15    -        -       objects the first frame's words pushed 1 cycle before its first pulse falls
+rxearly     2    fail     fail   9/15    -        -       objects the first frame's words pushed 1 cycle before its first pulse falls
+rxearly     3    fail     fail   9/15    -        -       objects the first frame's words pushed 1 cycle before its first pulse falls
+rxorder     1    fail     fail   8/15    -        -       objects card number before facility code in the first frame received
+rxorder     2    fail     fail   8/15    -        -       objects card number before facility code in the first frame received
+rxorder     3    fail     fail   8/15    -        -       objects card number before facility code in the first frame received
+rxinsend    1    fail     fail   6/15    -        -       objects a word 0 pushed at the end of every run that does not listen
+rxinsend    2    fail     fail   6/15    -        -       objects a word 0 pushed at the end of every run that does not listen
+rxinsend    3    fail     fail   6/15    -        -       objects a word 0 pushed at the end of every run that does not listen
+txecho      1    fail     fail   9/15    objects  objects -      a pulse on D0 while listening, 5 ms after the reader's last frame
+txecho      2    fail     fail   9/15    objects  objects -      a pulse on D0 while listening, 5 ms after the reader's last frame
+txecho      3    fail     fail   9/15    objects  objects -      a pulse on D0 while listening, 5 ms after the reader's last frame
+
+ok    run_args.txt '-mode 0=od -mode 1=od\n': accepted
+ok    run_args.txt '-mode 0=pp -mode 1=pp -config clkdiv=10\n': accepted
+ok    run_args.txt '-mo 0=pp -mo 1=od -mode 2=in -mode 3=in\n': accepted
+ok    run_args.txt '-mode 0=pp\n': setup: FAIL: P1 must be push-pull or open-drain (it is in)
+ok    run_args.txt '-mode 0=in -mode 1=pp\n': setup: FAIL: P0 must be push-pull or open-drain (it is in)
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 2=pp\n': setup: FAIL: P2 must stay an input (it is pp)
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 3=od\n': setup: FAIL: P3 must stay an input (it is od)
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 1=xx\n': setup: FAIL: run_args.txt: -mode '1=xx' is not P=pp|od|in
+ok    run_args.txt '-mode 0=pp -mode 1=pp -tx other.txt\n': setup: FAIL: run_args.txt must not give -tx: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=pp -s other.txt\n': setup: FAIL: run_args.txt must not give -stimulus: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=pp -cycles 5\n': setup: FAIL: run_args.txt must not give -cycles: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=pp -inputs 0xff\n': setup: FAIL: run_args.txt must not give -inputs: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=pp -c clkdiv=1\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-c'
+ok    run_args.txt '-mode 0=pp -mode 1=pp\n-config clkdiv=1\n': setup: FAIL: run_args.txt must be one line
+ok    run_args.txt '-mode 0=pp -mode\n': setup: FAIL: run_args.txt: -mode has no value
+
+ok    real pe_sim, real_idle: every case fails cleanly, no RATE line (case 0 (the task sheet's example: 1 sent, 0 received): FAIL: waveform: 0 edges on D0 and D1, wanted 52; decoder: decoded | case 3 (receive 26-bit frames, parity right and wrong: 0 sent, listen 26, 4 received): FAIL: rx: 0 words pushed, wanted )
+ok    real pe_sim, real_d0_low: every case fails cleanly, no RATE line (case 0 (the task sheet's example: 1 sent, 0 received): FAIL: waveform: edge 0 (pulse 0): D0 falls at cycle 1, wanted D1  | case 3 (receive 26-bit frames, parity right and wrong: 0 sent, listen 26, 4 received): FAIL: waveform: 1 edges on D0 and)
+SELFTEST PASS

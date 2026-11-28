@@ -1,0 +1,545 @@
+ok    interface: the sheet's words are 0x0012, 0x0134, 0x0256
+ok    interface: the sheet prints those words
+ok    interface: one byte with EOP is 0x01A5
+ok    interface: one byte with EEP is 0x02A5
+ok    example: the table's 30 bits equal accept.encode
+ok    example: the table's Data and Strobe columns equal the generator's lines
+ok    example: Data equals the bits
+ok    seed 1, the task sheet's words, good ideal
+ok    seed 1, the task sheet's words, good one NULL first
+ok    seed 1, the task sheet's words, good sixteen NULLs first
+ok    seed 1, the task sheet's words, good first bit at cycle 1100
+ok    seed 1, the task sheet's words, good first bit at cycle 3000
+ok    seed 1, the task sheet's words, good both low at cycle 100
+ok    seed 1, the task sheet's words, good Strobe falls 50 cycles after Data
+ok    seed 1, the task sheet's words, good every other change 1 cycle late
+ok    seed 1, the task sheet's words, broken one data bit flipped: waveform: the bits differ from what the words ask for at the bit 3 of character 4 (0x12)
+ok    seed 1, the task sheet's words, broken data most significant bit first: waveform: the bits differ from what the words ask for at the bit 1 of character 4 (0x12)
+ok    seed 1, the task sheet's words, broken one parity bit wrong: waveform: the bits differ from what the words ask for at the flag of character 4 (ESC)
+ok    seed 1, the task sheet's words, broken a parity bit wrong in a NULL after the packets: waveform: the bits differ from what the words ask for at the parity of character 12 (FCT)
+ok    seed 1, the task sheet's words, broken first NULL's parity 1: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 1, the task sheet's words, broken no NULL first: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 1, the task sheet's words, broken 17 NULLs first: waveform: the bits differ from what the words ask for at the parity of character 32 (0x12)
+ok    seed 1, the task sheet's words, broken a NULL inside a packet: waveform: the bits differ from what the words ask for at the parity of character 5 (0x34)
+ok    seed 1, the task sheet's words, broken an FCT after the first packet: waveform: the bits differ from what the words ask for at the parity of character 7 (0x56)
+ok    seed 1, the task sheet's words, broken EOP and EEP swapped in the first packet: waveform: the bits differ from what the words ask for at the bit 0 of character 6 (EOP)
+ok    seed 1, the task sheet's words, broken no end marker on the last packet: waveform: the bits differ from what the words ask for at the bit 1 of character 8 (EEP)
+ok    seed 1, the task sheet's words, broken the second packet missing: waveform: the bits differ from what the words ask for at the parity of character 7 (0x56)
+ok    seed 1, the task sheet's words, broken the first packet twice: waveform: the bits differ from what the words ask for at the bit 2 of character 7 (0x56)
+ok    seed 1, the task sheet's words, broken one change 2 cycles late: waveform: bit 74 starts at cycle 1872, +2 from its place 1870 (limit +-1)
+ok    seed 1, the task sheet's words, broken one change 2 cycles early: waveform: bit 74 starts at cycle 1868, -2 from its place 1870 (limit +-1)
+ok    seed 1, the task sheet's words, broken bits of 6 cycles: waveform: bit 2 starts at cycle 1512, +2 from its place 1510 (limit +-1)
+ok    seed 1, the task sheet's words, broken bits of 4 cycles: waveform: bit 2 starts at cycle 1508, -2 from its place 1510 (limit +-1)
+ok    seed 1, the task sheet's words, broken both lines change on one bit: waveform: bit 74 (cycle 1870): Data and Strobe both change
+ok    seed 1, the task sheet's words, broken Data and Strobe swapped: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 1, the task sheet's words, broken first bit at cycle 1099: waveform: the first bit starts at cycle 1099, not before 1100 allowed
+ok    seed 1, the task sheet's words, broken first bit at cycle 3001: waveform: the first bit starts at cycle 3001, limit 3000
+ok    seed 1, the task sheet's words, broken both low only at cycle 101: waveform: P0 and P1 are both low only at cycle 101, limit 100
+ok    seed 1, the task sheet's words, broken a glitch on Strobe before the first bit: waveform: the first bit starts at cycle 301, not before 1100 allowed
+ok    seed 1, the task sheet's words, broken the line stops half way: waveform: the line stops at cycle 3830, 2000 cycles before the run ends: NULLs must go on
+ok    seed 1, the task sheet's words, broken every other change 2 cycles late: waveform: bit 1 starts at cycle 1507, +2 from its place 1505 (limit +-1)
+ok    seed 1, six one-byte packets, good ideal
+ok    seed 1, six one-byte packets, good one NULL first
+ok    seed 1, six one-byte packets, good sixteen NULLs first
+ok    seed 1, six one-byte packets, good first bit at cycle 1100
+ok    seed 1, six one-byte packets, good first bit at cycle 3000
+ok    seed 1, six one-byte packets, good both low at cycle 100
+ok    seed 1, six one-byte packets, good Strobe falls 50 cycles after Data
+ok    seed 1, six one-byte packets, good every other change 1 cycle late
+ok    seed 1, six one-byte packets, broken one data bit flipped: waveform: the bits differ from what the words ask for at the bit 3 of character 4 (0x00)
+ok    seed 1, six one-byte packets, broken data most significant bit first: waveform: the bits differ from what the words ask for at the bit 0 of character 8 (0x7F)
+ok    seed 1, six one-byte packets, broken one parity bit wrong: waveform: the bits differ from what the words ask for at the flag of character 4 (ESC)
+ok    seed 1, six one-byte packets, broken a parity bit wrong in a NULL after the packets: waveform: the bits differ from what the words ask for at the parity of character 19 (FCT)
+ok    seed 1, six one-byte packets, broken first NULL's parity 1: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 1, six one-byte packets, broken no NULL first: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 1, six one-byte packets, broken 17 NULLs first: waveform: the bits differ from what the words ask for at the parity of character 32 (0x00)
+ok    seed 1, six one-byte packets, broken a NULL inside a packet: waveform: the bits differ from what the words ask for at the bit 0 of character 5 (EOP)
+ok    seed 1, six one-byte packets, broken an FCT after the first packet: waveform: the bits differ from what the words ask for at the parity of character 6 (0xFF)
+ok    seed 1, six one-byte packets, broken EOP and EEP swapped in the first packet: waveform: the bits differ from what the words ask for at the bit 0 of character 5 (EOP)
+ok    seed 1, six one-byte packets, broken no end marker on the last packet: waveform: the bits differ from what the words ask for at the bit 1 of character 15 (EEP)
+ok    seed 1, six one-byte packets, broken the second packet missing: waveform: the bits differ from what the words ask for at the bit 7 of character 6 (0xFF)
+ok    seed 1, six one-byte packets, broken the first packet twice: waveform: the bits differ from what the words ask for at the bit 0 of character 6 (0xFF)
+ok    seed 1, six one-byte packets, broken one change 2 cycles late: waveform: bit 74 starts at cycle 1872, +2 from its place 1870 (limit +-1)
+ok    seed 1, six one-byte packets, broken one change 2 cycles early: waveform: bit 74 starts at cycle 1868, -2 from its place 1870 (limit +-1)
+ok    seed 1, six one-byte packets, broken bits of 6 cycles: waveform: bit 2 starts at cycle 1512, +2 from its place 1510 (limit +-1)
+ok    seed 1, six one-byte packets, broken bits of 4 cycles: waveform: bit 2 starts at cycle 1508, -2 from its place 1510 (limit +-1)
+ok    seed 1, six one-byte packets, broken both lines change on one bit: waveform: bit 74 (cycle 1870): Data and Strobe both change
+ok    seed 1, six one-byte packets, broken Data and Strobe swapped: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 1, six one-byte packets, broken first bit at cycle 1099: waveform: the first bit starts at cycle 1099, not before 1100 allowed
+ok    seed 1, six one-byte packets, broken first bit at cycle 3001: waveform: the first bit starts at cycle 3001, limit 3000
+ok    seed 1, six one-byte packets, broken both low only at cycle 101: waveform: P0 and P1 are both low only at cycle 101, limit 100
+ok    seed 1, six one-byte packets, broken a glitch on Strobe before the first bit: waveform: the first bit starts at cycle 301, not before 1100 allowed
+ok    seed 1, six one-byte packets, broken the line stops half way: waveform: the line stops at cycle 4065, 1995 cycles before the run ends: NULLs must go on
+ok    seed 1, six one-byte packets, broken every other change 2 cycles late: waveform: bit 1 starts at cycle 1507, +2 from its place 1505 (limit +-1)
+ok    seed 1, random, good ideal
+ok    seed 1, random, good one NULL first
+ok    seed 1, random, good sixteen NULLs first
+ok    seed 1, random, good first bit at cycle 1100
+ok    seed 1, random, good first bit at cycle 3000
+ok    seed 1, random, good both low at cycle 100
+ok    seed 1, random, good Strobe falls 50 cycles after Data
+ok    seed 1, random, good every other change 1 cycle late
+ok    seed 1, random, broken one data bit flipped: waveform: the bits differ from what the words ask for at the bit 3 of character 4 (0x20)
+ok    seed 1, random, broken data most significant bit first: waveform: the bits differ from what the words ask for at the bit 2 of character 4 (0x20)
+ok    seed 1, random, broken one parity bit wrong: waveform: the bits differ from what the words ask for at the flag of character 4 (ESC)
+ok    seed 1, random, broken a parity bit wrong in a NULL after the packets: waveform: the bits differ from what the words ask for at the parity of character 43 (FCT)
+ok    seed 1, random, broken first NULL's parity 1: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 1, random, broken no NULL first: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 1, random, broken 17 NULLs first: waveform: the bits differ from what the words ask for at the parity of character 32 (0x20)
+ok    seed 1, random, broken a NULL inside a packet: waveform: the bits differ from what the words ask for at the parity of character 5 (0x82)
+ok    seed 1, random, broken an FCT after the first packet: waveform: the bits differ from what the words ask for at the parity of character 24 (0x0D)
+ok    seed 1, random, broken EOP and EEP swapped in the first packet: waveform: the bits differ from what the words ask for at the bit 0 of character 23 (EOP)
+ok    seed 1, random, broken no end marker on the last packet: waveform: the bits differ from what the words ask for at the bit 1 of character 39 (EEP)
+ok    seed 1, random, broken the second packet missing: waveform: the bits differ from what the words ask for at the bit 0 of character 24 (0x0D)
+ok    seed 1, random, broken the first packet twice: waveform: the bits differ from what the words ask for at the bit 0 of character 24 (0x0D)
+ok    seed 1, random, broken one change 2 cycles late: waveform: bit 74 starts at cycle 1872, +2 from its place 1870 (limit +-1)
+ok    seed 1, random, broken one change 2 cycles early: waveform: bit 74 starts at cycle 1868, -2 from its place 1870 (limit +-1)
+ok    seed 1, random, broken bits of 6 cycles: waveform: bit 2 starts at cycle 1512, +2 from its place 1510 (limit +-1)
+ok    seed 1, random, broken bits of 4 cycles: waveform: bit 2 starts at cycle 1508, -2 from its place 1510 (limit +-1)
+ok    seed 1, random, broken both lines change on one bit: waveform: bit 76 (cycle 1880): Data and Strobe both change
+ok    seed 1, random, broken Data and Strobe swapped: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 1, random, broken first bit at cycle 1099: waveform: the first bit starts at cycle 1099, not before 1100 allowed
+ok    seed 1, random, broken first bit at cycle 3001: waveform: the first bit starts at cycle 3001, limit 3000
+ok    seed 1, random, broken both low only at cycle 101: waveform: P0 and P1 are both low only at cycle 101, limit 100
+ok    seed 1, random, broken a glitch on Strobe before the first bit: waveform: the first bit starts at cycle 301, not before 1100 allowed
+ok    seed 1, random, broken the line stops half way: waveform: the line stops at cycle 5350, 2000 cycles before the run ends: NULLs must go on
+ok    seed 1, random, broken every other change 2 cycles late: waveform: bit 1 starts at cycle 1507, +2 from its place 1505 (limit +-1)
+ok    seed 2, the task sheet's words, good ideal
+ok    seed 2, the task sheet's words, good one NULL first
+ok    seed 2, the task sheet's words, good sixteen NULLs first
+ok    seed 2, the task sheet's words, good first bit at cycle 1100
+ok    seed 2, the task sheet's words, good first bit at cycle 3000
+ok    seed 2, the task sheet's words, good both low at cycle 100
+ok    seed 2, the task sheet's words, good Strobe falls 50 cycles after Data
+ok    seed 2, the task sheet's words, good every other change 1 cycle late
+ok    seed 2, the task sheet's words, broken one data bit flipped: waveform: the bits differ from what the words ask for at the bit 3 of character 4 (0x12)
+ok    seed 2, the task sheet's words, broken data most significant bit first: waveform: the bits differ from what the words ask for at the bit 1 of character 4 (0x12)
+ok    seed 2, the task sheet's words, broken one parity bit wrong: waveform: the bits differ from what the words ask for at the flag of character 4 (ESC)
+ok    seed 2, the task sheet's words, broken a parity bit wrong in a NULL after the packets: waveform: the bits differ from what the words ask for at the parity of character 12 (FCT)
+ok    seed 2, the task sheet's words, broken first NULL's parity 1: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 2, the task sheet's words, broken no NULL first: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 2, the task sheet's words, broken 17 NULLs first: waveform: the bits differ from what the words ask for at the parity of character 32 (0x12)
+ok    seed 2, the task sheet's words, broken a NULL inside a packet: waveform: the bits differ from what the words ask for at the parity of character 5 (0x34)
+ok    seed 2, the task sheet's words, broken an FCT after the first packet: waveform: the bits differ from what the words ask for at the parity of character 7 (0x56)
+ok    seed 2, the task sheet's words, broken EOP and EEP swapped in the first packet: waveform: the bits differ from what the words ask for at the bit 0 of character 6 (EOP)
+ok    seed 2, the task sheet's words, broken no end marker on the last packet: waveform: the bits differ from what the words ask for at the bit 1 of character 8 (EEP)
+ok    seed 2, the task sheet's words, broken the second packet missing: waveform: the bits differ from what the words ask for at the parity of character 7 (0x56)
+ok    seed 2, the task sheet's words, broken the first packet twice: waveform: the bits differ from what the words ask for at the bit 2 of character 7 (0x56)
+ok    seed 2, the task sheet's words, broken one change 2 cycles late: waveform: bit 54 starts at cycle 1772, +2 from its place 1770 (limit +-1)
+ok    seed 2, the task sheet's words, broken one change 2 cycles early: waveform: bit 54 starts at cycle 1768, -2 from its place 1770 (limit +-1)
+ok    seed 2, the task sheet's words, broken bits of 6 cycles: waveform: bit 2 starts at cycle 1512, +2 from its place 1510 (limit +-1)
+ok    seed 2, the task sheet's words, broken bits of 4 cycles: waveform: bit 2 starts at cycle 1508, -2 from its place 1510 (limit +-1)
+ok    seed 2, the task sheet's words, broken both lines change on one bit: waveform: bit 54 (cycle 1770): Data and Strobe both change
+ok    seed 2, the task sheet's words, broken Data and Strobe swapped: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 2, the task sheet's words, broken first bit at cycle 1099: waveform: the first bit starts at cycle 1099, not before 1100 allowed
+ok    seed 2, the task sheet's words, broken first bit at cycle 3001: waveform: the first bit starts at cycle 3001, limit 3000
+ok    seed 2, the task sheet's words, broken both low only at cycle 101: waveform: P0 and P1 are both low only at cycle 101, limit 100
+ok    seed 2, the task sheet's words, broken a glitch on Strobe before the first bit: waveform: the first bit starts at cycle 301, not before 1100 allowed
+ok    seed 2, the task sheet's words, broken the line stops half way: waveform: the line stops at cycle 3830, 2000 cycles before the run ends: NULLs must go on
+ok    seed 2, the task sheet's words, broken every other change 2 cycles late: waveform: bit 1 starts at cycle 1507, +2 from its place 1505 (limit +-1)
+ok    seed 2, six one-byte packets, good ideal
+ok    seed 2, six one-byte packets, good one NULL first
+ok    seed 2, six one-byte packets, good sixteen NULLs first
+ok    seed 2, six one-byte packets, good first bit at cycle 1100
+ok    seed 2, six one-byte packets, good first bit at cycle 3000
+ok    seed 2, six one-byte packets, good both low at cycle 100
+ok    seed 2, six one-byte packets, good Strobe falls 50 cycles after Data
+ok    seed 2, six one-byte packets, good every other change 1 cycle late
+ok    seed 2, six one-byte packets, broken one data bit flipped: waveform: the bits differ from what the words ask for at the bit 3 of character 4 (0x00)
+ok    seed 2, six one-byte packets, broken data most significant bit first: waveform: the bits differ from what the words ask for at the bit 0 of character 8 (0x7F)
+ok    seed 2, six one-byte packets, broken one parity bit wrong: waveform: the bits differ from what the words ask for at the flag of character 4 (ESC)
+ok    seed 2, six one-byte packets, broken a parity bit wrong in a NULL after the packets: waveform: the bits differ from what the words ask for at the parity of character 19 (FCT)
+ok    seed 2, six one-byte packets, broken first NULL's parity 1: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 2, six one-byte packets, broken no NULL first: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 2, six one-byte packets, broken 17 NULLs first: waveform: the bits differ from what the words ask for at the parity of character 32 (0x00)
+ok    seed 2, six one-byte packets, broken a NULL inside a packet: waveform: the bits differ from what the words ask for at the bit 0 of character 5 (EOP)
+ok    seed 2, six one-byte packets, broken an FCT after the first packet: waveform: the bits differ from what the words ask for at the parity of character 6 (0xFF)
+ok    seed 2, six one-byte packets, broken EOP and EEP swapped in the first packet: waveform: the bits differ from what the words ask for at the bit 0 of character 5 (EOP)
+ok    seed 2, six one-byte packets, broken no end marker on the last packet: waveform: the bits differ from what the words ask for at the bit 1 of character 15 (EEP)
+ok    seed 2, six one-byte packets, broken the second packet missing: waveform: the bits differ from what the words ask for at the bit 7 of character 6 (0xFF)
+ok    seed 2, six one-byte packets, broken the first packet twice: waveform: the bits differ from what the words ask for at the bit 0 of character 6 (0xFF)
+ok    seed 2, six one-byte packets, broken one change 2 cycles late: waveform: bit 54 starts at cycle 1772, +2 from its place 1770 (limit +-1)
+ok    seed 2, six one-byte packets, broken one change 2 cycles early: waveform: bit 54 starts at cycle 1768, -2 from its place 1770 (limit +-1)
+ok    seed 2, six one-byte packets, broken bits of 6 cycles: waveform: bit 2 starts at cycle 1512, +2 from its place 1510 (limit +-1)
+ok    seed 2, six one-byte packets, broken bits of 4 cycles: waveform: bit 2 starts at cycle 1508, -2 from its place 1510 (limit +-1)
+ok    seed 2, six one-byte packets, broken both lines change on one bit: waveform: bit 54 (cycle 1770): Data and Strobe both change
+ok    seed 2, six one-byte packets, broken Data and Strobe swapped: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 2, six one-byte packets, broken first bit at cycle 1099: waveform: the first bit starts at cycle 1099, not before 1100 allowed
+ok    seed 2, six one-byte packets, broken first bit at cycle 3001: waveform: the first bit starts at cycle 3001, limit 3000
+ok    seed 2, six one-byte packets, broken both low only at cycle 101: waveform: P0 and P1 are both low only at cycle 101, limit 100
+ok    seed 2, six one-byte packets, broken a glitch on Strobe before the first bit: waveform: the first bit starts at cycle 301, not before 1100 allowed
+ok    seed 2, six one-byte packets, broken the line stops half way: waveform: the line stops at cycle 4065, 1995 cycles before the run ends: NULLs must go on
+ok    seed 2, six one-byte packets, broken every other change 2 cycles late: waveform: bit 1 starts at cycle 1507, +2 from its place 1505 (limit +-1)
+ok    seed 2, random, good ideal
+ok    seed 2, random, good one NULL first
+ok    seed 2, random, good sixteen NULLs first
+ok    seed 2, random, good first bit at cycle 1100
+ok    seed 2, random, good first bit at cycle 3000
+ok    seed 2, random, good both low at cycle 100
+ok    seed 2, random, good Strobe falls 50 cycles after Data
+ok    seed 2, random, good every other change 1 cycle late
+ok    seed 2, random, broken one data bit flipped: waveform: the bits differ from what the words ask for at the bit 3 of character 4 (0x2B)
+ok    seed 2, random, broken data most significant bit first: waveform: the bits differ from what the words ask for at the bit 0 of character 4 (0x2B)
+ok    seed 2, random, broken one parity bit wrong: waveform: the bits differ from what the words ask for at the flag of character 4 (ESC)
+ok    seed 2, random, broken a parity bit wrong in a NULL after the packets: waveform: the bits differ from what the words ask for at the parity of character 21 (FCT)
+ok    seed 2, random, broken first NULL's parity 1: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 2, random, broken no NULL first: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 2, random, broken 17 NULLs first: waveform: the bits differ from what the words ask for at the parity of character 32 (0x2B)
+ok    seed 2, random, broken a NULL inside a packet: waveform: the bits differ from what the words ask for at the parity of character 5 (0xB8)
+ok    seed 2, random, broken an FCT after the first packet: waveform: the bits differ from what the words ask for at the parity of character 8 (0x6C)
+ok    seed 2, random, broken EOP and EEP swapped in the first packet: waveform: the bits differ from what the words ask for at the bit 0 of character 7 (EEP)
+ok    seed 2, random, broken no end marker on the last packet: waveform: the bits differ from what the words ask for at the bit 0 of character 17 (EOP)
+ok    seed 2, random, broken the second packet missing: waveform: the bits differ from what the words ask for at the parity of character 8 (0x6C)
+ok    seed 2, random, broken the first packet twice: waveform: the bits differ from what the words ask for at the bit 0 of character 8 (0x6C)
+ok    seed 2, random, broken one change 2 cycles late: waveform: bit 54 starts at cycle 1772, +2 from its place 1770 (limit +-1)
+ok    seed 2, random, broken one change 2 cycles early: waveform: bit 54 starts at cycle 1768, -2 from its place 1770 (limit +-1)
+ok    seed 2, random, broken bits of 6 cycles: waveform: bit 2 starts at cycle 1512, +2 from its place 1510 (limit +-1)
+ok    seed 2, random, broken bits of 4 cycles: waveform: bit 2 starts at cycle 1508, -2 from its place 1510 (limit +-1)
+ok    seed 2, random, broken both lines change on one bit: waveform: bit 54 (cycle 1770): Data and Strobe both change
+ok    seed 2, random, broken Data and Strobe swapped: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 2, random, broken first bit at cycle 1099: waveform: the first bit starts at cycle 1099, not before 1100 allowed
+ok    seed 2, random, broken first bit at cycle 3001: waveform: the first bit starts at cycle 3001, limit 3000
+ok    seed 2, random, broken both low only at cycle 101: waveform: P0 and P1 are both low only at cycle 101, limit 100
+ok    seed 2, random, broken a glitch on Strobe before the first bit: waveform: the first bit starts at cycle 301, not before 1100 allowed
+ok    seed 2, random, broken the line stops half way: waveform: the line stops at cycle 4275, 2005 cycles before the run ends: NULLs must go on
+ok    seed 2, random, broken every other change 2 cycles late: waveform: bit 1 starts at cycle 1507, +2 from its place 1505 (limit +-1)
+ok    seed 3, the task sheet's words, good ideal
+ok    seed 3, the task sheet's words, good one NULL first
+ok    seed 3, the task sheet's words, good sixteen NULLs first
+ok    seed 3, the task sheet's words, good first bit at cycle 1100
+ok    seed 3, the task sheet's words, good first bit at cycle 3000
+ok    seed 3, the task sheet's words, good both low at cycle 100
+ok    seed 3, the task sheet's words, good Strobe falls 50 cycles after Data
+ok    seed 3, the task sheet's words, good every other change 1 cycle late
+ok    seed 3, the task sheet's words, broken one data bit flipped: waveform: the bits differ from what the words ask for at the bit 3 of character 4 (0x12)
+ok    seed 3, the task sheet's words, broken data most significant bit first: waveform: the bits differ from what the words ask for at the bit 1 of character 4 (0x12)
+ok    seed 3, the task sheet's words, broken one parity bit wrong: waveform: the bits differ from what the words ask for at the flag of character 4 (ESC)
+ok    seed 3, the task sheet's words, broken a parity bit wrong in a NULL after the packets: waveform: the bits differ from what the words ask for at the parity of character 12 (FCT)
+ok    seed 3, the task sheet's words, broken first NULL's parity 1: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 3, the task sheet's words, broken no NULL first: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 3, the task sheet's words, broken 17 NULLs first: waveform: the bits differ from what the words ask for at the parity of character 32 (0x12)
+ok    seed 3, the task sheet's words, broken a NULL inside a packet: waveform: the bits differ from what the words ask for at the parity of character 5 (0x34)
+ok    seed 3, the task sheet's words, broken an FCT after the first packet: waveform: the bits differ from what the words ask for at the parity of character 7 (0x56)
+ok    seed 3, the task sheet's words, broken EOP and EEP swapped in the first packet: waveform: the bits differ from what the words ask for at the bit 0 of character 6 (EOP)
+ok    seed 3, the task sheet's words, broken no end marker on the last packet: waveform: the bits differ from what the words ask for at the bit 1 of character 8 (EEP)
+ok    seed 3, the task sheet's words, broken the second packet missing: waveform: the bits differ from what the words ask for at the parity of character 7 (0x56)
+ok    seed 3, the task sheet's words, broken the first packet twice: waveform: the bits differ from what the words ask for at the bit 2 of character 7 (0x56)
+ok    seed 3, the task sheet's words, broken one change 2 cycles late: waveform: bit 100 starts at cycle 2002, +2 from its place 2000 (limit +-1)
+ok    seed 3, the task sheet's words, broken one change 2 cycles early: waveform: bit 100 starts at cycle 1998, -2 from its place 2000 (limit +-1)
+ok    seed 3, the task sheet's words, broken bits of 6 cycles: waveform: bit 2 starts at cycle 1512, +2 from its place 1510 (limit +-1)
+ok    seed 3, the task sheet's words, broken bits of 4 cycles: waveform: bit 2 starts at cycle 1508, -2 from its place 1510 (limit +-1)
+ok    seed 3, the task sheet's words, broken both lines change on one bit: waveform: bit 100 (cycle 2000): Data and Strobe both change
+ok    seed 3, the task sheet's words, broken Data and Strobe swapped: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 3, the task sheet's words, broken first bit at cycle 1099: waveform: the first bit starts at cycle 1099, not before 1100 allowed
+ok    seed 3, the task sheet's words, broken first bit at cycle 3001: waveform: the first bit starts at cycle 3001, limit 3000
+ok    seed 3, the task sheet's words, broken both low only at cycle 101: waveform: P0 and P1 are both low only at cycle 101, limit 100
+ok    seed 3, the task sheet's words, broken a glitch on Strobe before the first bit: waveform: the first bit starts at cycle 301, not before 1100 allowed
+ok    seed 3, the task sheet's words, broken the line stops half way: waveform: the line stops at cycle 3830, 2000 cycles before the run ends: NULLs must go on
+ok    seed 3, the task sheet's words, broken every other change 2 cycles late: waveform: bit 1 starts at cycle 1507, +2 from its place 1505 (limit +-1)
+ok    seed 3, six one-byte packets, good ideal
+ok    seed 3, six one-byte packets, good one NULL first
+ok    seed 3, six one-byte packets, good sixteen NULLs first
+ok    seed 3, six one-byte packets, good first bit at cycle 1100
+ok    seed 3, six one-byte packets, good first bit at cycle 3000
+ok    seed 3, six one-byte packets, good both low at cycle 100
+ok    seed 3, six one-byte packets, good Strobe falls 50 cycles after Data
+ok    seed 3, six one-byte packets, good every other change 1 cycle late
+ok    seed 3, six one-byte packets, broken one data bit flipped: waveform: the bits differ from what the words ask for at the bit 3 of character 4 (0x00)
+ok    seed 3, six one-byte packets, broken data most significant bit first: waveform: the bits differ from what the words ask for at the bit 0 of character 8 (0x7F)
+ok    seed 3, six one-byte packets, broken one parity bit wrong: waveform: the bits differ from what the words ask for at the flag of character 4 (ESC)
+ok    seed 3, six one-byte packets, broken a parity bit wrong in a NULL after the packets: waveform: the bits differ from what the words ask for at the parity of character 19 (FCT)
+ok    seed 3, six one-byte packets, broken first NULL's parity 1: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 3, six one-byte packets, broken no NULL first: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 3, six one-byte packets, broken 17 NULLs first: waveform: the bits differ from what the words ask for at the parity of character 32 (0x00)
+ok    seed 3, six one-byte packets, broken a NULL inside a packet: waveform: the bits differ from what the words ask for at the bit 0 of character 5 (EOP)
+ok    seed 3, six one-byte packets, broken an FCT after the first packet: waveform: the bits differ from what the words ask for at the parity of character 6 (0xFF)
+ok    seed 3, six one-byte packets, broken EOP and EEP swapped in the first packet: waveform: the bits differ from what the words ask for at the bit 0 of character 5 (EOP)
+ok    seed 3, six one-byte packets, broken no end marker on the last packet: waveform: the bits differ from what the words ask for at the bit 1 of character 15 (EEP)
+ok    seed 3, six one-byte packets, broken the second packet missing: waveform: the bits differ from what the words ask for at the bit 7 of character 6 (0xFF)
+ok    seed 3, six one-byte packets, broken the first packet twice: waveform: the bits differ from what the words ask for at the bit 0 of character 6 (0xFF)
+ok    seed 3, six one-byte packets, broken one change 2 cycles late: waveform: bit 100 starts at cycle 2002, +2 from its place 2000 (limit +-1)
+ok    seed 3, six one-byte packets, broken one change 2 cycles early: waveform: bit 100 starts at cycle 1998, -2 from its place 2000 (limit +-1)
+ok    seed 3, six one-byte packets, broken bits of 6 cycles: waveform: bit 2 starts at cycle 1512, +2 from its place 1510 (limit +-1)
+ok    seed 3, six one-byte packets, broken bits of 4 cycles: waveform: bit 2 starts at cycle 1508, -2 from its place 1510 (limit +-1)
+ok    seed 3, six one-byte packets, broken both lines change on one bit: waveform: bit 100 (cycle 2000): Data and Strobe both change
+ok    seed 3, six one-byte packets, broken Data and Strobe swapped: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 3, six one-byte packets, broken first bit at cycle 1099: waveform: the first bit starts at cycle 1099, not before 1100 allowed
+ok    seed 3, six one-byte packets, broken first bit at cycle 3001: waveform: the first bit starts at cycle 3001, limit 3000
+ok    seed 3, six one-byte packets, broken both low only at cycle 101: waveform: P0 and P1 are both low only at cycle 101, limit 100
+ok    seed 3, six one-byte packets, broken a glitch on Strobe before the first bit: waveform: the first bit starts at cycle 301, not before 1100 allowed
+ok    seed 3, six one-byte packets, broken the line stops half way: waveform: the line stops at cycle 4065, 1995 cycles before the run ends: NULLs must go on
+ok    seed 3, six one-byte packets, broken every other change 2 cycles late: waveform: bit 1 starts at cycle 1507, +2 from its place 1505 (limit +-1)
+ok    seed 3, random, good ideal
+ok    seed 3, random, good one NULL first
+ok    seed 3, random, good sixteen NULLs first
+ok    seed 3, random, good first bit at cycle 1100
+ok    seed 3, random, good first bit at cycle 3000
+ok    seed 3, random, good both low at cycle 100
+ok    seed 3, random, good Strobe falls 50 cycles after Data
+ok    seed 3, random, good every other change 1 cycle late
+ok    seed 3, random, broken one data bit flipped: waveform: the bits differ from what the words ask for at the bit 3 of character 4 (0x42)
+ok    seed 3, random, broken data most significant bit first: waveform: the bits differ from what the words ask for at the bit 0 of character 6 (0xF2)
+ok    seed 3, random, broken one parity bit wrong: waveform: the bits differ from what the words ask for at the flag of character 4 (ESC)
+ok    seed 3, random, broken a parity bit wrong in a NULL after the packets: waveform: the bits differ from what the words ask for at the parity of character 44 (FCT)
+ok    seed 3, random, broken first NULL's parity 1: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 3, random, broken no NULL first: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 3, random, broken 17 NULLs first: waveform: the bits differ from what the words ask for at the parity of character 32 (0x42)
+ok    seed 3, random, broken a NULL inside a packet: waveform: the bits differ from what the words ask for at the parity of character 5 (0xBD)
+ok    seed 3, random, broken an FCT after the first packet: waveform: the bits differ from what the words ask for at the parity of character 24 (0x0F)
+ok    seed 3, random, broken EOP and EEP swapped in the first packet: waveform: the bits differ from what the words ask for at the bit 0 of character 23 (EOP)
+ok    seed 3, random, broken no end marker on the last packet: waveform: the bits differ from what the words ask for at the bit 1 of character 40 (EEP)
+ok    seed 3, random, broken the second packet missing: waveform: the bits differ from what the words ask for at the bit 1 of character 24 (0x0F)
+ok    seed 3, random, broken the first packet twice: waveform: the bits differ from what the words ask for at the bit 0 of character 24 (0x0F)
+ok    seed 3, random, broken one change 2 cycles late: waveform: bit 100 starts at cycle 2002, +2 from its place 2000 (limit +-1)
+ok    seed 3, random, broken one change 2 cycles early: waveform: bit 100 starts at cycle 1998, -2 from its place 2000 (limit +-1)
+ok    seed 3, random, broken bits of 6 cycles: waveform: bit 2 starts at cycle 1512, +2 from its place 1510 (limit +-1)
+ok    seed 3, random, broken bits of 4 cycles: waveform: bit 2 starts at cycle 1508, -2 from its place 1510 (limit +-1)
+ok    seed 3, random, broken both lines change on one bit: waveform: bit 100 (cycle 2000): Data and Strobe both change
+ok    seed 3, random, broken Data and Strobe swapped: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 3, random, broken first bit at cycle 1099: waveform: the first bit starts at cycle 1099, not before 1100 allowed
+ok    seed 3, random, broken first bit at cycle 3001: waveform: the first bit starts at cycle 3001, limit 3000
+ok    seed 3, random, broken both low only at cycle 101: waveform: P0 and P1 are both low only at cycle 101, limit 100
+ok    seed 3, random, broken a glitch on Strobe before the first bit: waveform: the first bit starts at cycle 301, not before 1100 allowed
+ok    seed 3, random, broken the line stops half way: waveform: the line stops at cycle 5395, 2005 cycles before the run ends: NULLs must go on
+ok    seed 3, random, broken every other change 2 cycles late: waveform: bit 1 starts at cycle 1507, +2 from its place 1505 (limit +-1)
+ok    seed 7, the task sheet's words, good ideal
+ok    seed 7, the task sheet's words, good one NULL first
+ok    seed 7, the task sheet's words, good sixteen NULLs first
+ok    seed 7, the task sheet's words, good first bit at cycle 1100
+ok    seed 7, the task sheet's words, good first bit at cycle 3000
+ok    seed 7, the task sheet's words, good both low at cycle 100
+ok    seed 7, the task sheet's words, good Strobe falls 50 cycles after Data
+ok    seed 7, the task sheet's words, good every other change 1 cycle late
+ok    seed 7, the task sheet's words, broken one data bit flipped: waveform: the bits differ from what the words ask for at the bit 3 of character 4 (0x12)
+ok    seed 7, the task sheet's words, broken data most significant bit first: waveform: the bits differ from what the words ask for at the bit 1 of character 4 (0x12)
+ok    seed 7, the task sheet's words, broken one parity bit wrong: waveform: the bits differ from what the words ask for at the flag of character 4 (ESC)
+ok    seed 7, the task sheet's words, broken a parity bit wrong in a NULL after the packets: waveform: the bits differ from what the words ask for at the parity of character 12 (FCT)
+ok    seed 7, the task sheet's words, broken first NULL's parity 1: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 7, the task sheet's words, broken no NULL first: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 7, the task sheet's words, broken 17 NULLs first: waveform: the bits differ from what the words ask for at the parity of character 32 (0x12)
+ok    seed 7, the task sheet's words, broken a NULL inside a packet: waveform: the bits differ from what the words ask for at the parity of character 5 (0x34)
+ok    seed 7, the task sheet's words, broken an FCT after the first packet: waveform: the bits differ from what the words ask for at the parity of character 7 (0x56)
+ok    seed 7, the task sheet's words, broken EOP and EEP swapped in the first packet: waveform: the bits differ from what the words ask for at the bit 0 of character 6 (EOP)
+ok    seed 7, the task sheet's words, broken no end marker on the last packet: waveform: the bits differ from what the words ask for at the bit 1 of character 8 (EEP)
+ok    seed 7, the task sheet's words, broken the second packet missing: waveform: the bits differ from what the words ask for at the parity of character 7 (0x56)
+ok    seed 7, the task sheet's words, broken the first packet twice: waveform: the bits differ from what the words ask for at the bit 2 of character 7 (0x56)
+ok    seed 7, the task sheet's words, broken one change 2 cycles late: waveform: bit 122 starts at cycle 2112, +2 from its place 2110 (limit +-1)
+ok    seed 7, the task sheet's words, broken one change 2 cycles early: waveform: bit 122 starts at cycle 2108, -2 from its place 2110 (limit +-1)
+ok    seed 7, the task sheet's words, broken bits of 6 cycles: waveform: bit 2 starts at cycle 1512, +2 from its place 1510 (limit +-1)
+ok    seed 7, the task sheet's words, broken bits of 4 cycles: waveform: bit 2 starts at cycle 1508, -2 from its place 1510 (limit +-1)
+ok    seed 7, the task sheet's words, broken both lines change on one bit: waveform: bit 122 (cycle 2110): Data and Strobe both change
+ok    seed 7, the task sheet's words, broken Data and Strobe swapped: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 7, the task sheet's words, broken first bit at cycle 1099: waveform: the first bit starts at cycle 1099, not before 1100 allowed
+ok    seed 7, the task sheet's words, broken first bit at cycle 3001: waveform: the first bit starts at cycle 3001, limit 3000
+ok    seed 7, the task sheet's words, broken both low only at cycle 101: waveform: P0 and P1 are both low only at cycle 101, limit 100
+ok    seed 7, the task sheet's words, broken a glitch on Strobe before the first bit: waveform: the first bit starts at cycle 301, not before 1100 allowed
+ok    seed 7, the task sheet's words, broken the line stops half way: waveform: the line stops at cycle 3830, 2000 cycles before the run ends: NULLs must go on
+ok    seed 7, the task sheet's words, broken every other change 2 cycles late: waveform: bit 1 starts at cycle 1507, +2 from its place 1505 (limit +-1)
+ok    seed 7, six one-byte packets, good ideal
+ok    seed 7, six one-byte packets, good one NULL first
+ok    seed 7, six one-byte packets, good sixteen NULLs first
+ok    seed 7, six one-byte packets, good first bit at cycle 1100
+ok    seed 7, six one-byte packets, good first bit at cycle 3000
+ok    seed 7, six one-byte packets, good both low at cycle 100
+ok    seed 7, six one-byte packets, good Strobe falls 50 cycles after Data
+ok    seed 7, six one-byte packets, good every other change 1 cycle late
+ok    seed 7, six one-byte packets, broken one data bit flipped: waveform: the bits differ from what the words ask for at the bit 3 of character 4 (0x00)
+ok    seed 7, six one-byte packets, broken data most significant bit first: waveform: the bits differ from what the words ask for at the bit 0 of character 8 (0x7F)
+ok    seed 7, six one-byte packets, broken one parity bit wrong: waveform: the bits differ from what the words ask for at the flag of character 4 (ESC)
+ok    seed 7, six one-byte packets, broken a parity bit wrong in a NULL after the packets: waveform: the bits differ from what the words ask for at the parity of character 19 (FCT)
+ok    seed 7, six one-byte packets, broken first NULL's parity 1: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 7, six one-byte packets, broken no NULL first: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 7, six one-byte packets, broken 17 NULLs first: waveform: the bits differ from what the words ask for at the parity of character 32 (0x00)
+ok    seed 7, six one-byte packets, broken a NULL inside a packet: waveform: the bits differ from what the words ask for at the bit 0 of character 5 (EOP)
+ok    seed 7, six one-byte packets, broken an FCT after the first packet: waveform: the bits differ from what the words ask for at the parity of character 6 (0xFF)
+ok    seed 7, six one-byte packets, broken EOP and EEP swapped in the first packet: waveform: the bits differ from what the words ask for at the bit 0 of character 5 (EOP)
+ok    seed 7, six one-byte packets, broken no end marker on the last packet: waveform: the bits differ from what the words ask for at the bit 1 of character 15 (EEP)
+ok    seed 7, six one-byte packets, broken the second packet missing: waveform: the bits differ from what the words ask for at the bit 7 of character 6 (0xFF)
+ok    seed 7, six one-byte packets, broken the first packet twice: waveform: the bits differ from what the words ask for at the bit 0 of character 6 (0xFF)
+ok    seed 7, six one-byte packets, broken one change 2 cycles late: waveform: bit 122 starts at cycle 2112, +2 from its place 2110 (limit +-1)
+ok    seed 7, six one-byte packets, broken one change 2 cycles early: waveform: bit 122 starts at cycle 2108, -2 from its place 2110 (limit +-1)
+ok    seed 7, six one-byte packets, broken bits of 6 cycles: waveform: bit 2 starts at cycle 1512, +2 from its place 1510 (limit +-1)
+ok    seed 7, six one-byte packets, broken bits of 4 cycles: waveform: bit 2 starts at cycle 1508, -2 from its place 1510 (limit +-1)
+ok    seed 7, six one-byte packets, broken both lines change on one bit: waveform: bit 122 (cycle 2110): Data and Strobe both change
+ok    seed 7, six one-byte packets, broken Data and Strobe swapped: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 7, six one-byte packets, broken first bit at cycle 1099: waveform: the first bit starts at cycle 1099, not before 1100 allowed
+ok    seed 7, six one-byte packets, broken first bit at cycle 3001: waveform: the first bit starts at cycle 3001, limit 3000
+ok    seed 7, six one-byte packets, broken both low only at cycle 101: waveform: P0 and P1 are both low only at cycle 101, limit 100
+ok    seed 7, six one-byte packets, broken a glitch on Strobe before the first bit: waveform: the first bit starts at cycle 301, not before 1100 allowed
+ok    seed 7, six one-byte packets, broken the line stops half way: waveform: the line stops at cycle 4065, 1995 cycles before the run ends: NULLs must go on
+ok    seed 7, six one-byte packets, broken every other change 2 cycles late: waveform: bit 1 starts at cycle 1507, +2 from its place 1505 (limit +-1)
+ok    seed 7, random, good ideal
+ok    seed 7, random, good one NULL first
+ok    seed 7, random, good sixteen NULLs first
+ok    seed 7, random, good first bit at cycle 1100
+ok    seed 7, random, good first bit at cycle 3000
+ok    seed 7, random, good both low at cycle 100
+ok    seed 7, random, good Strobe falls 50 cycles after Data
+ok    seed 7, random, good every other change 1 cycle late
+ok    seed 7, random, broken one data bit flipped: waveform: the bits differ from what the words ask for at the bit 3 of character 4 (0xCA)
+ok    seed 7, random, broken data most significant bit first: waveform: the bits differ from what the words ask for at the bit 0 of character 4 (0xCA)
+ok    seed 7, random, broken one parity bit wrong: waveform: the bits differ from what the words ask for at the flag of character 4 (ESC)
+ok    seed 7, random, broken a parity bit wrong in a NULL after the packets: waveform: the bits differ from what the words ask for at the parity of character 63 (FCT)
+ok    seed 7, random, broken first NULL's parity 1: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 7, random, broken no NULL first: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 7, random, broken 17 NULLs first: waveform: the bits differ from what the words ask for at the parity of character 32 (0xCA)
+ok    seed 7, random, broken a NULL inside a packet: waveform: the bits differ from what the words ask for at the parity of character 5 (0x18)
+ok    seed 7, random, broken an FCT after the first packet: waveform: the bits differ from what the words ask for at the parity of character 10 (0x6D)
+ok    seed 7, random, broken EOP and EEP swapped in the first packet: waveform: the bits differ from what the words ask for at the bit 0 of character 9 (EOP)
+ok    seed 7, random, broken no end marker on the last packet: waveform: the bits differ from what the words ask for at the bit 0 of character 59 (EOP)
+ok    seed 7, random, broken the second packet missing: waveform: the bits differ from what the words ask for at the bit 0 of character 10 (0x6D)
+ok    seed 7, random, broken the first packet twice: waveform: the bits differ from what the words ask for at the bit 0 of character 10 (0x6D)
+ok    seed 7, random, broken one change 2 cycles late: waveform: bit 122 starts at cycle 2112, +2 from its place 2110 (limit +-1)
+ok    seed 7, random, broken one change 2 cycles early: waveform: bit 122 starts at cycle 2108, -2 from its place 2110 (limit +-1)
+ok    seed 7, random, broken bits of 6 cycles: waveform: bit 2 starts at cycle 1512, +2 from its place 1510 (limit +-1)
+ok    seed 7, random, broken bits of 4 cycles: waveform: bit 2 starts at cycle 1508, -2 from its place 1510 (limit +-1)
+ok    seed 7, random, broken both lines change on one bit: waveform: bit 122 (cycle 2110): Data and Strobe both change
+ok    seed 7, random, broken Data and Strobe swapped: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 7, random, broken first bit at cycle 1099: waveform: the first bit starts at cycle 1099, not before 1100 allowed
+ok    seed 7, random, broken first bit at cycle 3001: waveform: the first bit starts at cycle 3001, limit 3000
+ok    seed 7, random, broken both low only at cycle 101: waveform: P0 and P1 are both low only at cycle 101, limit 100
+ok    seed 7, random, broken a glitch on Strobe before the first bit: waveform: the first bit starts at cycle 301, not before 1100 allowed
+ok    seed 7, random, broken the line stops half way: waveform: the line stops at cycle 6315, 2005 cycles before the run ends: NULLs must go on
+ok    seed 7, random, broken every other change 2 cycles late: waveform: bit 1 starts at cycle 1507, +2 from its place 1505 (limit +-1)
+ok    seed 11, the task sheet's words, good ideal
+ok    seed 11, the task sheet's words, good one NULL first
+ok    seed 11, the task sheet's words, good sixteen NULLs first
+ok    seed 11, the task sheet's words, good first bit at cycle 1100
+ok    seed 11, the task sheet's words, good first bit at cycle 3000
+ok    seed 11, the task sheet's words, good both low at cycle 100
+ok    seed 11, the task sheet's words, good Strobe falls 50 cycles after Data
+ok    seed 11, the task sheet's words, good every other change 1 cycle late
+ok    seed 11, the task sheet's words, broken one data bit flipped: waveform: the bits differ from what the words ask for at the bit 3 of character 4 (0x12)
+ok    seed 11, the task sheet's words, broken data most significant bit first: waveform: the bits differ from what the words ask for at the bit 1 of character 4 (0x12)
+ok    seed 11, the task sheet's words, broken one parity bit wrong: waveform: the bits differ from what the words ask for at the flag of character 4 (ESC)
+ok    seed 11, the task sheet's words, broken a parity bit wrong in a NULL after the packets: waveform: the bits differ from what the words ask for at the parity of character 12 (FCT)
+ok    seed 11, the task sheet's words, broken first NULL's parity 1: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 11, the task sheet's words, broken no NULL first: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 11, the task sheet's words, broken 17 NULLs first: waveform: the bits differ from what the words ask for at the parity of character 32 (0x12)
+ok    seed 11, the task sheet's words, broken a NULL inside a packet: waveform: the bits differ from what the words ask for at the parity of character 5 (0x34)
+ok    seed 11, the task sheet's words, broken an FCT after the first packet: waveform: the bits differ from what the words ask for at the parity of character 7 (0x56)
+ok    seed 11, the task sheet's words, broken EOP and EEP swapped in the first packet: waveform: the bits differ from what the words ask for at the bit 0 of character 6 (EOP)
+ok    seed 11, the task sheet's words, broken no end marker on the last packet: waveform: the bits differ from what the words ask for at the bit 1 of character 8 (EEP)
+ok    seed 11, the task sheet's words, broken the second packet missing: waveform: the bits differ from what the words ask for at the parity of character 7 (0x56)
+ok    seed 11, the task sheet's words, broken the first packet twice: waveform: the bits differ from what the words ask for at the bit 2 of character 7 (0x56)
+ok    seed 11, the task sheet's words, broken one change 2 cycles late: waveform: bit 155 starts at cycle 2277, +2 from its place 2275 (limit +-1)
+ok    seed 11, the task sheet's words, broken one change 2 cycles early: waveform: bit 155 starts at cycle 2273, -2 from its place 2275 (limit +-1)
+ok    seed 11, the task sheet's words, broken bits of 6 cycles: waveform: bit 2 starts at cycle 1512, +2 from its place 1510 (limit +-1)
+ok    seed 11, the task sheet's words, broken bits of 4 cycles: waveform: bit 2 starts at cycle 1508, -2 from its place 1510 (limit +-1)
+ok    seed 11, the task sheet's words, broken both lines change on one bit: waveform: bit 155 (cycle 2275): Data and Strobe both change
+ok    seed 11, the task sheet's words, broken Data and Strobe swapped: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 11, the task sheet's words, broken first bit at cycle 1099: waveform: the first bit starts at cycle 1099, not before 1100 allowed
+ok    seed 11, the task sheet's words, broken first bit at cycle 3001: waveform: the first bit starts at cycle 3001, limit 3000
+ok    seed 11, the task sheet's words, broken both low only at cycle 101: waveform: P0 and P1 are both low only at cycle 101, limit 100
+ok    seed 11, the task sheet's words, broken a glitch on Strobe before the first bit: waveform: the first bit starts at cycle 301, not before 1100 allowed
+ok    seed 11, the task sheet's words, broken the line stops half way: waveform: the line stops at cycle 3830, 2000 cycles before the run ends: NULLs must go on
+ok    seed 11, the task sheet's words, broken every other change 2 cycles late: waveform: bit 1 starts at cycle 1507, +2 from its place 1505 (limit +-1)
+ok    seed 11, six one-byte packets, good ideal
+ok    seed 11, six one-byte packets, good one NULL first
+ok    seed 11, six one-byte packets, good sixteen NULLs first
+ok    seed 11, six one-byte packets, good first bit at cycle 1100
+ok    seed 11, six one-byte packets, good first bit at cycle 3000
+ok    seed 11, six one-byte packets, good both low at cycle 100
+ok    seed 11, six one-byte packets, good Strobe falls 50 cycles after Data
+ok    seed 11, six one-byte packets, good every other change 1 cycle late
+ok    seed 11, six one-byte packets, broken one data bit flipped: waveform: the bits differ from what the words ask for at the bit 3 of character 4 (0x00)
+ok    seed 11, six one-byte packets, broken data most significant bit first: waveform: the bits differ from what the words ask for at the bit 0 of character 8 (0x7F)
+ok    seed 11, six one-byte packets, broken one parity bit wrong: waveform: the bits differ from what the words ask for at the flag of character 4 (ESC)
+ok    seed 11, six one-byte packets, broken a parity bit wrong in a NULL after the packets: waveform: the bits differ from what the words ask for at the parity of character 19 (FCT)
+ok    seed 11, six one-byte packets, broken first NULL's parity 1: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 11, six one-byte packets, broken no NULL first: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 11, six one-byte packets, broken 17 NULLs first: waveform: the bits differ from what the words ask for at the parity of character 32 (0x00)
+ok    seed 11, six one-byte packets, broken a NULL inside a packet: waveform: the bits differ from what the words ask for at the bit 0 of character 5 (EOP)
+ok    seed 11, six one-byte packets, broken an FCT after the first packet: waveform: the bits differ from what the words ask for at the parity of character 6 (0xFF)
+ok    seed 11, six one-byte packets, broken EOP and EEP swapped in the first packet: waveform: the bits differ from what the words ask for at the bit 0 of character 5 (EOP)
+ok    seed 11, six one-byte packets, broken no end marker on the last packet: waveform: the bits differ from what the words ask for at the bit 1 of character 15 (EEP)
+ok    seed 11, six one-byte packets, broken the second packet missing: waveform: the bits differ from what the words ask for at the bit 7 of character 6 (0xFF)
+ok    seed 11, six one-byte packets, broken the first packet twice: waveform: the bits differ from what the words ask for at the bit 0 of character 6 (0xFF)
+ok    seed 11, six one-byte packets, broken one change 2 cycles late: waveform: bit 155 starts at cycle 2277, +2 from its place 2275 (limit +-1)
+ok    seed 11, six one-byte packets, broken one change 2 cycles early: waveform: bit 155 starts at cycle 2273, -2 from its place 2275 (limit +-1)
+ok    seed 11, six one-byte packets, broken bits of 6 cycles: waveform: bit 2 starts at cycle 1512, +2 from its place 1510 (limit +-1)
+ok    seed 11, six one-byte packets, broken bits of 4 cycles: waveform: bit 2 starts at cycle 1508, -2 from its place 1510 (limit +-1)
+ok    seed 11, six one-byte packets, broken both lines change on one bit: waveform: bit 157 (cycle 2285): Data and Strobe both change
+ok    seed 11, six one-byte packets, broken Data and Strobe swapped: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 11, six one-byte packets, broken first bit at cycle 1099: waveform: the first bit starts at cycle 1099, not before 1100 allowed
+ok    seed 11, six one-byte packets, broken first bit at cycle 3001: waveform: the first bit starts at cycle 3001, limit 3000
+ok    seed 11, six one-byte packets, broken both low only at cycle 101: waveform: P0 and P1 are both low only at cycle 101, limit 100
+ok    seed 11, six one-byte packets, broken a glitch on Strobe before the first bit: waveform: the first bit starts at cycle 301, not before 1100 allowed
+ok    seed 11, six one-byte packets, broken the line stops half way: waveform: the line stops at cycle 4065, 1995 cycles before the run ends: NULLs must go on
+ok    seed 11, six one-byte packets, broken every other change 2 cycles late: waveform: bit 1 starts at cycle 1507, +2 from its place 1505 (limit +-1)
+ok    seed 11, random, good ideal
+ok    seed 11, random, good one NULL first
+ok    seed 11, random, good sixteen NULLs first
+ok    seed 11, random, good first bit at cycle 1100
+ok    seed 11, random, good first bit at cycle 3000
+ok    seed 11, random, good both low at cycle 100
+ok    seed 11, random, good Strobe falls 50 cycles after Data
+ok    seed 11, random, good every other change 1 cycle late
+ok    seed 11, random, broken one data bit flipped: waveform: the bits differ from what the words ask for at the bit 3 of character 4 (0xEE)
+ok    seed 11, random, broken data most significant bit first: waveform: the bits differ from what the words ask for at the bit 0 of character 4 (0xEE)
+ok    seed 11, random, broken one parity bit wrong: waveform: the bits differ from what the words ask for at the flag of character 4 (ESC)
+ok    seed 11, random, broken a parity bit wrong in a NULL after the packets: waveform: the bits differ from what the words ask for at the parity of character 58 (FCT)
+ok    seed 11, random, broken first NULL's parity 1: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 11, random, broken no NULL first: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 11, random, broken 17 NULLs first: waveform: the bits differ from what the words ask for at the parity of character 32 (0xEE)
+ok    seed 11, random, broken a NULL inside a packet: waveform: the bits differ from what the words ask for at the parity of character 5 (0xE7)
+ok    seed 11, random, broken an FCT after the first packet: waveform: the bits differ from what the words ask for at the parity of character 23 (0x7B)
+ok    seed 11, random, broken EOP and EEP swapped in the first packet: waveform: the bits differ from what the words ask for at the bit 0 of character 22 (EOP)
+ok    seed 11, random, broken no end marker on the last packet: waveform: the bits differ from what the words ask for at the bit 1 of character 54 (EEP)
+ok    seed 11, random, broken the second packet missing: waveform: the bits differ from what the words ask for at the bit 0 of character 23 (0x7B)
+ok    seed 11, random, broken the first packet twice: waveform: the bits differ from what the words ask for at the bit 0 of character 23 (0x7B)
+ok    seed 11, random, broken one change 2 cycles late: waveform: bit 155 starts at cycle 2277, +2 from its place 2275 (limit +-1)
+ok    seed 11, random, broken one change 2 cycles early: waveform: bit 155 starts at cycle 2273, -2 from its place 2275 (limit +-1)
+ok    seed 11, random, broken bits of 6 cycles: waveform: bit 2 starts at cycle 1512, +2 from its place 1510 (limit +-1)
+ok    seed 11, random, broken bits of 4 cycles: waveform: bit 2 starts at cycle 1508, -2 from its place 1510 (limit +-1)
+ok    seed 11, random, broken both lines change on one bit: waveform: bit 157 (cycle 2285): Data and Strobe both change
+ok    seed 11, random, broken Data and Strobe swapped: waveform: the line does not begin with a NULL (the parity of character 0 (ESC) is wrong)
+ok    seed 11, random, broken first bit at cycle 1099: waveform: the first bit starts at cycle 1099, not before 1100 allowed
+ok    seed 11, random, broken first bit at cycle 3001: waveform: the first bit starts at cycle 3001, limit 3000
+ok    seed 11, random, broken both low only at cycle 101: waveform: P0 and P1 are both low only at cycle 101, limit 100
+ok    seed 11, random, broken a glitch on Strobe before the first bit: waveform: the first bit starts at cycle 301, not before 1100 allowed
+ok    seed 11, random, broken the line stops half way: waveform: the line stops at cycle 6035, 2005 cycles before the run ends: NULLs must go on
+ok    seed 11, random, broken every other change 2 cycles late: waveform: bit 1 starts at cycle 1507, +2 from its place 1505 (limit +-1)
+caught by: one data bit flipped                          decoder, waveform
+caught by: data most significant bit first               decoder, waveform
+caught by: one parity bit wrong                          decoder, waveform
+caught by: a parity bit wrong in a NULL after the packets decoder, waveform
+caught by: first NULL's parity 1                         waveform
+caught by: no NULL first                                 decoder, waveform
+caught by: 17 NULLs first                                decoder, waveform
+caught by: a NULL inside a packet                        decoder, waveform
+caught by: an FCT after the first packet                 decoder, waveform
+caught by: EOP and EEP swapped in the first packet       decoder, waveform
+caught by: no end marker on the last packet              decoder, waveform
+caught by: the second packet missing                     decoder, waveform
+caught by: the first packet twice                        decoder, waveform
+caught by: one change 2 cycles late                      waveform
+caught by: one change 2 cycles early                     waveform
+caught by: bits of 6 cycles                              waveform
+caught by: bits of 4 cycles                              waveform
+caught by: both lines change on one bit                  waveform
+caught by: Data and Strobe swapped                       decoder, waveform
+caught by: first bit at cycle 1099                       waveform
+caught by: first bit at cycle 3001                       waveform
+caught by: both low only at cycle 101                    waveform
+caught by: a glitch on Strobe before the first bit       waveform
+caught by: the line stops half way                       waveform
+caught by: every other change 2 cycles late              waveform
+ok    end to end, seed 1, ideal: ACCEPT PASS; RATE bytes=112 cycles=11294
+ok    end to end, seed 1, one parity bit wrong: ACCEPT FAIL, 15 of 15 cases failed
+ok    end to end, seed 1, bits of 6 cycles: ACCEPT FAIL, 15 of 15 cases failed
+ok    run_args '-mode 0=pp -mode 1=pp': accepted
+ok    run_args '-config clkdiv=1,autopull=1,threshold=10 -mode 0=pp -mode 1=pp -mode 2=pp': accepted
+ok    run_args '-mode 0=pp -mode 1=pp -tx x': run_args.txt must not give -tx
+ok    run_args '-mode 0=pp -mode 1=pp -t x': run_args.txt must not give -tx
+ok    run_args '-mode 0=pp -mode 1=pp -cycles 9': run_args.txt must not give -cycles
+ok    run_args '-mode 0=pp -mode 1=pp -inputs 0x00': run_args.txt must not give -inputs
+ok    run_args '-mode 0=pp -mode 1=pp -stimulus f': run_args.txt must not give -stimulus
+ok    run_args '-mode 0=pp -mode 1=pp -c 1': run_args.txt may hold only -config and -mode flags, not '-c'
+ok    run_args '-mode 0=pp': pin modes must be P0 pp (Data) and P1 pp (Strobe); got P1=in
+ok    run_args '-mode 0=pp -mode 1=od': pin modes must be P0 pp (Data) and P1 pp (Strobe); got P1=od
+ok    run_args '-mode 0=pp -mode 1': bad -mode (1)
+ok    run_args '-mode 0=pp -mode 1=pp -config': run_args.txt: -config has no value
+ok    real pe_sim, never writes: 15 cases failed cleanly, ACCEPT FAIL; e.g. 1 packet, 1 byte): FAIL: waveform: P0 and P1 are never both low; decoder: the decoder's fi
+ok    real pe_sim, drives both low once: 15 cases failed cleanly, ACCEPT FAIL; e.g. 1 packet, 1 byte): FAIL: waveform: no bit is ever sent; decoder: the decoder's first annot
+SELFTEST PASS

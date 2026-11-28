@@ -1,0 +1,18 @@
+case 0 (one slot of 0x00: 1 packet, 2 bytes): PASS
+case 1 (one slot of 0xFF: 1 packet, 2 bytes): PASS
+case 2 (the task sheet's words: 2 packets, 5 bytes): PASS
+case 3 (alternating bits, both ends: 1 packet, 9 bytes): PASS
+case 4 (a full packet of 512 slots: 1 packet, 513 bytes): PASS
+case 5 (five short packets, five start codes: 5 packets, 10 bytes): PASS
+case 6 (three packets of a start code alone: 3 packets, 3 bytes): PASS
+case 7 (random 0: 2 packets, 22 bytes): PASS
+case 8 (random 1: 2 packets, 34 bytes): PASS
+case 9 (random 2: 2 packets, 25 bytes): PASS
+case 10 (random 3: 1 packet, 497 bytes): PASS
+case 11 (random 4: 5 packets, 68 bytes): PASS
+case 12 (random 5: 1 packet, 2 bytes): PASS
+case 13 (random 6: 1 packet, 7 bytes): PASS
+case 14 (random 7: 2 packets, 631 bytes): PASS
+RATE bytes=631 cycles=1756200
+ACCEPT PASS
+exit=0
