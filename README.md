@@ -42,6 +42,12 @@ AI agents, not people, and everything ran on the reference model. The
 draw, every task sheet, hidden test and hand-in, and every departure from
 the rules are in [`flex/RESULTS.md`](flex/RESULTS.md).
 
+A second round ([`flex/RESULTS2.md`](flex/RESULTS2.md), rules pushed first
+in [`flex/PREREG2.md`](flex/PREREG2.md)) tried every protocol left on two
+larger outside decoder lists, 8 of the 9 attempted passing, then rebuilt 20
+of this repository's own protocols, drawn at random, by agents that never
+saw its firmware: 19 of 20 passed.
+
 ## What else runs
 
 Apart from the census, 94 protocols run in this repository's chip-level
