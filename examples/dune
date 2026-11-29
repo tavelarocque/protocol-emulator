@@ -506,3 +506,19 @@
   (with-stdout-to
    ltc.s
    (run %{dep:../bin/firmware_src.exe} ltc %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets spi_mode1.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   spi_mode1.s
+   (run %{dep:../bin/firmware_src.exe} spi_mode1 %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets spi_mode3.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   spi_mode3.s
+   (run %{dep:../bin/firmware_src.exe} spi_mode3 %{dep:../model/firmware.ml}))))

@@ -9604,3 +9604,281 @@ async def test_tpm_tis_spi(dut):
         wrong88 = texts(held.decode(pr88, "tpm_tis_spi,tpm_fifo_tis", end=last, extra=True))
         assert wrong88[:12] + wrong88[15:] == want88[:12] + want88[15:] and wrong88[12:15] == [
             "00000000", "D40F00 -> 00000000", "TPM_DID_VID_0={DID=0,VID=<unknown>}(4b)"], wrong88[10:16]
+
+
+class SpiCpha1Part:
+    """A part on the SPI controller's pins (P0 SCK, P1 MOSI, P2 MISO, P3
+    CS_N with a pull-up) for CPHA=1 modes: mode 1 (cpol=0, leading edge
+    rising, trailing edge falling) and mode 3 (cpol=1, leading edge falling,
+    trailing edge rising). MISO shifts out on each leading edge and MOSI is
+    sampled on each trailing edge, MSB first. Subclasses implement
+    byte_received(b) returning the next MISO byte to shift out (or None for
+    0xFF), and optionally reset_transfer() on CS falling."""
+
+    def __init__(self, dut, cpol):
+        self.dut, self.cpol = dut, cpol
+        self.was_cs, self.was_sck, self.miso = 1, cpol, 1
+        self.sck_at_select = None
+        self._rx_bits, self._tx_bits = [], []
+
+    def reset_transfer(self):
+        pass
+
+    def byte_received(self, byte):
+        return 0xFF
+
+    def queue_tx(self, byte):
+        self._tx_bits = [(byte >> k) & 1 for k in range(7, -1, -1)]
+
+    async def run(self):
+        dut = self.dut
+        while True:
+            await FallingEdge(dut.clk)  # mid-cycle: chip outputs have settled
+            out, oe = int(dut.uio_out.value), int(dut.uio_oe.value)
+            sck = (out & 1) if (oe & 1) else self.cpol
+            mosi = (out >> 1) & 1
+            cs = (out >> 3) & 1 if (oe >> 3) & 1 else 1
+            if self.was_cs and not cs:
+                self.sck_at_select = sck
+                self._rx_bits, self._tx_bits = [], [0] * 8
+                self.reset_transfer()
+            elif not cs and sck != self.was_sck:
+                leading = (sck != self.cpol)
+                if leading:
+                    self.miso = self._tx_bits.pop(0) if self._tx_bits else 1
+                else:
+                    self._rx_bits.append(mosi)
+                    if len(self._rx_bits) == 8:
+                        val = sum(b << (7 - i) for i, b in enumerate(self._rx_bits))
+                        self._rx_bits = []
+                        nxt = self.byte_received(val)
+                        self.queue_tx(0xFF if nxt is None else nxt)
+            elif cs and not self.was_cs:
+                self.miso = 1
+            if cs:
+                self.miso = 1
+            dut.uio_in.value = (int(dut.uio_in.value) & ~4) | (self.miso << 2)
+            self.was_cs, self.was_sck = cs, sck
+
+
+def spi_mode_start(chip, name, half):
+    """Loads spi_mode1 or spi_mode3 and sets its half-period H."""
+    chip.stop()
+    chip.load(firmware(name))
+    chip.configure(set_base=0, set_count=1, out_base=1, out_count=3, in_base=2)
+    chip.set_pin_modes({0: pe.PUSH_PULL, 1: pe.PUSH_PULL, 3: pe.PUSH_PULL})
+    chip.run()
+    chip.push(half)
+
+
+class Adxl345(SpiCpha1Part):
+    """Analog Devices ADXL345 3-axis accelerometer in 4-wire SPI mode 3
+    (CPOL=1, CPHA=1), from the datasheet: bit 7 is R/W, bit 6 is MB
+    (multi-byte auto-increment), bits 5..0 are the register address."""
+
+    def __init__(self, dut, axes=(0x1234, 0x5678, 0x0100)):
+        super().__init__(dut, cpol=1)
+        x, y, z = axes
+        self.regs = {
+            0x00: 0xE5,  # DEVID
+            0x2C: 0x0A,
+            0x2D: 0x00,
+            0x31: 0x00,
+            0x32: x & 0xFF, 0x33: (x >> 8) & 0xFF,
+            0x34: y & 0xFF, 0x35: (y >> 8) & 0xFF,
+            0x36: z & 0xFF, 0x37: (z >> 8) & 0xFF,
+        }
+        self.reset_transfer()
+
+    def reset_transfer(self):
+        self.addr, self.reading, self.mb = None, False, False
+
+    def byte_received(self, byte):
+        if self.addr is None:
+            self.reading = bool(byte & 0x80)
+            self.mb = bool(byte & 0x40)
+            self.addr = byte & 0x3F
+            return self.regs.get(self.addr, 0x00) if self.reading else 0x00
+        if not self.reading:
+            self.regs[self.addr] = byte
+            if self.mb:
+                self.addr = (self.addr + 1) & 0x3F
+            return 0x00
+        if self.mb:
+            self.addr = (self.addr + 1) & 0x3F
+        return self.regs.get(self.addr, 0x00)
+
+
+@cocotb.test(timeout_time=60, timeout_unit="ms")
+async def test_adxl345(dut):
+    """An ADXL345 3-axis accelerometer over SPI mode 3 (CPOL=1, CPHA=1):
+    read DEVID (0xE5), configure DATA_FORMAT (full resolution, +/-16 g),
+    BW_RATE (100 Hz) and POWER_CTL (measurement mode), then burst-read all
+    six axis data bytes (DATAX0..DATAZ1). sigrok's ADXL345 decoder, on its
+    SPI decoder in mode 3, must decode every register and axis reading."""
+    await reset(dut)
+    dut.dev_mode.value = 0
+    part = Adxl345(dut, axes=(0x1234, 0x5678, 0x0100))
+    trace = sigrok.Trace(dut, {
+        "sck": lambda: (int(dut.uio_out.value) & 1) if (int(dut.uio_oe.value) & 1) else 1,
+        "mosi": lambda: (int(dut.uio_out.value) >> 1) & 1,
+        "miso": lambda: (int(dut.uio_in.value) >> 2) & 1,
+        "cs": lambda: (int(dut.uio_out.value) >> 3) & 1 if (int(dut.uio_oe.value) >> 3) & 1 else 1,
+    })
+    dev = cocotb.start_soon(part.run())
+    chip = pe.Chip(sim_port(dut))
+
+    @bridge
+    def session():
+        spi_mode_start(chip, "spi_mode3", half=4)
+        devid = spi_slow_transfer(chip, [0x80, 0x00])[1]
+        spi_slow_transfer(chip, [0x31, 0x0B])  # DATA_FORMAT: full res, +/-16 g
+        spi_slow_transfer(chip, [0x2C, 0x0A])  # BW_RATE: 100 Hz, normal op
+        spi_slow_transfer(chip, [0x2D, 0x08])  # POWER_CTL: measurement mode
+        raw = spi_slow_transfer(chip, [0xF2, 0, 0, 0, 0, 0, 0])[1:]
+        return devid, raw
+
+    devid, raw = await session()
+    await ClockCycles(dut.clk, 200)
+    trace.stop()
+    dev.cancel()
+    assert part.sck_at_select == 1, f"mode 3 SCK must idle high, saw {part.sck_at_select}"
+    assert devid == 0xE5, hex(devid)
+    assert part.regs[0x31] == 0x0B and part.regs[0x2C] == 0x0A and part.regs[0x2D] == 0x08
+    assert raw == bytes([0x34, 0x12, 0x78, 0x56, 0x00, 0x01]), raw.hex()
+    if sigrok.extra_available():
+        stack = "spi:clk=sck:mosi=mosi:miso=miso:cs=cs:cpol=1:cpha=1,adxl345"
+        want_reg = [
+            "READ REG", "SINGLE BYTE", "ADDRESS: 0x00", "0",
+            "WRITE REG", "SINGLE BYTE", "ADDRESS: 0x31", "DATA_FORMAT",
+            "WRITE REG", "SINGLE BYTE", "ADDRESS: 0x2C", "BW_RATE",
+            "WRITE REG", "SINGLE BYTE", "ADDRESS: 0x2D", "POWER_CTL",
+            "READ REG", "MULTIPLE BYTES", "ADDRESS: 0x32",
+            "DATAX0", "DATAX1", "DATAY0", "DATAY1", "DATAZ0", "DATAZ1",
+        ]
+        found_reg = trace.decode(stack, "adxl345=reg", extra=True)
+        assert texts(found_reg) == want_reg, texts(found_reg)
+        found_data = trace.decode(stack, "adxl345=data", extra=True)
+        got_data = texts(found_data)
+        for item in ("229", "Full resolution", "+/-16 g", "100.000000", "Measurement mode",
+                     "X: 0x1234", "Y: 0x5678", "Z: 0x0100"):
+            assert item in got_data, got_data
+        # MISO held low through the X-axis reading: must read X: 0x0000.
+        a, b = next((a, b) for a, b, text in found_data if text == "X: 0x1234")
+        wrong = texts(trace.forced("miso", a, b, 0).decode(stack, "adxl345=data", extra=True))
+        assert "X: 0x0000" in wrong and "X: 0x1234" not in wrong and "Y: 0x5678" in wrong, wrong
+
+
+class St25r39xx(SpiCpha1Part):
+    """STMicroelectronics ST25R3916 NFC reader in SPI mode 1 (CPOL=0, CPHA=1),
+    from DS12484: 0x00..0x3F Space A write, 0x40..0x7F Space A read, 0x80
+    FIFO write, 0x9F FIFO read, 0xC0..0xE8 direct command, 0xFB Space B
+    prefix."""
+
+    def __init__(self, dut, rx_fifo=b"\x04\x00\xAB\xCD"):
+        super().__init__(dut, cpol=0)
+        self.regs_a = {0x3F: 0x28}  # ICIDENT: ST25R3916 rev 0
+        self.regs_b = {}
+        self.tx_fifo = bytearray()
+        self.rx_fifo = list(rx_fifo)
+        self.cmds = []
+        self.reset_transfer()
+
+    def reset_transfer(self):
+        self.mode, self.addr, self.space_b = None, 0, False
+
+    def byte_received(self, byte):
+        if self.mode is None:
+            if byte == 0xFB:
+                self.space_b = True
+                return 0x00
+            if byte == 0x80:
+                self.mode = "fifow"
+                return 0x00
+            if byte == 0x9F:
+                self.mode = "fifor"
+                return self.rx_fifo.pop(0) if self.rx_fifo else 0x00
+            if 0xC0 <= byte <= 0xE8:
+                self.cmds.append(byte)
+                self.mode = "cmd"
+                return 0x00
+            if (byte & 0xC0) == 0x00:
+                self.mode, self.addr = "write", byte & 0x3F
+                return 0x00
+            if (byte & 0xC0) == 0x40:
+                self.mode, self.addr = "read", byte & 0x3F
+                table = self.regs_b if self.space_b else self.regs_a
+                return table.get(self.addr, 0x00)
+            return 0x00
+        if self.mode == "write":
+            table = self.regs_b if self.space_b else self.regs_a
+            table[self.addr] = byte
+            self.addr = (self.addr + 1) & 0x3F
+            return 0x00
+        if self.mode == "read":
+            self.addr = (self.addr + 1) & 0x3F
+            table = self.regs_b if self.space_b else self.regs_a
+            return table.get(self.addr, 0x00)
+        if self.mode == "fifow":
+            self.tx_fifo.append(byte)
+            return 0x00
+        if self.mode == "fifor":
+            return self.rx_fifo.pop(0) if self.rx_fifo else 0x00
+        return 0x00
+
+
+@cocotb.test(timeout_time=60, timeout_unit="ms")
+async def test_st25r39xx(dut):
+    """An ST25R3916 NFC reader over SPI mode 1 (CPOL=0, CPHA=1): read
+    ICIDENT (0x28), send SET_DEFAULT, burst-write OPCTRL and MODEDEF,
+    write Space B CORRCONF1, load the FIFO, send TXREQA, and read the
+    tag response from the FIFO. sigrok's st25r39xx_spi decoder, on its
+    SPI decoder in mode 1, must decode every register, command and FIFO
+    transfer with zero warnings."""
+    await reset(dut)
+    dut.dev_mode.value = 0
+    part = St25r39xx(dut, rx_fifo=bytes([0x04, 0x00, 0xAB, 0xCD]))
+    trace = spi_part_trace(dut)
+    dev = cocotb.start_soon(part.run())
+    chip = pe.Chip(sim_port(dut))
+
+    @bridge
+    def session():
+        spi_mode_start(chip, "spi_mode1", half=4)
+        icident = spi_slow_transfer(chip, [0x7F, 0x00])[1]
+        spi_slow_transfer(chip, [0xC1])              # SET_DEFAULT
+        spi_slow_transfer(chip, [0x02, 0xC8, 0x08])  # OPCTRL, MODEDEF
+        spi_slow_transfer(chip, [0xFB, 0x0C, 0x51])  # Space B: CORRCONF1
+        spi_slow_transfer(chip, [0x80, 0x93, 0x20])  # FIFO write
+        spi_slow_transfer(chip, [0xC6])              # TXREQA
+        fifo = spi_slow_transfer(chip, [0x9F, 0, 0, 0, 0])[1:]
+        return icident, fifo
+
+    icident, fifo = await session()
+    await ClockCycles(dut.clk, 200)
+    trace.stop()
+    dev.cancel()
+    assert part.sck_at_select == 0, f"mode 1 SCK must idle low, saw {part.sck_at_select}"
+    assert icident == 0x28, hex(icident)
+    assert part.regs_a[0x02] == 0xC8 and part.regs_a[0x03] == 0x08
+    assert part.regs_b[0x0C] == 0x51
+    assert part.cmds == [0xC1, 0xC6] and bytes(part.tx_fifo) == bytes([0x93, 0x20])
+    assert fifo == bytes([0x04, 0x00, 0xAB, 0xCD]), fifo.hex()
+    if sigrok.extra_available():
+        stack = "spi:clk=sck:mosi=mosi:miso=miso:cs=cs:cpol=0:cpha=1,st25r39xx_spi"
+        want = [
+            "Read: ICIDENT (3F) = 28",
+            "Cmd SET_DEFAULT",
+            "Write: OPCTRL (02) = C8 08",
+            "WriteB: CORRCONF1 (0C) = 51",
+            "FIFOW: 93 20",
+            "Cmd TXREQA",
+            "FIFOR: 04 00 AB CD",
+        ]
+        found = trace.decode(stack, "st25r39xx_spi", extra=True)
+        assert texts(found) == want, texts(found)
+        assert texts(trace.decode(stack, "st25r39xx_spi=warnings", extra=True)) == []
+        # MISO held low through the FIFO read: must read 00 00 00 00.
+        a, b = next((a, b) for a, b, text in found if text == "FIFOR: 04 00 AB CD")
+        wrong = texts(trace.forced("miso", a, b, 0).decode(stack, "st25r39xx_spi", extra=True))
+        assert wrong == want[:-1] + ["FIFOR: 00 00 00 00"], wrong

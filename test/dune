@@ -530,3 +530,19 @@
   (with-stdout-to
    ltc.hex
    (run %{dep:../bin/firmware_hex.exe} ltc))))
+
+(rule
+ (targets spi_mode1.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   spi_mode1.hex
+   (run %{dep:../bin/firmware_hex.exe} spi_mode1))))
+
+(rule
+ (targets spi_mode3.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   spi_mode3.hex
+   (run %{dep:../bin/firmware_hex.exe} spi_mode3))))
