@@ -188,15 +188,18 @@ async def test_census_program(dut):
         last_pins = -1
 
         for c in range(cycles):
-            while stim_idx < len(stimulus) and stimulus[stim_idx][0] <= c:
-                cur_in = stimulus[stim_idx][1]
-                stim_idx += 1
-            dut.uio_in.value = cur_in
-
             pins = driven_pins(dut)
             if pins != last_pins:
                 lines_out.append(f"pins {c} {pins:02x}")
                 last_pins = pins
+
+            # Drive uio_in for cycle c + 1 before the next rising edge so the
+            # input synchroniser captures stimulus[k] on rising edge k,
+            # matching pe_sim's cycle-for-cycle timing.
+            while stim_idx < len(stimulus) and stimulus[stim_idx][0] <= c + 1:
+                cur_in = stimulus[stim_idx][1]
+                stim_idx += 1
+            dut.uio_in.value = cur_in
 
             await RisingEdge(dut.clk)
 
