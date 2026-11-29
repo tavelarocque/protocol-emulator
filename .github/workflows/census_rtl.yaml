@@ -1,0 +1,36 @@
+name: census_rtl
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  census_rtl:
+    # Runs blind census firmware hand-ins (Round 1 and Round 2 Part A) on the
+    # actual Hardcaml RTL through the chip's SPI slave port and packet buffer,
+    # checking cycle-for-cycle pin equivalence against the reference model.
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Install iverilog
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+
+      - name: Setup python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Install Python packages
+        run: pip install -r test/requirements.txt
+
+      - name: Setup node (for the reference model in docs/playground.html)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run blind census hand-ins on Hardcaml RTL
+        run: python3 flex/run_on_chip.py
