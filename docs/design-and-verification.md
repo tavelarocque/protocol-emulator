@@ -171,7 +171,7 @@ from IEEE 802.3, and only the CRC-32 they check with is someone else's
 (`zlib`).
 
 **On v2.3, with the hardware frozen again.** The RTL has not changed
-since v2.3 (only the layout's repair settings have), and 58 of the 94
+since v2.3 (only the layout's repair settings have), and 64 of the 100
 protocols came after it: 25 engines of their own, the four protocols framed
 by the driver on the infrared burst sender and the level stream sender,
 and 29 devices on engines the chip had. They came in groups, each judged

@@ -19,7 +19,7 @@ then by a part that is not that protocol's. For 10 Mbit Ethernet, four clocks
 a bit, v2.1 and v2.2 added a packet buffer, self-refilling shift registers, a
 CRC register with any polynomial and a bit sampler that recovers a sender's
 clock; the frame itself is still a program. The hardware has been frozen at
-v2.3 since, and 58 of the 94 protocols in the repository came after that, as
+v2.3 since, and 64 of the 100 protocols in the repository came after that, as
 firmware or host framing alone ([`firmware.md`](firmware.md) has the history).
 
 ## The census: protocols nobody here chose
@@ -52,10 +52,14 @@ or examiner (20) read repository firmware. Across the nine protocols reviewers
 judged to do the same work as the repository's firmware, the blind programs
 total 356 instructions against 318 (12 percent longer, from 21 percent shorter
 on LTC to 89 percent longer on DHT). The two failures are recorded in full:
-`pxx1` (FrSky's non-standard byte-swapped CRC) and `usb_ls` (per-byte receiver
+`pxx1` (FrSky's CRC is computed a byte at a time from a table, not as a
+bit-serial register does; whether that is a limit of the chip or of the
+document is open) and `usb_ls` (per-byte receiver
 work did not fit at 7.88 cycles a bit when packet framing moved from host to
-firmware). The limits: programmers were AI agents, not people; the census ran
-on the reference model; and every departure is listed in the results.
+firmware). The limits: programmers were AI agents, not people; the census was
+judged on the reference model (ten hand-ins, six from round 1 and four from
+Part A, also run on the RTL in CI through the chip's own pins, pin for pin
+the same); and every departure is listed in the results.
 
 ## What runs, and how it is judged
 
@@ -63,14 +67,14 @@ on the reference model; and every departure is listed in the results.
 |---|---|
 | Protocols with firmware of their own | 45 |
 | Framed by the driver on two senders that know no code (RC-6; Qi, EM4100, Morse) | 4 |
-| Device protocols on those engines (MIDI, LIN, Modbus RTU and 42 devices) | 45 |
-| Chip-level cocotb tests | 120 |
-| Of those, judged by a protocol decoder this project did not write | 92 |
-| Of the 92, with a fault forced on the wire that must change the verdict | 90 |
+| Device protocols on those engines (MIDI, LIN, Modbus RTU and 48 devices) | 51 |
+| Chip-level cocotb tests | 126 |
+| Of those, judged by a protocol decoder this project did not write | 98 |
+| Of the 98, with a fault forced on the wire that must change the verdict | 96 |
 
-The 94 include UART, SPI and I2C in both roles and both stretch goals,
+The 100 include UART, SPI and I2C in both roles and both stretch goals,
 low-speed USB as a host and 10BASE-T Ethernet both ways. The decoders are
-sigrok's, or for 27 protocols ones it does not ship, fetched at fixed commits
+sigrok's, or for 33 protocols ones it does not ship, fetched at fixed commits
 ([`test/extra_decoders.sh`](../test/extra_decoders.sh)); device models by
 other people are used where they exist. The
 [README's protocol table](../README.md#protocols) gives every judge.

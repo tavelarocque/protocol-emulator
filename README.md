@@ -50,15 +50,15 @@ saw its firmware: 19 of 20 passed.
 
 ## What else runs
 
-Apart from the census, 94 protocols run in this repository's chip-level
+Apart from the census, 100 protocols run in this repository's chip-level
 tests. **45 have firmware of their own.** Four more are framed by the
 host driver on two senders that know no code (RC-6 on an infrared burst
 sender; Qi, EM4100 and Morse on a sender of levels at a fixed rate). The
-other 45 are device protocols, MIDI, LIN, Modbus RTU and 42 devices (a TPM
+other 51 are device protocols, MIDI, LIN, Modbus RTU and 48 devices (a TPM
 2.0 among them), on the I2C, SPI, Microwire, UART, 1-Wire, JTAG and MDIO
-engines with the framing in the driver. Of the 120 chip-level tests, 92
+engines with the framing in the driver. Of the 126 chip-level tests, 98
 hand the recorded pins to a protocol decoder this project did not write,
-and in 90 of those a fault forced on the wire must change the decoder's
+and in 96 of those a fault forced on the wire must change the decoder's
 verdict. Every protocol and its judge is in the [table below](#protocols).
 
 **In ten minutes:** [`docs/submission.md`](docs/submission.md) is the
@@ -78,7 +78,7 @@ summary for judges. This page is the map.
 - **Hardware that did not need to know the protocols.** Nine engines were
   added to v1.4 with no RTL change. v2.0 changed one thing, the program
   memory, and eleven more engines followed, again with no RTL change.
-  The hardware has been frozen at v2.3 since, and 58 of the 94 protocols
+  The hardware has been frozen at v2.3 since, and 64 of the 100 protocols
   came after it, 25 of them with firmware of their own.
 - **Ethernet is where the hardware had to grow, and it grew by parts that
   are not Ethernet's.** A bit lasts four clocks, too few for a thread to
@@ -254,6 +254,10 @@ on the reference model only.
 | An STM32's boundary-scan TAP and Cortex-M3 debug port, chained; a MIPS EJTAG session | on the JTAG controller | no new firmware | each TAP written from IEEE 1149.1 and the part's manual; sigrok's decoder for each (for EJTAG, its instruction and processor-access rows: its register rows label the scan before) |
 | nRF905 radio, AD5626 DAC, AD7920 ADC, LTC2422 ADC | on the SPI controllers | no new firmware | each part written from its data sheet; sigrok's newer decoder for each |
 | LTC2607 DAC (with its global address), MCP23017 port expander | on the I2C controller | no new firmware | each part written from its data sheet as a cocotbext-i2c device; sigrok's newer decoder for each |
+| ADXL345 accelerometer (SPI mode 3), ST25R3916 NFC reader (SPI mode 1) | on two new SPI controllers, one for each mode | 26 each | sigrok's newer decoder for each, on its SPI decoder in that mode |
+| Wii Nunchuk | on the I2C controller | no new firmware | sigrok's newer Nunchuk decoder |
+| Bosch SSI32, ADNS-5020 mouse sensor | on the SPI controller | no new firmware | sigrok's newer decoder for each |
+| ST7735 display controller | on the SPI controller, D/C on a fifth pin whose mode the host sets | no new firmware | sigrok's newer ST7735 decoder |
 | TI SDQ: a BQ2022A's ROM and memory | on the 1-Wire controller, whose timing SDQ shares | no new firmware | the part scripted from TI's data sheet; sigrok's newer SDQ decoder |
 | SBUS (radio control receiver to flight controller) | transmitter, the line inverted | 22 | a receiver written from SBUS's rules; sigrok's newer SBUS decoder |
 | DShot (flight controller to ESC) | transmitter, DShot600 | 19 | a DShot decoder published by hyp0dermik |
@@ -282,10 +286,10 @@ the pins are also recorded and handed to sigrok's protocol decoders, which
 this project did not write ([`test/sigrok.py`](test/sigrok.py)). Every
 protocol from I2S down is judged the same way, by sigrok's decoder for it.
 The USB, 1-Wire and WS2812 recordings go to sigrok as well, beside the
-device models. In all but two of the 92 tests (DS1307 and PWM) one bit is
+device models. In all but two of the 98 tests (DS1307 and PWM) one bit is
 then forced on the recorded wire, and the decoder's verdict must change.
-Twenty-seven of those protocols are judged by decoders the packaged
-sigrok-cli 0.7.2 does not ship: sixteen from sigrok's own newer source,
+Thirty-three of those protocols are judged by decoders the packaged
+sigrok-cli 0.7.2 does not ship: twenty-two from sigrok's own newer source,
 four from sigrok pull requests not yet merged (MIL-STD-1553, SpaceWire,
 TPM over SPI, SMPTE timecode), and the rest published by others (SENT,
 DShot, I3C, ISO 7816, ARINC 429, KNX, MVB, with a second decoder for the
