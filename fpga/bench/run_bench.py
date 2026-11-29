@@ -338,6 +338,179 @@ def dmx_fault(cap):
     return "dmx", at, at + cap.clocks(40), 0
 
 
+# midi: test_midi.
+MIDI_DECODER = "uart:rx=midi:baudrate=31250,midi"
+MIDI_WANT = ["Channel 1: note on (note = 60 'C4', velocity = 100)",
+             "Channel 1: note off (note = 60 'C4', velocity = 0)",
+             "Channel 1: control change 'channel volume MSB",
+             "Channel 1: program change to instrument 6"]
+
+
+def midi_check(cap, log):
+    got = texts(decode(cap, MIDI_DECODER, "midi", log=log))
+    if len(got) == len(MIDI_WANT) and all(g.startswith(w) for g, w in zip(got, MIDI_WANT)):
+        return []
+    return ["midi: read %r, sent %r" % (got, MIDI_WANT)]
+
+
+def midi_fault(cap):
+    at = decode(cap, MIDI_DECODER, "midi")[0][0] + cap.clocks(10 * 320)
+    return "midi", at, at + cap.clocks(320), 1
+
+
+# lin: test_lin.
+LIN_DECODER = "uart:rx=lin:baudrate=19200,lin"
+LIN_WANT = ["Break condition", "Sync", "ID: 23 Parity: 2 (ok)", "Data: 0x11", "Data: 0x22",
+            "Data: 0x33", "Data: 0x44", "Checksum: 0xB1"]
+
+
+def lin_check(cap, log):
+    return compare(texts(decode(cap, LIN_DECODER, "lin", log=log)), LIN_WANT, "lin")
+
+
+def lin_fault(cap):
+    a = decode(cap, LIN_DECODER, "lin")[2][0]
+    return "lin", a + cap.clocks(521), a + cap.clocks(2 * 521), 0
+
+
+# dali: test_dali.
+DALI_WANT = ["BROADCAST", "Command: 5 (Recall Maximum Level)", "Short address: 1",
+             "Arc Power Level: 165"]
+
+
+def dali_check(cap, log):
+    got = [t for t in texts(decode(cap, "dali", log=log)) if t in DALI_WANT]
+    return compare(got, DALI_WANT, "dali")
+
+
+def dali_fault(cap):
+    _, b = next((a, b) for a, b, t in decode(cap, "dali") if t == "Raw data: 05")
+    return "dali", b - cap.clocks(8 * 521), b, 0
+
+
+# wiegand: test_wiegand.
+WIEGAND_DECODER = "wiegand:bitwidth_ms=1"
+WIEGAND_WANT = ["26 bits 01001110010110001111001011"]
+
+
+def wiegand_check(cap, log):
+    frames = [t for t in texts(decode(cap, WIEGAND_DECODER, log=log)) if " bits " in t]
+    return compare(frames, WIEGAND_WANT, "wiegand")
+
+
+def wiegand_fault(cap):
+    pulses = sorted(cap.low_pulses("d0") + cap.low_pulses("d1"))
+    a = pulses[5][0]
+    return "d0", a, a + cap.clocks(500), 0
+
+
+# tdm: test_tdm_audio.
+TDM_DECODER = "tdm_audio:bps=16:channels=4"
+TDM_WANT = ["Channel 1: 8001", "Channel 2: 1234", "Channel 3: ffff", "Channel 4: 0000",
+            "Channel 1: a5a5", "Channel 2: 5a5a", "Channel 3: 7ffe", "Channel 4: c003"]
+
+
+def tdm_check(cap, log):
+    return compare(texts(decode(cap, TDM_DECODER, log=log))[:8], TDM_WANT, "tdm_audio")
+
+
+def tdm_fault(cap):
+    a, b, _ = decode(cap, TDM_DECODER)[1]
+    return "data", a, a + (b - a) // 4, 1
+
+
+# tlc5620: test_tlc5620_dac.
+TLC5620_DECODER = "tlc5620:clk=clk:data=data:load=load:ldac=ldac"
+TLC5620_WANT = [
+    "DAC select: DACA", "Gain: x1", "DAC value: 64",
+    "DAC select: DACB", "Gain: x2", "DAC value: 128",
+    "DAC select: DACC", "Gain: x1", "DAC value: 255",
+    "DAC select: DACD", "Gain: x2", "DAC value: 1",
+    "DAC select: DACC", "Gain: x1", "DAC value: 0",
+]
+
+
+def tlc5620_check(cap, log):
+    found = texts(decode(cap, TLC5620_DECODER, log=log))
+    fields = [t for t in found if t.startswith(("DAC select", "Gain", "DAC value"))]
+    wrong = compare(fields, TLC5620_WANT, "tlc5620")
+    if any("too short" in t for t in found):
+        wrong.append("tlc5620: timing warning in decoder output")
+    return wrong
+
+
+def tlc5620_fault(cap):
+    a = next(a for a, _, t in decode(cap, TLC5620_DECODER) if t == "DAC select: DACA")
+    return "data", a - cap.clocks(50), a + cap.clocks(200), 1
+
+
+# stepper: test_stepper_motor.
+STEPPER_WANT = ["%d steps" % k for k in range(1, 13)] + ["%d steps" % k for k in range(11, 7, -1)]
+
+
+def stepper_check(cap, log):
+    rises = [t for t, v in cap.level("step") if v == 1][1:]
+    found = texts(decode(cap, "stepper_motor", start=max(0, rises[0] - cap.clocks(100)), log=log))
+    positions = [t for t in found if t.endswith(" steps")]
+    return compare(positions, STEPPER_WANT, "stepper_motor")
+
+
+def stepper_fault(cap):
+    rises = [t for t, v in cap.level("step") if v == 1][1:]
+    return "dir", rises[4] - cap.clocks(5), rises[8] - cap.clocks(5), 0
+
+
+# qi: test_qi_packets.
+QI_WANT = ["01", "80", "81", "Signal Strength: 128", "Checksum OK",
+           "28", "12", "34", "0e", "Proprietary", "Checksum OK"]
+
+
+def qi_check(cap, log):
+    found = texts(decode(cap, "qi", log=log))
+    got = [t for t in found if t in QI_WANT or "Checksum" in t or ":" in t]
+    wrong = compare(got, QI_WANT, "qi")
+    if any("err" in t.lower() for t in found):
+        wrong.append("qi: decoder reported error")
+    return wrong
+
+
+def qi_fault(cap):
+    a = next(a for a, _, t in decode(cap, "qi") if t == "80")
+    return "qi", a + cap.clocks(6250), a + cap.clocks(11_250), 0
+
+
+# em4100: test_em4100_tag.
+EM4100_WANT = ["Tag: 06001259E3"]
+
+
+def em4100_check(cap, log):
+    found = texts(decode(cap, "em4100", log=log))
+    tags = [t for t in found if t.startswith("Tag")]
+    return compare(tags, EM4100_WANT, "em4100")
+
+
+def em4100_fault(cap):
+    found = decode(cap, "em4100")
+    start = next(a for a, _, t in found if t.startswith("Tag"))
+    a = next(a for a, _, t in found if a >= start and t == "Data: 5")
+    return "data", a, a + cap.clocks(10_240), 0
+
+
+# morse: test_morse.
+MORSE_DECODER = "morse:timeunit=0.0005"
+MORSE_WANT = ["sos", "pe", "73"]
+
+
+def morse_check(cap, log):
+    return compare(texts(decode(cap, MORSE_DECODER, "morse=word", log=log)), MORSE_WANT, "morse")
+
+
+def morse_fault(cap):
+    level = cap.level("data")[2:]
+    start = level[6][0]
+    return "data", start + cap.clocks(5000), start + cap.clocks(15_000), 0
+
+
 DEMOS = {d.name: d for d in [
     Demo("uart", [("tx", 0)], "test_modbus_rtu", UART_WANT, uart_check, uart_fault),
     Demo("spi", [("sck", 0), ("mosi", 1), ("cs", 3)], "test_max7219", SPI_WANT,
@@ -345,6 +518,20 @@ DEMOS = {d.name: d for d in [
     Demo("i2c", [("scl", 1), ("sda", 0)], "test_eeprom_24xx", I2C_WANT, i2c_check, i2c_fault),
     Demo("nec", [("ir", 0)], "test_nec_infrared", NEC_WANT, nec_check, nec_fault),
     Demo("dmx", [("dmx", 0)], "test_dmx512", DMX_WANT, dmx_check, dmx_fault),
+    Demo("midi", [("midi", 0)], "test_midi", MIDI_WANT, midi_check, midi_fault),
+    Demo("lin", [("lin", 0)], "test_lin", LIN_WANT, lin_check, lin_fault),
+    Demo("dali", [("dali", 0)], "test_dali", DALI_WANT, dali_check, dali_fault),
+    Demo("wiegand", [("d0", 0), ("d1", 1)], "test_wiegand", WIEGAND_WANT,
+         wiegand_check, wiegand_fault),
+    Demo("tdm", [("clock", 0), ("frame", 1), ("data", 2)], "test_tdm_audio", TDM_WANT,
+         tdm_check, tdm_fault),
+    Demo("tlc5620", [("clk", 0), ("data", 1), ("load", 2), ("ldac", 3)], "test_tlc5620_dac",
+         TLC5620_WANT, tlc5620_check, tlc5620_fault),
+    Demo("stepper", [("step", 0), ("dir", 1)], "test_stepper_motor", STEPPER_WANT,
+         stepper_check, stepper_fault),
+    Demo("qi", [("qi", 0)], "test_qi_packets", QI_WANT, qi_check, qi_fault),
+    Demo("em4100", [("data", 0)], "test_em4100_tag", EM4100_WANT, em4100_check, em4100_fault),
+    Demo("morse", [("data", 0)], "test_morse", MORSE_WANT, morse_check, morse_fault),
 ]}
 
 
@@ -381,6 +568,7 @@ def judge(name, cap):
 
 PICO_FILES = [os.path.join(ROOT, "host", "protocol_emulator.py"),
               os.path.join(ROOT, "host", "more_protocols.py"),
+              os.path.join(ROOT, "host", "extra_protocols.py"),
               os.path.join(HERE, "demos.py"), os.path.join(HERE, "pico_main.py")]
 
 
@@ -388,7 +576,7 @@ def images(names):
     sys.path.insert(0, HERE)
     sys.path.insert(0, os.path.join(ROOT, "host"))
     import demos  # only for its table of images; needs the host driver on the path
-    return [os.path.join(ROOT, "test", demos.IMAGES[n] + ".hex") for n in names]
+    return list(dict.fromkeys(os.path.join(ROOT, "test", demos.IMAGES[n] + ".hex") for n in names))
 
 
 def show(cmd, then=""):

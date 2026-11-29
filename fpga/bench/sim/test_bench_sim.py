@@ -171,3 +171,53 @@ async def test_bench_nec(dut):
 @cocotb.test(timeout_time=60, timeout_unit="ms")
 async def test_bench_dmx(dut):
     await bench(dut, "dmx", 3000)
+
+
+@cocotb.test(timeout_time=60, timeout_unit="ms")
+async def test_bench_midi(dut):
+    await bench(dut, "midi", 5 * 3200)
+
+
+@cocotb.test(timeout_time=100, timeout_unit="ms")
+async def test_bench_lin(dut):
+    await bench(dut, "lin", 80_000)
+
+
+@cocotb.test(timeout_time=200, timeout_unit="ms")
+async def test_bench_dali(dut):
+    await bench(dut, "dali", 500_000)
+
+
+@cocotb.test(timeout_time=200, timeout_unit="ms")
+async def test_bench_wiegand(dut):
+    await bench(dut, "wiegand", 300_000)
+
+
+@cocotb.test(timeout_time=60, timeout_unit="ms")
+async def test_bench_tdm(dut):
+    await bench(dut, "tdm", 3000)
+
+
+@cocotb.test(timeout_time=60, timeout_unit="ms")
+async def test_bench_tlc5620(dut):
+    await bench(dut, "tlc5620", 500)
+
+
+@cocotb.test(timeout_time=100, timeout_unit="ms")
+async def test_bench_stepper(dut):
+    await bench(dut, "stepper", 2000)
+
+
+@cocotb.test(timeout_time=300, timeout_unit="ms")
+async def test_bench_qi(dut):
+    await bench(dut, "qi", 60_000)
+
+
+@cocotb.test(timeout_time=300, timeout_unit="ms")
+async def test_bench_em4100(dut):
+    await bench(dut, "em4100", 60_000)
+
+
+@cocotb.test(timeout_time=300, timeout_unit="ms")
+async def test_bench_morse(dut):
+    await bench(dut, "morse", 120_000)
