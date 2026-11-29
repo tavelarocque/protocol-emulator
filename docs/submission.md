@@ -25,39 +25,37 @@ firmware or host framing alone ([`firmware.md`](firmware.md) has the history).
 ## The census: protocols nobody here chose
 
 Protocols this project chose cannot show whether the chip handles ones it was
-not designed for. The census was built to answer that, under rules fixed and
-pushed before it ran ([`flex/PREREG.md`](../flex/PREREG.md)). Twenty protocols
-were drawn from sigrok's decoder list, which this project did not write,
-leaving out those the chip already had; a public randomness beacon (drand) set
-the order. Each went to an AI agent in a fresh session that had never seen the
-project, with only a task sheet, the instruction set ([`isa.md`](isa.md)) and
-the simulator. A hidden test it never saw gave the recorded pins to sigrok's
-own decoder for that protocol and checked the timing limits the decoder does
-not.
+not designed for. Two pre-registered blind rounds were built to answer that,
+under rules fixed and pushed before each draw ([`flex/PREREG.md`](../flex/PREREG.md),
+[`flex/PREREG2.md`](../flex/PREREG2.md)). Each protocol went to an AI agent in
+a fresh session that had never seen the repository, with only a task sheet,
+the instruction set ([`isa.md`](isa.md)) and the simulator. A hidden test it
+never saw gave the recorded pins to an outside decoder and checked the timing
+limits the decoder does not.
 
-| Census ([`flex/RESULTS.md`](../flex/RESULTS.md)) | |
-|---|---|
-| Drawn | 20 |
-| Out of reach: parallel buses of 11 and 14 lines (`z80`, `mcs48`) on 8 pins | 2 |
-| Attempted, and passed on the first and only hand-in | 18 of 18 |
-| Predicted before the draw | 12 to 16 of 20 |
-| Mutants of the passing programs rejected by the hidden tests | 77 of 90; the 13 survivors traced, all inside their task sheets' limits |
+| Blind census ([`RESULTS.md`](../flex/RESULTS.md), [`RESULTS2.md`](../flex/RESULTS2.md)) | Passed | Predicted | Mutants rejected |
+|---|---|---|---|
+| Round 1: sigrok 0.7.2 list, drand order (`z80`, `mcs48` > 8 pins) | 18 of 18 attempted | 12 to 16 of 20 | 77 of 90 (86%) |
+| Round 2 Part A: remaining upstream sigrok and DSView decoders (`ir_irmp` no runnable judge) | 8 of 9 attempted (`pxx1` CRC fail) | 6 to 9 of 10 | 35 of 40 (88%) |
+| Round 2 Part B: 20 of 46 own-firmware protocols, drand order, rebuilt blind | 19 of 20 (`usb_ls` RX fail; CAN TX-only) | 17 to 20 of 20 | 78 of 95 (82%) |
+| **Combined across both rounds** | **45 of 47 attempted** | | **190 of 225** |
 
-FlexRay, LPC, AC'97 and the SD card's native bus, named in advance as the
-likeliest to fail, all passed. A second question asked what two features are
-worth: the first 8 passes were attempted again by new programmers, once on the
-full chip and twice each on chips without the delay field and without
-side-set. All 40 attempts passed. Without the delay field some programs
-doubled (`rc_encode`: 20 and 29 instructions on the full chip, 51 and 55
-without); without side-set, `maple_bus`, which moves two lines on nearly every
-step, was 31 to 64 percent slower on the wire.
+FlexRay, LPC, AC'97, SD native bus, FSI and CAN FD, named in advance as the
+likeliest to fail, all passed. Every mutation survivor across both rounds was
+traced and stayed within its task sheet's limits. In Round 1's ablation (first
+8 passes attempted again without the delay field or side-set), all 40 attempts
+passed: without delay some programs doubled (`rc_encode`: 20 and 29 instructions
+vs. 51 and 55), and without side-set `maple_bus` ran 31 to 64 percent slower.
 
-So the instruction set, as one document, was enough for programmers new to it
-to implement every protocol chance gave them that fits on 8 pins, as judged by
-tools this project did not write. The limits: the programmers were AI agents,
-not people, who know PIO, which this chip resembles; it all ran on the
-reference model, which the chip's own tests check against the RTL; and every
-departure from the rules is listed in the results.
+In Round 2 Part B, transcript audits confirmed no programmer (21 transcripts)
+or examiner (20) read repository firmware. Across the nine protocols reviewers
+judged to do the same work as the repository's firmware, the blind programs
+total 356 instructions against 318 (12 percent longer, from 21 percent shorter
+on LTC to 89 percent longer on DHT). The two failures are recorded in full:
+`pxx1` (FrSky's non-standard byte-swapped CRC) and `usb_ls` (per-byte receiver
+work did not fit at 7.88 cycles a bit when packet framing moved from host to
+firmware). The limits: programmers were AI agents, not people; the census ran
+on the reference model; and every departure is listed in the results.
 
 ## What runs, and how it is judged
 
@@ -86,8 +84,9 @@ packet buffer is in a third. The instruction set ([`isa.md`](isa.md)) departs
 from PIO where PIO is weakest for protocols: a wait can time out, open-drain is
 a pin mode, every 16-bit word is defined, and CHAIN feeds one thread into the
 other. The v2.3 layout passes LVS and the Tiny Tapeout precheck, and timing
-closes at 50 MHz at every corner ([`metrics.md`](metrics.md)). See it run in
-[`demo.html`](demo.html), recorded runs of the reference model.
+closes at 50 MHz at every corner ([`metrics.md`](metrics.md)). See recorded runs
+in [`demo.html`](demo.html), or edit firmware and run the exact reference model
+in the browser in [`playground.html`](playground.html).
 
 ## How it was designed and verified
 
@@ -143,6 +142,7 @@ written separately or by other people (section 6 of the report).
 | RTL, tests, passing GDS and precheck | `hw/`, `sim/`, `test/`; the `gds` workflow |
 | Architecture and instruction set | [`isa.md`](isa.md), [`info.md`](info.md), [`firmware.md`](firmware.md) |
 | Assembler, simulator, example programs | `model/asm.ml`, `bin/pe_sim.ml`, [`examples/`](../examples) |
-| Flexibility evidence | [`flex/RESULTS.md`](../flex/RESULTS.md), [`flex/census/`](../flex/census) |
+| Flexibility evidence | [`flex/RESULTS.md`](../flex/RESULTS.md), [`flex/RESULTS2.md`](../flex/RESULTS2.md), [`flex/census/`](../flex/census), [`flex/census2/`](../flex/census2) |
+| Interactive demo and playground | [`demo.html`](demo.html), [`playground.html`](playground.html) |
 | Host and program loading | [`info.md`](info.md); `host/protocol_emulator.py` and the other drivers in `host/` |
 | Reproducing | `./reproduce.sh`; "Running" in the [README](../README.md#running) |
