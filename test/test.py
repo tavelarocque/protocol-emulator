@@ -9882,3 +9882,172 @@ async def test_st25r39xx(dut):
         a, b = next((a, b) for a, b, text in found if text == "FIFOR: 04 00 AB CD")
         wrong = texts(trace.forced("miso", a, b, 0).decode(stack, "st25r39xx_spi", extra=True))
         assert wrong == want[:-1] + ["FIFOR: 00 00 00 00"], wrong
+
+
+class NunchukDevice(I2cDevice):
+    """A Nintendo Wii Nunchuk at I2C address 0x52: accepts the two-byte
+    init write [0x40, 0x00] and returns a 6-byte stick/accelerometer/button
+    report on each 6-byte read."""
+
+    def __init__(self, report, **pins):
+        self.addr = 0x52
+        self.report = list(report)
+        self.writes = []
+        self._idx = 0
+        super().__init__(**pins)
+
+    def handle_start(self):
+        self._idx = 0
+
+    async def handle_write(self, data):
+        self.writes.append(data)
+
+    async def handle_read(self):
+        val = self.report[self._idx] if self._idx < len(self.report) else 0xFF
+        self._idx += 1
+        return val
+
+
+@cocotb.test(timeout_time=60, timeout_unit="ms")
+async def test_nunchuk(dut):
+    """A Nintendo Wii Nunchuk on the I2C controller (i2c.hex): send the
+    0x40 0x00 init sequence, then read the 6-byte controller report.
+    sigrok's nunchuk decoder, on its I2C decoder, must decode the init and
+    the full stick/accelerometer/button summary with zero warnings."""
+    await reset(dut)
+    trace = i2c_trace(dut)
+    # SX=128, SY=128, AX=512, AY=512, AZ=512, Z=pressed (bit 0 = 0), C=not pressed (bit 1 = 1).
+    report = [0x80, 0x80, 0x80, 0x80, 0x80, 0x02]
+    dev, transfer, write_bytes, _ = await i2c_session(
+        dut, 0x52, device=lambda **pins: NunchukDevice(report, **pins))
+    await transfer(write_bytes([0x40, 0x00]))
+    await ClockCycles(dut.clk, 200)
+    read_words = [i2c_write_word((0x52 << 1) | 1, False)] + [
+        i2c_read_word(k == 5) for k in range(6)]
+    reports = await transfer(read_words)
+    await ClockCycles(dut.clk, 2000)
+    trace.stop()
+    assert dev.writes == [0x40, 0x00], dev.writes
+    assert [rev8(r & 0xFF) for r in reports[1:]] == report, reports
+    if sigrok.extra_available():
+        stack = "i2c,nunchuk"
+        regs = trace.decode(stack, "nunchuk=regs", extra=True)
+        assert "Initialize Nunchuk" in texts(regs), texts(regs)
+        assert texts(trace.decode(stack, "nunchuk=warnings", extra=True)) == []
+        want = "Analog stick: 128/128, accelerometer: 512/512/512, Z: pressed, C: not pressed"
+        summaries = trace.decode(stack, "nunchuk=summaries", extra=True)
+        assert texts(summaries) == [want], texts(summaries)
+        # SDA held low through the first report byte (SX): stick X becomes 0.
+        a, b = next((a, b) for a, b, text in regs if text == "Analog stick X position: 0x80")
+        wrong = texts(trace.forced("sda", a, b, 0).decode(stack, "nunchuk=summaries", extra=True))
+        assert wrong == [want.replace("128/128", "0/128")], wrong
+
+
+@cocotb.test(timeout_time=60, timeout_unit="ms")
+async def test_ssi32(dut):
+    """Bosch 32-bit Synchronous Serial Interface (SSI32) over the SPI
+    controller (spi_fast.hex): a full-duplex 8-byte CTRL frame followed by
+    a 4-byte ACK frame. sigrok's ssi32 decoder, on its SPI decoder, must
+    decode both TX and RX CTRL and ACK frames."""
+    ctrl_tx = bytes([0x01, 0x02, 0x04, 0xAA, 0xDE, 0xAD, 0xBE, 0xEF])
+    ctrl_rx = bytes([0x01, 0x02, 0x04, 0x55, 0xCA, 0xFE, 0x12, 0x34])
+    ack_tx = bytes([0x81, 0x00, 0x00, 0x00])
+    ack_rx = bytes([0x82, 0x00, 0x00, 0x00])
+    trace = await spi_device_session(dut, [(ctrl_tx, ctrl_rx), (ack_tx, ack_rx)])
+    if sigrok.extra_available():
+        stack = SPI_BUS + ",ssi32:msgsize=8"
+        want_tx = ["> CTRL:0x01, LUN:0x02, SIZE:0x04, CRC:0xaa, DATA:0xdeadbeef", "> ACK:0x81"]
+        want_rx = ["< CTRL:0x01, LUN:0x02, SIZE:0x04, CRC:0x55, DATA:0xcafe1234", "< ACK:0x82"]
+        found_tx = trace.decode(stack, "ssi32=tx", extra=True)
+        found_rx = trace.decode(stack, "ssi32=rx", extra=True)
+        assert texts(found_tx) == want_tx, texts(found_tx)
+        assert texts(found_rx) == want_rx, texts(found_rx)
+        # MISO held low through the RX CTRL frame: payload no longer 0xcafe1234.
+        a, b = found_rx[0][0], found_rx[0][1]
+        wrong = texts(trace.forced("miso", a, b, 0).decode(stack, "ssi32=rx", extra=True))
+        assert wrong[0] != want_rx[0] and wrong[1] == want_rx[1], wrong
+
+
+@cocotb.test(timeout_time=60, timeout_unit="ms")
+async def test_st7735(dut):
+    """A Sitronix ST7735 TFT LCD controller on the SPI controller
+    (spi_controller.hex with out_count=4): pin 4 drives D/C (push-pull low
+    for commands, input pulled high for data). Sends SWRESET, SLPOUT,
+    COLMOD (16-bit), CASET, RAMWR (one red pixel 0xF800), DISPON and a
+    trailing NOP to flush the last description. sigrok's st7735 decoder
+    must name every command."""
+    await reset(dut)
+    dut.dev_mode.value = 0
+    trace = sigrok.Trace(dut, {
+        "sck": lambda: int(dut.uio_out.value) & int(dut.uio_oe.value) & 1,
+        "mosi": lambda: (int(dut.uio_out.value) >> 1) & 1,
+        "cs": lambda: (int(dut.uio_out.value) >> 3) & 1 if (int(dut.uio_oe.value) >> 3) & 1 else 1,
+        "dc": lambda: (int(dut.uio_out.value) >> 4) & 1 if (int(dut.uio_oe.value) >> 4) & 1 else 1,
+    })
+    chip = pe.Chip(sim_port(dut))
+
+    @bridge
+    def session():
+        spi_slow_start(chip, half=2, out_count=4)
+        cmd_modes = {0: pe.PUSH_PULL, 1: pe.PUSH_PULL, 3: pe.PUSH_PULL, 4: pe.PUSH_PULL}
+        data_modes = {0: pe.PUSH_PULL, 1: pe.PUSH_PULL, 3: pe.PUSH_PULL}
+
+        def send(c, payload=()):
+            chip.set_pin_modes(cmd_modes)
+            spi_slow_transfer(chip, [c])
+            if payload:
+                chip.set_pin_modes(data_modes)
+                spi_slow_transfer(chip, payload)
+
+        send(0x01)                               # SWRESET
+        send(0x11)                               # SLPOUT
+        send(0x3A, [0x05])                       # COLMOD: 16-bit/pixel
+        send(0x2A, [0x00, 0x00, 0x00, 0x7F])     # CASET
+        send(0x2C, [0xF8, 0x00])                 # RAMWR
+        send(0x29)                               # DISPON
+        send(0x00)                               # NOP (flushes DISPON)
+
+    await session()
+    await ClockCycles(dut.clk, 200)
+    trace.stop()
+    if sigrok.extra_available():
+        decoder = "st7735:cs=cs:clk=sck:mosi=mosi:dc=dc"
+        want = [
+            "SWRESET: Software reset",
+            "SLPOUT: Sleep out & booster on",
+            "COLMOD: Interface pixel format",
+            "CASET: Column address set",
+            "RAMWR: Memory write",
+            "DISPON: Display on",
+        ]
+        found = trace.decode(decoder, "st7735=descriptions", extra=True)
+        assert texts(found) == want, texts(found)
+        # MOSI held high through COLMOD's command byte: becomes unknown 0xFF.
+        a, b = next((a, b) for a, b, text in found if text == "COLMOD: Interface pixel format")
+        wrong = texts(trace.forced("mosi", a, a + 200, 1).decode(decoder, "st7735=descriptions", extra=True))
+        assert "COLMOD: Interface pixel format" not in wrong and wrong[:2] == want[:2], wrong
+
+
+@cocotb.test(timeout_time=60, timeout_unit="ms")
+async def test_adns5020(dut):
+    """An Avago ADNS-5020 optical mouse sensor on the SPI controller
+    (spi_fast.hex): Chip_Reset write, Mouse_Control write, Product_ID read
+    and Delta_X read. sigrok's adns5020 decoder, on its SPI decoder, must
+    decode every register access with zero warnings."""
+    transfers = [
+        (bytes([0xBA, 0x5A]), bytes(2)),  # write Chip_Reset (0x3A) = 0x5A
+        (bytes([0x8D, 0x01]), bytes(2)),  # write Mouse_Control (0x0D) = 0x01
+        (bytes([0x00, 0x12]), bytes(2)),  # read Product_ID (0x00) = 18
+        (bytes([0x03, 0x07]), bytes(2)),  # read Delta_X (0x03) = 7
+    ]
+    trace = await spi_device_session(dut, transfers)
+    if sigrok.extra_available():
+        stack = SPI_BUS + ",adns5020"
+        want = ["Chip_Reset: 0x5a", "Mouse_Control: 0x1", "Product_ID: 18", "Delta_X: 7"]
+        found = trace.decode(stack, "adns5020", extra=True)
+        assert texts(found) == want, texts(found)
+        assert texts(trace.decode(stack, "adns5020=warnings", extra=True)) == []
+        # MOSI held high through Delta_X: no longer Delta_X: 7.
+        a, b = next((a, b) for a, b, text in found if text == "Delta_X: 7")
+        wrong = texts(trace.forced("mosi", a, b, 1).decode(stack, "adns5020", extra=True))
+        assert wrong[:-1] == want[:-1] and wrong[-1] != want[-1], wrong
