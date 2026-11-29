@@ -12,7 +12,10 @@ PROJECT_SOURCES = project.v protocol_emulator.v sram_bb.v
 # SIM also skips the macro's blackbox declaration in src/sram_bb.v.
 SRAM_MODEL = $(PWD)/sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v $(PWD)/sram_model/RM_IHPSG13_1P_1024x16_c2_bm_bist.v $(PWD)/sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
 VERILOG_SOURCES += $(SRAM_MODEL)
-COMPILE_ARGS += -DFUNCTIONAL -DSIM
+COMPILE_ARGS += -DSIM
+ifeq ($(SDF),)
+COMPILE_ARGS += -DFUNCTIONAL
+endif
 
 ifneq ($(GATES),yes)
 
@@ -23,7 +26,14 @@ VERILOG_SOURCES += $(addprefix $(SRC_DIR)/,$(PROJECT_SOURCES))
 else
 
 # Gate level simulation:
+ifneq ($(SDF),)
+SIM_BUILD				= sim_build/gl_sdf
+SDF_MTM				?= TYPICAL
+SDF_TFLAG			:= $(if $(filter MAXIMUM,$(SDF_MTM)),-Tmax,$(if $(filter MINIMUM,$(SDF_MTM)),-Tmin,-Ttyp))
+COMPILE_ARGS    += -gspecify $(SDF_TFLAG) -DSDF_FILE=\"$(SDF)\" -DSDF_MTM=\"$(SDF_MTM)\"
+else
 SIM_BUILD				= sim_build/gl
+endif
 COMPILE_ARGS    += -DGL_TEST
 VERILOG_SOURCES += $(PDK_ROOT)/ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/verilog/sg13cmos5l_io.v
 VERILOG_SOURCES += $(PDK_ROOT)/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l_udp.v

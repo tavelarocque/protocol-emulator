@@ -47,6 +47,24 @@ jobs:
           head -n 20 "$RUNNER_TEMP/overlaps.txt"
           echo "::endgroup::"
 
+      - name: Collect post-layout SDF files for timing simulation
+        run: |
+          runs=$(find . -maxdepth 4 -type d -path '*runs/wokwi' | head -n 1)
+          mkdir -p sdf_out
+          if [ -n "$runs" ] && [ -d "$runs/final/sdf" ]; then
+            cp -r "$runs/final/sdf/." sdf_out/
+            find sdf_out -type f | sort
+          else
+            echo "no final/sdf directory found under $runs"
+          fi
+
+      - name: Upload SDF files
+        uses: actions/upload-artifact@v7
+        with:
+          name: sdf_files
+          path: sdf_out
+          if-no-files-found: warn
+
   precheck:
     needs: gds
     runs-on: ubuntu-24.04
@@ -73,6 +91,82 @@ jobs:
 
       - name: GL test
         uses: TinyTapeout/tt-gds-action/gl_test@ttihp27a
+
+  gl_sdf:
+    # Timing-annotated gate-level simulation with post-PnR SDF delays across
+    # the extracted corners on the fastest and most timing-sensitive tests.
+    needs: gds
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repo
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Download the gate netlist
+        uses: actions/download-artifact@v7
+        with:
+          name: tt_submission
+          path: gl
+
+      - name: Download the post-layout SDF files
+        uses: actions/download-artifact@v7
+        with:
+          name: sdf_files
+          path: sdf
+
+      - name: Cell Verilog models from the PDK revision the layout used
+        run: |
+          rev=$(jq -r .PDK_VERSION gl/tt_submission/pdk.json)
+          git init -q pdk && cd pdk
+          git remote add origin https://github.com/IHP-GmbH/IHP-Open-PDK.git
+          git sparse-checkout set --no-cone \
+            ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/verilog/sg13cmos5l_io.v \
+            ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l_udp.v \
+            ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l_stdcell.v
+          git fetch -q --depth 1 --filter=blob:none origin "$rev"
+          git checkout -q FETCH_HEAD
+          echo "PDK_ROOT=$PWD" >> "$GITHUB_ENV"
+
+      - name: Install iverilog and sigrok-cli
+        run: sudo apt-get update && sudo apt-get install -y iverilog sigrok-cli
+
+      - name: Setup python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Install Python packages
+        run: pip install -r test/requirements.txt
+
+      - name: The sigrok decoders the package does not ship (test/extra_decoders.sh)
+        run: bash test/extra_decoders.sh
+
+      - name: Run SDF timing-annotated gate-level tests
+        env:
+          REQUIRE_SIGROK: 1
+          COCOTB_TEST_FILTER: '^(test_registers|test_echo|test_uart_tx|test_spi_fast|test_i2c_register_read|test_can|test_usb_device_acks_setup|test_ethernet|test_ethernet_receive|test_mvb|test_lfast_sipi)$'
+        run: |
+          cp gl/tt_submission/tt_um_tavelarocque_protocol_emulator.v test/gate_level_netlist.v
+          sdfs=$(find "$PWD/sdf" -name '*.sdf' | sort)
+          if [ -z "$sdfs" ]; then
+            echo "ERROR: no SDF files found"
+            exit 1
+          fi
+          echo "Found SDF files:"
+          echo "$sdfs"
+          cd test
+          for sdf in $sdfs; do
+            case "$sdf" in
+              *slow*) mtm=MAXIMUM ;;
+              *fast*) mtm=MINIMUM ;;
+              *)      mtm=TYPICAL ;;
+            esac
+            echo "=== SDF corner: $sdf ($mtm) ==="
+            make clean
+            make GATES=yes SDF="$sdf" SDF_MTM="$mtm"
+            python -m cocotb_tools.check_results results.xml
+          done
 
   gl_equiv:
     # Formal equivalence of this build's gate netlist and the RTL

@@ -22,6 +22,13 @@ module tb ();
     #1;
   end
 
+`ifdef SDF_FILE
+  initial begin
+    $display("SDF: annotating %s (%s)", `SDF_FILE, `SDF_MTM);
+    $sdf_annotate(`SDF_FILE, user_project, , , `SDF_MTM);
+  end
+`endif
+
   // Wire up the inputs and outputs:
   reg clk;
   reg rst_n;
