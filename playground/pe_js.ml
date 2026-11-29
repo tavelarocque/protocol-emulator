@@ -72,6 +72,7 @@ let run job =
       Sim_run.run
         ~lines:(Js.to_bool (get job "lines"))
         ~sync_bypass:(Sim_run.parse_int (opt_str job "bypass" ~default:"0"))
+        ~sampler:(Sim_run.sampler_of_string (opt_str job "sampler" ~default:""))
         ~threads:parsed
         ~pin_modes:(Sim_run.modes_of_flags modes)
         ~cycles:(Float.to_int (Js.float_of_number (get job "cycles")))

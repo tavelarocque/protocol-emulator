@@ -3,7 +3,8 @@
 This document describes the instruction set in prose. The normative version
 is the executable model in `model/isa.ml`: where the two disagree, the model
 wins and this document is the bug. Every hardware implementation of the core
-is checked against that model.
+is checked against that model. Paths named in this document are files in the
+repository.
 
 ## Design goals
 
@@ -12,9 +13,9 @@ SWD, PS/2) in firmware, loaded after fabrication. Three properties drive
 every decision:
 
 1. **Timing is visible in the source.** Every instruction takes exactly one
-   clock cycle, plus its delay field, unless it is explicitly waiting (on a
-   pin, an empty FIFO, or a full FIFO). You can count cycles by reading the
-   program.
+   clock cycle (one tick of its clock divider, with `clkdiv`), plus its
+   delay field, unless it is explicitly waiting (on a pin, an empty FIFO,
+   or a full FIFO). You can count cycles by reading the program.
 2. **Protocol bugs fail safe.** Waits can time out instead of hanging the
    core forever when a bus wedges.
 3. **The spec is executable and total.** Every 16-bit word decodes to a
@@ -98,24 +99,27 @@ safe for a signal known to be stable whenever it is sampled, and it is
 needed only where two cycles of delay are too many: the side-set SPI
 controller samples MISO one clock after SCK falls, so it bypasses MISO,
 which the slave changes only after that falling edge. A thread's own
-output, read back on a push-pull or open-drain pin, is never delayed.
+output is read back without delay on a push-pull pin, and so is a 0 it
+drives on an open-drain pin. On a released open-drain pin a thread reads
+the external level, which passes through the synchroniser: another device
+pulling the line low, or letting it go, is seen two cycles late.
 
 ### Per-thread configuration (written by the host)
 
 | Field | Meaning |
 |---|---|
 | `start` | initial PC, anywhere in the thread's memory. While the thread is disabled, PAGE is the page `start` is in |
-| `out_base`, `out_count` | first pin and pin count for `out pins` / `mov pins` |
+| `out_base`, `out_count` | first pin for `out pins` and `mov pins`; pin count for `mov pins` only (`out pins, n` writes `n` pins) |
 | `set_base`, `set_count` | first pin and pin count for `set pins` |
 | `in_base` | first pin for `in pins` |
-| `threshold` | bits per word (1 to 16): when the OSR counts as empty and the ISR as full |
+| `threshold` | bits per word (1 to 16): when the OSR counts as empty and the ISR as full; one setting for both registers |
 | `timeout_vector` | jump target when a `wait ... timeout` expires: a full address, so it can be in any page. PAGE is not changed by the jump |
 | `timeout` | cycles (0 to 65535) a `wait ... timeout` may stall before it expires |
 | `sideset_base`, `sideset_count` | first side-set pin, and how many of the delay field's top bits (0 to 3) are side-set values |
 | `clkdiv` | 16 bits, 0 to 65535: the thread runs one cycle in every `clkdiv` (0 and 1: every cycle). Between those ticks it does nothing at all, so delays and wait timeouts count in ticks |
 | `out_msb_first`, `in_msb_first` | shift direction (SHIFT register). OUT: take bits from the top of the OSR and shift it left. IN: shift the ISR left, new bits entering at the bottom. Off by default, which is least significant bit first |
 | `autopull`, `autopush` | the OSR refills and the ISR empties by themselves (see `out` and `in`). Off by default |
-| `crc_poly`, `crc_init` | the CRC register's polynomial, written low power first, and the value it starts from; 32 bits each |
+| `crc_poly`, `crc_init` | the CRC register's polynomial, written low power first (bit 0 is the coefficient of the highest power), and the value it starts from; 32 bits each |
 | `crc_invert`, `crc_in` | the CRC register reads inverted; it follows the bits IN shifts, not OUT's |
 
 Pin ranges wrap modulo 8.
@@ -141,17 +145,35 @@ the first cycle it is enabled.
 ### The CRC register
 
 Each thread has a 32-bit CRC register. It takes one bit from every OUT the
-thread executes (or every IN, with `crc_in`): the first bit that
-instruction shifted. Protocols with a CRC shift one bit at a time, so that
-is every bit. If the bit differs from the register's bit 0, the register
-shifts right and the polynomial is added; otherwise it only shifts.
+thread executes, whatever its destination (`out null` included), or, with
+`crc_in`, from every IN and from no OUT. The bit is the first one that
+instruction shifted: the lowest of its bits, or the highest with
+`out_msb_first` (`in_msb_first` for IN). Protocols with a CRC shift one bit
+at a time, so that is every bit. If the bit differs from the register's
+bit 0, the register shifts right and the polynomial is added; otherwise it
+only shifts. So a program that takes a host word apart with OUT while a CRC
+is running feeds the register those bits too: unpack such words before the
+CRC starts.
 
 With the polynomial written low power first, that one rule is the CRC of
 Ethernet (0xEDB88320, from all ones, sent inverted), USB (0xA001 for its
 CRC-16) and CAN (its 15-bit polynomial reversed, from zero, with the bytes
 shifted most significant bit first). A CRC narrower than 32 bits uses the
-register's low bits. The register starts from `crc_init` whenever the
-thread is disabled. `mov` reads it and restarts it (see `mov`).
+register's low bits.
+
+`crc_poly` and `crc_init` are both in the register's own order, bit 0 being
+the coefficient of the highest power: the reverse of the usual way of
+writing them, so USB's CRC-16 polynomial 0x8005 is written 0xA001. The
+register cannot be loaded: writing `crc` starts it from `crc_init` whatever
+value is written, so a frozen register cannot be resumed where it stopped.
+With `crc_poly` 1 and `crc_init` 0, bit 0 is the parity of the bits taken
+so far (the SBUS firmware keeps its parity this way).
+
+The register starts from `crc_init` whenever the thread is disabled, and
+again whenever `mov` writes `crc`, from any source (`mov crc, null`). A read
+with `mov` does not restart it: it gives the low 16 bits, shifts the
+register down by 16, and freezes it, so it takes no more bits until the
+next write of `crc` (see `mov`).
 
 A read gives 16 bits, the low half first: CRC-32 of `123456789`
 (0xCBF43926) reads 0x3926, then 0xCBF4, then 0 (0xFFFF with
@@ -207,6 +229,8 @@ hands the threads bits; everything after that is still firmware.
 
 It listens to one pin and looks at it twice per clock cycle, on the rising
 edge and on the falling edge, so at 40 MHz it has a sample every 12.5 ns.
+Figures in this section are at 40 MHz, the clock the Ethernet tests use,
+unless they say 50 MHz; at 50 MHz a sample is 10 ns.
 (The falling-edge sample is the only flip-flop in the chip clocked on that
 edge. It passes through a second, rising-edge flip-flop before any logic
 uses it, as every input does.) Its three timing numbers count samples.
@@ -411,10 +435,18 @@ per line. `pe_sim run FILE.s` runs the program on thread 0:
   This is what the playground ([`playground.html`](playground.html)) draws.
 - `-bypass 0xNN` sets SYNC_BYPASS: those input pins are read without the
   two-cycle synchroniser.
+- `-sampler k=v,...` configures the hardware bit sampler (`enable`, `pin`,
+  `invert`, `sync_enable`, `misses`, `blank`, `sample`, `wrap`, `sync`,
+  `prescale`, `shift`, `stuff`). Passing any non-empty list enables it
+  unless `enable=0` is given.
 - `-thread1 FILE.s` runs a second program on thread 1, from its own
   program memory, with `-config1` and `-tx1`; its words print as
   `rx1 CYCLE WORD`.
 
+Threads start already enabled in `pe_sim run`, with no post-write hold
+cycle (unlike a hardware host SPI load). The first `-tx` word is queued
+into the TX FIFO before cycle 0 executes (one word per cycle while the
+FIFO has room), and the thread executes its first instruction in cycle 0.
 It prints one line per event, CYCLE in decimal:
 
 - `pins CYCLE XX`: the output register in hex, bit k for pin Pk. The first
@@ -466,13 +498,16 @@ the pin's own number, 0 to 7, not counted from `in_base`: `wait 0 pin 2`
 waits for P2 whatever `in_base` is.
 
 - Without `timeout`, it can stall forever.
-- With `timeout`, a hidden per-thread counter is the budget. It loads from
-  the `timeout` register when the wait starts stalling and counts down each
-  stalled cycle; when it is already 0 and the pin is still wrong, the thread
-  jumps to `timeout_vector`. A wait with `timeout = T` therefore stalls
-  for T cycles at most, and if the pin is still wrong, jumps on the cycle
-  after (with T = 0, at once). X and Y are untouched, so firmware can keep using them for
-  bit timing, and every timed wait starts with a fresh budget.
+- With `timeout`, a hidden per-thread counter is the budget, counted in
+  ticks (cycles divided by `clkdiv`). It loads from the `timeout` register
+  when the wait starts stalling and counts down each stalled tick; when it
+  is already 0 and the pin is still wrong, the thread jumps to
+  `timeout_vector` (and applies any `[delay]` on the `wait` instruction).
+  A wait with `timeout = T` therefore stalls for T ticks at most and jumps
+  on tick T + 1 (with T = 0, at once), so when the pin never matches, the
+  first instruction at `timeout_vector` executes T + 1 + delay ticks after
+  the wait began. X and Y are untouched, so firmware can keep using them
+  for bit timing, and every timed wait starts with a fresh budget.
 
 **`in src, count`** shifts the low `count` bits of `src` into the ISR.
 `src` is one of:
@@ -499,7 +534,8 @@ is full, that `in` stalls instead, with nothing shifted.
 bit first by default; with `out_msb_first` it takes them from the top and
 shifts the OSR left. `dst` is one of:
 
-- `pins`: written from `out_base` up
+- `pins`: `count` pins (8 at most) written from `out_base` up, wrapping from
+  P7 to P0. `out_count` is not used.
 - `x` or `y`: the bits arrive right-justified, the rest of the register 0
 - `null`: discarded
 
@@ -524,6 +560,7 @@ It sends as many bits as the ISR's count, whatever `threshold` is: 3 after
 `in x, 3`, and after 24 the last 16 (with threshold 8, `in x, 8` of 1, 2
 and 3 then `push` sends 0x0302). A write of `isr` also sets the count to
 0, so `mov isr, x` then `push` sends 0; `in x, 16` then `push` sends X.
+With nothing shifted in since the last push, it sends a word of 0.
 
 **`pull`** loads the OSR from the TX FIFO and marks it full. It stalls while
 the TX FIFO is empty. It always takes a new word, also with `autopull` on
@@ -532,14 +569,19 @@ and bits still in the OSR.
 **`mov dst, src`** copies a 16-bit value.
 
 - Locations: `x`, `y`, `pins`, `isr`, `osr`, `null`, `crc`.
-- Reading `pins` gives all 8 pin levels.
+- Reading `pins` gives the 8 pin levels in bits 0 to 7, bit k for pin Pk;
+  bits 8 to 15 read 0.
 - Reading `crc` gives the CRC register's low 16 bits (inverted, with
   `crc_invert`). The register then holds its high 16 bits in its low half,
-  so a second read gives those, and it stops following the data. Writing
-  `crc`, from any source, starts it again from `crc_init`.
+  so a second read gives those, and it takes no more bits until `crc` is
+  next written. Writing `crc`, from any source, starts it again from
+  `crc_init`. `mov crc, crc` reads it, then starts it again from
+  `crc_init`.
 - Writing `pins` writes `out_count` pins from `out_base`.
 - Reading `isr` or `osr` gives all 16 bits as they stand (see `in`), and
   leaves the register and its count alone.
+- `mov isr, isr` and `mov osr, osr` keep the contents and reset the count:
+  the ISR then counts as empty, the OSR as full.
 - Writing `isr` or `osr` resets that register's shift count to 0: the ISR
   then counts as empty, the OSR as full.
 

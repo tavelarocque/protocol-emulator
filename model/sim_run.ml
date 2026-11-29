@@ -84,6 +84,66 @@ let config_to_string (c : Isa.Thread_config.t) =
        ])
 ;;
 
+let sampler_keys =
+  "enable, pin, invert, sync_enable, misses, blank, sample, wrap, sync, prescale, shift, stuff"
+;;
+
+(* Bit sampler config, in the same key=value form as -config. Passing any
+   non-empty list enables the sampler unless enable=0 is given. *)
+let sampler_of_string s =
+  let parts =
+    String.split s ~on:',' |> List.filter ~f:(fun x -> not (String.is_empty (String.strip x)))
+  in
+  if List.is_empty parts
+  then Isa.Sampler_config.off
+  else
+    List.fold
+      parts
+      ~init:{ Isa.Sampler_config.off with enable = true }
+      ~f:(fun (c : Isa.Sampler_config.t) kv ->
+        match String.lsplit2 kv ~on:'=' with
+        | None -> failwithf "-sampler: %s is not key=value" kv ()
+        | Some (k, v) ->
+          let n = parse_int v in
+          (match String.strip k with
+           | "enable" -> { c with enable = n <> 0 }
+           | "pin" -> { c with pin = n }
+           | "invert" -> { c with invert = n <> 0 }
+           | "sync_enable" -> { c with sync_enable = n <> 0 }
+           | "misses" -> { c with misses = n }
+           | "blank" -> { c with blank = n }
+           | "sample" -> { c with sample = n }
+           | "wrap" -> { c with wrap = n }
+           | "sync" -> { c with sync = n }
+           | "prescale" -> { c with prescale = n }
+           | "shift" -> { c with shift = n }
+           | "stuff" -> { c with stuff = n }
+           | k -> failwithf "-sampler: unknown key %s (keys: %s)" k sampler_keys ()))
+;;
+
+let sampler_to_string (c : Isa.Sampler_config.t) =
+  let d = Isa.Sampler_config.off in
+  let int name v dv = if v <> dv then [ sprintf "%s=%d" name v ] else [] in
+  let hex name v dv = if v <> dv then [ sprintf "%s=0x%x" name (v land 0xFF) ] else [] in
+  let flag name v dv = if Bool.( <> ) v dv then [ sprintf "%s=%d" name (Bool.to_int v) ] else [] in
+  String.concat
+    ~sep:","
+    (List.concat
+       [ flag "enable" c.enable d.enable
+       ; int "pin" c.pin d.pin
+       ; flag "invert" c.invert d.invert
+       ; flag "sync_enable" c.sync_enable d.sync_enable
+       ; int "misses" c.misses d.misses
+       ; int "blank" c.blank d.blank
+       ; int "sample" c.sample d.sample
+       ; int "wrap" c.wrap d.wrap
+       ; hex "sync" c.sync d.sync
+       ; int "prescale" c.prescale d.prescale
+       ; int "shift" c.shift d.shift
+       ; int "stuff" c.stuff d.stuff
+       ])
+;;
+
 let modes_of_flags flags =
   let modes = Array.create ~len:Isa.num_pins Isa.Pin_mode.Input in
   List.iter flags ~f:(fun f ->
@@ -146,7 +206,18 @@ type thread =
      included);
    - "rx CYCLE WORD" for a word thread 0 pushed, "rx1 CYCLE WORD" for
      thread 1. *)
-let run ?(lines = false) ?(sync_bypass = 0) ~threads ~pin_modes ~cycles ~inputs ~stimulus ~emit () =
+let run
+  ?(lines = false)
+  ?(sync_bypass = 0)
+  ?(sampler = Isa.Sampler_config.off)
+  ~threads
+  ~pin_modes
+  ~cycles
+  ~inputs
+  ~stimulus
+  ~emit
+  ()
+  =
   let m =
     Isa.create_separate
       ~programs:(Array.of_list_map threads ~f:(fun t -> t.program))
@@ -154,6 +225,7 @@ let run ?(lines = false) ?(sync_bypass = 0) ~threads ~pin_modes ~cycles ~inputs 
       ~threads:(List.map threads ~f:(fun t -> t.config))
   in
   Isa.set_sync_bypass m sync_bypass;
+  Isa.set_sampler m sampler;
   let pending = Array.of_list_map threads ~f:(fun t -> Queue.of_list t.tx) in
   let inputs = ref inputs in
   let changes = Queue.of_list stimulus in

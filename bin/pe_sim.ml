@@ -78,6 +78,13 @@ let run_cmd =
          "-bypass"
          (optional_with_default "0" string)
          ~doc:"HEX input pins read without the two-cycle synchroniser (SYNC_BYPASS)"
+     and sampler =
+       flag
+         "-sampler"
+         (optional_with_default "" string)
+         ~doc:
+           "k=v,... bit sampler config: enable pin invert sync_enable misses blank sample wrap \
+            sync prescale shift stuff"
      and thread1 =
        flag "-thread1" (optional string) ~doc:"PROGRAM.s run this on thread 1 too, from its own memory"
      and config1 =
@@ -95,6 +102,7 @@ let run_cmd =
        Sim_run.run
          ~lines
          ~sync_bypass:(Sim_run.parse_int bypass)
+         ~sampler:(Sim_run.sampler_of_string sampler)
          ~threads:
            (thread file config tx
             :: Option.value_map thread1 ~default:[] ~f:(fun f -> [ thread f config1 tx1 ]))
