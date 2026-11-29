@@ -11,9 +11,9 @@
 # cocotb stage also has sigrok's decoders judge SWD, PS/2, CAN and every
 # protocol added on v2.0. With yowasp-yosys installed (pip), the memory the
 # proofs use is proven equal to IHP's model of the SRAM macro. The board
-# emulation (Verilator,
-# Node 22) and the RTL-to-netlist proof (a layout build's netlist) run only
-# in CI; section 8 of docs/design-and-verification.md has their commands.
+# emulation (Verilator, Node 22), the RTL-to-netlist proof, and SDF
+# timing-annotated gate-level simulation (`make -C test GATES=yes SDF=<sdf>`)
+# run in CI; section 8 of docs/design-and-verification.md has their commands.
 set -u
 cd "$(dirname "$0")"
 mode="${1:-full}"
@@ -36,6 +36,7 @@ command -v dune >/dev/null 2>&1 || command -v opam >/dev/null 2>&1 || missing="$
 examples() { for f in examples/*.s; do _build/default/bin/pe_sim.exe asm "$f" >/dev/null || return 1; done; }
 blind() { for s in 1 2 3; do PE_SIM=_build/default/bin/pe_sim.exe python3 examples/ws2812/accept.py examples/ws2812 $s || return 1; done; }
 cocotb() { make -C test clean >/dev/null 2>&1; (cd test && make && python3 -m cocotb_tools.check_results results.xml); }
+census() { python3 flex/run_on_chip.py; }
 
 stage build    "RTL, firmware images and examples build from source"       dune build
 if [ "$mode" != quick ]; then
@@ -45,8 +46,9 @@ stage examples "every example program assembles"                           examp
 stage memory   "the memories in the proofs equal IHP's models of the SRAMs" python3 formal/sram_equiv.py
 stage figures  "timing diagrams match the reference model"                 python3 docs/figures.py --check
 stage blind    "blind-written WS2812 firmware passes its hidden test"      blind
-stage drift    "generated files match the committed copies"                git diff --exit-code src/ test/ examples/
+stage drift    "generated files match the committed copies"                git diff --exit-code src/ test/ examples/ docs/playground.html
 stage cocotb   "chip-level tests, third-party devices and the host driver" cocotb
+stage census   "blind census firmware matches reference model on RTL"      census
 
 printf '\n%b' "$summary"
 echo "logs: $log/"
