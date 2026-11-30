@@ -6,11 +6,11 @@ for Icarus Verilog (-gspecify) timing-annotated gate-level simulation.
 
 Icarus Verilog supports SDF IOPATH cell delays, but:
   1. It does not support $setuphold/$recrem timing checks, so stdcell models
-     that route flip-flop clocks/data through `wire delayed_CLK;` leave those
-     wires undriven (X). Patching `wire delayed_X;` -> `wire delayed_X = X;`
-     keeps all `specify` IOPATH cell delays active while avoiding X clocks.
+     that route flip-flop clocks/data through delayed_* wires leave those
+     wires undriven (X). Adding `assign delayed_X = X;` per module keeps all
+     `specify` IOPATH cell delays active while avoiding X clocks.
   2. Its SDF parser rejects OpenSTA's (INTERCONNECT ...), (TIMINGCHECK ...),
-     and (COND ... (IOPATH ...)) constructs.
+     (COND ... (IOPATH ...)), and bus-indexed SRAM macro IOPATH constructs.
 
 Usage:
   python3 test/filter_sdf.py --patch-stdcell pdk/.../sg13cmos5l_stdcell.v
@@ -25,15 +25,24 @@ import sys
 def patch_stdcell(path):
     with open(path) as f:
         text = f.read()
-    patched, count = re.subn(
-        r"\bwire\s+delayed_([A-Za-z0-9_]+)\s*;",
-        r"wire delayed_\1 = \1;",
-        text,
-    )
-    if count:
-        with open(path, "w") as f:
-            f.write(patched)
-    print(f"filter_sdf: patched {count} delayed_* wires in {path}")
+    total = 0
+
+    def patch_module(m):
+        nonlocal total
+        body = m.group(0)
+        sigs = sorted(set(re.findall(r"\bdelayed_([A-Za-z0-9_]+)\b", body)))
+        if not sigs:
+            return body
+        assigns = "".join(f"  assign delayed_{s} = {s};\n" for s in sigs)
+        total += len(sigs)
+        return re.sub(r"endmodule\b", assigns + "endmodule", body, count=1)
+
+    patched = re.sub(r"\bmodule\b.*?\bendmodule\b", patch_module, text, flags=re.DOTALL)
+    if total == 0:
+        raise RuntimeError(f"found 0 delayed_* signals in {path}")
+    with open(path, "w") as f:
+        f.write(patched)
+    print(f"filter_sdf: added {total} delayed_* assigns in {path}")
 
 
 def tokenize_sdf(text):
@@ -110,15 +119,14 @@ def format_sexp(node, indent=0):
 
 
 def netlist_instances(netlist_path):
-    """Extract instantiated cell instance names from the flattened gate netlist."""
+    """Extract instantiated stdcell instance names from the flattened gate netlist."""
     if not netlist_path:
         return None
     insts = set()
     with open(netlist_path) as f:
         text = f.read()
-    # Matches: sg13cmos5l_xxx inst_name ( or RM_IHPSG13_xxx \escaped_name (
     for m in re.finditer(
-        r"^\s*(?:sg13cmos5l_\w+|RM_IHPSG13_\w+)\s+(\\[^\s]+|[A-Za-z_][A-Za-z0-9_$]*)\s*\(",
+        r"^\s*sg13cmos5l_\w+\s+(\\[^\s]+|[A-Za-z_][A-Za-z0-9_$]*)\s*\(",
         text,
         re.MULTILINE,
     ):
@@ -128,23 +136,23 @@ def netlist_instances(netlist_path):
 
 def resolve_instance(sdf_inst, insts):
     """Map an SDF INSTANCE name to the form Icarus Verilog expects."""
+    if re.search(r"(?<!\\)[/.]", sdf_inst):
+        return None
     if insts is None:
         return sdf_inst
     if sdf_inst in insts:
         return sdf_inst
-    # OpenSTA escapes special chars with backslashes (e.g. a\.b or a\[0\]).
     unescaped = re.sub(r"\\(.)", r"\1", sdf_inst)
     if unescaped in insts:
         return unescaped
     if ("\\" + unescaped) in insts:
-        # In SDF, an escaped Verilog identifier starts with backslash-escaped chars
-        # or matches the unescaped flat name when DIVIDER is '/'.
         return sdf_inst
     return None
 
 
 def extract_iopaths(delay_node):
-    """Collect plain (IOPATH ...) entries from a DELAY block, unwrapping COND."""
+    """Collect plain (IOPATH ...) entries from a DELAY block, unwrapping COND
+    and dropping bus-indexed ports that Icarus Verilog's SDF parser rejects."""
     iopaths = []
     seen = set()
 
@@ -153,9 +161,11 @@ def extract_iopaths(delay_node):
             return
         head = node[0]
         if head == "IOPATH":
-            # Deduplicate by (src, dst) to avoid conflicting COND branches.
             if len(node) >= 3:
-                key = (format_sexp(node[1]), format_sexp(node[2]))
+                src, dst = format_sexp(node[1]), format_sexp(node[2])
+                if "[" in src or "[" in dst or "]" in src or "]" in dst:
+                    return
+                key = (src, dst)
                 if key not in seen:
                     seen.add(key)
                     iopaths.append(node)
@@ -203,7 +213,10 @@ def filter_sdf(in_path, out_path, netlist_path=None):
                 instance = item
             elif item[0] == "DELAY":
                 iopaths.extend(extract_iopaths(item))
-            # TIMINGCHECK and anything else is omitted for Icarus Verilog.
+
+        if celltype and len(celltype) >= 2 and "RM_IHPSG13" in celltype[1]:
+            dropped_cells += 1
+            continue
 
         if not instance or len(instance) < 2 or not iopaths:
             dropped_cells += 1
