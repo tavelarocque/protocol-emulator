@@ -148,6 +148,8 @@ jobs:
           COCOTB_TESTCASE: test_registers,test_echo,test_uart_tx,test_spi_fast,test_i2c_register_read,test_can,test_usb_device_acks_setup,test_ethernet,test_ethernet_receive,test_mvb,test_lfast_sipi
         run: |
           cp gl/tt_submission/tt_um_tavelarocque_protocol_emulator.v test/gate_level_netlist.v
+          python3 test/filter_sdf.py \
+            --patch-stdcell "$PDK_ROOT/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l_stdcell.v"
           sdfs=$(find "$PWD/sdf" -name '*.sdf' | sort)
           if [ -z "$sdfs" ]; then
             echo "ERROR: no SDF files found"
@@ -155,17 +157,19 @@ jobs:
           fi
           echo "Found SDF files:"
           echo "$sdfs"
-          cd test
+          mkdir -p sdf_filtered
           for sdf in $sdfs; do
+            base=$(basename "$sdf")
+            filt="$PWD/sdf_filtered/$base"
+            python3 test/filter_sdf.py \
+              --sdf "$sdf" --out "$filt" --netlist test/gate_level_netlist.v
             case "$sdf" in
               *slow*) mtm=MAXIMUM ;;
               *fast*) mtm=MINIMUM ;;
               *)      mtm=TYPICAL ;;
             esac
-            echo "=== SDF corner: $sdf ($mtm) ==="
-            make clean
-            make GATES=yes SDF="$sdf" SDF_MTM="$mtm"
-            python -m cocotb_tools.check_results results.xml
+            echo "=== SDF corner: $base ($mtm) ==="
+            (cd test && make clean && make GATES=yes SDF="$filt" SDF_MTM="$mtm" && python -m cocotb_tools.check_results results.xml)
           done
 
   gl_equiv:
