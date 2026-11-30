@@ -30,19 +30,21 @@ def patch_stdcell(path):
     def patch_module(m):
         nonlocal total
         body = m.group(0)
-        sigs = sorted(set(re.findall(r"\bdelayed_([A-Za-z0-9_]+)\b", body)))
-        if not sigs:
+        delayed = sorted(set(re.findall(r"\bdelayed_([A-Za-z0-9_]+)\b", body)))
+        suffix = sorted(set(re.findall(r"\b([A-Za-z0-9_]+)_DELAY\b", body)))
+        if not delayed and not suffix:
             return body
-        assigns = "".join(f"  assign delayed_{s} = {s};\n" for s in sigs)
-        total += len(sigs)
+        assigns = "".join(f"  assign delayed_{s} = {s};\n" for s in delayed)
+        assigns += "".join(f"  assign {s}_DELAY = {s};\n" for s in suffix)
+        total += len(delayed) + len(suffix)
         return re.sub(r"endmodule\b", assigns + "endmodule", body, count=1)
 
     patched = re.sub(r"\bmodule\b.*?\bendmodule\b", patch_module, text, flags=re.DOTALL)
     if total == 0:
-        raise RuntimeError(f"found 0 delayed_* signals in {path}")
+        raise RuntimeError(f"found 0 delayed_*/_DELAY signals in {path}")
     with open(path, "w") as f:
         f.write(patched)
-    print(f"filter_sdf: added {total} delayed_* assigns in {path}")
+    print(f"filter_sdf: added {total} delayed_*/_DELAY assigns in {path}")
 
 
 def tokenize_sdf(text):
