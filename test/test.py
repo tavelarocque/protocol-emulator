@@ -39,6 +39,7 @@ async def reset(dut, period_ps=100_000):
     clock = Clock(dut.clk, period_ps, unit="ps")
     clock.start()  # 10 MHz by default
     dut.ena.value = 1
+    dut.dev_mode.value = 0
     drive(dut, 0, 1, 0)
     dut.uio_in.value = 0
     dut.rst_n.value = 0
