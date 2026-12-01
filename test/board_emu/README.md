@@ -23,7 +23,8 @@ implementation and far slower, and this shows what each of those does.
   - **Verilog models:** picosoc's SPI flash, the JTAG TAP and SWD target from
     `test/`, and usbhostslave's USB device behind a USB 1.1 transceiver.
   - **JavaScript models (`devices.mjs`):** a UART receiver, an I2C controller
-    (fast mode, honouring clock stretching) and an SPI controller (mode 0).
+    (fast mode, honouring clock stretching), an SPI controller (mode 0), a
+    DS18B20 1-Wire thermometer, and a PS/2 keyboard.
     These are written for this project from the specifications, because
     cocotbext's Python models cannot run here. They test the driver, not the
     protocols; the cocotb suite tests the protocols against other people's
@@ -103,8 +104,12 @@ MicroPython, with the bit-banged host port:
 - **JTAG:** a session through `JtagController`.
 - **SWD:** a session through `SwdController`, including the error raised
   while the target is still silent.
+- **1-Wire:** `OneWire.read_rom()` and `ds18b20_temperature()` against a
+  DS18B20 model on open-drain P0.
+- **PS/2:** `Ps2` reset, identify, LEDs, and a key press and release against
+  a keyboard model on open-drain P0/P1.
 
-Each must give the cocotb test's results. Running all six takes about two
+Each must give the cocotb test's results. Running all eight takes about two
 minutes.
 
 `run_usb.mjs` boots the board, loads `host/protocol_emulator.py` into
@@ -132,6 +137,8 @@ emulated board:
 | SPI flash | read | 262 ms |
 | JTAG | session | 479 ms |
 | SWD | session | 851 ms |
+| 1-Wire | `OneWire` ROM read and DS18B20 temperature | 601 ms |
+| PS/2 | `Ps2` reset, identify, LEDs, and key press/release | 386 ms |
 
 These are slow but harmless. Each of those protocols is clocked by the chip,
 which simply waits for the board.
