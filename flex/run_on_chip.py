@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: © 2026 Tave La Rocque
 # SPDX-License-Identifier: Apache-2.0
-"""Run blind census firmware hand-ins on the actual Hardcaml RTL (or post-layout
-gate netlist) through the chip's SPI slave port, and compare their pin output
-cycle-for-cycle against the reference model (pe_sim / playground JS model).
+"""Run all 45 passing blind census firmware hand-ins (Round 1, Round 2 Part A,
+and Round 2 Part B) on the actual Hardcaml RTL (or post-layout gate netlist)
+through the chip's SPI slave port and packet buffer, and compare both pin
+events (cycle-for-cycle) and RX words against the reference model
+(docs/playground.html JS bundle via node).
 
 Usage:
-  python3 flex/run_on_chip.py [--gates] [--all] [PROTOCOL ...]
+  python3 flex/run_on_chip.py [--gates] [--all] [--check-model] [PROTOCOL ...]
 
-By default runs a fast, high-signal batch spanning Round 1 and Round 2 Part A.
-Set PE_SIM to a native pe_sim binary if available; otherwise uses the exact
-reference model and assembler embedded in docs/playground.html (via node).
+By default runs all 45 passing blind-census hand-ins. Pass --check-model to
+validate assembly, reference model execution, and RX quiescence locally
+without invoking iverilog/cocotb.
 """
 
 import argparse
@@ -18,6 +20,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -25,11 +28,131 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEST_DIR = os.path.join(ROOT, "test")
 
-# Default representative batch: TX-only blind programs from Round 1 and Part A
-# covering side-set, clkdiv, CRC, multi-page, open-drain, and stimulus inputs.
-# Each entry is (name, round_dir, tx_words, stimulus_lines, cycles).
+
+def _aud_stim():
+    # P0 AUDCK (period 50 cycles), P1 nAUDSYNC, P2..P5 AUDATA0..3.
+    nibbles = [
+        (1, 0x3), (1, 0x3), (1, 0x3), (1, 0x3),
+        (1, 0x9), (0, 0xA), (0, 0x5),
+        (1, 0x3), (1, 0x8), (0, 0x7),
+        (1, 0x3), (1, 0x3),
+    ]
+    stim = [(0, (1 << 1) | (0x3 << 2))]
+    for idx, (sync, nib) in enumerate(nibbles):
+        base = (sync << 1) | (nib << 2)
+        t_rise = 50 + 50 * idx
+        stim.append((t_rise - 15, base))
+        stim.append((t_rise, base | 1))
+        stim.append((t_rise + 25, base))
+    return stim
+
+
+def _dcf77_stim():
+    # clkdiv=100 (1 tick = 100 cycles = 1 ms), timeout=1350 ticks (135,000 cycles).
+    # Initial pulse, >1350 ms minute gap, then 100 ms (->2), 200 ms (->1), 100 ms (->0).
+    return [
+        (0, 0x00),
+        (5_000, 0x01), (15_000, 0x00),
+        (175_000, 0x01), (185_000, 0x00),
+        (220_000, 0x01), (240_000, 0x00),
+        (270_000, 0x01), (280_000, 0x00),
+    ]
+
+
+def _i2c_target_stim():
+    # P0=SDA, P1=SCL: START, 0x53 write (0xA6), ACK clock, 0x5A, ACK clock, STOP.
+    t = 100
+    stim = [(0, 0xFF)]
+
+    def bit(val):
+        nonlocal t
+        stim.append((t, 0xFC | (val & 1)))
+        t += 40
+        stim.append((t, 0xFE | (val & 1)))
+        t += 40
+        stim.append((t, 0xFC | (val & 1)))
+        t += 20
+
+    stim.append((t, 0xFE))
+    t += 40
+    stim.append((t, 0xFC))
+    t += 40
+    for byte in (0xA6, 0x5A):
+        for k in range(7, -1, -1):
+            bit((byte >> k) & 1)
+        bit(1)
+    stim.append((t, 0xFC))
+    t += 40
+    stim.append((t, 0xFE))
+    t += 40
+    stim.append((t, 0xFF))
+    return stim
+
+
+# All 45 passing blind-census hand-ins: 18 Round 1 + 8 Round 2 Part A + 19 Round 2 Part B.
+# Each entry is (round_dir, tx_words, stimulus_events, cycles).
 CASES = {
-    # --- Round 1 (flex/census/<name>/full/) ---
+    # --- Round 1 (flex/census/<name>/full/, 18 protocols) ---
+    "ac97": (
+        "flex/census/ac97/full",
+        [0x0102, 0x0808, 0x1234, 0xEDCB],
+        [(0, 0x00)] + [(200 + 4 * k + o, v) for k in range(320) for o, v in ((0, 1), (2, 0))],
+        1_800,
+    ),
+    "aud": (
+        "flex/census/aud/full",
+        [],
+        _aud_stim(),
+        1_200,
+    ),
+    "avr_pdi": (
+        "flex/census/avr_pdi/full",
+        [0x0180, 0x00C1, 0x0059, 0x8000],
+        [(9805, 0xFD), (9905, 0xFF), (9955, 0xFD), (10255, 0xFF)],
+        13_500,
+    ),
+    "dcf77": (
+        "flex/census/dcf77/full",
+        [],
+        _dcf77_stim(),
+        300_000,
+    ),
+    "dsi": (
+        "flex/census/dsi/full",
+        [0x00A5],
+        [],
+        250_000,
+    ),
+    "em4305": (
+        "flex/census/em4305/full",
+        [0x0001, 0xA55A],
+        [],
+        40_000,
+    ),
+    "flexray": (
+        "flex/census/flexray/full",
+        [0x0001, 0x0002, 0x0002, 0x1234, 0x5678],
+        [],
+        30_000,
+    ),
+    "iec": (
+        "flex/census/iec/full",
+        [0x0704, 0x0048, 0x0149],
+        [],
+        40_000,
+    ),
+    "lpc": (
+        "flex/census/lpc/full",
+        [0x0000, 0x0080],
+        [(350, 0xF0), (370, 0xFA), (390, 0xF5), (410, 0xFF)],
+        2_000,
+    ),
+    "maple_bus": (
+        "flex/census/maple_bus/full",
+        [0x0001, 0x0000, 0x0020, 0x0001],
+        [],
+        35_000,
+    ),
     "ook": (
         "flex/census/ook/full",
         [0x0002, 0x5A, 0xA5],
@@ -42,23 +165,29 @@ CASES = {
         [],
         40_000,
     ),
+    "sda2506": (
+        "flex/census/sda2506/full",
+        [0x1201, 0x923C, 0x1200],
+        [],
+        25_000,
+    ),
+    "sdcard_sd": (
+        "flex/census/sdcard_sd/full",
+        [0x0000, 0x0000, 0x0000],
+        [],
+        8_000,
+    ),
     "seven_segment": (
         "flex/census/seven_segment/full",
         [0x0102, 0x0304],
         [],
         15_000,
     ),
-    "maple_bus": (
-        "flex/census/maple_bus/full",
-        [0x0001, 0x0000, 0x0020, 0x0001],
+    "swim": (
+        "flex/census/swim/full",
+        [0x0000],
         [],
-        35_000,
-    ),
-    "em4305": (
-        "flex/census/em4305/full",
-        [0x0001, 0xA55A],
-        [],
-        40_000,
+        30_000,
     ),
     "t55xx": (
         "flex/census/t55xx/full",
@@ -66,30 +195,18 @@ CASES = {
         [],
         40_000,
     ),
-    "flexray": (
-        "flex/census/flexray/full",
-        [0x0001, 0x0002, 0x0002, 0x1234, 0x5678],
+    "usb_power_delivery": (
+        "flex/census/usb_power_delivery/full",
+        [0x0004, 0x11A1, 0x912C, 0x0001],
         [],
-        30_000,
+        15_000,
     ),
-    "ac97": (
-        "flex/census/ac97/full",
-        [0x0102, 0x0808, 0x1234, 0xEDCB],
-        [(0, 0x00)] + [(200 + 4 * k + o, v) for k in range(320) for o, v in ((0, 1), (2, 0))],
-        1_800,
-    ),
-    # --- Round 2 Part A (flex/census2/<name>/handin/) ---
-    "st7789": (
-        "flex/census2/st7789/handin",
-        [0x002A, 0x0100, 0x0100, 0x0100, 0x01EF],
+    # --- Round 2 Part A (flex/census2/<name>/handin/, 8 protocols) ---
+    "c2": (
+        "flex/census2/c2/handin",
+        [0x1055, 0x2000],
         [],
-        10_000,
-    ),
-    "qspi": (
-        "flex/census2/qspi/handin",
-        [0x0004, 0x00EB, 0x0012, 0x0034, 0x0056],
-        [],
-        10_000,
+        8_000,
     ),
     "can_fd": (
         "flex/census2/can_fd/handin",
@@ -97,32 +214,178 @@ CASES = {
         [],
         35_000,
     ),
+    "eth_an": (
+        "flex/census2/eth_an/handin",
+        [0x01E1],
+        [],
+        60_000,
+    ),
+    "fsi": (
+        "flex/census2/fsi/handin",
+        [0x0004, 0x0000, 0x0800],
+        [],
+        5_000,
+    ),
     "mipi_dsi": (
         "flex/census2/mipi_dsi/handin",
         [0x0005, 0x0029, 0x0000],
         [],
         30_000,
     ),
+    "mipi_rffe": (
+        "flex/census2/mipi_rffe/handin",
+        [0x0111, 0x0005, 0x00A5],
+        [],
+        5_000,
+    ),
+    "qspi": (
+        "flex/census2/qspi/handin",
+        [0x0004, 0x00EB, 0x0012, 0x0034, 0x0056],
+        [],
+        10_000,
+    ),
+    "st7789": (
+        "flex/census2/st7789/handin",
+        [0x002A, 0x0100, 0x0100, 0x0100, 0x01EF],
+        [],
+        10_000,
+    ),
+    # --- Round 2 Part B (flex/census2/partB/<name>/handin/, 19 protocols) ---
+    "arinc429": (
+        "flex/census2/partB/arinc429/handin",
+        [0x1283, 0x6001],
+        [],
+        6_000,
+    ),
+    "caliper": (
+        "flex/census2/partB/caliper/handin",
+        [0x09EC, 0x0001],
+        [],
+        20_000,
+    ),
+    "can": (
+        "flex/census2/partB/can/handin",
+        [0x0002, 0x0123, 0xA55A],
+        [],
+        20_000,
+    ),
+    "cec": (
+        "flex/census2/partB/cec/handin",
+        [0x0001, 0x000F],
+        [],
+        450_000,
+    ),
+    "dht": (
+        "flex/census2/partB/dht/handin",
+        [0x0001],
+        [],
+        35_000,
+    ),
+    "dmx512": (
+        "flex/census2/partB/dmx512/handin",
+        [0x0000, 0x0001, 0x01C3],
+        [],
+        60_000,
+    ),
+    "dshot": (
+        "flex/census2/partB/dshot/handin",
+        [0x05DC, 0x800A],
+        [],
+        10_000,
+    ),
+    "i2c_ctrl": (
+        "flex/census2/partB/i2c_ctrl/handin",
+        [0x0150, 0x00A5],
+        [],
+        15_000,
+    ),
+    "i2c_target": (
+        "flex/census2/partB/i2c_target/handin",
+        [0x00A5],
+        _i2c_target_stim(),
+        3_000,
+    ),
+    "jtag": (
+        "flex/census2/partB/jtag/handin",
+        [0x1000, 0x2004, 0x0005, 0x4002],
+        [(0, 0xF7), (400, 0xFF), (600, 0xF7)],
+        3_000,
+    ),
+    "lfast": (
+        "flex/census2/partB/lfast/handin",
+        [0x0000, 0x1234, 0x5678],
+        [],
+        15_000,
+    ),
+    "ltc": (
+        "flex/census2/partB/ltc/handin",
+        [0x4512, 0x051E, 0x0123, 0xA37C],
+        [],
+        55_000,
+    ),
+    "pjon": (
+        "flex/census2/partB/pjon/handin",
+        [0x0223, 0x0007, 0x00A5, 0x003C],
+        [],
+        30_000,
+    ),
+    "sbus": (
+        "flex/census2/partB/sbus/handin",
+        [0x00AC, 0x03E0, 0x0713, 0x03E8] + [0x0400] * 12 + [0x0009],
+        [],
+        120_000,
+    ),
+    "sent": (
+        "flex/census2/partB/sent/handin",
+        [0x6123, 0x0ABC],
+        [],
+        35_000,
+    ),
+    "spacewire": (
+        "flex/census2/partB/spacewire/handin",
+        [0x0012, 0x0134, 0x0256],
+        [],
+        5_000,
+    ),
+    "tlc5620": (
+        "flex/census2/partB/tlc5620/handin",
+        [0x03A5, 0x0C3C],
+        [],
+        5_000,
+    ),
+    "wiegand": (
+        "flex/census2/partB/wiegand/handin",
+        [0x0001, 0x007A, 0x3039],
+        [],
+        120_000,
+    ),
+    "xy2_100": (
+        "flex/census2/partB/xy2_100/handin",
+        [0x2A3C, 0xC0DE, 0x8000, 0x7FFF],
+        [],
+        5_000,
+    ),
 }
 
-DEFAULT_BATCH = [
-    "ook",
-    "rc_encode",
-    "seven_segment",
-    "maple_bus",
-    "flexray",
-    "ac97",
-    "st7789",
-    "qspi",
-    "can_fd",
-    "mipi_dsi",
-]
+
+def find_node():
+    node = shutil.which("node")
+    if node:
+        return node
+    for candidate in ("/usr/local/bin/node", "/opt/homebrew/bin/node"):
+        if os.path.exists(candidate):
+            return candidate
+    sys.exit("node not found on PATH (needed for docs/playground.html reference model)")
 
 
 def parse_run_args(path):
-    """Parse run_args.txt (-config k=v,... and -mode P=pp|od|in)."""
+    """Parse run_args.txt (-config k=v,... and -mode P=pp|od|in).
+
+    Returns (config_ints, config_raw_strs, modes) so 32-bit hex literals like
+    crc_poly=0xEDB88320 are preserved verbatim for js_of_ocaml's Int.of_string.
+    """
     tokens = shlex.split(open(path).read())
-    config, modes = {}, {}
+    config, config_raw, modes = {}, {}, {}
     i = 0
     while i < len(tokens):
         flag = tokens[i]
@@ -133,12 +396,14 @@ def parse_run_args(path):
                 if not kv:
                     continue
                 k, v = kv.split("=", 1)
-                config[k.strip()] = int(v.strip(), 0)
+                k, v = k.strip(), v.strip()
+                config[k] = int(v, 0)
+                config_raw[k] = v
         elif flag.startswith("-m"):
             p, m = val.split("=", 1)
             modes[int(p.strip())] = m.strip().lower()
         i += 2
-    return config, modes
+    return config, config_raw, modes
 
 
 def extract_playground_js(tmpdir):
@@ -151,7 +416,7 @@ def extract_playground_js(tmpdir):
     return js_path
 
 
-def run_reference_js(js_path, source_text, config_str, modes_list, tx, stimulus, cycles):
+def run_reference_js(node_bin, js_path, source_text, config_str, modes_list, tx, stimulus, cycles):
     """Assemble and run via the exact JS reference model from docs/playground.html."""
     driver = r"""
 const fs = require("fs");
@@ -190,7 +455,7 @@ fs.writeFileSync(job.out_path, JSON.stringify({
                 "cycles": cycles,
                 "out_path": job_out,
             }, f)
-        r = subprocess.run(["node", "-e", driver, job_in], capture_output=True, text=True)
+        r = subprocess.run([node_bin, "-e", driver, job_in], capture_output=True, text=True)
         if r.returncode != 0:
             raise RuntimeError(f"reference JS failed: {r.stderr.strip()}")
         res = json.load(open(job_out))
@@ -201,28 +466,38 @@ def pins_lines(text):
     return [l.strip() for l in text.splitlines() if l.strip().startswith("pins ")]
 
 
-def first_diff(a, b):
+def model_rx_words(text):
+    return [int(l.split()[2]) for l in text.splitlines() if l.strip().startswith("rx ")]
+
+
+def chip_rx_words(text):
+    return [int(l.split()[1]) for l in text.splitlines() if l.strip().startswith("rx ")]
+
+
+def first_diff(a, b, label="event"):
     for i in range(max(len(a), len(b))):
         la = a[i] if i < len(a) else "<EOF>"
         lb = b[i] if i < len(b) else "<EOF>"
         if la != lb:
-            return f"event {i}: model={la!r}, chip={lb!r}"
+            return f"{label} {i}: model={la!r}, chip={lb!r}"
     return "none"
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--gates", action="store_true", help="run on post-layout gate netlist (GATES=yes)")
-    ap.add_argument("--all", action="store_true", help="run all configured census protocols")
+    ap.add_argument("--all", action="store_true", help="run all 45 passing blind-census protocols (default)")
+    ap.add_argument("--check-model", action="store_true", help="verify assembly, reference output, and RX quiescence locally without RTL sim")
     ap.add_argument("protocols", nargs="*", help="specific protocol names to run")
     args = ap.parse_args()
 
-    names = args.protocols or (list(CASES.keys()) if args.all else DEFAULT_BATCH)
+    names = args.protocols or list(CASES.keys())
     unknown = [n for n in names if n not in CASES]
     if unknown:
         sys.exit(f"unknown protocol(s): {unknown} (available: {list(CASES.keys())})")
 
-    target = "post-layout gate netlist" if args.gates else "Hardcaml RTL"
+    node_bin = find_node()
+    target = "reference model only" if args.check_model else ("post-layout gate netlist" if args.gates else "Hardcaml RTL")
     print(f"Running {len(names)} blind census programs on {target} (via SPI + packet buffer):")
 
     failures = 0
@@ -235,14 +510,31 @@ def main():
             s_file = os.path.join(folder, f"{name}.s")
             args_file = os.path.join(folder, "run_args.txt")
             source_text = open(s_file).read()
-            config, modes = parse_run_args(args_file)
-            config_str = ",".join(f"{k}={v}" for k, v in config.items())
+            config, config_raw, modes = parse_run_args(args_file)
+            config_str = ",".join(f"{k}={v}" for k, v in config_raw.items())
             modes_list = [f"{p}={m}" for p, m in sorted(modes.items())]
 
             words, model_out = run_reference_js(
-                js_path, source_text, config_str, modes_list, tx, stimulus, cycles
+                node_bin, js_path, source_text, config_str, modes_list, tx, stimulus, cycles
             )
             model_pins = pins_lines(model_out)
+            model_rx = model_rx_words(model_out)
+
+            if args.check_model:
+                _, model_out_tail = run_reference_js(
+                    node_bin, js_path, source_text, config_str, modes_list, tx, stimulus, cycles + 1000
+                )
+                rx_stable = model_rx == model_rx_words(model_out_tail)
+                ok = (len(model_pins) > 1 or len(model_rx) > 0) and rx_stable and not (len(tx) > 4 and len(model_rx) > 4)
+                status = "OK" if ok else "CHECK_FAIL"
+                if not ok:
+                    failures += 1
+                print(
+                    f"  {name:18s} {status:4s}  {len(words):3d} words  {cycles:7d} cycles"
+                    f"  {len(model_pins):5d} pin events  {len(model_rx):2d} rx"
+                )
+                rows.append((name, len(words), cycles, len(model_pins), len(model_rx), status))
+                continue
 
             job_file = os.path.join(tmp, f"{name}.json")
             chip_out_file = os.path.join(tmp, f"{name}.out")
@@ -267,30 +559,38 @@ def main():
             if r.returncode != 0 or not os.path.exists(chip_out_file):
                 failures += 1
                 msg = (r.stdout + "\n" + r.stderr).strip().splitlines()[-8:]
-                print(f"  {name:15s} FAIL (cocotb error)")
+                print(f"  {name:18s} FAIL (cocotb error)")
                 for line in msg:
                     print(f"    {line}")
-                rows.append((name, len(words), cycles, 0, "ERROR"))
+                rows.append((name, len(words), cycles, 0, 0, "ERROR"))
                 continue
 
-            chip_pins = pins_lines(open(chip_out_file).read())
-            if chip_pins == model_pins:
-                print(f"  {name:15s} PASS  {len(words):3d} words  {cycles:6d} cycles  {len(chip_pins):5d} pin events (exact match)")
-                rows.append((name, len(words), cycles, len(chip_pins), "PASS"))
+            chip_text = open(chip_out_file).read()
+            chip_pins = pins_lines(chip_text)
+            chip_rx = chip_rx_words(chip_text)
+            if chip_pins == model_pins and chip_rx == model_rx:
+                print(
+                    f"  {name:18s} PASS  {len(words):3d} words  {cycles:7d} cycles"
+                    f"  {len(chip_pins):5d} pin events  {len(chip_rx):2d} rx (exact match)"
+                )
+                rows.append((name, len(words), cycles, len(chip_pins), len(chip_rx), "PASS"))
             else:
                 failures += 1
-                diff = first_diff(model_pins, chip_pins)
-                print(f"  {name:15s} FAIL  {diff}")
-                rows.append((name, len(words), cycles, len(chip_pins), f"MISMATCH ({diff})"))
+                if chip_pins != model_pins:
+                    diff = first_diff(model_pins, chip_pins, "pin event")
+                else:
+                    diff = first_diff(model_rx, chip_rx, "rx word")
+                print(f"  {name:18s} FAIL  {diff}")
+                rows.append((name, len(words), cycles, len(chip_pins), len(chip_rx), f"MISMATCH ({diff})"))
 
     summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary_path:
         with open(summary_path, "a") as f:
             f.write(f"### Blind census firmware on {target}\n\n")
-            f.write("| Protocol | Words | Cycles | Pin events | Result |\n")
-            f.write("|---|---:|---:|---:|---|\n")
-            for name, w, cyc, ev, status in rows:
-                f.write(f"| `{name}` | {w} | {cyc} | {ev} | {status} |\n")
+            f.write("| Protocol | Words | Cycles | Pin events | RX words | Result |\n")
+            f.write("|---|---:|---:|---:|---:|---|\n")
+            for name, w, cyc, ev, rx_n, status in rows:
+                f.write(f"| `{name}` | {w} | {cyc} | {ev} | {rx_n} | {status} |\n")
 
     print(f"\nSummary: {len(names) - failures}/{len(names)} exact cycle-for-cycle matches on {target}.")
     sys.exit(1 if failures else 0)

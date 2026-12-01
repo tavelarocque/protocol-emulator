@@ -20,6 +20,8 @@ Program memory, thread configuration, pin modes, and TX data are loaded
 over the SPI slave port. TX streams of more than 4 words use the chip's
 hardware 1024-word packet buffer in PLAY mode so words enter thread 0's
 TX FIFO at 1 word/cycle, matching pe_sim without any testbench backdoor.
+When len(tx) <= 4, the packet buffer runs in RECORD mode so up to 1023
+RX words are captured without overflowing thread 0's 4-deep RX FIFO.
 """
 
 import json
@@ -153,18 +155,16 @@ async def test_census_program(dut):
         chip.write(pe.CRC_INIT + 1, (crc_init >> 16) & 0xFFFF)
         chip.set_pin_modes(modes)
 
-        if tx:
-            if len(tx) <= pe.FIFO_DEPTH:
-                for w in tx:
-                    chip.write(pe.TX_FIFO, w & 0xFFFF)
-            else:
-                assert len(tx) <= 1023, f"TX stream too long for packet buffer ({len(tx)})"
-                chip.write(BUF_PTR, 0)
-                chip.write_many([(BUF_DATA, w & 0xFFFF) for w in tx])
-                chip.write(BUF_PTR, 0)
-                chip.write(BUF_END, len(tx))
-                chip.write(BUF_CTRL, 1)  # PLAY into thread 0 TX FIFO
+        if tx and len(tx) > pe.FIFO_DEPTH:
+            assert len(tx) <= 1023, f"TX stream too long for packet buffer ({len(tx)})"
+            chip.write(BUF_PTR, 0)
+            chip.write_many([(BUF_DATA, w & 0xFFFF) for w in tx])
+            chip.write(BUF_PTR, 0)
+            chip.write(BUF_END, len(tx))
+            chip.write(BUF_CTRL, 1)  # PLAY into thread 0 TX FIFO
         else:
+            for w in tx:
+                chip.write(pe.TX_FIFO, w & 0xFFFF)
             chip.write(BUF_PTR, 0)
             chip.write(BUF_END, 1023)
             chip.write(BUF_CTRL, 2)  # RECORD from thread 0 RX FIFO
@@ -214,6 +214,31 @@ async def test_census_program(dut):
     await start_thread()
     await done_ev.wait()
     watcher.kill()
+
+    recording = len(tx) <= pe.FIFO_DEPTH
+
+    @bridge
+    def collect_rx():
+        chip.stop()
+        got = []
+        if recording:
+            count = chip.read(BUF_PTR)
+            chip.write(BUF_CTRL, 0)
+            chip.write(BUF_PTR, 0)
+            for _ in range(count):
+                got.append(chip.read(BUF_DATA))
+        else:
+            chip.write(BUF_CTRL, 0)
+        while True:
+            w = chip.try_pop(0)
+            if w is None:
+                break
+            got.append(w)
+        return got
+
+    rx_words = await collect_rx()
+    for w in rx_words:
+        lines_out.append(f"rx {w}")
 
     with open(out_path, "w") as f:
         for line in lines_out:
