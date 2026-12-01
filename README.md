@@ -38,7 +38,10 @@ checked the timing limits the decoder does not.
 Removing a feature never made a protocol impossible. Without the delay
 field some programs doubled in length; without side-set one protocol that
 moves two lines at once was 31 to 64 percent slower. The programmers were
-AI agents, not people, and everything ran on the reference model. The
+AI agents, not people, and the original sessions ran on the reference
+model; all 45 passing hand-ins across both rounds also run on the Hardcaml
+RTL in CI (`census_rtl`) through the SPI port and packet buffer, matching
+the reference model cycle-for-cycle on both pin events and RX words. The
 draw, every task sheet, hidden test and hand-in, and every departure from
 the rules are in [`flex/RESULTS.md`](flex/RESULTS.md).
 
@@ -196,9 +199,10 @@ history.
 Assembly for each is in [`examples/`](examples); descriptions and limits
 are in [`docs/firmware.md`](docs/firmware.md). Each thread has 256 words;
 the largest engine, the MVB train bus, uses 112, and Ethernet transmit 70.
-The 18 census protocols are not in this table: their programs, task
-sheets and hidden tests are in [`flex/census/`](flex/census), and they ran
-on the reference model only.
+The 45 passing blind-census hand-ins across both rounds are not in this
+table: their programs, task sheets and hidden tests are in
+[`flex/census/`](flex/census) and [`flex/census2/`](flex/census2), and CI
+(`census_rtl`) runs all 45 on the Hardcaml RTL against the reference model.
 
 | Protocol | Role | Instructions | Checked against |
 |---|---|---|---|
@@ -321,6 +325,8 @@ a bug.
 | Is the memory in the proofs the memory on the chip? | Proven against IHP's models of the macros | Yosys: the flip-flop description the tests and proofs use, at both sizes, equals IHP's behavioural model of each SRAM, tied off as the chip ties it ([`formal/`](formal)). That the silicon macros match IHP's models is IHP's to guarantee |
 | Is every instruction defined? | Yes, all 65,536 words | exhaustive round trips, and the spec's datapath matched on every word |
 | Do the protocols work? | Each judged by an independent oracle | third-party device models and sigrok's decoders in cocotb, on the RTL and the gate netlist |
+| Do the protocols hold up with post-layout cell delays? | 33/33 runs across 3 corners | 11 core protocol and driver tests annotated with extracted post-layout SDF cell `IOPATH` delays across fast, slow and typical corners (`gl_sdf`); wire delays and setup/hold are covered by OpenSTA |
+| Do the blind-census programs run on the RTL? | 45 of 45 passing hand-ins | every passing hand-in from both rounds loaded over SPI into the Hardcaml RTL, matching the reference model cycle-for-cycle on pins and RX words (`census_rtl`) |
 | Does the host driver work? | The same file, unchanged | in cocotb, then in MicroPython on an emulated board (rp2040js) wired to the RTL |
 | Would the tests notice a bug? | 400 planted bugs, all caught | kept in the repo; the suite fails if one survives |
 | Did the random tests reach everything? | Coverage is counted | any instruction, stall or timeout never seen fails the build |
@@ -369,8 +375,9 @@ test/    cocotb testbench (RTL and gate-level) + generated firmware .hex;
 gl_equiv/ Yosys proof that the post-layout netlist equals the RTL (run in CI)
 formal/  Yosys proof that the memories the tests and proofs use equal IHP's
          models of the SRAM macros (run in CI)
-flex/    the flexibility census: PREREG.md (its rules, pushed first), RESULTS.md,
-         census/ (every task sheet, hidden test and hand-in), pilot/
+flex/    the flexibility census: PREREG.md, RESULTS.md, PREREG2.md, RESULTS2.md,
+         census/ and census2/ (every task sheet, hidden test and hand-in),
+         run_on_chip.py (RTL verification harness), pilot/
 docs/    submission.md (the summary for judges), design-and-verification.md (the report),
          figures.py and img/ (diagrams drawn from the reference model),
          chip.html (the layout in 3D, one self-contained page),

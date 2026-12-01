@@ -10,15 +10,16 @@
 //   node run_board.mjs [scenario ...]     (default: all but usb)
 //   node run_board.mjs swd --mutant cpython-only-call --expect-fail
 //
-// Scenarios: uart, flash, i2c_device, spi_device, jtag, swd. USB has its own
-// timing report: run_usb.mjs. The host port is bit-banged (demo_board_port)
-// with the chip at 10 MHz, as docs/info.md describes. Exits 0 if all pass.
+// Scenarios: uart, flash, i2c_device, spi_device, jtag, swd, onewire, ps2.
+// USB has its own timing report: run_usb.mjs. The host port is bit-banged
+// (demo_board_port) with the chip at 10 MHz, as docs/info.md describes.
+// Exits 0 if all pass.
 
 import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { Board, hw } from './board.mjs';
-import { uartReceiver, i2cController, spiController } from './devices.mjs';
+import { uartReceiver, i2cController, spiController, ds18b20Device, ps2Keyboard } from './devices.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const TEST = join(HERE, '..');
@@ -147,6 +148,45 @@ print("RESULT", json.dumps([[silent, dpidr, ctrl, idr, posted, tar], time.ticks_
     const want = [true, 0x2ba01477, 0xf0000000, 0x24770011, 0x24770011, 0xdeadbeef];
     return [eq(r, want) && parity === 0,
       `silent before the switch ${r[0]}, DPIDR ${hex(r[1])}, CTRL/STAT ${hex(r[2])}, AP IDR ${hex(r[3])}, posted ${hex(r[4])}, RDBUFF ${hex(r[5])}, parity errors ${parity}; ${ms} ms`];
+  },
+
+  // test_onewire_read_rom: a DS18B20 thermometer on P0 (open-drain).
+  onewire() {
+    const sensor = ds18b20Device(0x00000000a5c1, 0x0191);
+    powerOn({ devMode: 1, device: sensor });
+    const [rom, temp, ms] = py(`ow = OneWire(chip, ${image('onewire')})
+rom = list(ow.read_rom())
+temp = ow.ds18b20_temperature()
+print("RESULT", json.dumps([rom, temp, time.ticks_diff(time.ticks_us(), _t) / 1000]))`);
+    const ok = eq(rom, sensor.rom) && temp === 25.0625;
+    return [ok, `ROM ${rom.map((b) => b.toString(16).padStart(2, '0')).join('')}, temp ${temp} C; ${ms} ms`];
+  },
+
+  // test_ps2_keyboard: a PS/2 keyboard on P0 (DATA) and P1 (CLK), both open-drain.
+  ps2() {
+    const kb = ps2Keyboard({ afterLeds: [0x1c, 0xf0, 0x1c] });
+    powerOn({ devMode: 1, device: kb });
+    const [log, ms] = py(`ps2 = Ps2(chip, ${image('ps2')})
+def expect(n):
+    out = []
+    while len(out) < n:
+        b = ps2.read()
+        if b is not None:
+            out.append(b)
+    return out
+ps2.write(0xFF)
+log = [expect(2)]
+ps2.write(0xF2)
+log.append(expect(3))
+ps2.write(0xED)
+log.append(expect(1))
+ps2.write(0x05)
+log.append(expect(1))
+log.append(expect(3))
+print("RESULT", json.dumps([log, time.ticks_diff(time.ticks_us(), _t) / 1000]))`);
+    const want = [[0xfa, 0xaa], [0xfa, 0xab, 0x83], [0xfa], [0xfa], [0x1c, 0xf0, 0x1c]];
+    const ok = eq(log, want) && eq(kb.got, [0xff, 0xf2, 0xed, 0x05]) && kb.leds === 0x05;
+    return [ok, `replies ${JSON.stringify(log)}, keyboard saw ${JSON.stringify(kb.got)} (LEDs ${kb.leds}); ${ms} ms`];
   },
 };
 
