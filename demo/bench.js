@@ -215,7 +215,7 @@ async function makeBench(canvas, labelBox, lineBox, readBox) {
   // leader line; what a device reads goes in the line under the figure.
   const label = (pos, cls) => {
     const el = document.createElement("div"), l = { pos, el, cls: cls || "" };
-    if (l.cls === "val") { el.className = "reading"; readBox.appendChild(el); } else { el.className = "callout"; labelBox.appendChild(el); }
+    if (l.cls === "val") { el.className = "reading"; readBox.appendChild(el); } else { el.className = cls ? "callout " + cls : "callout"; labelBox.appendChild(el); }
     labels.push(l); return l;
   };
 
@@ -488,12 +488,19 @@ async function makeBench(canvas, labelBox, lineBox, readBox) {
     if (!w || !h) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); }
-    const aspect = w / h, half = span * zoom * Math.max(1, 1.45 / aspect);
-    // the drawing sits left of centre: the callouts have the right-hand edge
-    camera.left = -half * aspect * 0.88; camera.right = half * aspect * 1.12; camera.top = half * 0.88; camera.bottom = -half * 1.12;
+    const narrow = window.matchMedia("(max-width: 600px)").matches;
+    const aspect = w / h, half = span * zoom * Math.max(1, (narrow ? 1.25 : 1.45) / aspect);
+    // on wide screens the drawing sits left of centre so callouts have the right-hand edge
+    camera.left = -half * aspect * (narrow ? 1 : 0.88); camera.right = half * aspect * (narrow ? 1 : 1.12);
+    camera.top = half * (narrow ? 1 : 0.88); camera.bottom = -half * (narrow ? 1 : 1.12);
     camera.position.set(target.x + 900 * Math.sin(yaw) * Math.cos(pitch), target.y + 900 * Math.sin(pitch), target.z + 900 * Math.cos(yaw) * Math.cos(pitch));
     camera.lookAt(target); camera.updateProjectionMatrix();
     renderer.render(world, camera);
+    if (narrow) {
+      lineBox.innerHTML = "";
+      for (const l of labels) if (l.cls !== "val") l.el.style.top = "";
+      return;
+    }
 
     const v = new T.Vector3(), items = [];
     for (const l of labels) {

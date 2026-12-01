@@ -114,6 +114,13 @@ footer code { font: 400 12px var(--mono); }
   #bench { height: 360px; }
   .meas { margin-left: 0; text-align: left; flex-basis: 100%; }
 }
+@media (max-width: 600px) {
+  #bench { height: 300px; }
+  #leaders { display: none; }
+  #labels { position: static; inset: auto; overflow: visible; display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 8px 10px; border-top: 1px solid var(--rule); background: var(--paper); }
+  .callout { position: static; right: auto; top: auto !important; transform: none; }
+  .hint { bottom: auto; top: 16px; left: auto; right: 10px; }
+}
 </style>
 </head>
 <body>

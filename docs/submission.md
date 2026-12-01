@@ -38,7 +38,7 @@ limits the decoder does not.
 | Round 1: sigrok 0.7.2 list, drand order (`z80`, `mcs48` > 8 pins) | 18 of 18 attempted | 12 to 16 of 20 | 77 of 90 (86%) |
 | Round 2 Part A: remaining upstream sigrok and DSView decoders (`ir_irmp` no runnable judge) | 8 of 9 attempted (`pxx1` CRC fail) | 6 to 9 of 10 | 35 of 40 (88%) |
 | Round 2 Part B: 20 of 46 own-firmware protocols, drand order, rebuilt blind | 19 of 20 (`usb_ls` RX fail; CAN TX-only) | 17 to 20 of 20 | 78 of 95 (82%) |
-| **Combined across both rounds** | **45 of 47 attempted** | | **190 of 225** |
+| **Combined across both rounds** | **45 of 47 attempted** | | **190 of 225 (84%)** |
 
 FlexRay, LPC, AC'97, SD native bus, FSI and CAN FD, named in advance as the
 likeliest to fail, all passed. Every mutation survivor across both rounds was
@@ -57,10 +57,11 @@ bit-serial register does; whether that is a limit of the chip or of the
 document is open) and `usb_ls` (per-byte receiver
 work did not fit at 7.88 cycles a bit when packet framing moved from host to
 firmware). The limits: programmers were AI agents, not people; the census was
-judged on the reference model (all 45 passing hand-ins across Round 1, Part A
+judged on the reference model; and every departure is listed in the results.
+To verify the hardware matches, all 45 passing hand-ins across Round 1, Part A
 and Part B also run on the Hardcaml RTL in CI through the chip's SPI slave
-port and packet buffer, matching cycle-for-cycle on both pin events and RX
-words, `census_rtl` job); and every departure is listed in the results.
+port and packet buffer, matching cycle-for-cycle on pin events and RX words
+(`census_rtl` job).
 
 ## What runs, and how it is judged
 
@@ -104,7 +105,7 @@ in the browser in [`playground.html`](playground.html).
 | Do the protocols work on the gates? | The cocotb suite again on the post-layout netlist (`gl_test`), plus 11 core protocol and host-driver tests annotated with extracted post-layout cell `IOPATH` delays across fast, slow and typical SDF corners (33/33 runs, `gl_sdf`; wire delays and setup/hold are covered by OpenSTA) | `gl_test`, `gl_sdf` jobs |
 | Do the blind-census programs match the RTL? | All 45 passing blind-census hand-ins loaded over SPI and compared cycle-for-cycle on pins and RX words against the reference model | [`flex/run_on_chip.py`](../flex/run_on_chip.py), `census_rtl` job |
 | Would the tests notice a bug? | 400 planted bugs, kept as code; the build fails if one survives | [`verification-layers.md`](verification-layers.md) |
-| Does the real driver work? | The MicroPython driver, unchanged, in cocotb and on an emulated board | `test/board_emu`, `board` job |
+| Does the real driver work? | The MicroPython driver, unchanged, in cocotb and across 8/8 scenarios (UART, I2C, SPI, JTAG, SWD, 1-Wire, PS/2) plus timed USB handshakes on an emulated RP2040 wired to the RTL | `test/board_emu`, `board` job |
 
 Each revision of the instruction set came from a protocol that did not fit,
 and each hardware change went in after its model, specifications, proofs and
