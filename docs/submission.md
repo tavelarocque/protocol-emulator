@@ -57,9 +57,10 @@ bit-serial register does; whether that is a limit of the chip or of the
 document is open) and `usb_ls` (per-byte receiver
 work did not fit at 7.88 cycles a bit when packet framing moved from host to
 firmware). The limits: programmers were AI agents, not people; the census was
-judged on the reference model (ten hand-ins, six from round 1 and four from
-Part A, also run on the RTL in CI through the chip's own pins, pin for pin
-the same); and every departure is listed in the results.
+judged on the reference model (all 45 passing hand-ins across Round 1, Part A
+and Part B also run on the Hardcaml RTL in CI through the chip's SPI slave
+port and packet buffer, matching cycle-for-cycle on both pin events and RX
+words, `census_rtl` job); and every departure is listed in the results.
 
 ## What runs, and how it is judged
 
@@ -100,7 +101,8 @@ in the browser in [`playground.html`](playground.html).
 | Does the gate netlist match the RTL? | Yosys proof after every layout: every output, all 1,107 flip-flops, every input to the memories | [`gl_equiv/`](../gl_equiv), `gl_equiv` job |
 | Are the proofs' memories the chip's? | Yosys proof against IHP's models of the SRAM macros | [`formal/`](../formal), `ocaml` job |
 | Does the RTL behave like the reference model? | 400 random two-thread programs compared every cycle; coverage that fails the build on any zero | `sim/lockstep.ml`, [`coverage-closure.md`](coverage-closure.md) |
-| Do the protocols work on the gates? | The cocotb suite again on the post-layout netlist | `gl_test` job |
+| Do the protocols work on the gates? | The cocotb suite again on the post-layout netlist (`gl_test`), plus 11 core protocol and host-driver tests annotated with extracted post-layout cell `IOPATH` delays across fast, slow and typical SDF corners (33/33 runs, `gl_sdf`; wire delays and setup/hold are covered by OpenSTA) | `gl_test`, `gl_sdf` jobs |
+| Do the blind-census programs match the RTL? | All 45 passing blind-census hand-ins loaded over SPI and compared cycle-for-cycle on pins and RX words against the reference model | [`flex/run_on_chip.py`](../flex/run_on_chip.py), `census_rtl` job |
 | Would the tests notice a bug? | 400 planted bugs, kept as code; the build fails if one survives | [`verification-layers.md`](verification-layers.md) |
 | Does the real driver work? | The MicroPython driver, unchanged, in cocotb and on an emulated board | `test/board_emu`, `board` job |
 
