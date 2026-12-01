@@ -6,8 +6,8 @@ bug that layer can and cannot catch. It ends with what is not covered. The
 README lists what exists; this document is the argument that connects those
 pieces. The instruction set is in [`isa.md`](isa.md), the datasheet in
 [`info.md`](info.md), the AI-assisted coverage work in
-[`coverage-closure.md`](coverage-closure.md), and the census of protocols
-this project did not choose in [`flex/RESULTS.md`](../flex/RESULTS.md).
+[`coverage-closure.md`](coverage-closure.md), and the blind census rounds in
+[`flex/RESULTS.md`](../flex/RESULTS.md) and [`flex/RESULTS2.md`](../flex/RESULTS2.md).
 
 ## 1. The claims
 
@@ -16,8 +16,8 @@ this project did not choose in [`flex/RESULTS.md`](../flex/RESULTS.md).
 | C1 | The RTL does what the instruction set and register map say, in every state, including states no test reaches | SAT equivalence proof of the whole chip against an independent spec; the spec checked against the reference model | Proof, for the RTL. The spec's agreement with the reference model is tested, not proven (section 3) |
 | C2 | The firmware implements each protocol correctly at the pins | Protocol oracles on the model and the RTL; device models written by other people from real datasheets and standards | Tests, judged by independent oracles |
 | C3 | The gate-level netlist behaves like the RTL | Formal equivalence of the post-layout netlist and the generated Verilog (Yosys, in CI after every layout); the cocotb suite rerun on the netlist; LVS | Proof, from the first cycle after a reset, on every output pin and every pin of the three memories, whatever the memories hold; Hardcaml's Verilog generation and the SRAM macro itself are trusted (section 7) |
-| C4 | The chip meets timing at every clock the tests run it at: 10 MHz for most protocols, 12 MHz for USB, 40 for Ethernet, 48 for MVB and 50 for LFAST | Static timing analysis of the 8x4 layout at a 20 ns target (50 MHz), three corners | Setup and hold met at every corner, with 1.24 ns of setup slack at the slow one, and no slew or capacitance violation at any (section 7). The tests clock the chip at up to 50 MHz, but no simulation here has gate delays in it, so the speed rests on static timing analysis alone |
-| C5 | A real host can drive it | The demo board's MicroPython driver, run unchanged against the chip in cocotb, and in MicroPython on an emulated demo board (rp2040js running Tiny Tapeout's firmware) wired to the RTL: UART, I2C, SPI, JTAG, SWD and USB against the same devices (1-Wire's driver runs there on a simulated bus; PS/2 and CAN do not run there yet; the drivers added since v2.0 run there against a chip that only records what it is asked, and must ask the same as under CPython) | Tests in simulation and emulation; not yet run on hardware |
+| C4 | The chip meets timing at every clock the tests run it at: 10 MHz for most protocols, 12 MHz for USB, 40 for Ethernet, 48 for MVB and 50 for LFAST | Static timing analysis of the 8x4 layout at a 20 ns target (50 MHz), three corners; 3-corner SDF cell-delay gate simulations (`gl_sdf`, 33/33 runs) | Setup and hold met at every corner, with 1.24 ns of setup slack at the slow one, and no slew or capacitance violation at any (section 7). Eleven core tests also pass on the post-layout netlist annotated with extracted cell `IOPATH` delays across fast, slow and typical SDF corners; wire delays and setup/hold checks still rest on OpenSTA |
+| C5 | A real host can drive it | The demo board's MicroPython driver, run unchanged against the chip in cocotb, and in MicroPython on an emulated demo board (rp2040js running Tiny Tapeout's firmware) wired to the RTL: 8/8 scenarios (UART, I2C, SPI controller and device, JTAG, SWD, 1-Wire and PS/2) plus timed USB handshakes against device models (CAN does not run there yet; the drivers added since v2.0 run there against a chip that only records what it is asked, and must ask the same as under CPython) | Tests in simulation and emulation; not yet run on hardware |
 
 ## 2. Design
 
@@ -203,11 +203,18 @@ hidden test built on sigrok's decoder. Two needed parallel buses wider
 than 8 pins; the other 18 all passed on the first hand-in, against a
 prediction of 12 to 16 of 20. The first 8 were then programmed again on
 chips without the delay field or without side-set, and all 40 attempts
-passed ([`RESULTS.md`](../flex/RESULTS.md)). The WS2812 driver above was
-the first test of this kind; the seven points its programmer found
-unclear in `isa.md` were fixed ([`examples/ws2812`](../examples/ws2812)).
-The census ran on `isa.md` as it stood, and its programmers' points go
-into it afterwards.
+passed ([`RESULTS.md`](../flex/RESULTS.md)). A second pre-registered round
+([`PREREG2.md`](../flex/PREREG2.md), [`RESULTS2.md`](../flex/RESULTS2.md))
+added the remaining upstream sigrok and DSView decoders (Part A: 8 of 9
+attempted passed; `pxx1` failed CRC, `ir_irmp` had no runnable judge) and
+20 of the repository's own-firmware protocols rebuilt blind in drand order
+(Part B: 19 of 20 passed; `usb_ls` failed RX). Combined across both rounds,
+45 of 47 attempted protocols passed with 190 of 225 (84%) single-number
+mutants rejected, and all 45 passing hand-ins also run on the Hardcaml RTL
+in CI through the chip's SPI slave port and packet buffer, matching
+cycle-for-cycle on pin events and RX words (`census_rtl` job). The WS2812
+driver above was the first test of this kind; the seven points its
+programmer found unclear in `isa.md` were fixed ([`examples/ws2812`](../examples/ws2812)).
 
 ## 3. How the evidence chains
 
@@ -605,9 +612,12 @@ tests, can one misreading pass every layer? Four rules answer it.
   4.92 ns at the fast one, and 0.10 ns of hold slack at the fast corner;
   its slowest path begins at a read of an SRAM macro. v1.4's builds showed that
   slack of about a nanosecond moves from one layout run to the next, so
-  nothing above 50 MHz is claimed. And 50 MHz rests on static timing
-  analysis alone: the simulations that clock the chip at 40 to 50 MHz have
-  no gate delays in them. The maximum-slew and maximum-capacitance warnings that arrived with the SRAM macros were
+  nothing above 50 MHz is claimed. In CI, `gl_sdf` annotates 11 core
+  protocol and host-driver tests with extracted post-layout cell `IOPATH`
+  delays across the fast, slow and typical SDF corners (33/33 runs);
+  wire delays (`INTERCONNECT`) and setup/hold checks (`TIMINGCHECK`) are
+  not simulated in Icarus Verilog SDF and rest on static timing analysis
+  (OpenSTA) alone. The maximum-slew and maximum-capacitance warnings that arrived with the SRAM macros were
   on the macros' pins, because the repair step does not count the
   capacitance between wires. The layout is now repaired with wider
   margins and has none at any corner, for half a nanosecond of slack at
@@ -619,7 +629,9 @@ tests, can one misreading pass every layer? Four rules answer it.
   emulated demo board (`test/board_emu`): rp2040js running Tiny Tapeout's
   own firmware, its pins wired to the RTL and a device for each protocol
   (picosoc's SPI flash, the JTAG and SWD targets, usbhostslave's USB
-  device, and UART, I2C and SPI controllers written for the emulation). The emulator
+  device, and UART, I2C, SPI, DS18B20 1-Wire and PS/2 keyboard models
+  written for the emulation; 8/8 scenarios in `run_board.mjs` plus
+  `run_usb.mjs`). The emulator
   counts cycles but is not silicon: it treats flash as zero-wait and runs
   MicroPython about 2x slower than published real-Pico figures, so it shows
   timing margins, not exact times. The parts the USB result depends on (the
@@ -704,13 +716,15 @@ python3 formal/sram_equiv.py
                 # the memories the proofs use against IHP's models (Yosys)
 python3 gl_equiv/check.py --netlist <netlist.v> --lib <cells.lib> --mutants
                 # RTL-to-netlist proof (Yosys), on a layout build's netlist
-make -C test/board_emu && cd test/board_emu && node run_usb.mjs
+make -C test/board_emu && cd test/board_emu && node run_board.mjs && node run_usb.mjs
                 # the driver in MicroPython on an emulated demo board
 ```
 
 The setup is in the [README](../README.md). In recent GitHub Actions runs
 the OCaml job took about 55 minutes, more than half of it the proof of
-the packet buffer's memory, and the cocotb suite about 25. The layout itself takes about 70 minutes;
-the gate-level rerun of the cocotb suite is the long part of that
-workflow, about an hour and a half. The RTL-to-netlist proof with its
+the packet buffer's memory, and the cocotb suite about 25. The 45/45
+`census_rtl` job takes about 6 to 10 minutes, and `board` takes about 14.
+The layout itself takes about 70 minutes; the gate-level rerun of the
+cocotb suite takes about 2.5 to 3 hours, and the 3-corner `gl_sdf` cell-delay
+job takes about 1 hour 22 minutes. The RTL-to-netlist proof with its
 five planted bugs takes about 3 minutes.
