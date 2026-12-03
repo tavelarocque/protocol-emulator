@@ -14,7 +14,7 @@ jobs:
           submodules: recursive
 
       - name: Build GDS
-        uses: TinyTapeout/tt-gds-action@ttihp27a
+        uses: TinyTapeout/tt-gds-action@df73a1e7b52e940423ff55f9354b2b8140d38cb7 # ttihp27a before the Dec 3 LibreLane bump
         with:
           pdk: ihp-sg13cmos5l
 
@@ -70,7 +70,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Run Tiny Tapeout Precheck
-        uses: TinyTapeout/tt-gds-action/precheck@ttihp27a
+        uses: TinyTapeout/tt-gds-action/precheck@df73a1e7b52e940423ff55f9354b2b8140d38cb7 # ttihp27a before the Dec 3 LibreLane bump
 
   gl_test:
     needs: gds
@@ -90,7 +90,7 @@ jobs:
         continue-on-error: true  # without them those checks are skipped, as locally
 
       - name: GL test
-        uses: TinyTapeout/tt-gds-action/gl_test@ttihp27a
+        uses: TinyTapeout/tt-gds-action/gl_test@df73a1e7b52e940423ff55f9354b2b8140d38cb7 # ttihp27a before the Dec 3 LibreLane bump
 
   gl_sdf:
     # Timing-annotated gate-level simulation with post-PnR SDF delays across
@@ -231,4 +231,4 @@ jobs:
           path: repo
       - name: The playground and the demo, published beside the viewer
         run: mkdir -p gh-pages && cp repo/docs/playground.html repo/docs/demo.html gh-pages/
-      - uses: TinyTapeout/tt-gds-action/viewer@ttihp27a
+      - uses: TinyTapeout/tt-gds-action/viewer@df73a1e7b52e940423ff55f9354b2b8140d38cb7 # ttihp27a before the Dec 3 LibreLane bump
