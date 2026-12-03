@@ -13,7 +13,8 @@ or put the demo's name in demo.txt on the Pico and run this file
 (mpremote run fpga/bench/pico_main.py). run_bench.py does the first.
 
 The files it needs on the Pico's file system: this one, demos.py,
-protocol_emulator.py, more_protocols.py and the demo's .hex file.
+protocol_emulator.py, more_protocols.py, extra_protocols.py and the demo's
+.hex file.
 
 The clock. MicroPython's PWM on the RP2350 (ports/rp2/machine_pwm.c) uses
 a divider of 1 and a period of round(sys_hz / hz) cycles whenever that fits

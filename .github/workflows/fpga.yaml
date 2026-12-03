@@ -7,6 +7,7 @@ on:
     paths:
       - "src/**"
       - "fpga/**"
+      - "host/**"
       - "test/sram_model/**"
       - ".github/workflows/fpga.yaml"
   workflow_dispatch:
@@ -49,3 +50,36 @@ jobs:
           path: |
             fpga/build/*.fs
             fpga/build/*.log
+
+  bench_sim:
+    # The bench's judging (fpga/bench/README.md) on cocotb recordings of every
+    # demo, with no hardware: each recording must pass, and fail with its fault.
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+
+      - name: Install iverilog, and sigrok-cli for its decoders
+        run: sudo apt-get update && sudo apt-get install -y iverilog sigrok-cli
+
+      - name: Setup python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Install Python packages
+        run: pip install -r test/requirements.txt
+
+      - name: Every demo judged on its simulated recording, then with its fault (fpga/bench/sim)
+        run: |
+          sigrok-cli --version | head -3
+          make -C fpga/bench/sim
+          # make returns success even if a test fails, so check results.xml
+          python -m cocotb_tools.check_results test/results.xml
+
+      - name: Upload the simulated recordings and their decoded output
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bench_sim_captures
+          path: fpga/bench/captures/sim/

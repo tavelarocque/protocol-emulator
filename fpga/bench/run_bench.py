@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Runs the FPGA bench's demos and judges each recording with sigrok.
 
-For each demo named (all five by default): copy the host driver, the demos,
+For each demo named (every demo by default): copy the host driver, the demos,
 pico_main.py and the firmware images to the Pico with mpremote, start a
 capture on the logic analyser with sigrok-cli (fx2lafw, 24 MHz, D0 to D7),
 run the demo on the Pico, then decode the capture with the decoder and

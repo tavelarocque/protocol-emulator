@@ -2,7 +2,7 @@
 # on the chip-level testbench: test/Makefile and test/tb.v, unchanged, with
 # this folder's test module in place of test/test.py.
 #
-#   make                                   # all five demos
+#   make                                   # every demo
 #   make COCOTB_TEST_FILTER=test_bench_nec  # one
 
 HERE := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
