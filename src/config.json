@@ -119,6 +119,17 @@
   "GRT_DESIGN_REPAIR_MAX_CAP_PCT": 60,
   "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 75,
 
+  "//": "Setup repair after clock tree synthesis aims for 2 ns of slack as the tool estimates it. Under",
+  "//": "LibreLane 3.1.0.dev8 (OpenROAD 26Q4, tt-gds-action ttihp27a from Dec 3, 2026) the estimate at that",
+  "//": "point showed no violation while the extracted layout had -0.55 ns at the slow corner; the",
+  "//": "default margin is 0.05 ns.",
+  "PL_RESIZER_SETUP_SLACK_MARGIN": 2.0,
+
+  "//": "The IR drop report cannot see the power the ExtendPowerStripes step gives the SRAMs (the stripes",
+  "//": "cross the macros' Metal4 obstruction, where the GDS has no metal), so OpenROAD 26Q4 stops on",
+  "//": "PSM-0069 there. The SRAMs' power connections are checked by LVS on the final layout.",
+  "RUN_IRDROP_REPORT": 0,
+
   "//": "Configuration docs: https://librelane.readthedocs.io/en/latest/reference/configuration.html",
 
   "//": "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
