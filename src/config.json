@@ -119,11 +119,12 @@
   "GRT_DESIGN_REPAIR_MAX_CAP_PCT": 60,
   "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 75,
 
-  "//": "Setup repair after clock tree synthesis aims for 2 ns of slack as the tool estimates it. Under",
-  "//": "LibreLane 3.1.0.dev8 (OpenROAD 26Q4, tt-gds-action ttihp27a from Dec 3, 2026) the estimate at that",
-  "//": "point showed no violation while the extracted layout had -0.55 ns at the slow corner; the",
-  "//": "default margin is 0.05 ns.",
-  "PL_RESIZER_SETUP_SLACK_MARGIN": 2.0,
+  "//": "Setup repair again after global routing. Under LibreLane 3.1.0.dev8 (OpenROAD 26Q4, tt-gds-action",
+  "//": "ttihp27a from Dec 3, 2026) the slow corner ended at -0.55 ns after routing. Repair after clock tree",
+  "//": "synthesis cannot see it: placement estimates showed no violation even with a 2 ns margin. STA on",
+  "//": "the global routes does show it, so the repair runs there, on those parasitics.",
+  "RUN_POST_GRT_RESIZER_TIMING": 1,
+  "GRT_RESIZER_SETUP_SLACK_MARGIN": 0.5,
 
   "//": "The IR drop report cannot see the power the ExtendPowerStripes step gives the SRAMs (the stripes",
   "//": "cross the macros' Metal4 obstruction, where the GDS has no metal), so OpenROAD 26Q4 stops on",
