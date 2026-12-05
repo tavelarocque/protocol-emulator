@@ -394,7 +394,10 @@ def dali_fault(cap):
 # apart, so at 1 ms each bit ended its own word on a 24 MHz recording; 2 ms
 # (the next value the decoder accepts) leaves a full millisecond of margin.
 WIEGAND_DECODER = "wiegand:bitwidth_ms=2"
-WIEGAND_WANT = ["26 bits 01001110010110001111001011"]
+# Facility 0x9C and card 0xB1E5 (demos.WIEGAND_CARD), framed as test_wiegand
+# frames them: even parity over the first 12 data bits (seven 1s, so 1), the
+# 24 data bits, then odd parity over the last 12.
+WIEGAND_WANT = ["26 bits 11001110010110001111001011"]
 
 
 def wiegand_check(cap, log):
