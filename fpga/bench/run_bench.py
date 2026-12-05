@@ -389,7 +389,11 @@ def dali_fault(cap):
 
 
 # wiegand: test_wiegand.
-WIEGAND_DECODER = "wiegand:bitwidth_ms=1"
+# bitwidth_ms is the decoder's word timeout: a word ends when no new pulse has
+# started bitwidth_ms after the last one. The card's pulses start exactly 1 ms
+# apart, so at 1 ms each bit ended its own word on a 24 MHz recording; 2 ms
+# (the next value the decoder accepts) leaves a full millisecond of margin.
+WIEGAND_DECODER = "wiegand:bitwidth_ms=2"
 WIEGAND_WANT = ["26 bits 01001110010110001111001011"]
 
 
