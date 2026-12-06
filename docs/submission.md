@@ -35,8 +35,7 @@ repository in CI on every push).
 |---|---|
 | Protocols decoded from pins | 72 |
 | Parallel buses wider than the chip's 8 protocol pins (GPIB, IEEE-488, Z80, Intel 8048) | 4 |
-| **Run on the frozen chip, each judged by the catalogue's own decoder** | **66 of 68** |
-| ...with the protocol in firmware / framed by the host driver (RC-6, Qi, EM4100, Morse) | 62 / 4 |
+| **Run on the frozen chip as firmware, each judged by the catalogue's own decoder** | **66 of 68** |
 | Failed: FrSky PXX1, whose CRC is a byte-at-a-time table lookup the chip has no exclusive-or for | 1 |
 | No decoder that runs: sigrok's IRMP needs a native library the package does not ship | 1 |
 
@@ -91,20 +90,21 @@ port and packet buffer, matching cycle-for-cycle on pin events and RX words
 
 | Counted strictly: one per specification | |
 |---|---|
-| Protocols with a program of their own on the chip | **74** |
-| ...in the repository's chip-level tests | 45 |
+| Protocols with a program of their own on the chip | **78** |
+| ...in the repository's chip-level tests | 49 |
 | ...written blind in the census and its pilot | 29 |
 
 | In the repository's tests | |
 |---|---|
-| Protocols with firmware of their own | 45 |
-| Framed by the driver on two senders that know no code (RC-6; Qi, EM4100, Morse) | 4 |
+| Protocols with firmware of their own | 49 |
 | Device protocols on those engines (MIDI, LIN, Modbus RTU and 48 devices, which test the engines against real parts' maps) | 51 |
-| Chip-level cocotb tests | 126 |
-| Of those, judged by a protocol decoder this project did not write | 98 |
-| Of the 98, with a fault forced on the wire that must change the verdict | 96 |
+| Chip-level cocotb tests | 130 |
+| Of those, judged by a protocol decoder this project did not write | 102 |
+| Of the 102, with a fault forced on the wire that must change the verdict | 100 |
 
-The 100 include UART, SPI and I2C in both roles and both stretch goals,
+RC-6, Qi, EM4100 and Morse run twice: with the frame made on the chip, and
+framed by the driver on two senders that know no code. The 100 include UART,
+SPI and I2C in both roles and both stretch goals,
 low-speed USB as a host and 10BASE-T Ethernet both ways. The decoders are
 sigrok's, or for 33 protocols ones it does not ship, fetched at fixed commits
 ([`test/extra_decoders.sh`](../test/extra_decoders.sh)); device models by

@@ -1061,6 +1061,7 @@ import link_protocols as link
 import aero_protocols as aero
 import card_protocols as card_proto
 import rail_protocols as rail
+import coded_protocols as coded
 import sigrok  # noqa: E402
 
 try:
@@ -7524,6 +7525,175 @@ async def test_morse(dut):
         found = texts(trace.decode(decoder, "morse=word"))
         assert found == ["sos", "pe", "73"], found
         # A dash of the o cut to a dot: not sos.
+        start = level[6][0]  # the o's first dash
+        assert level[6][1] == 1 and level[7][0] - start == 15_000
+        wrong = texts(trace.forced("data", start + 5000, start + 15_000, 0).decode(decoder, "morse=word"))
+        assert wrong and wrong[0] != "sos", wrong
+
+
+# --- The same four codes, with their frames made on the chip -------------
+# RC-6, EM4100, Qi and Morse again, judged the same way, but with firmware
+# that makes the whole frame: the host sends only the payload.
+
+@cocotb.test(timeout_time=400, timeout_unit="ms")
+async def test_rc6_on_chip(dut):
+    """RC-6 with the frame made on the chip (rc6_tx): the host sends the
+    mode, the toggle bit, the address and the command. The bursts must be
+    whole numbers of carrier periods, as RC-6's rules give them, and
+    sigrok's RC-6 decoder must read every field."""
+    await reset(dut)
+    trace = sigrok.Trace(dut, {"ir": ir_receiver(dut, 0, 417)})  # 1.5 carrier periods
+    led = pin_trace(dut, led=0)
+    chip = pe.Chip(sim_port(dut))
+
+    @bridge
+    def play():
+        coded.Rc6(chip, firmware("rc6_tx")).send(0x04, 0x0C, toggle=1)
+
+    await play()
+    await ClockCycles(dut.clk, 300_000)
+    trace.stop()
+    led.stop()
+    rises = [t for t, v in led.level("led") if v == 1][1:]  # [0]: before the pin drives
+    bursts, n = [], 1
+    for a, b in zip(rises, rises[1:]):
+        if b - a == 278:  # one carrier period, 36.0 kHz
+            n += 1
+        else:
+            bursts.append(n)
+            n = 1
+    bursts.append(n)
+    bits = "1000" "T" "00000100" "00001100"
+    halves = "11111100" + "".join(
+        ("1100" if i == 4 else "10" if bit == "1" else "01") for i, bit in enumerate(bits))
+    want_bursts = [16 * len(run) for run in halves.split("0") if run]
+    assert bursts == want_bursts, (bursts, want_bursts)
+    # Every burst starts a whole number of units (16 periods) after the
+    # leader's: the silences are exact too.
+    starts = [rises[0]] + [b for a, b in zip(rises, rises[1:]) if b - a != 278]
+    assert all((s - starts[0]) % (16 * 278) == 0 for s in starts), starts
+    if sigrok.available():
+        decoder = "ir_rc6:polarity=active-high"
+        fields = lambda found: [t for t in texts(found) if len(t) > 3]
+        found = trace.decode(decoder)
+        want = ["Synchronisation", "Startbit", "Field: 0", "Toggle: 1", "Address: 04", "Data: 0C"]
+        assert fields(found) == want, fields(found)
+        a, b = next((a, b) for a, b, text in found if text.startswith("Data"))
+        wrong = fields(trace.forced("ir", b - 10_000, b + 1_000, 0).decode(decoder))
+        assert wrong != want, wrong
+
+
+@cocotb.test(timeout_time=300, timeout_unit="ms")
+async def test_qi_on_chip(dut):
+    """Qi with the packet made on the chip (qi_tx): the host sends the
+    header and the message, and the chip adds the preamble, each byte's
+    start, parity and stop bits and the checksum. Every time between
+    changes must be a half bit or a whole one; sigrok's Qi decoder must read
+    the bytes, their parities and the checksums."""
+    await reset(dut)
+    trace = pin_trace(dut, qi=0)
+    chip = pe.Chip(sim_port(dut))
+
+    @bridge
+    def play():
+        qi = coded.QiTx(chip, firmware("qi_tx"))
+        qi.send(0x01, [0x80])
+        qi.send(0x28, [0x12, 0x34])
+        qi.flush()
+
+    await play()
+    # The last word is taken as its byte starts: that byte and the
+    # checksum's are still to go, 22 bits of 5000 cycles, and the rest.
+    await ClockCycles(dut.clk, 160_000)
+    trace.stop()
+    edges = [t for t, _ in trace.level("qi")][2:]  # [0], [1]: before the pin drives, and its first low
+    gaps = [b - a for a, b in zip(edges, edges[1:])]
+    assert {g for g in gaps if g < 10_000} == {2500, 5000}, sorted(set(gaps))
+    assert len([g for g in gaps if g >= 10_000]) == 2, sorted(set(gaps))
+    if sigrok.available():
+        found = trace.decode("qi")
+        want = ["01", "80", "81", "Signal Strength: 128", "Checksum OK",
+                "28", "12", "34", "0e", "Proprietary", "Checksum OK"]
+        assert [t for t in texts(found) if "err" in t.lower()] == [], texts(found)
+        got = [t for t in texts(found) if t in want or "Checksum" in t or ":" in t]
+        assert got == want, got
+        a, b = next((a, b) for a, b, text in found if text == "80")
+        wrong = texts(trace.forced("qi", a + 6250, a + 11_250, 0).decode("qi"))
+        assert "Signal Strength: 128" not in wrong, wrong
+
+
+@cocotb.test(timeout_time=300, timeout_unit="ms")
+async def test_em4100_on_chip(dut):
+    """An EM4100 tag with the frame made on the chip (em4100_tx): the host
+    sends the version and the number, a nibble a word, and the chip adds
+    the header, the row and column parities and the stop bit, twice over
+    with no gap. sigrok's EM4100 decoder must find no error and the tag's
+    number."""
+    await reset(dut)
+    trace = pin_trace(dut, data=0)
+    chip = pe.Chip(sim_port(dut))
+
+    @bridge
+    def play():
+        tag = coded.Em4100Tag(chip, firmware("em4100_tx"))
+        tag.send(0x06, 0x001259E3, repeats=2)
+        tag.flush()
+
+    await play()
+    await ClockCycles(dut.clk, 60_000)
+    trace.stop()
+    edges = [t for t, _ in trace.level("data")][2:]
+    gaps = {b - a for a, b in zip(edges, edges[1:])}
+    assert gaps == {2560, 5120}, gaps  # half a bit and a whole one: 256 us, 512 us
+    rows = [[(n >> k) & 1 for k in (3, 2, 1, 0)] for n in (0, 6, 0, 0, 1, 2, 5, 9, 0xE, 3)]
+    bits = ([1] * 9 + [b for r in rows for b in r + [sum(r) % 2]]
+            + [sum(r[k] for r in rows) % 2 for k in range(4)] + [0])
+    want = "".join("10" if b else "01" for b in bits) * 2
+    changes = trace.level("data")
+    level_at = lambda t: [v for at, v in changes if at <= t][-1]
+    got = "".join(str(level_at(edges[0] + 1280 + 2560 * k)) for k in range(256))
+    assert got == want
+    assert level_at(edges[-1] + 1) == 0  # low again after the last
+    if sigrok.available():
+        found = trace.decode("em4100")
+        tags = lambda found: [t for t in texts(found) if t.startswith("Tag")]
+        assert tags(found) == ["Tag: 06001259E3"], tags(found)
+        start = next(a for a, b, text in found if text.startswith("Tag"))
+        assert [t for a, b, t in found if "ERROR" in t and a >= start] == [], texts(found)
+        a = next(a for a, b, t in found if a >= start and t == "Data: 5")
+        wrong = trace.forced("data", a, a + 10_240, 0).decode("em4100")
+        assert tags(wrong) == [], tags(wrong)
+
+
+@cocotb.test(timeout_time=300, timeout_unit="ms")
+async def test_morse_on_chip(dut):
+    """Morse keyed by the chip (morse_tx), a dot of 0.5 ms: the host sends
+    each letter's dots and dashes, and the chip times every mark and gap.
+    sigrok's Morse decoder must read the letters and the words."""
+    await reset(dut)
+    trace = pin_trace(dut, data=0)
+    chip = pe.Chip(sim_port(dut))
+
+    @bridge
+    def play():
+        key = coded.MorseKey(chip, firmware("morse_tx"), unit_ms=0.5)
+        key.send("sos pe 73")
+        key.flush()
+
+    await play()
+    await ClockCycles(dut.clk, 120_000)
+    trace.stop()
+    level = trace.level("data")[2:]  # [0], [1]: before the pin drives, and its first low
+    marks = [(b[0] - a[0]) // 5000 for a, b in zip(level, level[1:]) if a[1] == 1]
+    spaces = [(b[0] - a[0]) // 5000 for a, b in zip(level, level[1:]) if a[1] == 0]
+    assert all((b[0] - a[0]) % 5000 == 0 for a, b in zip(level, level[1:]))
+    assert marks == [1, 1, 1, 3, 3, 3, 1, 1, 1, 1, 3, 3, 1, 1, 3, 3, 1, 1, 1, 1, 1, 1, 3, 3], marks
+    # inside a letter 1, between letters 3, between words 7
+    assert spaces == [1, 1, 3, 1, 1, 3, 1, 1, 7, 1, 1, 1, 3, 7, 1, 1, 1, 1, 3, 1, 1, 1, 1], spaces
+    if sigrok.available():
+        decoder = "morse:timeunit=0.0005"
+        found = texts(trace.decode(decoder, "morse=word"))
+        assert found == ["sos", "pe", "73"], found
         start = level[6][0]  # the o's first dash
         assert level[6][1] == 1 and level[7][0] - start == 15_000
         wrong = texts(trace.forced("data", start + 5000, start + 15_000, 0).decode(decoder, "morse=word"))

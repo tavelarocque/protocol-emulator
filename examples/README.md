@@ -35,10 +35,10 @@ them, so they cannot drift.
 | [`rc5_rx.s`](rc5_rx.s) | RC-5 infrared receiver, through the bit sampler | 9 |
 | [`microwire.s`](microwire.s) | Microwire controller | 10 |
 | [`cec.s`](cec.s) | HDMI-CEC initiator | 38 |
-| [`ir_tx.s`](ir_tx.s) | Infrared burst sender (RC-6 is sent with it) | 7 |
+| [`ir_tx.s`](ir_tx.s) | Infrared burst sender (RC-6 can be sent with it, framed by the driver) | 7 |
 | [`stepper.s`](stepper.s) | Step and direction, for stepper motor drivers | 10 |
 | [`dht.s`](dht.s) | AM2302 / DHT22 and DHT11 sensor reader | 27 |
-| [`bitstream.s`](bitstream.s) | Levels at a fixed rate (Qi, EM4100 and Morse are sent with it) | 3 |
+| [`bitstream.s`](bitstream.s) | Levels at a fixed rate (Qi, EM4100 and Morse can be sent with it, framed by the driver) | 3 |
 | [`tdm_tx.s`](tdm_tx.s) | TDM audio transmitter | 18 |
 | [`tlc5620.s`](tlc5620.s) | TLC5620 DAC writer | 12 |
 | [`pwm.s`](pwm.s) | PWM, RC servo pulses | 8 |
@@ -62,6 +62,10 @@ them, so they cannot drift.
 | [`knx_tx.s`](knx_tx.s) | KNX TP1 sender that reads the ACK | 63 |
 | [`mvb.s`](mvb.s) | MVB train bus, master and slave frames | 112 |
 | [`ltc.s`](ltc.s) | SMPTE linear timecode | 78 |
+| [`rc6_tx.s`](rc6_tx.s) | RC-6 infrared transmitter, the whole frame made on the chip | 118 |
+| [`em4100_tx.s`](em4100_tx.s) | EM4100 tag, parities made on the chip | 119 |
+| [`qi_tx.s`](qi_tx.s) | Qi packets, framing and checksum made on the chip | 105 |
+| [`morse_tx.s`](morse_tx.s) | Morse code keyed by the chip | 19 |
 | [`echo.s`](echo.s) | TX FIFO to RX FIFO, for bring-up | 5 |
 | [`ws2812/`](ws2812) | WS2812 LEDs: the blind firmware test, with its task and hidden test | 16 |
 

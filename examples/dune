@@ -522,3 +522,35 @@
   (with-stdout-to
    spi_mode3.s
    (run %{dep:../bin/firmware_src.exe} spi_mode3 %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets rc6_tx.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   rc6_tx.s
+   (run %{dep:../bin/firmware_src.exe} rc6_tx %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets em4100_tx.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   em4100_tx.s
+   (run %{dep:../bin/firmware_src.exe} em4100_tx %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets qi_tx.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   qi_tx.s
+   (run %{dep:../bin/firmware_src.exe} qi_tx %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets morse_tx.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   morse_tx.s
+   (run %{dep:../bin/firmware_src.exe} morse_tx %{dep:../model/firmware.ml}))))

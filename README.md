@@ -18,8 +18,8 @@ every corner.
 sigrok and DreamSourceLab's DSView, two logic-analyser projects this one
 did not write, ship decoders for 72 protocols read from pins. Four are
 parallel buses of 11 to 16 lines, wider than the chip's 8 protocol pins. Of
-the other 68, **66 run on the frozen v2.3 chip, each judged by the
-catalogue's own decoder.** One failed: FrSky PXX1, whose CRC is computed a
+the other 68, **66 run on the frozen v2.3 chip as firmware, each judged by
+the catalogue's own decoder.** One failed: FrSky PXX1, whose CRC is computed a
 byte at a time from a table, which needs an exclusive-or the instruction set
 does not have. One has no decoder that runs: sigrok's IRMP infrared decoder
 needs a native library the sigrok package does not ship.
@@ -30,9 +30,7 @@ each, and CI recomputes it from the repository on every push.
 |---|---|
 | Protocols decoded from pins in sigrok's and DSView's catalogues | 72 |
 | Parallel buses wider than 8 pins (GPIB, IEEE-488, Z80, Intel 8048) | 4 |
-| Run on the chip, judged by the catalogue's decoder | **66 of 68** |
-| ...with the protocol in firmware | 62 |
-| ...with the framing in the host driver (RC-6, Qi, EM4100, Morse) | 4 |
+| Run on the chip, as firmware, judged by the catalogue's decoder | **66 of 68** |
 | Failed (FrSky PXX1: a table-driven CRC) | 1 |
 | No decoder that runs (IRMP) | 1 |
 
@@ -84,19 +82,18 @@ saw its firmware: 19 of 20 passed.
 ## What else runs
 
 Counted strictly, one protocol per specification and only where the chip
-runs a program of its own for it, **74 protocols have firmware of their
-own**: 45 in this repository's chip-level tests and 29 written blind in the
+runs a program of its own for it, **78 protocols have firmware of their
+own**: 49 in this repository's chip-level tests and 29 written blind in the
 census and its pilot. Apart from the census, 100 protocols run in the
-chip-level tests: those 45; four framed by the host driver on two senders
-that know no code (RC-6 on an infrared burst sender; Qi, EM4100 and Morse on
-a sender of levels at a fixed rate); and 51 device protocols, MIDI, LIN,
-Modbus RTU and 48 devices (a TPM 2.0 among them), on the I2C, SPI,
-Microwire, UART, 1-Wire, JTAG and MDIO engines with the framing in the
-driver. The 48 devices are tests of those engines against real parts' maps,
-not protocols of their own. Of the 126 chip-level tests, 98
-hand the recorded pins to a protocol decoder this project did not write,
-and in 96 of those a fault forced on the wire must change the decoder's
-verdict. Every protocol and its judge is in the [table below](#protocols).
+chip-level tests: those 49, and 51 device protocols, MIDI, LIN, Modbus RTU
+and 48 devices (a TPM 2.0 among them), on the I2C, SPI, Microwire, UART,
+1-Wire, JTAG and MDIO engines with the framing in the driver. The 48
+devices are tests of those engines against real parts' maps, not protocols
+of their own. RC-6, Qi, EM4100 and Morse run twice: with the whole frame
+made on the chip, and framed by the driver on two senders that know no code.
+Of the 130 chip-level tests, 102 hand the recorded pins to a protocol
+decoder this project did not write, and in 100 of those a fault forced on
+the wire must change the decoder's verdict. Every protocol and its judge is in the [table below](#protocols).
 
 **In ten minutes:** [`docs/submission.md`](docs/submission.md) is the
 summary for judges. This page is the map.
@@ -116,7 +113,7 @@ summary for judges. This page is the map.
   added to v1.4 with no RTL change. v2.0 changed one thing, the program
   memory, and eleven more engines followed, again with no RTL change.
   The hardware has been frozen at v2.3 since, and 64 of the 100 protocols
-  came after it, 25 of them with firmware of their own.
+  came after it, 29 of them with firmware of their own.
 - **Ethernet is where the hardware had to grow, and it grew by parts that
   are not Ethernet's.** A bit lasts four clocks, too few for a thread to
   fetch its data, compute a CRC or time an edge. So v2.1 added a packet
@@ -266,14 +263,15 @@ Hardcaml RTL against the reference model.
 | NES gamepad | host | 7 | a pad's shift register written from its data sheet; sigrok's gamepad decoder |
 | Microwire | controller, any number of bits; a 93C46 EEPROM on it | 10 | an EEPROM written from the datasheet; sigrok's Microwire and 93xx decoders |
 | HDMI-CEC | initiator: sends messages, reads each block's acknowledgement, stops at a block that fails | 38 | a follower written from the specification's timing limits; sigrok's CEC decoder |
-| RC-6 infrared | transmitter, 36 kHz carrier included, on a burst sender | 7, framing in the driver | a receiver written from RC-6's rules; sigrok's RC-6 decoder |
+| RC-6 infrared | transmitter, 36 kHz carrier included: leader, mode, double-width toggle bit, address and command made on the chip | 118 | a receiver written from RC-6's rules; sigrok's RC-6 decoder |
 | Step and direction | for stepper motor drivers: moves and ramps, every step exact to the tick | 10 | a DRV8825's inputs written from its timing table; sigrok's stepper motor decoder |
 | AM2302 / DHT22, DHT11 | reader: start pulse, 40 bits told apart by their length, and a flag if the sensor stops answering | 27 | a sensor written from the datasheet, at every timing it allows; sigrok's AM230x decoder |
 | TDM audio | transmitter, any number of 16-bit slots to a frame | 18 | a codec's receiving side written from the format's rules; sigrok's TDM decoder |
 | TLC5620 DAC | its four-wire interface: clocked data, LOAD and LDAC | 12 | the DAC's digital side written from its datasheet; sigrok's TLC5620 decoder |
-| Qi | the packets a power receiver sends a charger, on a sender of levels at a fixed rate | 3, framing in the driver | a demodulator written from Qi's rules; sigrok's Qi decoder |
-| EM4100 | a tag's 64 bits, on the same sender | no new firmware | a reader written from the tag's rules; sigrok's EM4100 decoder |
-| Morse | on the same sender | no new firmware | a listener written from the code's rules; sigrok's Morse decoder |
+| Qi | the packets a power receiver sends a charger: preamble, each byte's start, parity and stop bits, and the checksum made on the chip | 105 | a demodulator written from Qi's rules; sigrok's Qi decoder |
+| EM4100 | a tag's 64 bits: header, row and column parities and stop bit made on the chip, frames back to back | 119 | a reader written from the tag's rules; sigrok's EM4100 decoder |
+| Morse | the host gives each letter's dots and dashes; every mark and gap timed on the chip | 19 | a listener written from the code's rules; sigrok's Morse decoder |
+| RC-6, Qi, EM4100, Morse again | framed by the driver instead, on an infrared burst sender and a sender of levels at a fixed rate, which know no code | 7, 3 | the same judges |
 | MIDI | on the UART transmitter | no new firmware | sigrok's MIDI decoder |
 | LIN | master frames, on the DMX512 transmitter | no new firmware | sigrok's LIN decoder |
 | Modbus RTU | requests, on the UART transmitter | no new firmware | sigrok's Modbus decoder, which checks the CRC |
@@ -325,7 +323,7 @@ the pins are also recorded and handed to sigrok's protocol decoders, which
 this project did not write ([`test/sigrok.py`](test/sigrok.py)). Every
 protocol from I2S down is judged the same way, by sigrok's decoder for it.
 The USB, 1-Wire and WS2812 recordings go to sigrok as well, beside the
-device models. In all but two of the 98 tests (DS1307 and PWM) one bit is
+device models. In all but two of the 102 tests (DS1307 and PWM) one bit is
 then forced on the recorded wire, and the decoder's verdict must change.
 Thirty-three of those protocols are judged by decoders the packaged
 sigrok-cli 0.7.2 does not ship: twenty-two from sigrok's own newer source,

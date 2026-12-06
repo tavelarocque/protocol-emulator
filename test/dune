@@ -546,3 +546,35 @@
   (with-stdout-to
    spi_mode3.hex
    (run %{dep:../bin/firmware_hex.exe} spi_mode3))))
+
+(rule
+ (targets rc6_tx.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   rc6_tx.hex
+   (run %{dep:../bin/firmware_hex.exe} rc6_tx))))
+
+(rule
+ (targets em4100_tx.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   em4100_tx.hex
+   (run %{dep:../bin/firmware_hex.exe} em4100_tx))))
+
+(rule
+ (targets qi_tx.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   qi_tx.hex
+   (run %{dep:../bin/firmware_hex.exe} qi_tx))))
+
+(rule
+ (targets morse_tx.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   morse_tx.hex
+   (run %{dep:../bin/firmware_hex.exe} morse_tx))))

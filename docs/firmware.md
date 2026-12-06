@@ -5,9 +5,9 @@ Every protocol engine, what it does and what it cost. The assembly is in
 the tests run: [`model/firmware.ml`](../model/firmware.ml). Each thread
 has 256 words of program memory, in four pages of 64; every engine here
 fits in one page except the Ethernet transmitter, which crosses into a
-second. The two Ethernet programs are placed at addresses of their own, so
-they are not in `examples/`; their source is in `model/firmware.ml` with
-the rest.
+second, and the RC-6, EM4100 and Qi transmitters, which use two. The two
+Ethernet programs are placed at addresses of their own, so they are not
+in `examples/`; their source is in `model/firmware.ml` with the rest.
 
 ## Engines
 
@@ -41,10 +41,10 @@ the rest.
 | RC-5 infrared receiver | 9 | through the bit sampler as Ethernet uses it, at a five-thousandth of the speed; a remote 20% fast or slow; a transmission cut short is dropped |
 | Microwire controller | 10 | chip select active high, a transfer of any number of bits, one bit each way on every clock; the divider must be 3 or more, since the device's answer passes the input synchroniser |
 | HDMI-CEC initiator | 38 | start bit, blocks of ten bits, the follower's acknowledgement read in each ACK bit; a block that fails ends the message and the rest of it is dropped from the FIFO; seven bit times off the bus after a message. It does not listen before sending or give way to another initiator |
-| Infrared burst sender | 7 | bursts of carrier and the silences between, each a whole number of carrier periods, as the host's words say; RC-6 is sent with it, framed by the driver |
+| Infrared burst sender | 7 | bursts of carrier and the silences between, each a whole number of carrier periods, as the host's words say; RC-6 sent with it is framed by the driver, where the RC-6 transmitter below makes the frame on the chip |
 | Step and direction | 10 | for stepper motor drivers (A4988, DRV8825): a direction level and a pulse for each step, STEP high for two ticks of an exact period; a move is up to 32,768 steps at one speed, a ramp is moves one after another, and each is reported when its last step is made |
 | AM2302 / DHT22 and DHT11 reader | 27 | the start pulse, as long as the host asks; then 40 bits, each read 40 to 45 us after the line rises, where a 0 is over and a 1 is not. Any level that lasts 300 us ends the reading: the host gets zeros for the bits not read and a flag, always four words |
-| Level stream sender | 3 | each bit of each word is the pin's level for one cell, sixteen cells to a word with no gap between words; the line holds its level when the host has no more. Qi packets, EM4100 tags and Morse are sent with it, framed by the driver |
+| Level stream sender | 3 | each bit of each word is the pin's level for one cell, sixteen cells to a word with no gap between words; the line holds its level when the host has no more. Qi packets, EM4100 tags and Morse sent with it are framed by the driver, where the transmitters below make the frames on the chip |
 | TDM audio transmitter | 18 | frames of any number of 16-bit slots on one data line, most significant bit first; frame sync high for the one bit before a frame's first; the clock pauses, low, when the host has no more |
 | TLC5620 writer | 12 | 11 bits clocked into the DAC, a pulse on LOAD, and on request a pulse on LDAC, so several outputs can change together; a tick must be 100 ns or more |
 | PWM, and RC servo pulses | 8 | high time and period each exact to the tick; the two counts live in the two shift registers, which leaves X free to count |
@@ -70,6 +70,10 @@ the rest.
 | KNX TP1 | 63 | 9600 bit/s, 35 us pulses for a 0, characters with even parity, the telegram's checksum made on the chip, and the receiver's ACK read back; the 30 V bus needs a transceiver |
 | MVB (IEC 61375) | 112 | 1.5 Mbit/s Manchester with the start delimiters, master and slave frames and each block's check sequence made on the chip; at 50 MHz no whole number of clocks makes a bit, so the test runs at 48 MHz; the end delimiter follows published descriptions, not the standard's text |
 | SMPTE linear timecode | 78 | biphase mark, 80-bit frames with BCD time, user bits, the polarity bit computed ahead and the sync word, 25 frames a second; the host gives each frame's time |
+| RC-6 infrared transmitter | 118 | the whole frame from the mode, toggle bit, address and command: the 36 kHz carrier, the leader, the double-width toggle bit, every half bit exactly 16 carrier periods and the carrier unbroken where two lit halves meet; two pages, one for each field |
+| EM4100 tag | 119 | the header, ten rows each with its even parity, the four column parities and the stop bit, Manchester coded at 64 field periods a bit, frames back to back; the column parities kept in the CRC register as a 4-bit exclusive-or; two pages |
+| Qi transmitter | 105 | the preamble, each byte with its start bit, odd parity and stop bit, and the checksum, at 2 kbit/s with a change at the start of every bit and in the middle of a 1; the checksum is the low byte of the CRC register, an 11-bit exclusive-or of the frames; two pages |
+| Morse key | 19 | dots, dashes and the gaps inside letters, between letters and between words, each a whole number of units, from a word a letter |
 
 Everything from the I2C target down to CAN was written after the hardware
 was frozen at v1.4, as firmware alone.

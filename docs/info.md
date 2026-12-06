@@ -94,7 +94,9 @@ if you use them. They are a second file because MicroPython compiles a
 module whole, and on an RP2040 one file with every driver no longer fits
 in memory. A third, `host/extra_protocols.py`, has the drivers for step
 and direction, AM2302 / DHT22 and DHT11 sensors, TDM audio, the TLC5620
-DAC, Qi packets, EM4100 tags and Morse. The protocols added after them
+DAC, and Qi packets, EM4100 tags and Morse as levels the driver works out;
+`host/coded_protocols.py` has RC-6, EM4100, Qi and Morse with the frames
+made on the chip. The protocols added after them
 have a file each, named for their group: `host/i2c2_protocols.py` (LTC2607,
 MCP23017, SBUS), `motion_protocols.py` (DShot, XY2-100, a caliper's port),
 `i3c_protocols.py`, `auto_protocols.py` (SENT, J1850 VPW),

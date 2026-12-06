@@ -63,11 +63,6 @@ SAME_PROTOCOL = {
 # computed, so rule 4 could not see them).
 TOO_WIDE = {"gpib": 16, "ieee488": 16, "z80": 11, "mcs48": 14}
 
-# Protocols whose chip-level test runs the chip as a plain sender (an
-# infrared burst sender, or levels at a fixed rate) with the framing done by
-# the host driver (README, "What else runs").
-HOST_FRAMED = {"ir_rc6", "qi", "em4100", "morse"}
-
 # Census and pilot outcomes, as the results files report them. The folder
 # must exist; the result is the one the file states.
 CENSUS = {
@@ -186,8 +181,6 @@ def main():
             assert os.path.isdir(os.path.join(ROOT, folder)), folder
             label = {"pass": "runs", "fail": "failed", "no judge": "no judge"}[result]
             rows.append((proto, where, label, f"{stage}, `{folder}/`"))
-        elif proto in tested and proto in HOST_FRAMED:
-            rows.append((proto, where, "runs", "chip-level test in `test/test.py`; framing in the host driver"))
         elif proto in tested:
             rows.append((proto, where, "runs", "chip-level test in `test/test.py`"))
         else:
@@ -203,8 +196,7 @@ def main():
     ]
     summary = (f"{len(rows)} protocols decoded from pins in the two catalogues; "
                f"{count['needs more pins']} need more than 8 pins; of the {fits} that fit, "
-               f"{count['runs']} run ({sum(1 for r in rows if 'host driver' in r[3])} of them framed by the host driver), "
-               f"{count['failed']} failed, {count['no judge']} has no decoder that runs"
+               f"{count['runs']} run, {count['failed']} failed, {count['no judge']} has no decoder that runs"
                + (f", {len(missing)} have NO EVIDENCE: {', '.join(missing)}" if missing else ""))
     print(summary)
     text = summary + ".\n\n" + "\n".join(lines) + "\n"

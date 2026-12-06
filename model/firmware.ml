@@ -2806,6 +2806,174 @@ let rc6_runs ~toggle ~address ~command =
 
 let rc6_words ~toggle ~address ~command = ir_tx_words (rc6_runs ~toggle ~address ~command)
 
+(* RC-6 infrared transmitter, mode 0 frames and the rest, carrier included,
+   the whole frame made on the chip: the host gives the mode, the toggle
+   bit, the address and the command. In units of 16 periods of the 36 kHz
+   carrier (444 us): a leader lit for 6 and dark for 2; a start bit, 1;
+   three mode bits; the toggle bit, twice as long as the others; 8 address
+   and 8 command bits, most significant first. A 1 is lit then dark, a 0
+   dark then lit (the other way round from RC-5), and where two lit halves
+   meet the carrier runs on unbroken. At least 6 units dark follow.
+
+   Pins: P0 = the LED, push-pull, high = lit (side-set). Config:
+   [rc6_tx_config]: sideset_base 0, sideset_count 1; threshold 16; out
+   most significant bit first; CLKDIV makes a tick half a carrier period:
+   139 for 36 kHz at 10 MHz.
+
+   Host protocol: two TX words a frame ([rc6_tx_words]): the toggle bit in
+   bit 3 and the mode in bits 2:0; then the address in bits 15:8 and the
+   command in bits 7:0.
+
+   Timing: a unit is 32 ticks. Each half of a bit is one block of exactly
+   32, and the block that ends a bit fetches the next and jumps, in its
+   last three ticks, to the block that starts it (a block entered by the
+   conditional jump starts a tick early, with an instruction that keeps the
+   line as it was). A lit block alternates the LED every tick, so a burst
+   is always whole carrier periods. Which field is being sent is the page:
+   the mode bits run in page 0, the address and command in page 1, and the
+   blocks are the same in both but for what they do when the OSR runs
+   out. *)
+let rc6_tx =
+  {|
+        .side_set 1
+frame:  pull                side 0        ; word 1: toggle in bit 3, mode in bits 2:0
+        set x, 2            side 0
+ld1:    set y, 29           side 1        ; leader: 3 x 32 carrier periods
+        nop                 side 0
+ld2:    nop                 side 1
+        jmp y-- ld2         side 0
+        nop                 side 1
+        jmp x-- ld1         side 0
+        out null, 12        side 0        ; leader's dark, 64 ticks: t1
+        out y, 1            side 0        ; t2: the toggle bit,
+        mov isr, y          side 0        ; t3: kept in the ISR
+        set y, 18           side 0        ; t4
+ldk:    jmp y-- ldk         side 0 [2]    ; t5..t61
+        nop                 side 0 [1]    ; t62, t63
+        jmp L1              side 0        ; t64: the start bit, a 1
+L1:     set y, 12           side 1        ; a 1's lit half: t1
+        nop                 side 0        ; t2
+l1l:    nop                 side 1        ; t3..t28
+        jmp y-- l1l         side 0
+        nop                 side 1        ; t29
+        nop                 side 0        ; t30
+        nop                 side 1        ; t31
+        jmp D1              side 0        ; t32
+D1:     jmp !osre d1n       side 0        ; a 1's dark half: t1, bits left?
+        jmp sd              side 0        ; t2: the mode field is over
+d1n:    set y, 26           side 0        ; t2
+d1l:    jmp y-- d1l         side 0        ; t3..t29
+        out x, 1            side 0        ; t30: the next bit
+        jmp !x D0           side 0        ; t31
+        jmp L1              side 0        ; t32
+D0:     set y, 29           side 0        ; a 0's dark half: t0 (the last unit's t32)
+d0l:    jmp y-- d0l         side 0        ; t1..t30
+        nop                 side 0        ; t31
+        jmp L0              side 0        ; t32
+L0:     jmp !osre l0n       side 1        ; a 0's lit half: t1, bits left?
+        jmp sl              side 0        ; t2: the mode field is over
+l0n:    set y, 11           side 0        ; t2
+l0l:    nop                 side 1        ; t3..t26
+        jmp y-- l0l         side 0
+        nop                 side 1        ; t27
+        nop                 side 0        ; t28
+        nop                 side 1        ; t29
+        out x, 1            side 0        ; t30: the next bit
+        jmp !x D0           side 1        ; t31
+        jmp L1              side 0        ; t32
+sd:     set y, 24           side 0        ; after the mode field, in a dark half: t3
+sdl:    jmp y-- sdl         side 0        ; t4..t28
+        set page, 1         side 0        ; t29
+        mov x, isr          side 0        ; t30: the toggle bit
+        jmp !x T0           side 0        ; t31
+        jmp T1              side 0        ; t32
+.page 0
+sl:     set y, 11           side 1        ; after the mode field, in a lit half: t3
+        nop                 side 0        ; t4
+sll:    nop                 side 1        ; t5..t28
+        jmp y-- sll         side 0
+        set page, 1         side 1        ; t29
+        mov x, isr          side 0        ; t30: the toggle bit
+        jmp !x T0           side 1        ; t31
+        jmp T1              side 0        ; t32
+
+.align
+T1:     set y, 30           side 1        ; toggle 1: 2 units lit, t1
+        nop                 side 0        ; t2
+t1l:    nop                 side 1        ; t3..t64
+        jmp y-- t1l         side 0
+        pull                side 0        ; then 2 dark: t1, word 2 (address, command)
+        set y, 28           side 0 [1]    ; t2, t3
+t1d:    jmp y-- t1d         side 0 [1]    ; t4..t61
+        out x, 1            side 0        ; t62: the first bit
+        jmp !x D0b          side 0        ; t63
+        jmp L1b             side 0        ; t64
+T0:     pull                side 0        ; toggle 0: 2 units dark, t0; word 2
+        set y, 30           side 0 [1]    ; t1, t2
+t0d:    jmp y-- t0d         side 0 [1]    ; t3..t64
+        set y, 28           side 1        ; then 2 lit: t65
+        nop                 side 0        ; t66
+t0l:    nop                 side 1        ; t67..t124
+        jmp y-- t0l         side 0
+        nop                 side 1        ; t125
+        out x, 1            side 0        ; t126: the first bit
+        jmp !x D0b          side 1        ; t127
+        jmp L1b             side 0        ; t128
+L1b:    set y, 12           side 1        ; page 1's blocks: as page 0's
+        nop                 side 0
+l1lb:   nop                 side 1
+        jmp y-- l1lb        side 0
+        nop                 side 1
+        nop                 side 0
+        nop                 side 1
+        jmp D1b             side 0
+D1b:    jmp !osre d1nb      side 0
+        jmp endf            side 0        ; t2: the frame's last bit was a 1
+d1nb:   set y, 26           side 0
+d1lb:   jmp y-- d1lb        side 0
+        out x, 1            side 0
+        jmp !x D0b          side 0
+        jmp L1b             side 0
+D0b:    set y, 29           side 0
+d0lb:   jmp y-- d0lb        side 0
+        nop                 side 0
+        jmp L0b             side 0
+L0b:    jmp !osre l0nb      side 1
+        jmp slb             side 0
+l0nb:   set y, 11           side 0
+l0lb:   nop                 side 1
+        jmp y-- l0lb        side 0
+        nop                 side 1
+        nop                 side 0
+        nop                 side 1
+        out x, 1            side 0
+        jmp !x D0b          side 1
+        jmp L1b             side 0
+slb:    set y, 13           side 1        ; the frame's last bit was a 0: t3
+        nop                 side 0        ; t4
+slbl:   nop                 side 1        ; t5..t32
+        jmp y-- slbl        side 0
+endf:   set y, 31           side 0        ; at least 6 units dark after the frame
+e:      jmp y-- e           side 0 [6]
+        set page, 0         side 0
+        jmp frame           side 0
+|}
+;;
+
+let rc6_tx_config ~clkdiv =
+  { Isa.Thread_config.default with
+    sideset_base = 0
+  ; sideset_count = 1
+  ; threshold = 16
+  ; out_msb_first = true
+  ; clkdiv
+  }
+;;
+
+let rc6_tx_words ?(mode = 0) ~toggle ~address ~command () =
+  [ (Bool.to_int toggle lsl 3) lor (mode land 7); ((address land 0xFF) lsl 8) lor (command land 0xFF) ]
+;;
+
 (* Step and direction, for stepper motor drivers (A4988, DRV8825 and the
    like): a direction level and one pulse for each step, at an exact
    period.
@@ -3068,6 +3236,396 @@ let morse_cells text =
   |> List.intersperse ~sep:(List.init 7 ~f:(fun _ -> 0))
   |> List.concat
   |> fun cells -> cells @ List.init 7 ~f:(fun _ -> 0)
+;;
+
+
+(* An EM4100 tag's answer with the whole frame made on the chip: the host
+   gives the ten nibbles of the version and the number, and the chip adds
+   the header, every row's parity, the four column parities and the stop
+   bit. 64 bits, Manchester coded, each 64 periods of the reader's 125 kHz
+   field: nine 1s; ten rows of four bits, most significant first, each
+   followed by its even parity; the four columns' even parities; a 0. A 1
+   is high then low. Frames follow each other with no gap while the host
+   says another is coming; after the last the line rests low.
+
+   Pins: P0 = the signal that switches the tag's load, push-pull. Config:
+   [em4100_tx_config]: set_base 0; threshold 4; out most significant bit
+   first; the CRC register as a 4-bit exclusive-or of the rows (polynomial
+   0x8, from 0); start at [start]; CLKDIV is the clock over the field: a
+   half bit is 32 ticks, a bit 64.
+
+   Host protocol: ten TX words a frame ([em4100_tx_words]), a nibble each
+   in bits 15:12, the version's two first. In the tenth, bit 11 says that
+   another frame follows straight on.
+
+   How: the CRC register takes one bit from every OUT, and with polynomial
+   0x8 it is a 4-bit register that shifts each bit in at the top: after
+   four bits it holds the exclusive-or of what it held and those four. So
+   it is the column parities, kept as the rows go by, with nothing else to
+   do. A row's own parity is Y, flipped by every 1. The column parities come
+   out of the register first column in bit 0, and are reversed through the
+   ISR to go out in order. A bit's level changes at t0 and t32 of its 64
+   ticks, and the jump to the next bit lands exactly on its t0 (a block
+   entered by the conditional jump starts a tick early, with a nop). *)
+let em4100_tx =
+  {|
+hdr:    set pins, 1 [15]        ; header cells 1 to 8, a 1 each: t0
+        nop [15]                ; t16
+        set pins, 0 [15]        ; t32
+        nop [14]                ; t48..t62
+        jmp y-- hdr             ; t63
+        set pins, 1 [15]        ; header cell 9: t0
+        nop [15]                ; t16
+        set pins, 0             ; t32
+        set y, 0                ; t33: the row's parity so far
+        out x, 1                ; t34: its first bit
+        nop [15]                ; t35..t50
+        nop [10]                ; t51..t61
+        jmp !x B0               ; t62
+        jmp B1                  ; t63
+B0:     nop                     ; t63: a 0, low then high
+        set pins, 0 [15]        ; t0
+        nop [15]                ; t16
+        set pins, 1             ; t32
+        jmp tail                ; t33
+B1:     set pins, 1             ; a 1, high then low: t0
+        jmp !y b1z              ; t1: the parity flips
+        set y, 0                ; t2
+        jmp b1w                 ; t3
+b1z:    set y, 1                ; t2
+        nop                     ; t3
+b1w:    nop [15]                ; t4..t19
+        nop [11]                ; t20..t31
+        set pins, 0             ; t32
+        nop                     ; t33
+tail:   jmp !osre more          ; t34: is the row's nibble over?
+        nop [15]                ; t35..t50
+        nop [10]                ; t51..t61
+        jmp !y P0               ; t62: its even parity bit next
+        jmp P1                  ; t63
+more:   out x, 1                ; t35: the next bit
+        nop [15]                ; t36..t51
+        nop [9]                 ; t52..t61
+        jmp !x B0               ; t62
+        jmp B1                  ; t63
+P0:     nop                     ; t63: parity 0
+        set pins, 0 [15]        ; t0
+        nop [15]                ; t16
+        set pins, 1             ; t32
+        jmp ptail               ; t33
+P1:     set pins, 1 [15]        ; parity 1: t0
+        nop [15]                ; t16
+        set pins, 0             ; t32
+        nop                     ; t33
+ptail:  mov x, isr              ; t34: rows left
+        jmp x-- prow            ; t35
+        set page, 1             ; t36: none: the column parities
+        jmp cols                ; t37
+.page 0
+prow:   mov isr, x              ; t36
+        set y, 0                ; t37
+        pull                    ; t38: the next row
+        out x, 1                ; t39: its first bit
+        nop [15]                ; t40..t55
+        nop [5]                 ; t56..t61
+        jmp !x B0               ; t62
+        jmp B1                  ; t63
+
+.align
+start:  set pins, 0             ; the line rests low
+        pull                    ; the first row of a tag (stalls, line low)
+        mov crc, null           ; the column parities start from 0
+        set x, 9
+        mov isr, x              ; the rows after the first
+        set y, 7                ; header cells 1 to 8
+        set page, 0
+        jmp hdr
+.page 1
+cols:   mov x, crc              ; t38: column parities, the first in bit 0
+        out y, 1                ; t39: another tag follows? (bit 11, last row)
+        mov osr, x              ; t40
+        out null, 12            ; t41
+        out x, 1                ; t42: reversed through the ISR, so that
+        in x, 1                 ; t43: the first goes out first
+        out x, 1                ; t44
+        in x, 1                 ; t45
+        out x, 1                ; t46
+        in x, 1                 ; t47
+        out x, 1                ; t48
+        in x, 1                 ; t49
+        mov osr, isr            ; t50
+        out x, 1                ; t51: the first
+        nop [9]                 ; t52..t61
+        jmp !x C0               ; t62
+        jmp C1                  ; t63
+C0:     nop                     ; t63
+        set pins, 0 [15]        ; t0
+        nop [15]                ; t16
+        set pins, 1             ; t32
+        jmp ctail               ; t33
+C1:     set pins, 1 [15]        ; t0
+        nop [15]                ; t16
+        set pins, 0             ; t32
+        nop                     ; t33
+ctail:  jmp !osre cmore         ; t34
+        nop [15]                ; t35..t50
+        nop [11]                ; t51..t62
+        jmp S0                  ; t63: the stop bit
+cmore:  out x, 1                ; t35
+        nop [15]                ; t36..t51
+        nop [9]                 ; t52..t61
+        jmp !x C0               ; t62
+        jmp C1                  ; t63
+S0:     set pins, 0 [15]        ; stop bit 0: t0
+        nop [15]                ; t16
+        set pins, 1             ; t32
+        jmp !y last             ; t33
+        pull                    ; t34: another tag, straight on
+        mov crc, null           ; t35
+        set x, 9                ; t36
+        mov isr, x              ; t37
+        set y, 7                ; t38
+        set page, 0             ; t39
+        nop [15]                ; t40..t55
+        nop [6]                 ; t56..t62
+        jmp hdr                 ; t63
+.page 1
+last:   nop [15]                ; t34..t49
+        nop [12]                ; t50..t62
+        jmp start               ; t63: low from the next t0
+|}
+;;
+
+let em4100_tx_config ~clkdiv source =
+  { Isa.Thread_config.default with
+    set_base = 0
+  ; set_count = 1
+  ; threshold = 4
+  ; out_msb_first = true
+  ; crc_poly = 0x8
+  ; crc_init = 0
+  ; start = Asm.label source "start"
+  ; clkdiv
+  }
+;;
+
+(* A tag's ten words, [more] if another tag follows straight on. *)
+let em4100_tx_words ?(more = false) ~version ~id () =
+  let nibbles = [ (version lsr 4) land 0xF; version land 0xF ] @ List.init 8 ~f:(fun k -> (id lsr (28 - (4 * k))) land 0xF) in
+  List.mapi nibbles ~f:(fun i n -> (n lsl 12) lor if i = 9 && more then 1 lsl 11 else 0)
+;;
+
+(* Qi packets made on the chip: the host gives the header and the message
+   bytes, and the chip sends the preamble, frames each byte with its start
+   bit, odd parity and stop bit, and adds the checksum, the exclusive-or of
+   them all. The signal is the one [qi_cells] describes: 2 kbit/s, the line
+   changing at the start of every bit and in the middle of a 1; a preamble
+   of eleven 1s; after the checksum's stop bit one more change, two bit
+   times there, and the line low.
+
+   Pins: P0 = the signal that switches the receiver's modulation load,
+   push-pull. Config: [qi_tx_config]: set_base 0; threshold 8; the CRC
+   register follows IN, polynomial 0x400 from 0; start at [start]; CLKDIV is
+   the clock over 400 kHz: a bit is 200 ticks.
+
+   Host protocol: one TX word a byte ([qi_tx_words]), in bits 7:0, the
+   header first; bit 8 marks the packet's last byte. The next packet waits
+   for its header with the line low.
+
+   How: before a byte goes out, a loop shifts its bits from the OSR into the
+   ISR, with its parity in which of two copies of the loop is running, and
+   adds the parity bit, the stop bit and the byte's flags; the ISR then
+   becomes the OSR, with a 0 below the frame for the start bit. Those eleven
+   IN bits a byte also go to the CRC register, which with polynomial 0x400
+   is an 11-bit exclusive-or of the frames: its low byte is the checksum.
+   The line's level is kept in the ISR while a byte is sent and in Y while
+   the next is built, in the last bit's second half; a bit's changes come at
+   t0 and t100 of its 200 ticks whichever way the program goes. *)
+let qi_tx =
+  {|
+bit:    mov x, isr              ; t198: the line's level, kept in the ISR
+        jmp !x up               ; t199
+        set pins, 0             ; t0: every bit starts with a change
+        mov isr, null           ; t1
+        jmp got                 ; t2
+up:     set pins, 1             ; t0
+        set x, 1                ; t1
+        mov isr, x              ; t2
+got:    out x, 1                ; t3: the bit
+        jmp !x zero             ; t4
+        set x, 22               ; t5..t97
+bw1:    jmp x-- bw1 [3]
+        mov x, isr              ; t98
+        jmp !x up2              ; t99
+        set pins, 0             ; t100: a 1 changes in its middle too
+        mov isr, null           ; t101
+        jmp mid                 ; t102
+up2:    set pins, 1             ; t100
+        set x, 1                ; t101
+        mov isr, x              ; t102
+mid:    jmp y-- rest            ; t103: more bits in this byte?
+        out x, 2                ; t104: no, the stop bit: this byte's flags
+        mov y, isr              ; t105: the level, kept in Y for now
+        jmp !x pnext            ; t106: 0, another byte
+        set page, 1             ; t107: 1, the checksum next; 2, the end
+        jmp x-- dec             ; t108
+.page 0
+pnext:  pull                    ; t107: the next byte
+pentry: jmp build [11]          ; t108..t119
+build:  mov isr, null           ; t120: the byte's bits into the ISR (and the
+ppE:    out x, 1                ; checksum register), its parity in which of
+        in x, 1                 ; these two loops runs: 4 ticks a bit, t121..
+        jmp !x ez
+        jmp !isrf ppO
+        jmp pO
+ez:     jmp !isrf ppE
+        jmp pE
+ppO:    out x, 1
+        in x, 1
+        jmp !x oz
+        jmp !isrf ppE
+        jmp pE
+oz:     jmp !isrf ppO
+        jmp pO
+pO:     in null, 1              ; t154: an odd count of 1s: parity 0
+        jmp pst                 ; t155
+pE:     set x, 1                ; t154: an even count: parity 1
+        in x, 1                 ; t155
+pst:    set x, 1                ; t156
+        in x, 1                 ; t157: the stop bit
+        out x, 2                ; t158: the flags, for after it
+        in x, 2                 ; t159
+        mov osr, isr            ; t160
+        out null, 3             ; t161: the 0 below the frame is its start bit
+        mov isr, y              ; t162: the level back
+        set y, 10               ; t163: eleven bits
+        set x, 31               ; t164..t196
+bw5:    jmp x-- bw5
+        jmp bit                 ; t197
+zero:   set x, 31 [1]           ; t5..t102
+bw0:    jmp x-- bw0 [2]
+        jmp y-- rest            ; t103 (a 0 is never a stop bit)
+rest:   set x, 22               ; t104..t196
+bw2:    jmp x-- bw2 [3]
+        jmp bit                 ; t197
+
+.align
+start:  set pins, 0             ; the line rests low
+idle:   pull                    ; a packet's header (stalls, line low)
+        mov crc, null           ; the checksum starts from 0
+        set y, 10               ; the preamble: eleven 1s, from low
+pre:    set pins, 1             ; t0
+        set x, 13               ; t1..t99
+pw1:    jmp x-- pw1 [6]
+        set pins, 0             ; t100
+        jmp y-- pmore           ; t101
+        set y, 0                ; t102: the line is low
+        set page, 0             ; t103
+        jmp pentry [3]          ; t104..t107
+.page 1
+pmore:  set x, 31               ; t102..t198
+pw2:    jmp x-- pw2 [2]
+        jmp pre                 ; t199
+dec:    jmp !x csum             ; t109
+        jmp end                 ; t110
+csum:   mov x, crc              ; t110: the checksum, the register's low byte
+        mov isr, null           ; t111
+        in x, 8                 ; t112
+        in null, 1              ; t113
+        set x, 1                ; t114
+        in x, 1                 ; t115
+        in null, 6              ; t116: checksum | 2 << 8, 2 meaning "the end"
+        mov osr, isr            ; t117
+        set page, 0             ; t118
+        jmp build               ; t119
+.page 1
+end:    set x, 28               ; t111..t198: after the checksum's stop bit
+ew:     jmp x-- ew [2]
+        jmp !y eup              ; t199: the line changes once more,
+        set pins, 0             ; t200
+        jmp erest               ; t201
+eup:    set pins, 1             ; t200
+        set x, 27 [6]           ; t201..t599: two bit times
+ew2:    jmp x-- ew2 [13]
+        set pins, 0             ; t600
+erest:  set y, 1                ; then rests low
+er1:    set x, 31
+er2:    jmp x-- er2 [15]
+        jmp y-- er1
+        jmp idle
+|}
+;;
+
+let qi_tx_config ~clkdiv source =
+  { Isa.Thread_config.default with
+    set_base = 0
+  ; set_count = 1
+  ; threshold = 8
+  ; crc_in = true
+  ; crc_poly = 0x400
+  ; crc_init = 0
+  ; start = Asm.label source "start"
+  ; clkdiv
+  }
+;;
+
+let qi_tx_words ~header message =
+  let bytes = header :: message in
+  List.mapi bytes ~f:(fun i b -> (b land 0xFF) lor if i = List.length bytes - 1 then 1 lsl 8 else 0)
+;;
+
+(* Morse code keyed by the chip: the host gives each letter's dots and
+   dashes, and the chip times them: a dot one unit of key down, a dash
+   three, one unit up between them, three between letters and seven
+   between words.
+
+   Pins: P0 = the key, push-pull, high = down. Config: [morse_tx_config]:
+   set_base 0; threshold 16; out most significant bit first; CLKDIV is a
+   unit over 10 ticks: 60,000 for 60 ms (20 words a minute) at 10 MHz.
+
+   Host protocol: one TX word a letter ([morse_tx_words]): the number of
+   marks less one in bits 15:13, the marks from bit 12 down, 1 for a dash,
+   and bit 0 set on a word's last letter. The key stays up while the host
+   has no more. *)
+let morse_tx =
+  {|
+start:  set pins, 0             ; the key is up
+        jmp tail
+el:     set pins, 1 [8]         ; key down: t0..t8
+        jmp !x dot              ; t9: a dot, or
+        nop [15]                ; a dash: t10..t25
+        nop [3]                 ; t26..t29
+dot:    set pins, 0 [7]         ; key up: t0..t7
+        out x, 1                ; t8: the next element
+        jmp y-- el              ; t9
+        mov x, osr              ; t10: the letter is over; the word too?
+        jmp !x lgap             ; t11
+        set x, 25               ; t12..t64: a word's gap, 7 units
+ww:     jmp x-- ww [1]
+        jmp tail                ; t65
+lgap:   nop [13]                ; t12..t25: a letter's gap, 3 units
+tail:   pull                    ; t26: the next letter
+        out y, 3                ; t27: its elements, less one
+        out x, 1                ; t28: the first
+        jmp el                  ; t29
+|}
+;;
+
+let morse_tx_config ~clkdiv =
+  { Isa.Thread_config.default with set_base = 0; set_count = 1; threshold = 16; out_msb_first = true; clkdiv }
+;;
+
+let morse_tx_words text =
+  String.split (String.lowercase text) ~on:' '
+  |> List.filter ~f:(fun w -> not (String.is_empty w))
+  |> List.concat_map ~f:(fun word ->
+    String.to_list word
+    |> List.mapi ~f:(fun i c ->
+      let code = List.Assoc.find_exn morse_code c ~equal:Char.equal in
+      let marks =
+        String.foldi code ~init:0 ~f:(fun k acc mark -> if Char.equal mark '-' then acc lor (1 lsl (12 - k)) else acc)
+      in
+      ((String.length code - 1) lsl 13) lor marks lor if i = String.length word - 1 then 1 else 0))
 ;;
 
 (* TDM audio (the DSP or PCM format of audio codecs): one data line
@@ -6052,4 +6610,8 @@ let all =
   ; "knx_tx", knx_tx
   ; "mvb", mvb
   ; "ltc", ltc
+  ; "rc6_tx", rc6_tx
+  ; "em4100_tx", em4100_tx
+  ; "qi_tx", qi_tx
+  ; "morse_tx", morse_tx
   ]
