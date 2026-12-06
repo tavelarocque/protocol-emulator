@@ -22,6 +22,30 @@ clock; the frame itself is still a program. The hardware has been frozen at
 v2.3 since, and 64 of the 100 protocols in the repository came after that, as
 firmware or host framing alone ([`firmware.md`](firmware.md) has the history).
 
+## Every protocol in two outside catalogues
+
+The strongest test of flexibility this project could find is not a sample
+but a whole list someone else wrote. sigrok and DreamSourceLab's DSView, two
+logic-analyser projects, ship decoders for 72 protocols read from pins
+([`flex/COVERAGE.md`](../flex/COVERAGE.md) lists every one with its
+evidence, and [`flex/coverage.py`](../flex/coverage.py) recomputes it from the
+repository in CI on every push).
+
+| Coverage of sigrok's and DSView's catalogues | |
+|---|---|
+| Protocols decoded from pins | 72 |
+| Parallel buses wider than the chip's 8 protocol pins (GPIB, IEEE-488, Z80, Intel 8048) | 4 |
+| **Run on the frozen chip, each judged by the catalogue's own decoder** | **66 of 68** |
+| ...with the protocol in firmware / framed by the host driver (RC-6, Qi, EM4100, Morse) | 62 / 4 |
+| Failed: FrSky PXX1, whose CRC is a byte-at-a-time table lookup the chip has no exclusive-or for | 1 |
+| No decoder that runs: sigrok's IRMP needs a native library the package does not ship | 1 |
+
+29 of the 66 were written blind, by agents with only the instruction-set
+document and the simulator (the census below, and its pilot). Across all 45
+passing blind hand-ins, getting from a task sheet to a program that passed a
+hidden test took a median of 18 simulator runs (6 to 46), and the programs ran
+a median of 59 instructions (13 to 247).
+
 ## The census: protocols nobody here chose
 
 Protocols this project chose cannot show whether the chip handles ones it was
@@ -59,17 +83,23 @@ work did not fit at 7.88 cycles a bit when packet framing moved from host to
 firmware). The limits: programmers were AI agents, not people; the census was
 judged on the reference model; and every departure is listed in the results.
 To verify the hardware matches, all 45 passing hand-ins across Round 1, Part A
-and Part B also run on the Hardcaml RTL in CI through the chip's SPI slave
+and Part B, and the pilot's 3 programs, also run on the Hardcaml RTL in CI through the chip's SPI slave
 port and packet buffer, matching cycle-for-cycle on pin events and RX words
 (`census_rtl` job).
 
 ## What runs, and how it is judged
 
+| Counted strictly: one per specification | |
+|---|---|
+| Protocols with a program of their own on the chip | **74** |
+| ...in the repository's chip-level tests | 45 |
+| ...written blind in the census and its pilot | 29 |
+
 | In the repository's tests | |
 |---|---|
 | Protocols with firmware of their own | 45 |
 | Framed by the driver on two senders that know no code (RC-6; Qi, EM4100, Morse) | 4 |
-| Device protocols on those engines (MIDI, LIN, Modbus RTU and 48 devices) | 51 |
+| Device protocols on those engines (MIDI, LIN, Modbus RTU and 48 devices, which test the engines against real parts' maps) | 51 |
 | Chip-level cocotb tests | 126 |
 | Of those, judged by a protocol decoder this project did not write | 98 |
 | Of the 98, with a fault forced on the wire that must change the verdict | 96 |
@@ -103,7 +133,7 @@ in the browser in [`playground.html`](playground.html).
 | Are the proofs' memories the chip's? | Yosys proof against IHP's models of the SRAM macros | [`formal/`](../formal), `ocaml` job |
 | Does the RTL behave like the reference model? | 400 random two-thread programs compared every cycle; coverage that fails the build on any zero | `sim/lockstep.ml`, [`coverage-closure.md`](coverage-closure.md) |
 | Do the protocols work on the gates? | The cocotb suite again on the post-layout netlist (`gl_test`), plus 11 core protocol and host-driver tests annotated with extracted post-layout cell `IOPATH` delays across fast, slow and typical SDF corners (33/33 runs, `gl_sdf`; wire delays and setup/hold are covered by OpenSTA) | `gl_test`, `gl_sdf` jobs |
-| Do the blind-census programs match the RTL? | All 45 passing blind-census hand-ins loaded over SPI and compared cycle-for-cycle on pins and RX words against the reference model | [`flex/run_on_chip.py`](../flex/run_on_chip.py), `census_rtl` job |
+| Do the blind-census programs match the RTL? | All 45 passing blind-census hand-ins and the pilot's 3 programs loaded over SPI and compared cycle-for-cycle on pins and RX words against the reference model | [`flex/run_on_chip.py`](../flex/run_on_chip.py), `census_rtl` job |
 | Would the tests notice a bug? | 400 planted bugs, kept as code; the build fails if one survives | [`verification-layers.md`](verification-layers.md) |
 | Does the real driver work? | The MicroPython driver, unchanged, in cocotb and across 8/8 scenarios (UART, I2C, SPI, JTAG, SWD, 1-Wire, PS/2) plus timed USB handshakes on an emulated RP2040 wired to the RTL | `test/board_emu`, `board` job |
 

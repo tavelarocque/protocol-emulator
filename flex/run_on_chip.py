@@ -2,15 +2,16 @@
 # SPDX-FileCopyrightText: © 2026 Tave La Rocque
 # SPDX-License-Identifier: Apache-2.0
 """Run all 45 passing blind census firmware hand-ins (Round 1, Round 2 Part A,
-and Round 2 Part B) on the actual Hardcaml RTL (or post-layout gate netlist)
-through the chip's SPI slave port and packet buffer, and compare both pin
-events (cycle-for-cycle) and RX words against the reference model
+and Round 2 Part B) and the 3 programs of the census pilot on the actual
+Hardcaml RTL (or post-layout gate netlist) through the chip's SPI slave port
+and packet buffer, and compare both pin events (cycle-for-cycle) and RX words
+against the reference model
 (docs/playground.html JS bundle via node).
 
 Usage:
   python3 flex/run_on_chip.py [--gates] [--all] [--check-model] [PROTOCOL ...]
 
-By default runs all 45 passing blind-census hand-ins. Pass --check-model to
+By default runs all 45 passing blind-census hand-ins and the 3 pilot programs. Pass --check-model to
 validate assembly, reference model execution, and RX quiescence locally
 without invoking iverilog/cocotb.
 """
@@ -89,7 +90,8 @@ def _i2c_target_stim():
     return stim
 
 
-# All 45 passing blind-census hand-ins: 18 Round 1 + 8 Round 2 Part A + 19 Round 2 Part B.
+# All 45 passing blind-census hand-ins (18 Round 1 + 8 Round 2 Part A + 19 Round 2 Part B)
+# and the 3 pilot programs.
 # Each entry is (round_dir, tx_words, stimulus_events, cycles).
 CASES = {
     # --- Round 1 (flex/census/<name>/full/, 18 protocols) ---
@@ -200,6 +202,26 @@ CASES = {
         [0x0004, 0x11A1, 0x912C, 0x0001],
         [],
         15_000,
+    ),
+    # --- Pilot (flex/pilot/<name>/full/, 3 protocols, not part of the census count) ---
+    "st7735": (
+        "flex/pilot/st7735/full",
+        [0x12A, 0x000, 0x000, 0x000, 0x27F, 0x12B, 0x000, 0x000, 0x000, 0x29F,
+         0x12C, 0x0F8, 0x000, 0x007, 0x0E0, 0x000, 0x21F],
+        [],
+        6_000,
+    ),
+    "miller": (
+        "flex/pilot/miller/full",
+        [0x048, 0x169],
+        [],
+        41_800,
+    ),
+    "spdif": (
+        "flex/pilot/spdif/full",
+        [0x3456, 0x0012, 0xCDEF, 0x00AB, 0x0001, 0x0080, 0xFFFE, 0x007F],
+        [],
+        14_096,
     ),
     # --- Round 2 Part A (flex/census2/<name>/handin/, 8 protocols) ---
     "c2": (
@@ -389,6 +411,9 @@ def parse_run_args(path):
     i = 0
     while i < len(tokens):
         flag = tokens[i]
+        if not flag.startswith("-"):  # the pilot's spdif: a first line cell_cycles=N
+            i += 1
+            continue
         val = tokens[i + 1]
         if flag.startswith("-c"):
             for kv in val.split(","):
@@ -486,7 +511,7 @@ def first_diff(a, b, label="event"):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--gates", action="store_true", help="run on post-layout gate netlist (GATES=yes)")
-    ap.add_argument("--all", action="store_true", help="run all 45 passing blind-census protocols (default)")
+    ap.add_argument("--all", action="store_true", help="run all 45 passing blind-census protocols and the 3 pilot programs (default)")
     ap.add_argument("--check-model", action="store_true", help="verify assembly, reference output, and RX quiescence locally without RTL sim")
     ap.add_argument("protocols", nargs="*", help="specific protocol names to run")
     args = ap.parse_args()
