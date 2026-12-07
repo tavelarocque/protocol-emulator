@@ -38,6 +38,25 @@ jobs:
           for f in $(find "$runs" -path '*stapostpnr*' -name max.rpt | sort); do
             section "$f: the worst setup path"; sed -n 1,140p "$f"; echo "::endgroup::"
           done
+          # The same reports after global routing, before detailed routing: the gap between these
+          # estimates and the routed layout is what the post-GRT repair margin has to cover.
+          for f in $(find "$runs" -path '*stamidpnr-3*' \( -name checks.rpt -o -name ws.max.rpt \) | sort); do
+            section "$f (global-route estimate)"; cat "$f"; echo "::endgroup::"
+          done
+          for f in $(find "$runs" -path '*stamidpnr-3*' -name max.rpt | sort); do
+            section "$f: the worst setup path on the global-route estimate"; sed -n 1,140p "$f"; echo "::endgroup::"
+          done
+          for f in $(find "$runs" -path '*reportwirelength*' -name 'wire_lengths.csv' | sort); do
+            section "$f: the 40 longest routed nets"; head -n 41 "$f"; echo "::endgroup::"
+            slow=$(find "$runs" -path '*stapostpnr*nom_slow*' -name max.rpt | head -n 1)
+            if [ -n "$slow" ]; then
+              section "Routed length of each net on the slow corner's worst path"
+              sed -n 1,140p "$slow" | grep -oE '[^ ]+ \(net\)' | sed 's/ (net)//' | sort -u | while read -r n; do
+                awk -F, -v n="$n" '$1 == n' "$f"
+              done
+              echo "::endgroup::"
+            fi
+          done
           for f in $(find "$runs" -path '*repairdesign*' -name '*.log' | sort); do
             section "$f"; tail -n 80 "$f"; echo "::endgroup::"
           done

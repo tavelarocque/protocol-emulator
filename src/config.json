@@ -120,11 +120,19 @@
   "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 75,
 
   "//": "Setup repair again after global routing. Under LibreLane 3.1.0.dev8 (OpenROAD 26Q4, tt-gds-action",
-  "//": "ttihp27a from Dec 3, 2026) the slow corner ended at -0.55 ns after routing. Repair after clock tree",
-  "//": "synthesis cannot see it: placement estimates showed no violation even with a 2 ns margin. STA on",
-  "//": "the global routes does show it, so the repair runs there, on those parasitics.",
+  "//": "ttihp27a from Dec 3, 2026) the slow corner ended at -0.55 to -0.61 ns after routing. With a 0.5 ns",
+  "//": "margin this repair found no path to fix (run 47214610633), so the global-route estimate is more than",
+  "//": "1.1 ns kinder than the routed layout. The routed worst path loses most of that on a few nets the",
+  "//": "routed layout leaves over the cell library's 2.5 ns slew limit: one, a single NAND3 driving one gate",
+  "//": "through 0.26 pF, takes 2.7 ns; each buffer stage on the same path takes 0.4 to 0.7 ns. dev4 ended with no slew",
+  "//": "violations. A 1.5 ns margin makes the repair work on every path within 1.5 ns of failing.",
   "RUN_POST_GRT_RESIZER_TIMING": 1,
-  "GRT_RESIZER_SETUP_SLACK_MARGIN": 0.5,
+  "GRT_RESIZER_SETUP_SLACK_MARGIN": 1.5,
+
+  "//": "Long wires get buffers at both design repairs. Off by default (0), where OpenROAD allows 4688 um.",
+  "//": "At 500 um a long route is split into buffered pieces before detailed routing.",
+  "DESIGN_REPAIR_MAX_WIRE_LENGTH": 500,
+  "GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH": 500,
 
   "//": "The IR drop report cannot see the power the ExtendPowerStripes step gives the SRAMs (the stripes",
   "//": "cross the macros' Metal4 obstruction, where the GDS has no metal), so OpenROAD 26Q4 stops on",
