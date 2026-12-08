@@ -124,6 +124,11 @@ found each, are told in [`bug-ledger.md`](bug-ledger.md).
   The chip sends a frame or receives frames, not both.
 - USB is low speed and host only; the CAN node sends no error frames; I3C
   keeps SDA open-drain, at 2 MHz. The rest: section 7 of the report.
+- A pin's output enable and output value come from the same registers through
+  separate gates, so at the moment the host changes a pin's mode the pin can
+  show the wrong level for an instant. A receiver that samples the start bit
+  at mid-bit, as real UARTs do, ignores it; the tests start their receivers
+  after the pins are set.
 
 ## How AI was used
 
