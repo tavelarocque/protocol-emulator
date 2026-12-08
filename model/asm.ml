@@ -100,6 +100,33 @@ let parse_mov_loc ~line = function
   | s -> error ~line (sprintf "bad MOV operand %S" s)
 ;;
 
+let parse_alu_op = function
+  | "add" -> Some Alu_op.Add
+  | "sub" -> Some Sub
+  | "xor" -> Some Xor
+  | "and" -> Some And
+  | "or" -> Some Or
+  | _ -> None
+;;
+
+let parse_alu_dst ~line = function
+  | "x" -> false
+  | "y" -> true
+  | s -> error ~line (sprintf "an ALU instruction writes x or y, not %S" s)
+;;
+
+let parse_alu_src ~line = function
+  | "x" -> Alu_src.X
+  | "y" -> Y
+  | "isr" -> Isr
+  | "osr" -> Osr
+  | s ->
+    (match Int.of_string_opt s with
+     | Some n when n >= 0 && n <= 15 -> Imm n
+     | Some n -> error ~line (sprintf "ALU immediate %d is not in 0..15" n)
+     | None -> error ~line (sprintf "bad ALU operand %S" s))
+;;
+
 (* The program, and where each label is. *)
 let assemble_with_labels ?(origin = 0) (source : string)
   : Instruction.t array * (string * int) list
@@ -251,6 +278,12 @@ let assemble_with_labels ?(origin = 0) (source : string)
       | [ "pull" ] -> Pull
       | [ "mov"; d; s ] -> Mov { dst = parse_mov_loc ~line d; src = parse_mov_loc ~line s }
       | [ "set"; d; v ] -> Set { dst = parse_set_dst ~line d; value = num v }
+      | [ o; d; v ] when Option.is_some (parse_alu_op o) ->
+        Alu
+          { op = Option.value_exn (parse_alu_op o)
+          ; dst_y = parse_alu_dst ~line d
+          ; src = parse_alu_src ~line v
+          }
       | _ -> error ~line (sprintf "cannot parse %S" text)
     in
     (match op with

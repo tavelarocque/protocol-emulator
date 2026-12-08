@@ -362,6 +362,7 @@ let%expect_test "every planted RTL bug is refuted with a counterexample" =
     Sampler_stuff_one_late       SAT: counterexample found
     Sampler_stuff_drops_any      SAT: counterexample found
     Sampler_stuff_bit_not_counted SAT: counterexample found
+    Alu_sub_adds                 SAT: counterexample found
     |}]
 ;;
 
@@ -406,5 +407,6 @@ let%expect_test "every planted RTL bug is refuted by the whole-core spec" =
     Sampler_stuff_one_late       SAT: counterexample found
     Sampler_stuff_drops_any      SAT: counterexample found
     Sampler_stuff_bit_not_counted SAT: counterexample found
+    Alu_sub_adds                 SAT: counterexample found
     |}]
 ;;

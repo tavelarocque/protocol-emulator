@@ -375,16 +375,19 @@ exactly v1.
 | 100 | `push` / `pull` | `[8]` 0 = push, 1 = pull |
 | 101 | `mov dst, src` | `[8:6]` dst, `[5:3]` src |
 | 110 | `set dst, value` | `[8:7]` dst, `[4:0]` value |
-| 111 | `nop` | |
+| 111 | `nop`, or an ALU operation | `[8:6]` operation (0 = `nop`), `[5]` 0 = `x`, 1 = `y`, `[4]` immediate, `[3:0]` immediate or `[3:2]` source |
 
 Operand values: for `in` src and `out` dst, `pins` 0, `x` 1, `y` 2,
 `null` 3; for `set` dst, `pins` 0, `x` 1, `y` 2, `page` 3; for `mov`, `x` 0,
 `y` 1, `pins` 2, `isr` 3, `osr` 4, `null` 5, `crc` 6. Conditions are numbered in the `jmp`
 table below.
 
-Unused operand bits are ignored. One reserved encoding is left, and it
-decodes as `nop` (its delay field still applies): `mov` with source or
-destination 7.
+ALU operations: `add` 1, `sub` 2, `xor` 3, `and` 4, `or` 5; ALU sources,
+when `[4]` is 0: `x` 0, `y` 1, `isr` 2, `osr` 3.
+
+Unused operand bits are ignored. Two reserved encodings are left, and they
+decode as `nop` (the delay field still applies): `mov` with source or
+destination 7, and opcode 7 with operation 6 or 7.
 
 ## Assembler syntax
 
@@ -584,6 +587,13 @@ and bits still in the OSR.
   the ISR then counts as empty, the OSR as full.
 - Writing `isr` or `osr` resets that register's shift count to 0: the ISR
   then counts as empty, the OSR as full.
+
+**`add`, `sub`, `xor`, `and`, `or` dst, src** (v2.4) combine X or Y with
+a source and write the result back to the same register: `add x, y` sets
+X to X + Y. The source is `x`, `y`, `isr`, `osr`, or an immediate from 0
+to 15. Sums and differences wrap at 16 bits, and no flags are kept: the
+`jmp` conditions still test X and Y. Reading `isr` or `osr` leaves them and
+their counts alone, as with `mov`. Each takes one cycle, plus its delay.
 
 **`set dst, value`** writes a 5-bit immediate to `pins` (`set_count` pins
 from `set_base`), `x`, `y` or `page` (the value modulo 4).

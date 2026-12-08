@@ -211,6 +211,7 @@ let writes_x_or_y (i : Instruction.t) =
   | Set { dst = X | Y; _ } -> true
   | Mov { dst = X | Y; _ } -> true
   | Out { dst = X | Y; _ } -> true
+  | Alu _ -> true
   | Jmp { cond = X_dec | Y_dec; _ } -> true
   | _ -> false
 ;;
@@ -396,6 +397,24 @@ let paths p start =
             | X -> next ~x:v ~y
             | Y -> next ~x ~y:v
             | _ -> next ~x ~y)
+         | Alu { op; dst_y; src } ->
+           (* Sums and differences of known values stay linear; the rest
+              of the ALU's results are data. *)
+           let a = if dst_y then y else x in
+           let b =
+             match src with
+             | X -> x
+             | Y -> y
+             | Imm n -> Known (Lin.const n)
+             | Isr | Osr -> Read
+           in
+           let v =
+             match op, a, b with
+             | Add, Known a, Known b -> Known (Lin.add a b)
+             | Sub, Known a, Known b -> Known (Lin.add a (Lin.scale (-1) b))
+             | _ -> Read
+           in
+           if dst_y then next ~x ~y:v else next ~x:v ~y
          | Jmp { cond; addr } ->
            let const_of = function
              | Known v when Lin.is_const v -> Some (v.c land word_mask)

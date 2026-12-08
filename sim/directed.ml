@@ -665,6 +665,49 @@ lp:     in pins, 1 [6]
     ]
 ;;
 
+(* v2.4: thread 1 runs every ALU operation, from registers, from the ISR
+   and OSR and from immediates, on words the host pushes, and pushes the
+   results back, so a wrong result shows in the RX FIFO as well as in X
+   and Y. *)
+let alu =
+  make
+    ~name:"thread 1: every ALU operation, on pushed words"
+    ~target:[ "Alu_sub_adds" ]
+    ~modes:all_input
+    ~rates:[ 0, 0; 30, 30 ]
+    [ 0, {|
+lp:     nop
+        jmp lp
+|}, cfg
+    ; ( 2
+      , {|
+top:    pull
+        mov x, osr
+        pull
+        mov y, osr
+        sub x, y
+        in x, 16
+        push
+        add y, osr
+        xor x, y
+        in x, 16
+        push
+        and y, 12
+        or x, 5
+        sub y, 7
+        in y, 16
+        push
+        mov isr, x
+        sub x, isr
+        add x, 15
+        in x, 16
+        push
+        jmp top
+|}
+      , { cfg with threshold = 16 } )
+    ]
+;;
+
 let all =
   [ pin_fight
   ; chain_backpressure
@@ -685,6 +728,7 @@ let all =
   ; buffer_write_then_play
   ; sampler_receives
   ; sampler_prescaled
+  ; alu
   ]
 ;;
 

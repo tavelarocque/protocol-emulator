@@ -151,6 +151,59 @@ module Mov_loc = struct
   ;;
 end
 
+(* v2.4: arithmetic and logic on X or Y, in opcode 7. *)
+module Alu_op = struct
+  type t =
+    | Add
+    | Sub
+    | Xor
+    | And
+    | Or
+  [@@deriving sexp_of, compare, equal, enumerate]
+
+  (* Encoded from 1: field value 0 is NOP, and 6 and 7 are reserved and
+     decode the whole instruction as NOP. *)
+  let to_int t = 1 + index_of ~all ~equal t
+  let of_int n = if n < 1 then None else nth_opt all (n - 1)
+
+  let to_string = function
+    | Add -> "add"
+    | Sub -> "sub"
+    | Xor -> "xor"
+    | And -> "and"
+    | Or -> "or"
+  ;;
+
+  let apply t a b =
+    (match t with
+     | Add -> a + b
+     | Sub -> a - b
+     | Xor -> a lxor b
+     | And -> a land b
+     | Or -> a lor b)
+    land word_mask
+  ;;
+end
+
+(* What an ALU instruction combines with its destination. *)
+module Alu_src = struct
+  type t =
+    | X
+    | Y
+    | Isr
+    | Osr
+    | Imm of int (* 0..15 *)
+  [@@deriving sexp_of, compare, equal]
+
+  let to_string = function
+    | X -> "x"
+    | Y -> "y"
+    | Isr -> "isr"
+    | Osr -> "osr"
+    | Imm n -> Int.to_string n
+  ;;
+end
+
 module Instruction = struct
   type op =
     | Jmp of
@@ -179,6 +232,11 @@ module Instruction = struct
     | Set of
         { dst : Set_dst.t
         ; value : int
+        }
+    | Alu of
+        { op : Alu_op.t
+        ; dst_y : bool (* the destination, and first operand: Y, else X *)
+        ; src : Alu_src.t
         }
     | Nop
   [@@deriving sexp_of, compare, equal]
@@ -220,6 +278,18 @@ module Instruction = struct
       | Set { dst; value } ->
         check "value" value ~lo:0 ~hi:31;
         6, (Set_dst.to_int dst lsl 7) lor value
+      | Alu { op; dst_y; src } ->
+        let src =
+          match src with
+          | X -> 0
+          | Y -> 1 lsl 2
+          | Isr -> 2 lsl 2
+          | Osr -> 3 lsl 2
+          | Imm n ->
+            check "immediate" n ~lo:0 ~hi:15;
+            (1 lsl 4) lor n
+        in
+        7, (Alu_op.to_int op lsl 6) lor (b dst_y lsl 5) lor src
       | Nop -> 7, 0
     in
     (opcode lsl 13) lor (delay lsl 9) lor arg
@@ -243,7 +313,21 @@ module Instruction = struct
         (match Set_dst.of_int (bits 8 7) with
          | Some dst -> Set { dst; value = bits 4 0 }
          | None -> Nop)
-      | _ -> Nop
+      | _ ->
+        (match Alu_op.of_int (bits 8 6) with
+         | None -> Nop
+         | Some op ->
+           let src : Alu_src.t =
+             if bits 4 4 = 1
+             then Imm (bits 3 0)
+             else (
+               match bits 3 2 with
+               | 0 -> X
+               | 1 -> Y
+               | 2 -> Isr
+               | _ -> Osr)
+           in
+           Alu { op; dst_y = bits 5 5 = 1; src })
     in
     { op; delay = bits 12 9 }
   ;;
@@ -267,6 +351,12 @@ module Instruction = struct
       | Mov { dst; src } ->
         sprintf "mov %s, %s" (Mov_loc.to_string dst) (Mov_loc.to_string src)
       | Set { dst; value } -> sprintf "set %s, %d" (Set_dst.to_string dst) value
+      | Alu { op; dst_y; src } ->
+        sprintf
+          "%s %s, %s"
+          (Alu_op.to_string op)
+          (if dst_y then "y" else "x")
+          (Alu_src.to_string src)
       | Nop -> "nop"
     in
     if delay = 0 then body else sprintf "%s [%d]" body delay
@@ -958,6 +1048,17 @@ let tick (program : Instruction.t array) (th : Thread.t) ~lines_now ~pin_out =
          | X -> th.x <- value
          | Y -> th.y <- value
          | Page -> th.page <- value % num_pages);
+        `Next
+      | Alu { op; dst_y; src } ->
+        let b =
+          match src with
+          | X -> th.x
+          | Y -> th.y
+          | Isr -> th.isr
+          | Osr -> th.osr
+          | Imm n -> n
+        in
+        if dst_y then th.y <- Alu_op.apply op th.y b else th.x <- Alu_op.apply op th.x b;
         `Next
     in
     (* Side-set pins are driven on every cycle the instruction executes,

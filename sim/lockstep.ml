@@ -365,6 +365,9 @@ let classify (model : Isa.t) ~thread ~word ~inputs =
   | Mov { dst; src = Crc } when not (Isa.Mov_loc.equal dst Crc) -> "mov from crc"
   | Mov { dst; src = _ } -> "mov to " ^ Isa.Mov_loc.to_string dst
   | Set { dst; _ } -> "set " ^ Isa.Set_dst.to_string dst
+  | Alu { op; src = Imm _; _ } -> Isa.Alu_op.to_string op ^ " (immediate)"
+  | Alu { op; _ } -> Isa.Alu_op.to_string op
+  | Nop when raw_op = 7 && (word lsr 6) land 7 >= 6 -> "alu (reserved -> nop)"
   | Nop when raw_op = 5 -> "mov (reserved -> nop)"
   | Nop -> "nop"
 ;;

@@ -251,6 +251,7 @@ module Mutation = struct
     | Sampler_stuff_one_late (* a stuff bit is looked for after one equal bit too many *)
     | Sampler_stuff_drops_any (* the bit after a full run is taken out even if it is the same again *)
     | Sampler_stuff_bit_not_counted (* a new run starts from 0, not 1: the stuff bit is not counted in it *)
+    | Alu_sub_adds (* v2.4: [sub] adds *)
   [@@deriving sexp_of, enumerate, equal]
 end
 
@@ -522,6 +523,27 @@ let rtl_step ?mutation (s : Signal.t Thread_state.t) (i : Signal.t Step_in.t)
   in
   let crc_takes = advance &: s.crc_run &: mux2 i.crc_in (is_op 2) (is_op 3) in
   let set_value = uresize (select instr 4 0) 16 in
+  (* ALU (opcode 7): [8:6] the operation, 0 and 6..7 NOP; [5] the
+     destination, Y or X; [4] an immediate in [3:0], else [3:2] picks X, Y,
+     ISR or OSR. *)
+  let alu_op = select instr 8 6 in
+  let alu_valid = (alu_op <>:. 0) &: (alu_op <:. 6) in
+  let alu_dst_y = bit instr 5 in
+  let alu_a = mux2 alu_dst_y s.y s.x in
+  let alu_b =
+    mux2
+      (bit instr 4)
+      (uresize (select instr 3 0) 16)
+      (mux (select instr 3 2) [ s.x; s.y; s.isr; s.osr ])
+  in
+  let alu_value =
+    mux
+      alu_op
+      [ alu_a
+      ; alu_a +: alu_b
+      ; (if is Alu_sub_adds then alu_a +: alu_b else alu_a -: alu_b)
+      ; alu_a ^: alu_b; alu_a &: alu_b; alu_a |: alu_b ]
+  in
   let set_count = if is Set_pins_count_off_by_one then i.set_count +:. 1 else i.set_count in
   (* What the instruction itself writes to the pins this cycle (if it
      completes); side-set is then applied on top. *)
@@ -644,6 +666,11 @@ let rtl_step ?mutation (s : Signal.t Thread_state.t) (i : Signal.t Step_in.t)
                            ; of_int ~width:2 2, [ y <-- set_value ]
                            ; of_int ~width:2 3, [ page <-- select instr (page_bits - 1) 0 ]
                            ]
+                       ] )
+                   ; ( of_int ~width:3 7
+                     , [ when_
+                           alu_valid
+                           [ if_ alu_dst_y [ y <-- alu_value ] [ x <-- alu_value ] ]
                        ] )
                    ]
                ]

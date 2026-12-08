@@ -34,5 +34,13 @@ jobs:
         run: |
           pip install yowasp-yosys==0.70.0.0.post1259
           python3 formal/sram_equiv.py
+      - name: Keep the generated files, to commit when they changed (the playground needs js_of_ocaml)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated
+          path: |
+            docs/playground.html
+            src/protocol_emulator.v
       - name: Generated Verilog, firmware images, example programs and the playground page match the committed copies
         run: git diff --exit-code src/ test/ examples/ docs/playground.html

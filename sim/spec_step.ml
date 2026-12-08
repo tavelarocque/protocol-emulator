@@ -314,10 +314,38 @@ module Make (C : Comb.S) = struct
         ()
     in
     let r_nop = finish () in
+    (* --- ALU (v2.4) --- *)
+    let r_alu =
+      (* "[8:6] the operation (1 add, 2 sub, 3 xor, 4 and, 5 or; 0, 6 and 7
+         NOP), [5] Y else X, [4] immediate [3:0] else [3:2] X, Y, ISR, OSR."
+         Subtraction is written as adding the complement plus one. *)
+      let o = select ins 8 6 in
+      let to_y = bit ins 5 in
+      let a = mux2 to_y s.y s.x in
+      let b =
+        mux2
+          (bit ins 4)
+          (zero 12 @: select ins 3 0)
+          (mux (select ins 3 2) [ s.x; s.y; s.isr; s.osr ])
+      in
+      let v =
+        mux
+          o
+          [ a; a +: b; a +: ~:b +:. 1; a ^: b; a &: b; a |: b; a; a ]
+      in
+      let valid = (o >=:. 1) &: (o <=:. 5) in
+      finish
+        ~st:
+          { s with
+            x = mux2 (valid &: ~:to_y) v s.x
+          ; y = mux2 (valid &: to_y) v s.y
+          }
+        ()
+    in
     let executed =
       List.fold_right
         (List.mapi
-           [ r_jmp; r_wait; r_in; r_out; r_pushpull; r_mov; r_set; r_nop ]
+           [ r_jmp; r_wait; r_in; r_out; r_pushpull; r_mov; r_set; r_alu ]
            ~f:(fun n r -> n, r))
         ~init:r_nop
         ~f:(fun (n, r) acc -> pick (select ins 15 13 ==:. n) r acc)
