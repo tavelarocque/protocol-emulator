@@ -6,7 +6,15 @@
   pe_sim
   memory_verilog
   demo_traces
-  playground_page)
- (libraries core core_unix.command_unix hardcaml pe_hw pe_model pe_test)
+  playground_page
+  firmware_timing)
+ (libraries
+  core
+  core_unix.command_unix
+  hardcaml
+  pe_hw
+  pe_model
+  pe_test
+  pe_timing)
  (preprocess
   (pps ppx_jane)))

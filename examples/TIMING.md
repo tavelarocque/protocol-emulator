@@ -1,0 +1,377 @@
+# How long each loop takes
+
+Generated from model/firmware.ml by bin/firmware_timing.ml, with the timing
+checker in timing/timing.ml; CI regenerates it and fails if it differs.
+
+An instruction takes one tick plus its delay field, unless it stalls on a
+pin or a FIFO, so the time of a path through a program can be read off the
+listing. For every label that starts a loop, the checker follows every path
+through one turn of the loop and adds up its ticks; a counted loop inside it
+(`l: ... jmp x-- l`) takes its counter plus one turns. `x` and `y` are the
+registers' values when the turn starts, and a tick is one clock cycle, or
+`clkdiv` cycles.
+
+**fixed** means every path through the turn takes that time, whatever
+branch the data takes, as long as the FIFOs keep up: that is what makes a
+protocol's bit time exact. **varies** lists the times of the paths that
+differ (a protocol whose bits differ in length, or a branch that does not
+change the line). **not fixed** means a path waits for a pin, or counts a
+value the program reads, so its time is set from outside. Counted loops
+themselves are listed only in the totals.
+
+A comment `; @period EXPR` on a label's line declares that loop's time, and
+`pe_sim asm` then refuses the program if any path disagrees. The checker is
+tested against the reference model on 300 random programs (timing.ml).
+
+67 programs, 270 loops: 56 fixed, 11 varying, 44 not fixed, and 159 counted loops.
+
+## uart_tx
+
+| Loop | One turn |
+|---|---|
+| `next` | not fixed: contains a loop it cannot count |
+| `bit` | fixed: y + 4 ticks |
+
+## echo
+
+| Loop | One turn |
+|---|---|
+| `loop` | fixed: 5 ticks |
+
+## spi_controller
+
+| Loop | One turn |
+|---|---|
+| `idle` | not fixed: contains a loop it cannot count |
+| `bit` | varies: 2*y + 9, 2*y + 14 ticks |
+
+## spi_mode1
+
+| Loop | One turn |
+|---|---|
+| `idle` | not fixed: contains a loop it cannot count |
+| `bit` | varies: 2*y + 9, 2*y + 14 ticks |
+
+## spi_mode3
+
+| Loop | One turn |
+|---|---|
+| `idle` | not fixed: contains a loop it cannot count |
+| `bit` | varies: 2*y + 9, 2*y + 14 ticks |
+
+## spi_fast
+
+| Loop | One turn |
+|---|---|
+| `idle` | not fixed: contains a loop it cannot count |
+| `byte` | fixed: 21 ticks |
+
+## uart_rx
+
+| Loop | One turn |
+|---|---|
+| `bit` | fixed: y + 4 ticks |
+
+## jtag
+
+| Loop | One turn |
+|---|---|
+| `next` | not fixed: contains a loop it cannot count |
+| `word` | not fixed: contains a loop it cannot count |
+| `bit` | fixed: 5 ticks |
+
+## swd
+
+| Loop | One turn |
+|---|---|
+| `next` | not fixed: contains a loop it cannot count |
+| `word` | not fixed: contains a loop it cannot count |
+| `bit` | fixed: 5 ticks |
+
+## usb
+
+| Loop | One turn |
+|---|---|
+| `next` | not fixed: waits for a pin |
+| `bit` | fixed: 8 ticks |
+
+## onewire
+
+| Loop | One turn |
+|---|---|
+| `next` | not fixed: contains a loop it cannot count |
+| `slot` | fixed: 76 ticks |
+
+## can_tx
+
+| Loop | One turn |
+|---|---|
+| `zo` | not fixed: waits for a pin |
+
+## dmx_tx
+
+| Loop | One turn |
+|---|---|
+| `next` | not fixed: contains a loop it cannot count |
+| `brk` | fixed: 4*y + 7 ticks |
+| `bit` | fixed: y + 4 ticks |
+
+## wiegand_tx
+
+| Loop | One turn |
+|---|---|
+| `frame` | not fixed: contains a loop it cannot count |
+| `bit` | fixed: 40 ticks |
+
+## nec_tx
+
+| Loop | One turn |
+|---|---|
+| `word` | not fixed: contains a loop it cannot count |
+| `bit` | varies: 85, 170 ticks |
+
+## mdio
+
+| Loop | One turn |
+|---|---|
+| `next` | not fixed: contains a loop it cannot count |
+| `bit` | fixed: 4 ticks |
+
+## dali_tx
+
+| Loop | One turn |
+|---|---|
+| `hi` | not fixed: contains a loop it cannot count |
+| `zero` | fixed: 16 ticks |
+
+## rc5_tx
+
+| Loop | One turn |
+|---|---|
+| `fetch` | not fixed: contains a loop it cannot count |
+| `one` | fixed: 128 ticks |
+| `gap` | fixed: 258 ticks |
+
+## wiegand_rx
+
+| Loop | One turn |
+|---|---|
+| `poll` | not fixed: waits for a pin |
+
+## cec
+
+| Loop | One turn |
+|---|---|
+| `bit` | fixed: 24 ticks |
+| `abort` | fixed: 5 ticks |
+
+## bitstream
+
+| Loop | One turn |
+|---|---|
+| `cell` | fixed: 2 ticks |
+
+## tdm_tx
+
+| Loop | One turn |
+|---|---|
+| `sync` | not fixed: contains a loop it cannot count |
+
+## tlc5620
+
+| Loop | One turn |
+|---|---|
+| `next` | varies: 30, 35 ticks |
+
+## sirc_tx
+
+| Loop | One turn |
+|---|---|
+| `next` | not fixed: contains a loop it cannot count |
+| `g` | fixed: 48 ticks |
+
+## sle4442
+
+| Loop | One turn |
+|---|---|
+| `next` | not fixed: contains a loop it cannot count |
+| `cbit` | varies: 5, 10 ticks |
+| `data` | fixed: 44 ticks |
+
+## nes_pad
+
+| Loop | One turn |
+|---|---|
+| `next` | fixed: 41 ticks |
+
+## sbus_tx
+
+| Loop | One turn |
+|---|---|
+| `next` | not fixed: contains a loop it cannot count |
+| `bit` | fixed: y + 6 ticks |
+
+## dshot
+
+| Loop | One turn |
+|---|---|
+| `next` | not fixed: contains a loop it cannot count |
+| `sum` | fixed: 2 ticks |
+| `rev` | fixed: 3 ticks |
+| `bit` | fixed: 8 ticks |
+
+## xy2_x
+
+| Loop | One turn |
+|---|---|
+| `frame` | not fixed: contains a loop it cannot count |
+| `bit` | fixed: 5 ticks |
+
+## caliper
+
+| Loop | One turn |
+|---|---|
+| `next` | not fixed: contains a loop it cannot count |
+| `bit` | fixed: 8 ticks |
+
+## i3c
+
+| Loop | One turn |
+|---|---|
+| `next` | fixed: 6 ticks |
+
+## sent_tx
+
+| Loop | One turn |
+|---|---|
+| `data` | varies: 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54 ticks |
+
+## j1850_tx
+
+| Loop | One turn |
+|---|---|
+| `pas` | not fixed: contains a loop it cannot count |
+| `quiet` | not fixed: contains a loop it cannot count |
+| `rev` | fixed: 3 ticks |
+
+## cjtag
+
+| Loop | One turn |
+|---|---|
+| `next` | not fixed: contains a loop it cannot count |
+| `word` | not fixed: contains a loop it cannot count |
+| `bit` | fixed: 13 ticks |
+
+## pjdl
+
+| Loop | One turn |
+|---|---|
+| `first` | not fixed: contains a loop it cannot count |
+| `hbit` | fixed: 13 ticks |
+| `mbit` | fixed: 13 ticks |
+| `pnext` | not fixed: contains a loop it cannot count |
+| `pbit` | fixed: 13 ticks |
+| `ebit` | fixed: 13 ticks |
+
+## lfast
+
+| Loop | One turn |
+|---|---|
+| `next` | not fixed: contains a loop it cannot count |
+| `word` | not fixed: contains a loop it cannot count |
+| `bit` | fixed: 5 ticks |
+| `crc` | fixed: 5 ticks |
+
+## mil1553_bc
+
+| Loop | One turn |
+|---|---|
+| `bit` | varies: 10, 50 ticks |
+
+## arinc429_tx
+
+| Loop | One turn |
+|---|---|
+| `rev` | fixed: 3 ticks |
+| `bit` | varies: 20, 22 ticks |
+
+## spacewire_chars
+
+| Loop | One turn |
+|---|---|
+| `next` | not fixed: contains a loop it cannot count |
+| `nulls` | fixed: 16 ticks |
+| `dbit` | fixed: 3 ticks |
+
+## spacewire_ds
+
+| Loop | One turn |
+|---|---|
+| `even` | fixed: 10 ticks |
+
+## iso7816
+
+| Loop | One turn |
+|---|---|
+| `rst1` | fixed: 529 ticks |
+| `rbit` | fixed: 372 ticks |
+| `ta` | not fixed: waits for a pin |
+| `sbit` | not fixed: waits for a pin |
+
+## iso7816_clk
+
+| Loop | One turn |
+|---|---|
+| `clk` | fixed: 2 ticks |
+
+## knx_tx
+
+| Loop | One turn |
+|---|---|
+| `char` | not fixed: contains a loop it cannot count |
+| `bit` | fixed: 104 ticks |
+| `abit` | fixed: 104 ticks |
+| `qo` | fixed: 514 ticks |
+
+## mvb
+
+| Loop | One turn |
+|---|---|
+| `next` | not fixed: contains a loop it cannot count |
+| `bitn` | fixed: 32 ticks |
+| `bitl` | fixed: 32 ticks |
+| `cb` | varies: 32, 36 ticks |
+
+## ltc
+
+| Loop | One turn |
+|---|---|
+| `bit` | not fixed: contains a loop it cannot count |
+| `bo` | fixed: 200 ticks |
+
+## rc6_tx
+
+| Loop | One turn |
+|---|---|
+| `ld1` | fixed: 64 ticks |
+| `l1` | not fixed: contains a loop it cannot count |
+| `d0` | fixed: 64 ticks |
+| `l1b` | fixed: 64 ticks |
+| `d0b` | fixed: 64 ticks |
+
+## qi_tx
+
+| Loop | One turn |
+|---|---|
+| `bit` | not fixed: contains a loop it cannot count |
+| `ppe` | not fixed: contains a loop it cannot count |
+| `ppo` | fixed: 4 ticks |
+| `pre` | fixed: 200 ticks |
+| `er1` | fixed: 514 ticks |
+
+## morse_tx
+
+| Loop | One turn |
+|---|---|
+| `el` | varies: 20, 40 ticks |
+| `tail` | not fixed: contains a loop it cannot count |

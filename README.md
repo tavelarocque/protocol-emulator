@@ -13,6 +13,23 @@ through [Tiny Tapeout](https://tinytapeout.com) on IHP 130 nm CMOS5L (8x4
 tiles). It passes the Tiny Tapeout precheck, and timing closes at 50 MHz at
 every corner.
 
+**What a program says is what the pins do.** For every program and every
+input, one clock of the chip's RTL equals one clock of an independent
+specification of its instruction set, proved with a SAT solver, and the
+gate netlist after layout equals the RTL, proved with Yosys after every
+layout. An instruction takes one tick plus its delay field unless it waits
+on a pin or a FIFO, so a program's timing can be read off its listing:
+`pe_sim timing` gives how long each loop takes (`y + 4` ticks for every
+UART data bit), and a comment `; @period y + 4` on the loop's label makes
+assembly fail if any path through the loop takes another time.
+[`examples/TIMING.md`](examples/TIMING.md) does this for all 67 programs in
+`model/firmware.ml`; the checker ([`timing/timing.ml`](timing/timing.ml)) is
+tested against the reference model on 190,550 loop turns of 300 random
+programs. The specification is written from the instruction-set document,
+separately from the RTL, and the proof is only as strong as it is
+([`docs/design-and-verification.md`](docs/design-and-verification.md),
+section 3).
+
 ## Every protocol in two outside catalogues
 
 sigrok and DreamSourceLab's DSView, two logic-analyser projects this one
@@ -390,13 +407,16 @@ hw/      Hardcaml RTL: pe_core (two threads and their memories, the packet
          buffer, the bit sampler), tiny_fifo, top (SPI port + registers)
 model/   reference model, assembler, firmware, UART oracles (no dependency on hw/)
 bin/     pe_sim: assemble a .s file, or run it on the reference model and print
-         the pins as they change (`dune exec bin/pe_sim.exe -- run -help`);
+         the pins as they change (`dune exec bin/pe_sim.exe -- run -help`),
+         or say how long each of its loops takes (`pe_sim timing`);
          the Verilog, firmware-image and example generators;
          demo_traces: records and checks the runs shown in docs/demo.html
 demo/    the demo page's template and bench drawing; vendor/ holds three.js (MIT)
          and the IBM Plex fonts (SIL OFL 1.1), both built into the page
 examples/ one assembly file per protocol, generated from model/firmware.ml;
          ws2812/: the blind firmware test, task, notes and hidden test
+timing/  the timing checker: how long each loop of a program takes, from the
+         listing, tested against the reference model on random programs
 sim/     OCaml tests: ISA, lockstep harness, random and directed differential tests,
          formal proof, firmware, chip-level tests
 host/    MicroPython driver for the demo board, RP2040 or RP2350 (tested in cocotb, unchanged,

@@ -1,0 +1,9 @@
+; The firmware timing checker (timing.ml). A library of its own, outside
+; pe_model, so the playground's JavaScript build does not change with it.
+
+(library
+ (name pe_timing)
+ (libraries core pe_model)
+ (inline_tests)
+ (preprocess
+  (pps ppx_jane)))

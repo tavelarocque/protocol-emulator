@@ -92,6 +92,21 @@ change.
 The UART run prints P0 (bit 0 of the hex byte) changing every 10 cycles: a
 start bit, 0x55 least significant bit first, and the stop bit.
 
+`pe_sim timing` works the same out from the program alone, for every loop:
+
+    pe_sim timing examples/uart_tx.s
+    next           3  not fixed: contains a loop it cannot count
+    start          6  counted loop: 1 tick a turn, x + 1 turns
+    bit            7  y + 4 ticks
+    hold           9  counted loop: 1 tick a turn, x + 1 turns
+    stop          13  counted loop: 1 tick a turn, x + 1 turns
+
+Each data bit takes Y + 4 ticks, whichever way the program goes, and the
+host loads Y with the divisor less 4. Put `; @period y + 4` on the `bit:`
+line and `pe_sim asm` refuses the program if a change makes any path
+through that loop take another time. [`TIMING.md`](TIMING.md) has every loop
+of every program here.
+
     pins 0 ff
     pins 5 fe
     pins 15 ff

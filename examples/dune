@@ -554,3 +554,14 @@
   (with-stdout-to
    morse_tx.s
    (run %{dep:../bin/firmware_src.exe} morse_tx %{dep:../model/firmware.ml}))))
+
+; How long each loop of every firmware takes, from the program alone
+; (timing/timing.ml), so a change to a program's timing shows here.
+
+(rule
+ (targets TIMING.md)
+ (mode promote)
+ (action
+  (with-stdout-to
+   TIMING.md
+   (run %{dep:../bin/firmware_timing.exe}))))

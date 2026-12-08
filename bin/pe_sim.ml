@@ -2,7 +2,15 @@
 
      pe_sim asm PROGRAM.s
        assembles PROGRAM.s and prints one hex word per line, as the
-       firmware images in test/ are
+       firmware images in test/ are. A comment [; @period EXPR] on a
+       label's line declares how many ticks one turn of the loop there
+       takes, as [y + 4] or [64]; if any path through the loop takes
+       another time, assembly fails and says which (timing/timing.ml)
+
+     pe_sim timing PROGRAM.s
+       prints, for every label that starts a loop, how long one turn takes:
+       a number of ticks, a sum of the X and Y values at the label, the
+       times that differ, or why it is not fixed
 
      pe_sim run PROGRAM.s [-config k=v,...] [-mode P=pp|od|in ...]
                 [-tx FILE] [-cycles N] [-inputs HEX] [-stimulus FILE]
@@ -37,14 +45,29 @@ open! Core
 module Isa = Pe_model.Isa
 module Asm = Pe_model.Asm
 module Sim_run = Pe_model.Sim_run
+module Timing = Pe_timing.Timing
 
 let asm_cmd =
   Command.basic
     ~summary:"assemble a program; one hex word per line"
     (let%map_open.Command file = anon ("PROGRAM.s" %: string) in
      fun () ->
-       Array.iter (Asm.assemble (In_channel.read_all file)) ~f:(fun i ->
-         printf "%04x\n" (Isa.Instruction.encode i)))
+       let source = In_channel.read_all file in
+       let program = Asm.assemble source in
+       match Timing.check source with
+       | [] -> Array.iter program ~f:(fun i -> printf "%04x\n" (Isa.Instruction.encode i))
+       | errors ->
+         List.iter errors ~f:(fun e -> eprintf "%s: %s\n" file e);
+         exit 1)
+;;
+
+let timing_cmd =
+  Command.basic
+    ~summary:"how long one turn of each loop takes, from the program alone"
+    (let%map_open.Command file = anon ("PROGRAM.s" %: string) in
+     fun () ->
+       List.iter (Timing.report (In_channel.read_all file)) ~f:(fun (label, addr, v) ->
+         printf "%-12s %3d  %s\n" label addr (Timing.describe v)))
 ;;
 
 let run_cmd =
@@ -118,5 +141,5 @@ let run_cmd =
 
 let () =
   Command_unix.run
-    (Command.group ~summary:"protocol emulator firmware tools" [ "asm", asm_cmd; "run", run_cmd ])
+    (Command.group ~summary:"protocol emulator firmware tools" [ "asm", asm_cmd; "run", run_cmd; "timing", timing_cmd ])
 ;;

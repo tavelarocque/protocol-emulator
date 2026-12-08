@@ -7,6 +7,20 @@ The page to read first; every claim links to its evidence. The full report is
 
 ## The chip, and why it is flexible
 
+**What a program says is what the pins do.** For every program and every
+input, one clock of the chip's RTL equals one clock of an independent
+specification of the instruction set (a SAT proof), and the gate netlist
+after layout equals the RTL (a Yosys proof, rerun after every layout). An
+instruction takes one tick plus its delay field unless it waits on a pin or
+a FIFO, so a program's timing can be read off its listing. The timing
+checker does that: `pe_sim timing` gives how long each loop takes, and a
+comment `; @period EXPR` on a loop's label makes assembly fail if any path
+through the loop takes another time. [`TIMING.md`](../examples/TIMING.md)
+lists every loop of all 67 firmware programs (each UART data bit takes
+`y + 4` ticks, where the host loads Y with the divisor less 4); the checker
+is tested against the reference model on 190,550 loop turns of 300 random
+programs ([`timing/timing.ml`](../timing/timing.ml)).
+
 The chip is a small two-thread CPU in the style of the RP2040's PIO. Its
 instructions read pins, write pins and count clock cycles. Nothing in the
 hardware knows what UART, SPI or I2C is: every protocol is a program, loaded
@@ -130,6 +144,7 @@ in the browser in [`playground.html`](playground.html).
 | Does the RTL match the specification? | SAT proof that one clock of the whole chip equals an independent specification, from every state | `sim/test_formal.ml`, `ocaml` job |
 | Does the gate netlist match the RTL? | Yosys proof after every layout: every output, all 1,107 flip-flops, every input to the memories | [`gl_equiv/`](../gl_equiv), `gl_equiv` job |
 | Are the proofs' memories the chip's? | Yosys proof against IHP's models of the SRAM macros | [`formal/`](../formal), `ocaml` job |
+| How long does each loop of a program take? | Read off the listing by the timing checker, for every path through the loop; `@period` declarations fail assembly when wrong; the checker compared with the reference model on 190,550 loop turns of 300 random programs | [`timing/timing.ml`](../timing/timing.ml), [`examples/TIMING.md`](../examples/TIMING.md), `ocaml` job |
 | Does the RTL behave like the reference model? | 400 random two-thread programs compared every cycle; coverage that fails the build on any zero | `sim/lockstep.ml`, [`coverage-closure.md`](coverage-closure.md) |
 | Do the protocols work on the gates? | The cocotb suite again on the post-layout netlist (`gl_test`), plus 11 core protocol and host-driver tests annotated with extracted post-layout cell `IOPATH` delays across fast, slow and typical SDF corners (33/33 runs, `gl_sdf`; wire delays and setup/hold are covered by OpenSTA) | `gl_test`, `gl_sdf` jobs |
 | Do the blind-census programs match the RTL? | All 45 passing blind-census hand-ins and the pilot's 3 programs loaded over SPI and compared cycle-for-cycle on pins and RX words against the reference model | [`flex/run_on_chip.py`](../flex/run_on_chip.py), `census_rtl` job |
@@ -178,6 +193,7 @@ written separately or by other people (section 6 of the report).
 | RTL, tests, passing GDS and precheck | `hw/`, `sim/`, `test/`; the `gds` workflow |
 | Architecture and instruction set | [`isa.md`](isa.md), [`info.md`](info.md), [`firmware.md`](firmware.md) |
 | Assembler, simulator, example programs | `model/asm.ml`, `bin/pe_sim.ml`, [`examples/`](../examples) |
+| Timing checker, and every loop's time | [`timing/timing.ml`](../timing/timing.ml), [`examples/TIMING.md`](../examples/TIMING.md) |
 | Flexibility evidence | [`flex/RESULTS.md`](../flex/RESULTS.md), [`flex/RESULTS2.md`](../flex/RESULTS2.md), [`flex/census/`](../flex/census), [`flex/census2/`](../flex/census2) |
 | Interactive demo and playground | [`demo.html`](demo.html), [`playground.html`](playground.html) |
 | Host and program loading | [`info.md`](info.md); `host/protocol_emulator.py` and the other drivers in `host/` |
