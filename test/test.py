@@ -15,6 +15,7 @@ import zlib
 
 import cocotb
 from cocotb.clock import Clock
+from cocotb.handle import Deposit
 from cocotb.triggers import ClockCycles, FallingEdge, RisingEdge, ValueChange
 
 HALF = 6  # core clocks per SCK phase (must be >= 4)
@@ -34,6 +35,35 @@ def drive(dut, sck, cs_n, mosi):
     dut.ui_in.value = sck | (cs_n << 1) | (mosi << 2)
 
 
+_FLOPS = None
+
+
+def _power_up_flops(dut):
+    """Gate level only: give every flip-flop still at X a random 0 or 1.
+
+    Silicon powers up with each flip-flop at 0 or 1, never X. No register in
+    the design has an asynchronous reset (all 1,107 flip-flops tie RESET_B
+    high), so each reset is logic in front of D. Synthesis may build that
+    logic so the reset value comes out
+    as NOT(Q OR NOT Q): 0 in silicon whatever Q is, but X in a simulator
+    while Q is X, so the register never leaves X. Starting each flip-flop at
+    a random value (seeded by cocotb's seed, so a failure replays) models
+    power-up, and the reset that follows must still clear them all. In RTL
+    simulation there are no cell instances, so this does nothing.
+    """
+    global _FLOPS
+    if _FLOPS is None:
+        _FLOPS = [h.Q for h in dut.user_project
+                  if getattr(h, "_def_name", "") == "sg13cmos5l_dfrbpq_1"]
+    n = 0
+    for q in _FLOPS:
+        if not q.value.is_resolvable:
+            q.value = Deposit(random.getrandbits(1))
+            n += 1
+    if n:
+        dut._log.info("power-up: %d flip-flops at X start at a random 0 or 1", n)
+
+
 async def reset(dut, period_ps=100_000):
     """Starts the clock and resets the chip; returns the clock."""
     clock = Clock(dut.clk, period_ps, unit="ps")
@@ -43,6 +73,7 @@ async def reset(dut, period_ps=100_000):
     drive(dut, 0, 1, 0)
     dut.uio_in.value = 0
     dut.rst_n.value = 0
+    _power_up_flops(dut)
     await ClockCycles(dut.clk, 10)
     dut.rst_n.value = 1
     await ClockCycles(dut.clk, 4)
