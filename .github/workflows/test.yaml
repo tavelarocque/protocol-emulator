@@ -11,7 +11,8 @@ jobs:
 
       - name: Install iverilog, and sigrok for its protocol decoders (test/sigrok.py)
         shell: bash
-        run: sudo apt-get update && sudo apt-get install -y iverilog sigrok-cli
+        # glib's and Python's headers: extra_decoders.sh builds the IRMP library with them
+        run: sudo apt-get update && sudo apt-get install -y iverilog sigrok-cli libglib2.0-dev python3-dev
 
       # Set Python up and install cocotb
       - name: Setup python

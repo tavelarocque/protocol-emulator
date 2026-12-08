@@ -39,6 +39,15 @@ def extra_available():
     return found
 
 
+def irmp_available():
+    """sigrok's IRMP decoder needs the IRMP library, which
+    extra_decoders.sh builds into EXTRA_DIR when it can."""
+    found = extra_available() and os.path.isfile(os.path.join(EXTRA_DIR, "libirmp.so"))
+    assert found or not os.environ.get("REQUIRE_SIGROK"), \
+        "libirmp.so missing: test/extra_decoders.sh needs glib's and Python's headers"
+    return found
+
+
 class Trace:
     def __init__(self, dut, signals, clock_hz=10_000_000):
         """signals: {name in the VCD: a function returning 0 or 1}."""
@@ -162,7 +171,10 @@ class Trace:
                    "--protocol-decoder-samplenum"]
             if annotations:
                 cmd += ["-A", annotations]
-            env = dict(os.environ, SIGROKDECODE_DIR=EXTRA_DIR) if extra else None
+            env = None
+            if extra:  # LD_LIBRARY_PATH: where ir_irmp's ctypes finds libirmp.so
+                ld = os.pathsep.join(p for p in (EXTRA_DIR, os.environ.get("LD_LIBRARY_PATH")) if p)
+                env = dict(os.environ, SIGROKDECODE_DIR=EXTRA_DIR, LD_LIBRARY_PATH=ld)
             out = subprocess.run(cmd, capture_output=True, text=True, check=True,
                                  env=env).stdout
         found = []

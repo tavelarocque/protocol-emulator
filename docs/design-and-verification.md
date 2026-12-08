@@ -18,7 +18,7 @@ pieces. The instruction set is in [`isa.md`](isa.md), the datasheet in
 | C3 | The gate-level netlist behaves like the RTL | Formal equivalence of the post-layout netlist and the generated Verilog (Yosys, in CI after every layout); the cocotb suite rerun on the netlist; LVS | Proof, from the first cycle after a reset, on every output pin and every pin of the three memories, whatever the memories hold; Hardcaml's Verilog generation and the SRAM macro itself are trusted (section 7) |
 | C4 | The chip meets timing at every clock the tests run it at: 10 MHz for most protocols, 12 MHz for USB, 40 for Ethernet, 48 for MVB and 50 for LFAST | Static timing analysis of the 8x4 layout at a 20 ns target (50 MHz), three corners; 3-corner SDF cell-delay gate simulations (`gl_sdf`, 33/33 runs) | Setup and hold met at every corner, with 1.24 ns of setup slack at the slow one, and no slew or capacitance violation at any (section 7). Eleven core tests also pass on the post-layout netlist annotated with extracted cell `IOPATH` delays across fast, slow and typical SDF corners; wire delays and setup/hold checks still rest on OpenSTA |
 | C5 | A real host can drive it | The demo board's MicroPython driver, run unchanged against the chip in cocotb, and in MicroPython on an emulated demo board (rp2040js running Tiny Tapeout's firmware) wired to the RTL: 8/8 scenarios (UART, I2C, SPI controller and device, JTAG, SWD, 1-Wire and PS/2) plus timed USB handshakes against device models (CAN does not run there yet; the drivers added since v2.0 run there against a chip that only records what it is asked, and must ask the same as under CPython) | Tests in simulation and emulation; not yet run on hardware |
-| C6 | The chip runs protocols it was not designed for | Every protocol in sigrok's and DSView's catalogues that is decoded from pins and fits 8 pins: 66 of 68 run as firmware, each judged by the catalogue's own decoder; 29 of them programmed blind from the instruction-set document alone ([`COVERAGE.md`](../flex/COVERAGE.md), section 2) | Complete over two outside lists, recomputed in CI; the blind programs were judged on the reference model and match the RTL cycle for cycle. One failure (`pxx1`, a table-driven CRC) and one protocol no decoder can judge (`ir_irmp`) |
+| C6 | The chip runs protocols it was not designed for | Every protocol in sigrok's and DSView's catalogues that is decoded from pins and fits 8 pins: 67 of 68 run as firmware, each judged by the catalogue's own decoder; 29 of them programmed blind from the instruction-set document alone ([`COVERAGE.md`](../flex/COVERAGE.md), section 2) | Complete over two outside lists, recomputed in CI; the blind programs were judged on the reference model and match the RTL cycle for cycle. One failure (`pxx1`, a table-driven CRC that no 16-bit setting of the CRC register computes) |
 
 ## 2. Design
 
@@ -220,9 +220,11 @@ also run on the Hardcaml RTL in CI through the chip's SPI slave port and
 packet buffer, matching cycle-for-cycle on pin events and RX words
 (`census_rtl` job). Together with the repository's own tests, the two
 rounds cover sigrok's and DSView's catalogues completely: of the 68
-protocols in them that are decoded from pins and fit 8 pins, 66 run, each
-judged by the catalogue's own decoder; `pxx1` failed and `ir_irmp` has no
-decoder that runs ([`COVERAGE.md`](../flex/COVERAGE.md), recomputed in CI by
+protocols in them that are decoded from pins and fit 8 pins, 67 run, each
+judged by the catalogue's own decoder, and `pxx1` failed. `ir_irmp`, out of
+reach in round 2, now judges the RC-5 and SIRC firmware in chip-level tests,
+with the IRMP library built from sigrok's source
+([`COVERAGE.md`](../flex/COVERAGE.md), recomputed in CI by
 [`coverage.py`](../flex/coverage.py)). The WS2812
 driver above was the first test of this kind; the seven points its
 programmer found unclear in `isa.md` were fixed ([`examples/ws2812`](../examples/ws2812)).

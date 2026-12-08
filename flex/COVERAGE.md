@@ -19,8 +19,8 @@ evidence; CI runs it on every push (`census_rtl`).
 **The result.** The two catalogues hold 72 protocols that are decoded from
 pins. Four are parallel buses of 11 to 16 lines (GPIB, IEEE-488, the Z80 and
 Intel 8048 memory buses), which 8 protocol pins cannot carry. Of the 68 that
-fit, **66 run** as firmware, each judged by the catalogue's own decoder.
-The other two:
+fit, **67 run** as firmware, each judged by the catalogue's own decoder.
+One failed, and one was out of reach in round 2 and runs now:
 
 - **FrSky PXX1 failed** in round 2: the blind hand-in gets the header,
   channel packing, bit stuffing, line code and frame period right, and its
@@ -28,14 +28,26 @@ The other two:
   what a bit-serial CRC register computes; the chip has no exclusive-or
   instruction, and the route the review found (the CRC register as a 16-bit
   exclusive-or accumulator) was not taken ([`RESULTS2.md`](RESULTS2.md)).
-- **IRMP infrared has no decoder that runs:** sigrok's `ir_irmp` calls a
-  native library sigrok-cli 0.7.2 does not have, so nothing can judge it.
+  No 16-bit setting of the CRC register computes FrSky's CRC by itself: for
+  every one of the 65,535 nonzero 16-bit polynomials, with bytes fed either
+  bit first and the result read either way round, it differs from FrSky's
+  on random frames
+  ([`pxx1_crc_search.py`](pxx1_crc_search.py)).
+- **IRMP infrared** had no decoder that runs in round 2: sigrok's `ir_irmp`
+  calls a native library sigrok-cli 0.7.2 does not have. That library is in
+  sigrok's own source at the commit above, and
+  [`test/extra_decoders.sh`](../test/extra_decoders.sh) now builds it, as
+  libsigrokdecode's own build does. With it, IRMP judges the chip's RC-5 and
+  SIRC firmware in two chip-level tests (`test_rc5_irmp`, `test_sirc_irmp`):
+  it must name the protocol, the address and the command, and must not once
+  a burst is blanked out. Round 2's result stands as reported; the tests
+  came after it.
 
-All 66 run as firmware: four of them (RC-6, Qi, EM4100 and Morse) are also
+All 67 run as firmware: four of them (RC-6, Qi, EM4100 and Morse) are also
 tested framed by the host driver on two senders that know no code, but each
 has a program that makes the whole frame on the chip too. The chip-level
 tests run on the RTL and on the post-layout gate netlist. The 26 census
-programs and 3 pilot programs among the 66 passed their hidden tests on the
+programs and 3 pilot programs among the 67 passed their hidden tests on the
 reference model, and all of them run on the Hardcaml RTL in CI, matching the
 reference model cycle for cycle ([`run_on_chip.py`](run_on_chip.py)).
 
@@ -43,7 +55,7 @@ reference model cycle for cycle ([`run_on_chip.py`](run_on_chip.py)).
 
 The output of `python3 flex/coverage.py --fetch`, its summary line first.
 
-72 protocols decoded from pins in the two catalogues; 4 need more than 8 pins; of the 68 that fit, 66 run, 1 failed, 1 has no decoder that runs.
+72 protocols decoded from pins in the two catalogues; 4 need more than 8 pins; of the 68 that fit, 67 run, 1 failed.
 
 | Protocol (decoder id) | Catalogue | Result | Evidence |
 |---|---|---|---|
@@ -71,7 +83,7 @@ The output of `python3 flex/coverage.py --fetch`, its summary line first.
 | `i2s` | DSView and sigrok | runs | chip-level test in `test/test.py` |
 | `iec` | DSView and sigrok | runs | round 1, `flex/census/iec/` |
 | `ieee488` | DSView and sigrok | needs more pins | 16 parallel lines; the chip has 8 |
-| `ir_irmp` | DSView and sigrok | no judge | round 2, `flex/census2/ir_irmp/` |
+| `ir_irmp` | DSView and sigrok | runs | chip-level test in `test/test.py`; round 2: no judge, `flex/census2/ir_irmp/` |
 | `ir_nec` | DSView and sigrok | runs | chip-level test in `test/test.py` |
 | `ir_rc5` | DSView and sigrok | runs | chip-level test in `test/test.py` |
 | `ir_rc6` | DSView and sigrok | runs | chip-level test in `test/test.py` |

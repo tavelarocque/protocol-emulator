@@ -18,11 +18,14 @@ every corner.
 sigrok and DreamSourceLab's DSView, two logic-analyser projects this one
 did not write, ship decoders for 72 protocols read from pins. Four are
 parallel buses of 11 to 16 lines, wider than the chip's 8 protocol pins. Of
-the other 68, **66 run on the frozen v2.3 chip as firmware, each judged by
+the other 68, **67 run on the frozen v2.3 chip as firmware, each judged by
 the catalogue's own decoder.** One failed: FrSky PXX1, whose CRC is computed a
 byte at a time from a table, which needs an exclusive-or the instruction set
-does not have. One has no decoder that runs: sigrok's IRMP infrared decoder
-needs a native library the sigrok package does not ship.
+does not have, and no 16-bit setting of the chip's CRC register computes it
+(every one was tried, [`flex/pxx1_crc_search.py`](flex/pxx1_crc_search.py)).
+sigrok's IRMP infrared decoder, which needs a native library the sigrok
+package does not ship, now has it built from sigrok's own source, and judges
+the chip's RC-5 and SIRC firmware.
 [`flex/COVERAGE.md`](flex/COVERAGE.md) lists all 72 with the evidence for
 each, and CI recomputes it from the repository on every push.
 
@@ -30,11 +33,10 @@ each, and CI recomputes it from the repository on every push.
 |---|---|
 | Protocols decoded from pins in sigrok's and DSView's catalogues | 72 |
 | Parallel buses wider than 8 pins (GPIB, IEEE-488, Z80, Intel 8048) | 4 |
-| Run on the chip, as firmware, judged by the catalogue's decoder | **66 of 68** |
+| Run on the chip, as firmware, judged by the catalogue's decoder | **67 of 68** |
 | Failed (FrSky PXX1: a table-driven CRC) | 1 |
-| No decoder that runs (IRMP) | 1 |
 
-29 of the 66 were written blind (26 in the census, 3 in its pilot), by AI
+29 of the 67 were written blind (26 in the census, 3 in its pilot), by AI
 agents that had only the instruction-set document and the simulator. Across
 all 45 passing blind hand-ins, an agent needed a median of 18 simulator runs
 (6 to 46) to get from a task sheet to a program that passed a hidden test it
@@ -91,8 +93,8 @@ and 48 devices (a TPM 2.0 among them), on the I2C, SPI, Microwire, UART,
 devices are tests of those engines against real parts' maps, not protocols
 of their own. RC-6, Qi, EM4100 and Morse run twice: with the whole frame
 made on the chip, and framed by the driver on two senders that know no code.
-Of the 130 chip-level tests, 102 hand the recorded pins to a protocol
-decoder this project did not write, and in 100 of those a fault forced on
+Of the 132 chip-level tests, 104 hand the recorded pins to a protocol
+decoder this project did not write, and in 102 of those a fault forced on
 the wire must change the decoder's verdict. Every protocol and its judge is in the [table below](#protocols).
 
 **In ten minutes:** [`docs/submission.md`](docs/submission.md) is the
@@ -258,7 +260,7 @@ Hardcaml RTL against the reference model.
 | NEC infrared | transmitter, 38 kHz carrier included; receiver | 25 + 33 | sigrok's NEC decoder; a remote written from the protocol's rules, 15% fast and slow |
 | MDIO | controller, reads and writes | 7 | a PHY written from IEEE 802.3 clause 22; sigrok's MDIO decoder |
 | DALI | controller: forward frames on one thread, and on the other a receiver, through the bit sampler, that reads the gear's answers | 17, 9 | sigrok's DALI decoder |
-| RC-5 infrared | transmitter, 36 kHz carrier included; receiver, through the bit sampler | 37, 9 | sigrok's RC-5 decoder |
+| RC-5 infrared | transmitter, 36 kHz carrier included; receiver, through the bit sampler | 37, 9 | sigrok's RC-5 decoder; sigrok's IRMP decoder |
 | PWM, RC servo | generator | 8 | sigrok's PWM decoder; exact to the cycle |
 | NES gamepad | host | 7 | a pad's shift register written from its data sheet; sigrok's gamepad decoder |
 | Microwire | controller, any number of bits; a 93C46 EEPROM on it | 10 | an EEPROM written from the datasheet; sigrok's Microwire and 93xx decoders |
@@ -303,7 +305,7 @@ Hardcaml RTL against the reference model.
 | MIPI I3C, SDR | controller with ENTDAA, SCL at 2 MHz, SDA open-drain throughout | 63 | four targets written from the I3C Basic specification; an I3C decoder published by xyphro |
 | SAE J2716 SENT (automotive sensors) | transmitter, 3 us tick | 59 | a SENT decoder published by enp6s0 |
 | SAE J1850 VPW (OBD-II) | transmitter, 10.4 kbit/s | 55 | sigrok's newer J1850 VPW decoder, and the CRC checked here |
-| Sony SIRC infrared | transmitter, with carrier | 40 | sigrok's newer SIRC decoder |
+| Sony SIRC infrared | transmitter, with carrier | 40 | sigrok's newer SIRC decoder; sigrok's IRMP decoder |
 | SLE 4442 memory card | reader | 40 | the card written from its data sheet; sigrok's newer SLE44xx decoder |
 | Compact JTAG (IEEE 1149.7) | probe, OScan1 | 55 | a target written from IEEE 1149.7; sigrok's newer cJTAG decoder |
 | PJON over PJDL | sender, any of PJDL's modes | 56 | sigrok's newer PJDL and PJON decoders |
@@ -323,7 +325,7 @@ the pins are also recorded and handed to sigrok's protocol decoders, which
 this project did not write ([`test/sigrok.py`](test/sigrok.py)). Every
 protocol from I2S down is judged the same way, by sigrok's decoder for it.
 The USB, 1-Wire and WS2812 recordings go to sigrok as well, beside the
-device models. In all but two of the 102 tests (DS1307 and PWM) one bit is
+device models. In all but two of the 104 tests (DS1307 and PWM) one bit is
 then forced on the recorded wire, and the decoder's verdict must change.
 Thirty-three of those protocols are judged by decoders the packaged
 sigrok-cli 0.7.2 does not ship: twenty-two from sigrok's own newer source,
@@ -335,6 +337,10 @@ less reviewed than sigrok's own, and where one misreads a correct
 waveform the test's docstring says how.
 [`test/extra_decoders.sh`](test/extra_decoders.sh) fetches each at a fixed
 commit for the tests; none is copied into this repository.
+RC-5 and SIRC are judged a second time by sigrok's IRMP decoder, which
+hands the receiver's output to IRMP, a C library that recognises about 50
+infrared protocols and must name the right one; the script builds that
+library from sigrok's source at the same commit.
 Ethernet has only the receiver and sender written here from the standard,
 with the CRC-32 from `zlib`.
 

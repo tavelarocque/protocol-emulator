@@ -179,6 +179,12 @@ def main():
         elif proto in CENSUS:
             stage, result, folder = CENSUS[proto]
             assert os.path.isdir(os.path.join(ROOT, folder)), folder
+            if result != "pass" and proto in tested:
+                # A census result stands as reported; a chip-level test that
+                # came after it is the evidence that the protocol runs.
+                rows.append((proto, where, "runs", f"chip-level test in `test/test.py`; "
+                             f"{stage}: {result}, `{folder}/`"))
+                continue
             label = {"pass": "runs", "fail": "failed", "no judge": "no judge"}[result]
             rows.append((proto, where, label, f"{stage}, `{folder}/`"))
         elif proto in tested:
@@ -194,9 +200,11 @@ def main():
         "|---|---|---|---|",
         *[f"| `{p}` | {w} | {r} | {e} |" for p, w, r, e in rows],
     ]
+    rest = [f"{count['failed']} failed" if count["failed"] else "",
+            f"{count['no judge']} has no decoder that runs" if count["no judge"] else ""]
     summary = (f"{len(rows)} protocols decoded from pins in the two catalogues; "
                f"{count['needs more pins']} need more than 8 pins; of the {fits} that fit, "
-               f"{count['runs']} run, {count['failed']} failed, {count['no judge']} has no decoder that runs"
+               f"{count['runs']} run" + "".join(f", {r}" for r in rest if r)
                + (f", {len(missing)} have NO EVIDENCE: {', '.join(missing)}" if missing else ""))
     print(summary)
     text = summary + ".\n\n" + "\n".join(lines) + "\n"

@@ -10226,3 +10226,68 @@ async def test_morse_on_chip(dut):
         wrong = texts(trace.forced("data", start + 5000, start + 15_000, 0).decode(decoder, "morse=word"))
         assert wrong and wrong[0] != "sos", wrong
 
+
+
+# Infrared through IRMP: sigrok's ir_irmp decoder hands the receiver's output
+# to IRMP, a C library that knows about 50 infrared protocols and names the
+# one it finds, with its address and command. It is a second judge, written
+# by people who did not write sigrok's RC-5 and SIRC decoders, for the frames
+# the chip's own RC-5 and SIRC firmware make.
+
+
+@cocotb.test(timeout_time=400, timeout_unit="ms")
+async def test_rc5_irmp(dut):
+    """RC-5 from the chip's RC-5 firmware, given to IRMP as a receiver
+    module would report the LED: IRMP must name RC-5, the address and
+    the command, and must not, with the last burst blanked out."""
+    await reset(dut)
+    trace = sigrok.Trace(dut, {"ir": ir_receiver(dut, 0, 417)})  # 1.5 carrier periods
+    chip = pe.Chip(sim_port(dut))
+
+    @bridge
+    def play():
+        more.Rc5Tx(chip, firmware("rc5_tx")).send(0x05, 0x35)
+
+    await play()
+    await ClockCycles(dut.clk, 280_000)
+    trace.stop()
+    if sigrok.irmp_available():
+        decoder = "ir_irmp:polarity=active-high"
+        found = texts(trace.decode(decoder, extra=True))
+        want = ["Protocol: RC5 (7), Address 0x0005, Command: 0x0035, Flags: -"]
+        assert found == want, found
+        # The last burst blanked out, as in test_rc5_infrared: not this frame.
+        end = max(t for t, v in trace.level("ir") if v == 0)
+        wrong = texts(trace.forced("ir", end - 10_000, end + 1_000, 0).decode(decoder, extra=True))
+        assert wrong != want, wrong
+
+
+@cocotb.test(timeout_time=400, timeout_unit="ms")
+async def test_sirc_irmp(dut):
+    """Sony SIRC from the chip's SIRC firmware, given to IRMP as a
+    receiver module would report the LED: IRMP must name SIRCS, the
+    address and the command, and must not, with one burst blanked out."""
+    await reset(dut)
+    trace = sigrok.Trace(dut, {"ir": ir_receiver(dut, 0, 375)})  # 1.5 carrier periods
+    chip = pe.Chip(sim_port(dut))
+    command, address = 0x15, 0x01
+
+    @bridge
+    def play():
+        misc.SircTx(chip, firmware("sirc_tx")).send(command, address)
+
+    await play()
+    await ClockCycles(dut.clk, 212_000)
+    trace.stop()
+    if sigrok.irmp_available():
+        decoder = "ir_irmp:polarity=active-high"
+        found = texts(trace.decode(decoder, extra=True))
+        # IRMP gives a 12-bit SIRC frame's 5-bit device as the top of its
+        # command, with address 0: 0x95 is device 0x01 and command 0x15.
+        assert (address << 7 | command) == 0x95
+        want = ["Protocol: SIRCS (1), Address 0x0000, Command: 0x0095, Flags: -"]
+        assert found == want, found
+        # The first bit's burst blanked out: not this frame.
+        a, b = [t for t, _ in trace.level("ir")[3:5]]
+        wrong = texts(trace.forced("ir", a, b, 0).decode(decoder, extra=True))
+        assert wrong != want, wrong

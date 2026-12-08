@@ -87,4 +87,23 @@ copy_py spi_tpm_sniff "$SRC/tpm_ghecko/spi_tpm_sniff"
 copy_py knx-tp1 "$SRC/knx_mwalle"
 copy_py knx "$SRC/knx_selfbus/sigrok/decoders/knx"
 copy_py mvb "$SRC/mvb/mvb"
+
+# sigrok's IRMP decoder (ir_irmp) hands every sample to IRMP, a C library in
+# the same libsigrokdecode source, which the 0.5.3 package neither builds nor
+# installs. It is built here from that source, at the commit above, the way
+# libsigrokdecode's Makefile.am builds it, against the Python that
+# sigrok-cli runs its decoders in; decode(..., extra=True) finds it in $OUT.
+# Without a C compiler, glib's headers or that Python's headers, it is left
+# out and the IRMP checks skip (or fail, where REQUIRE_SIGROK is set).
+irmp="$SRC/libsigrokdecode/irmp"
+py=$(ldd "$(command -v sigrok-cli 2>/dev/null || echo /nonexistent)" 2>/dev/null \
+     | grep -o 'libpython3\.[0-9]*' | head -n 1 | sed 's/^lib//' || true)
+if [ -n "$py" ] && [ -f "/usr/include/$py/Python.h" ] && command -v cc >/dev/null \
+   && pkg-config --exists glib-2.0 2>/dev/null; then
+    cc -shared -fPIC -O2 -o "$OUT/libirmp.so" "$irmp/irmp-main-sharedlib.c" \
+       -I"/usr/include/$py" $(pkg-config --cflags --libs glib-2.0)
+    echo "libirmp.so built for $py"
+else
+    echo "libirmp.so not built: needs sigrok-cli, a C compiler, glib's and Python's headers"
+fi
 echo "extra decoders in $OUT"

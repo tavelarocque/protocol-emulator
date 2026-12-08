@@ -82,7 +82,8 @@ jobs:
           submodules: recursive
 
       - name: sigrok, so its decoders judge the gate netlist's pins too (test/sigrok.py)
-        run: sudo apt-get update && sudo apt-get install -y sigrok-cli
+        # glib's and Python's headers: extra_decoders.sh builds the IRMP library with them
+        run: sudo apt-get update && sudo apt-get install -y sigrok-cli libglib2.0-dev python3-dev
         continue-on-error: true  # without it those checks are skipped, as locally
 
       - name: The sigrok decoders the package does not ship (test/extra_decoders.sh)
