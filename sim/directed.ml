@@ -56,23 +56,14 @@ let make
   { scenario =
       { Scenario.name
       ; words = Array.init Lockstep.Rtl.num_threads ~f:(fun _ -> Array.copy words)
-      ; configs =
-          (* A scenario names the threads it uses; the rest stay disabled
-             with their reset configuration. *)
-          List.map assembled ~f:(fun (_, _, c) -> c)
-          @ List.init
-              (Lockstep.Rtl.num_threads - List.length assembled)
-              ~f:(fun _ -> Isa.Thread_config.default)
+      ; configs = List.map assembled ~f:(fun (_, _, c) -> c)
       ; modes
       ; chain
       ; sync_bypass
-      ; enabled =
-          Array.append
-            enabled
-            (Array.create ~len:(Lockstep.Rtl.num_threads - Array.length enabled) false)
+      ; enabled
       ; enables
       ; writes
-      ; rates = rates @ List.init (Lockstep.Rtl.num_threads - List.length rates) ~f:(fun _ -> 0, 0)
+      ; rates
       ; buffer
       ; sampler
       ; sampler_random = false

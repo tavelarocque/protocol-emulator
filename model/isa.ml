@@ -782,8 +782,8 @@ let unloaded = Instruction.decode 0
 (* Each thread's memory loaded with its own program. *)
 let create_separate ~programs ~pin_modes ~threads =
   if Array.length pin_modes <> num_pins then raise_s [%message "need one mode per pin"];
-  if List.is_empty threads || List.length threads > 4
-  then raise_s [%message "1 to 4 threads"];
+  if List.is_empty threads || List.length threads > 2
+  then raise_s [%message "1 or 2 threads"];
   if Array.length programs <> List.length threads
   then raise_s [%message "need one program per thread"];
   let programs =
@@ -1135,14 +1135,14 @@ let step ?inputs_mid t ~inputs =
   let pin_out = ref t.pin_out in
   let move =
     t.chain
-    && Array.length t.threads >= 2
+    && Array.length t.threads = 2
     && (not (Queue.is_empty t.threads.(0).rx_fifo))
     && Queue.length t.threads.(1).tx_fifo < fifo_depth
   in
   (* The buffer's move is judged at the start of the cycle too. An end the
      chain owns is not the buffer's. *)
   let buffered = t.buffer_thread < Array.length t.threads && t.buffer_ptr <> t.buffer_end in
-  let chained end_ = t.chain && Array.length t.threads >= 2 && t.buffer_thread = end_ in
+  let chained end_ = t.chain && Array.length t.threads = 2 && t.buffer_thread = end_ in
   let play =
     Buffer_mode.equal t.buffer_mode Play
     && buffered
@@ -1189,7 +1189,7 @@ let set_sync_bypass t pins = t.sync_bypass <- pins land mask num_pins
    While [chain] is set the host cannot push to thread 1 or pop from thread
    0: those ends belong to the chain. *)
 let chained t ~thread ~end_ =
-  t.chain && Array.length t.threads >= 2 && thread = (match end_ with `Tx -> 1 | `Rx -> 0)
+  t.chain && Array.length t.threads = 2 && thread = (match end_ with `Tx -> 1 | `Rx -> 0)
 ;;
 
 let buffered t ~thread ~end_ =

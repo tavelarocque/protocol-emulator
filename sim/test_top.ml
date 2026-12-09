@@ -151,13 +151,12 @@ let%test_unit "thread 1's bank resets like thread 0's, and the unused slots read
   [%test_result: int] (read h (t1 Top.Addr.set_cfg)) ~expect:0x10;
   [%test_result: int] (read h (t1 Top.Addr.threshold)) ~expect:8;
   [%test_result: int] (status ~thread:1 h) ~expect:0;
-  (* Thread 1's bank has LOAD where thread 0's has CTRL, and PAIR where
-     thread 0's has PIN_MODES (v2.4). The slot where thread 0's has
-     SYNC_BYPASS is unused here. *)
+  (* Thread 1's bank has LOAD where thread 0's has CTRL. The other two
+     slots that hold globals in thread 0's bank are unused here. *)
   [%test_result: int] (read h Top.Addr.load) ~expect:0x30;
-  [%test_result: int] (read h Top.Addr.pair) ~expect:0;
-  [%test_result: int] (t1 Top.Addr.pin_modes) ~expect:Top.Addr.pair;
+  write h (t1 Top.Addr.pin_modes) 0xFFFF;
   write h (t1 Top.Addr.sync_bypass) 0xFFFF;
+  [%test_result: int] (read h (t1 Top.Addr.pin_modes)) ~expect:0;
   [%test_result: int] (read h (t1 Top.Addr.sync_bypass)) ~expect:0;
   [%test_result: int] (read h Top.Addr.ctrl) ~expect:0 ~message:"global CTRL untouched";
   [%test_result: int] (read h Top.Addr.pin_modes) ~expect:0
@@ -184,10 +183,10 @@ let%test_unit "configuration registers read back what was written" =
   in
   let registers =
     Top.Addr.
-      [ ctrl, 0x1F
+      [ ctrl, 0x7
       ; pin_modes, 0xFFFF
       ; sync_bypass, 0xFF
-      ; load, 0xFF
+      ; load, 0x3F
       ; smp_ctrl, 0x1FF
       ; smp_time, 0x7FFF
       ; smp_sync, 0xFF
@@ -206,34 +205,6 @@ let%test_unit "configuration registers read back what was written" =
       List.iter values ~f:(fun (a, _, v) -> write h a v);
       List.iter values ~f:(fun (a, m, v) ->
         [%test_result: int] (read h a) ~expect:(v land m) ~message:(sprintf "reg 0x%x" a)))
-;;
-
-let%test_unit "PAIR: the thread banks reach threads 0 and 1, or 2 and 3" =
-  let h = create ~half:4 () in
-  let t1 = Top.Addr.for_thread 1 in
-  (* Thread 2 and 3's banks reset like the others. *)
-  write h Top.Addr.pair 1;
-  [%test_result: int] (read h Top.Addr.pair) ~expect:1;
-  [%test_result: int] (read h Top.Addr.threshold) ~expect:8;
-  [%test_result: int] (read h (t1 Top.Addr.set_cfg)) ~expect:0x10;
-  (* The same addresses hold four different registers. *)
-  List.iter [ 0, 0x11; 1, 0x22 ] ~f:(fun (pair, base) ->
-    write h Top.Addr.pair pair;
-    write h Top.Addr.start base;
-    write h (t1 Top.Addr.start) (base + 1);
-    write h Top.Addr.clkdiv (base + 2);
-    write h (t1 Top.Addr.clkdiv) (base + 3));
-  List.iter [ 0, 0x11; 1, 0x22 ] ~f:(fun (pair, base) ->
-    write h Top.Addr.pair pair;
-    [%test_result: int] (read h Top.Addr.start) ~expect:base;
-    [%test_result: int] (read h (t1 Top.Addr.start)) ~expect:(base + 1);
-    [%test_result: int] (read h Top.Addr.clkdiv) ~expect:(base + 2);
-    [%test_result: int] (read h (t1 Top.Addr.clkdiv)) ~expect:(base + 3));
-  (* CTRL and LOAD are global: PAIR does not move them. *)
-  write h Top.Addr.ctrl 0x18;
-  write h Top.Addr.pair 0;
-  [%test_result: int] (read h Top.Addr.ctrl) ~expect:0x18;
-  [%test_result: int] (read h Top.Addr.load) ~expect:0x30
 ;;
 
 (* --- Firmware loaded over SPI ------------------------------------------- *)
