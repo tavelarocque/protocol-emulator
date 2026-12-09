@@ -54,7 +54,9 @@ let bank_registers =
   ]
 ;;
 
-let bank_base n = 0x40 + (0x10 * n)
+(* "Threads 2 and 3 share the banks of threads 0 and 1; PAIR picks which
+   two they reach." *)
+let bank_base n = 0x40 + (0x10 * (n % 2))
 let tx_offset = 0x8
 let rx_offset = 0x9
 let status_offset = 0xA
@@ -101,22 +103,26 @@ let create ?plant (i : _ T.I.t) : _ T.O.t =
   and data = select word 15 0 in
   let written a = data_ends &: writes &: (address ==:. a) in
   (* --- The register file. --- *)
-  let config ?init ~name ~width address =
+  let config ?init ?(only = vdd) ~name ~width address =
     let next = wire width in
     let r = state ?init ~name ~width next in
-    next <== mux2 (written address) (select data (width - 1) 0) r;
+    next <== mux2 (written address &: only) (select data (width - 1) 0) r;
     r
   in
-  let ctrl = config ~name:"cfg_ctrl" ~width:3 0x40
+  (* CTRL: "bits 0 and 1 enable threads 0 and 1, bit 2 is CHAIN, bits 3
+     and 4 enable threads 2 and 3". PAIR: "0: the banks reach threads 0
+     and 1; 1: threads 2 and 3". *)
+  let ctrl = config ~name:"cfg_ctrl" ~width:5 0x40
+  and pair = config ~name:"cfg_pair" ~width:1 0x57
   and pin_modes = config ~name:"cfg_pin_modes" ~width:16 0x47
   and sync_bypass = config ~name:"cfg_sync_bypass" ~width:8 0x4E
-  (* LOAD: "[1:0] = the page program writes go to; bit 4 = write thread
-     0's memory, bit 5 = thread 1's. Resets to 0x30: page 0 of both." *)
-  and load = config ~init:0x30 ~name:"cfg_load" ~width:6 0x50
+  (* LOAD: "[1:0] = the page program writes go to; bits 4 to 7 = write
+     thread 0's, 1's, 2's, 3's memory. Resets to 0x30." *)
+  and load = config ~init:0x30 ~name:"cfg_load" ~width:8 0x50
   (* BUF_CTRL: "[1:0] = 1 play into a thread's TX FIFO, 2 record from its
-     RX FIFO, 0 leave it to the host; bit 2 = which thread". BUF_END:
+     RX FIFO, 0 leave it to the host; [3:2] = which thread". BUF_END:
      "playing and recording stop when the pointer gets here". *)
-  and buf_ctrl = config ~name:"cfg_buf_ctrl" ~width:3 0x68
+  and buf_ctrl = config ~name:"cfg_buf_ctrl" ~width:4 0x68
   and buf_end = config ~name:"cfg_buf_end" ~width:P.buffer_bits 0x6A
   (* The bit sampler. SMP_CTRL: "bit 0 = on; [3:1] = its pin; bit 4 =
      invert; bit 5 = pass bits on only once SMP_SYNC has been seen; [8:6] =
@@ -139,16 +145,19 @@ let create ?plant (i : _ T.I.t) : _ T.O.t =
       (List.init 8 ~f:(fun p -> bit i.uio_in p &: (pin ==:. p)) |> List.reduce_exn ~f:( |: ))
     -- "smp_fall"
   in
+  let reaches n = pair ==:. n / 2 in
   let banks =
-    List.init 2 ~f:(fun n ->
+    List.init 4 ~f:(fun n ->
       List.map bank_registers ~f:(fun (offset, name, width, init) ->
         ( offset
         , config
             ~init
+            ~only:(reaches n)
             ~name:(sprintf "cfg_t%d_%s" n name)
             ~width
             (bank_base n + offset) )))
   in
+  let enable n = bit ctrl (match n with 0 -> 0 | 1 -> 1 | 2 -> 3 | _ -> 4) in
   let field n name =
     let offset, _, _, _ =
       List.find_exn bank_registers ~f:(fun (_, nm, _, _) -> String.equal nm name)
@@ -159,10 +168,10 @@ let create ?plant (i : _ T.I.t) : _ T.O.t =
      the command byte completes. *)
   let read_address = select new_command 6 0 in
   let reading = command_ends &: ~:(bit new_command 7) in
-  let pops = List.init 2 ~f:(fun _ -> wire 1) in
+  let pops = List.init 4 ~f:(fun _ -> wire 1) in
   let thread_in n : _ P.Thread_in.t =
     let f = field n in
-    { enable = bit ctrl n
+    { enable = enable n
     ; start = f "start"
     ; out_base = select (f "out_cfg") 2 0
     ; out_count = select (f "out_cfg") 7 4
@@ -183,7 +192,7 @@ let create ?plant (i : _ T.I.t) : _ T.O.t =
     ; crc_in = bit (f "shift") 5
     ; crc_poly = concat_msb [ f "crc_poly_hi"; f "crc_poly_lo" ]
     ; crc_init = concat_msb [ f "crc_init_hi"; f "crc_init_lo" ]
-    ; tx_push = written (bank_base n + tx_offset)
+    ; tx_push = written (bank_base n + tx_offset) &: reaches n
     ; tx_data = data
     ; rx_pop = List.nth_exn pops n
     }
@@ -194,7 +203,8 @@ let create ?plant (i : _ T.I.t) : _ T.O.t =
       ; clear = i.clear
       ; prog_we =
           (let word_written = data_ends &: writes &: (address <:. 0x40) in
-           concat_msb [ word_written &: bit load 5; word_written &: bit load 4 ])
+           concat_msb
+             (List.map [ 7; 6; 5; 4 ] ~f:(fun b -> word_written &: bit load b)))
       ; prog_addr = concat_msb [ select load 1 0; select address 5 0 ]
       ; prog_data = data
       ; pin_modes
@@ -202,7 +212,7 @@ let create ?plant (i : _ T.I.t) : _ T.O.t =
       ; sync_bypass
       ; chain = bit ctrl 2
       ; buf_mode = select buf_ctrl 1 0
-      ; buf_thread = bit buf_ctrl 2
+      ; buf_thread = select buf_ctrl 3 2
       ; buf_end
       ; (* BUF_PTR: "a write sets it". BUF_DATA: "a write stores at the
            pointer and a read returns the word there, and each moves the
@@ -229,31 +239,35 @@ let create ?plant (i : _ T.I.t) : _ T.O.t =
           }
       ; t0 = thread_in 0
       ; t1 = thread_in 1
+      ; t2 = thread_in 2
+      ; t3 = thread_in 3
       }
   in
   let has_data n = (P.O.thread core n).rx_level <>:. 0
   and is_full n = (P.O.thread core n).tx_level ==:. 4 in
   List.iteri pops ~f:(fun n pop ->
     let access = if planted Plant.Pop_on_write then command_ends else reading in
-    pop <== (access &: (read_address ==:. bank_base n + rx_offset) &: has_data n));
+    pop
+    <== (access &: (read_address ==:. bank_base n + rx_offset) &: reaches n &: has_data n));
   (* Everything readable, as (address, value): configuration reads back what
      was written; RX pops (0 if empty); STATUS packs pc [15:8], enable [7],
      RX level [6:4], TX level [2:0]. Everything else reads 0. *)
   let readable =
-    [ 0x40, ctrl
-    ; 0x47, pin_modes
-    ; 0x4E, sync_bypass
-    ; 0x50, load
-    ; 0x68, buf_ctrl
-    ; 0x69, core.buf_ptr
-    ; 0x6A, buf_end
-    ; 0x6B, core.buf_word
-    ; 0x6C, smp_ctrl
-    ; 0x6D, smp_time
-    ; 0x6E, smp_sync
-    ; 0x67, smp_pre
+    [ 0x40, vdd, ctrl
+    ; 0x57, vdd, pair
+    ; 0x47, vdd, pin_modes
+    ; 0x4E, vdd, sync_bypass
+    ; 0x50, vdd, load
+    ; 0x68, vdd, buf_ctrl
+    ; 0x69, vdd, core.buf_ptr
+    ; 0x6A, vdd, buf_end
+    ; 0x6B, vdd, core.buf_word
+    ; 0x6C, vdd, smp_ctrl
+    ; 0x6D, vdd, smp_time
+    ; 0x6E, vdd, smp_sync
+    ; 0x67, vdd, smp_pre
     ; (* SMP_STATUS: "bit 0 = carrier, bit 1 = sync word seen" *)
-      0x6F, concat_lsb [ core.smp.state.carrier; core.smp.state.synced ]
+      0x6F, vdd, concat_lsb [ core.smp.state.carrier; core.smp.state.synced ]
     ]
     @ List.concat_mapi banks ~f:(fun n regs ->
       let t = P.O.thread core n in
@@ -261,15 +275,16 @@ let create ?plant (i : _ T.I.t) : _ T.O.t =
       let rx_level, tx_level =
         if planted Plant.Status_levels_swapped then t.tx_level, t.rx_level else t.rx_level, t.tx_level
       in
-      List.map regs ~f:(fun (offset, r) -> base + offset, r)
-      @ [ base + rx_offset, mux2 (has_data n) t.rx_data (zero 16)
+      List.map regs ~f:(fun (offset, r) -> base + offset, reaches n, r)
+      @ [ base + rx_offset, reaches n, mux2 (has_data n) t.rx_data (zero 16)
         ; ( base + status_offset
-          , concat_msb [ t.pc; bit ctrl n; rx_level; gnd; tx_level ] )
+          , reaches n
+          , concat_msb [ t.pc; enable n; rx_level; gnd; tx_level ] )
         ])
   in
   let read_data =
-    List.map readable ~f:(fun (a, v) ->
-      sresize (read_address ==:. a) 16 &: uresize v 16)
+    List.map readable ~f:(fun (a, here, v) ->
+      sresize ((read_address ==:. a) &: here) 16 &: uresize v 16)
     |> List.reduce_exn ~f:( |: )
   in
   (* --- The SPI port's next state. CS_N high resets the bit count and

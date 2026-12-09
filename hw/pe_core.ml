@@ -26,7 +26,7 @@ let pc_bits = Int.ceil_log2 program_size
 let page_size = 64
 let page_bits = pc_bits - Int.ceil_log2 page_size
 let num_pins = 8
-let num_threads = 2
+let num_threads = 4
 let crc_bits = 32
 
 (* The packet buffer: [buffer_size] words that play into one thread's TX
@@ -168,7 +168,7 @@ module I = struct
     ; buf_mode : 'a [@bits 2]
       (* the packet buffer: 1 plays into [buf_thread]'s TX FIFO, 2 records
          from its RX FIFO, 0 and 3 leave it to the host *)
-    ; buf_thread : 'a
+    ; buf_thread : 'a [@bits 2]
     ; buf_end : 'a [@bits buffer_bits] (* playing and recording stop here *)
     ; buf_set_ptr : 'a (* the host sets the pointer to [buf_ptr_in] *)
     ; buf_ptr_in : 'a [@bits buffer_bits]
@@ -180,10 +180,18 @@ module I = struct
     ; smp : 'a Sampler_in.t [@rtlprefix "smp_"]
     ; t0 : 'a Thread_in.t [@rtlprefix "t0_"]
     ; t1 : 'a Thread_in.t [@rtlprefix "t1_"]
+    ; t2 : 'a Thread_in.t [@rtlprefix "t2_"]
+    ; t3 : 'a Thread_in.t [@rtlprefix "t3_"]
     }
   [@@deriving hardcaml]
 
-  let thread i n = if n = 0 then i.t0 else i.t1
+  let thread i n =
+    match n with
+    | 0 -> i.t0
+    | 1 -> i.t1
+    | 2 -> i.t2
+    | _ -> i.t3
+  ;;
 end
 
 module O = struct
@@ -196,10 +204,18 @@ module O = struct
     ; smp : 'a Sampler_out.t [@rtlprefix "smp_"]
     ; t0 : 'a Thread_out.t [@rtlprefix "t0_"]
     ; t1 : 'a Thread_out.t [@rtlprefix "t1_"]
+    ; t2 : 'a Thread_out.t [@rtlprefix "t2_"]
+    ; t3 : 'a Thread_out.t [@rtlprefix "t3_"]
     }
   [@@deriving hardcaml]
 
-  let thread o n = if n = 0 then o.t0 else o.t1
+  let thread o n =
+    match n with
+    | 0 -> o.t0
+    | 1 -> o.t1
+    | 2 -> o.t2
+    | _ -> o.t3
+  ;;
 end
 
 (* Planted bugs. Production builds use none; the test suite builds each one
@@ -1057,8 +1073,9 @@ let create ?mutation ?datapath ?(memory = Memory.Model) (i : _ I.t) : _ O.t =
      pointer will be at next cycle, and in a cycle with a write it is not
      asked at all: nothing is played in the cycle after one. --- *)
   let buf_ptr =
-    let _, _, _, (tx0 : Tiny_fifo.t), (rx0 : Tiny_fifo.t) = List.nth_exn fifos 0 in
-    let _, _, _, (tx1 : Tiny_fifo.t), (rx1 : Tiny_fifo.t) = List.nth_exn fifos 1 in
+    let txs = List.map fifos ~f:(fun (_, _, _, (tx : Tiny_fifo.t), _) -> tx) in
+    let rxs = List.map fifos ~f:(fun (_, _, _, _, (rx : Tiny_fifo.t)) -> rx) in
+    let at f l = mux i.buf_thread (List.map l ~f) in
     let ptr_next = wire buffer_bits in
     let ptr = reg spec ptr_next -- "buf_ptr" in
     let we = wire 1 in
@@ -1068,13 +1085,13 @@ let create ?mutation ?datapath ?(memory = Memory.Model) (i : _ I.t) : _ O.t =
     (* The planted bug keeps the register in the circuit, so that the
        equivalence checker can still pair it with the spec's. *)
     let settled = if is Play_after_write then ~:wrote |: wrote else ~:wrote in
-    let room = if is Play_ignores_full then vdd else ~:(mux2 i.buf_thread tx1.full tx0.full) in
-    play <== ((i.buf_mode ==:. 1) &: more &: settled &: ~:(i.chain &: i.buf_thread) &: room);
+    let room = if is Play_ignores_full then vdd else ~:(at (fun (f : Tiny_fifo.t) -> f.full) txs) in
+    play <== ((i.buf_mode ==:. 1) &: more &: settled &: ~:(i.chain &: (i.buf_thread ==:. 1)) &: room);
     record
     <== ((i.buf_mode ==:. 2)
          &: (ptr <>: i.buf_end)
-         &: ~:(i.chain &: ~:(i.buf_thread))
-         &: ~:(mux2 i.buf_thread rx1.empty rx0.empty));
+         &: ~:(i.chain &: (i.buf_thread ==:. 0))
+         &: ~:(at (fun (f : Tiny_fifo.t) -> f.empty) rxs));
     let host_write = i.buf_write &: left_to_host in
     let host_read = i.buf_read &: left_to_host in
     we <== (record |: host_write);
@@ -1094,12 +1111,15 @@ let create ?mutation ?datapath ?(memory = Memory.Model) (i : _ I.t) : _ O.t =
           ~instance:"sram_buf"
           ~we
           ~addr:(mux2 we ptr ptr_next)
-          ~data:(mux2 record (mux2 i.buf_thread rx1.head rx0.head) i.buf_data);
+          ~data:(mux2 record (at (fun (f : Tiny_fifo.t) -> f.head) rxs) i.buf_data);
     ptr
   in
   (* --- Step the threads in priority order, threading the pin value
      through: the later thread's writes land on top. --- *)
-  let order = if is Pin_priority_inverted then [ 1; 0 ] else [ 0; 1 ] in
+  let order =
+    let up = List.init num_threads ~f:Fn.id in
+    if is Pin_priority_inverted then List.rev up else up
+  in
   let final_pins =
     List.fold order ~init:pin_out ~f:(fun pins_so_far n ->
       let d, q = List.Assoc.find_exn threads ~equal:Int.equal n in
@@ -1193,5 +1213,7 @@ let create ?mutation ?datapath ?(memory = Memory.Model) (i : _ I.t) : _ O.t =
   ; smp = { state = smp_state; strobe = smp_strobe; mid = smp_mid }
   ; t0 = thread_out 0
   ; t1 = thread_out 1
+  ; t2 = thread_out 2
+  ; t3 = thread_out 3
   }
 ;;
