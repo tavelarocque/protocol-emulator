@@ -49,18 +49,19 @@
     "substituting_steps": { "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes" }
   },
 
-  "//": "All five along the bottom, flipped (FS) so their pins face up towards the logic: threads 0 and 1,",
-  "//": "the packet buffer, then threads 2 and 3 (v2.4).",
-  "//": "x = 3.36 + n x 11.24 um keeps each macro's power columns under the PDN stripes (n = 0, 24, 48, 72 and 96).",
+  "//": "All five along the bottom, centred, flipped (FS) so their pins face up towards the logic: threads 2 and 0,",
+  "//": "the packet buffer in the middle, then threads 1 and 3 (v2.4). In a row from the left corner, thread 0's",
+  "//": "memory ended up 4 ns of wire from its logic at the slow corner.",
+  "//": "x = 3.36 + n x 11.24 um keeps each macro's power columns under the PDN stripes (n = 18, 42, 66, 90 and 114).",
   "//": "The packet buffer (RM_IHPSG13_1P_1024x16_c2_bm_bist) is the same width as the program memories",
   "//": "(236.8 um) with the same power columns, and 336.46 um tall where they are 118.78.",
   "MACROS": {
     "RM_IHPSG13_1P_256x16_c2_bm_bist": {
       "instances": {
-        "u_protocol_emulator.sram0": { "location": [3.36, 3.78], "orientation": "FS" },
-        "u_protocol_emulator.sram1": { "location": [273.12, 3.78], "orientation": "FS" },
-        "u_protocol_emulator.sram2": { "location": [812.64, 3.78], "orientation": "FS" },
-        "u_protocol_emulator.sram3": { "location": [1082.40, 3.78], "orientation": "FS" }
+        "u_protocol_emulator.sram0": { "location": [475.44, 3.78], "orientation": "FS" },
+        "u_protocol_emulator.sram1": { "location": [1014.96, 3.78], "orientation": "FS" },
+        "u_protocol_emulator.sram2": { "location": [205.68, 3.78], "orientation": "FS" },
+        "u_protocol_emulator.sram3": { "location": [1284.72, 3.78], "orientation": "FS" }
       },
       "gds": ["pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_256x16_c2_bm_bist.gds"],
       "lef": ["pdk_dir::libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_256x16_c2_bm_bist.lef"],
@@ -72,7 +73,7 @@
     },
     "RM_IHPSG13_1P_1024x16_c2_bm_bist": {
       "instances": {
-        "u_protocol_emulator.sram_buf": { "location": [542.88, 3.78], "orientation": "FS" }
+        "u_protocol_emulator.sram_buf": { "location": [745.20, 3.78], "orientation": "FS" }
       },
       "gds": ["pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_1024x16_c2_bm_bist.gds"],
       "lef": ["pdk_dir::libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_1024x16_c2_bm_bist.lef"],
