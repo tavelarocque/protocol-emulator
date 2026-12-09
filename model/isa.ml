@@ -151,6 +151,57 @@ module Mov_loc = struct
   ;;
 end
 
+module Alu_op = struct
+  (* Encodings 1..4 under opcode 7; 0 and 5..7 decode to NOP. *)
+  type t =
+    | Xor
+    | And
+    | Or
+    | Not
+  [@@deriving sexp_of, compare, equal, enumerate]
+
+  let to_int = function
+    | Xor -> 1
+    | And -> 2
+    | Or -> 3
+    | Not -> 4
+  ;;
+
+  let of_int = function
+    | 1 -> Some Xor
+    | 2 -> Some And
+    | 3 -> Some Or
+    | 4 -> Some Not
+    | _ -> None
+  ;;
+
+  let to_string = function
+    | Xor -> "xor"
+    | And -> "and"
+    | Or -> "or"
+    | Not -> "not"
+  ;;
+end
+
+module Alu_reg = struct
+  type t =
+    | X
+    | Y
+  [@@deriving sexp_of, compare, equal, enumerate]
+
+  let to_int = function
+    | X -> 0
+    | Y -> 1
+  ;;
+
+  let of_int n = if n = 0 then X else Y
+
+  let to_string = function
+    | X -> "x"
+    | Y -> "y"
+  ;;
+end
+
 module Instruction = struct
   type op =
     | Jmp of
@@ -179,6 +230,11 @@ module Instruction = struct
     | Set of
         { dst : Set_dst.t
         ; value : int
+        }
+    | Alu of
+        { alu_op : Alu_op.t
+        ; dst : Alu_reg.t
+        ; src : Alu_reg.t
         }
     | Nop
   [@@deriving sexp_of, compare, equal]
@@ -220,6 +276,8 @@ module Instruction = struct
       | Set { dst; value } ->
         check "value" value ~lo:0 ~hi:31;
         6, (Set_dst.to_int dst lsl 7) lor value
+      | Alu { alu_op; dst; src } ->
+        7, (Alu_op.to_int alu_op lsl 6) lor (Alu_reg.to_int dst lsl 5) lor (Alu_reg.to_int src lsl 4)
       | Nop -> 7, 0
     in
     (opcode lsl 13) lor (delay lsl 9) lor arg
@@ -243,7 +301,11 @@ module Instruction = struct
         (match Set_dst.of_int (bits 8 7) with
          | Some dst -> Set { dst; value = bits 4 0 }
          | None -> Nop)
-      | _ -> Nop
+      | _ ->
+        (match Alu_op.of_int (bits 8 6) with
+         | Some alu_op ->
+           Alu { alu_op; dst = Alu_reg.of_int (bits 5 5); src = Alu_reg.of_int (bits 4 4) }
+         | None -> Nop)
     in
     { op; delay = bits 12 9 }
   ;;
@@ -267,6 +329,12 @@ module Instruction = struct
       | Mov { dst; src } ->
         sprintf "mov %s, %s" (Mov_loc.to_string dst) (Mov_loc.to_string src)
       | Set { dst; value } -> sprintf "set %s, %d" (Set_dst.to_string dst) value
+      | Alu { alu_op; dst; src } ->
+        sprintf
+          "%s %s, %s"
+          (Alu_op.to_string alu_op)
+          (Alu_reg.to_string dst)
+          (Alu_reg.to_string src)
       | Nop -> "nop"
     in
     if delay = 0 then body else sprintf "%s [%d]" body delay
@@ -422,14 +490,28 @@ end
    it is [Off]. [Play] makes it the source of one thread's TX FIFO: while
    the pointer has not reached the end and that FIFO has room, one word a
    cycle moves from the buffer into it. [Record] makes it the sink of one
-   thread's RX FIFO in the same way. The thread cannot tell: it pulls and
-   pushes as it always did, with a host that never falls behind. *)
+   thread's RX FIFO in the same way. [Capture] records run-length encoded
+   edge timestamps of the 8 protocol pins directly into the buffer at full
+   clock speed, leaving both threads' FIFOs untouched. *)
 module Buffer_mode = struct
   type t =
     | Off
     | Play
     | Record
+    | Capture
   [@@deriving sexp_of, compare, equal, enumerate]
+end
+
+module Capture_config = struct
+  type t =
+    { mask : int (* 8 bits: pins watched for edges *)
+    ; trig_pin : int (* 0..7 *)
+    ; trig_level : bool
+    ; trig_en : bool (* false: start immediately; true: wait for trig_pin = trig_level *)
+    }
+  [@@deriving sexp_of, compare, equal]
+
+  let off = { mask = 0; trig_pin = 0; trig_level = false; trig_en = false }
 end
 
 (* The bit sampler: clock recovery for one input pin, in hardware, for line
@@ -673,12 +755,16 @@ type t =
   ; buffer : int array
   ; mutable buffer_mode : Buffer_mode.t
   ; mutable buffer_thread : int (* whose FIFO the buffer plays into or records from *)
-  ; mutable buffer_ptr : int (* the next word to write, read, play or record *)
-  ; mutable buffer_end : int (* playing and recording stop when the pointer gets here *)
+  ; mutable buffer_ptr : int (* the next word to write, read, play, record or capture *)
+  ; mutable buffer_end : int (* playing, recording and capturing stop when the pointer gets here *)
   ; mutable buffer_wrote : bool
     (* the buffer was written in the last cycle: like the program memories
        it answers a cycle after it is asked, and in a cycle with a write it
        is not asked, so nothing is played in the cycle after one *)
+  ; mutable cap_config : Capture_config.t
+  ; mutable cap_triggered : bool
+  ; mutable cap_prev : int
+  ; mutable cap_delta : int
   ; sampler : Sampler.t
   ; mutable pin_out : int
   ; mutable cycle : int
@@ -716,6 +802,10 @@ let create_separate ~programs ~pin_modes ~threads =
   ; buffer_ptr = 0
   ; buffer_end = 0
   ; buffer_wrote = false
+  ; cap_config = Capture_config.off
+  ; cap_triggered = false
+  ; cap_prev = 0
+  ; cap_delta = 0
   ; sampler = Sampler.create ()
   ; pin_out = mask num_pins (* all high: idle for UART, released for open-drain *)
   ; cycle = 0
@@ -959,6 +1049,21 @@ let tick (program : Instruction.t array) (th : Thread.t) ~lines_now ~pin_out =
          | Y -> th.y <- value
          | Page -> th.page <- value % num_pages);
         `Next
+      | Alu { alu_op; dst; src } ->
+        let a = match dst with X -> th.x | Y -> th.y in
+        let b = match src with X -> th.x | Y -> th.y in
+        let res =
+          (match alu_op with
+           | Xor -> a lxor b
+           | And -> a land b
+           | Or -> a lor b
+           | Not -> lnot b)
+          land word_mask
+        in
+        (match dst with
+         | X -> th.x <- res
+         | Y -> th.y <- res);
+        `Next
     in
     (* Side-set pins are driven on every cycle the instruction executes,
        stalled or not, and win over the instruction's own pin write. *)
@@ -1030,6 +1135,7 @@ let seen_lines t ~inputs =
    same, as for an input that changes just after a rising edge. *)
 let step ?inputs_mid t ~inputs =
   let inputs_mid = Option.value inputs_mid ~default:inputs in
+  let phys_lines = lines t ~inputs:(seen_inputs t ~inputs) in
   let lines_now = seen_lines t ~inputs in
   let pin_out = ref t.pin_out in
   let move =
@@ -1055,6 +1161,18 @@ let step ?inputs_mid t ~inputs =
     && (not (chained 0))
     && not (Queue.is_empty t.threads.(t.buffer_thread).rx_fifo)
   in
+  let in_capture = Buffer_mode.equal t.buffer_mode Capture in
+  let cap_not_at_end = t.buffer_ptr <> t.buffer_end in
+  let cap_trig_hit =
+    (not t.cap_config.trig_en)
+    || Bool.equal ((phys_lines lsr t.cap_config.trig_pin) land 1 = 1) t.cap_config.trig_level
+  in
+  let cap_changed = ((phys_lines lxor t.cap_prev) land t.cap_config.mask) <> 0 in
+  let cap_write =
+    in_capture
+    && cap_not_at_end
+    && if t.cap_triggered then cap_changed || t.cap_delta = 255 else cap_trig_hit
+  in
   t.buffer_wrote <- false;
   Array.iteri t.threads ~f:(fun n th -> exec t.programs.(n) th ~lines_now ~pin_out);
   if move then Queue.enqueue t.threads.(1).tx_fifo (Queue.dequeue_exn t.threads.(0).rx_fifo);
@@ -1069,6 +1187,21 @@ let step ?inputs_mid t ~inputs =
     t.buffer.(t.buffer_ptr) <- Queue.dequeue_exn t.threads.(t.buffer_thread).rx_fifo;
     t.buffer_ptr <- (t.buffer_ptr + 1) % buffer_size;
     t.buffer_wrote <- true);
+  if not in_capture
+  then (
+    t.cap_triggered <- false;
+    t.cap_prev <- 0;
+    t.cap_delta <- 0)
+  else if cap_write
+  then (
+    t.buffer.(t.buffer_ptr) <- ((t.cap_delta land 0xFF) lsl 8) lor (phys_lines land 0xFF);
+    t.buffer_ptr <- (t.buffer_ptr + 1) % buffer_size;
+    t.buffer_wrote <- true;
+    t.cap_triggered <- true;
+    t.cap_prev <- phys_lines land 0xFF;
+    t.cap_delta <- 0)
+  else if cap_not_at_end && t.cap_triggered
+  then t.cap_delta <- (t.cap_delta + 1) land 0xFF;
   t.pin_out <- !pin_out;
   (* The sampler's two samples of this cycle, half a cycle apart: the pin at
      the rising edge two cycles back, from the synchroniser, and at the
@@ -1123,6 +1256,11 @@ let set_buffer t ~mode ~thread =
 let set_buffer_ptr t v = t.buffer_ptr <- v % buffer_size
 let set_buffer_end t v = t.buffer_end <- v % buffer_size
 let buffer_ptr t = t.buffer_ptr
+let cap_done t = Buffer_mode.equal t.buffer_mode Capture && t.buffer_ptr = t.buffer_end
+
+let set_capture t (c : Capture_config.t) =
+  t.cap_config <- { c with mask = c.mask land mask 8; trig_pin = c.trig_pin land mask 3 }
+;;
 
 let write_buffer t v =
   if Buffer_mode.equal t.buffer_mode Off

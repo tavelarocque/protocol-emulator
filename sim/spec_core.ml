@@ -191,13 +191,14 @@ let create ?(planted_chain_bug = false) (i : _ P.I.t) : _ P.O.t =
   (* Pin levels table: input: the external level; push-pull: the output
      register; open-drain: low if either side pulls it low. Mode 3 is
      reserved and reads as an input. *)
-  let lines =
+  let phys_lines =
     concat_lsb
       (List.init P.num_pins ~f:(fun p ->
          let ext = bit external_ p
          and out = bit pin_out p in
          mux2 (push_pull p) out (mux2 (open_drain p) (out &: ext) ext)))
   in
+  let lines = phys_lines in
   (* The bit sampler. "The sampler's two samples of this cycle, half a cycle
      apart: the pin at the rising edge two cycles back, from the
      synchroniser, and at the falling edge after it." A disabled sampler is
@@ -344,7 +345,7 @@ let create ?(planted_chain_bug = false) (i : _ P.I.t) : _ P.O.t =
      buffer's": thread 1's TX FIFO and thread 0's RX FIFO. "Nothing is
      played in the cycle after a write." The host stores and takes words
      only while the buffer is neither playing nor recording. *)
-  let buf_ptr =
+  let buf_ptr, cap_out =
     let next = wire P.buffer_bits in
     let ptr = reg spec next -- "buf_ptr" in
     let stores = wire 1 in
@@ -362,11 +363,36 @@ let create ?(planted_chain_bug = false) (i : _ P.I.t) : _ P.O.t =
          &: not_at_end
          &: ~:(i.chain &: (i.buf_thread ==:. 0))
          &: ~:(of_thread rx0.empty rx1.empty));
-    let hosts = (i.buf_mode <>:. 1) &: (i.buf_mode <>:. 2) in
+    let cap_trig_d = wire 1
+    and cap_prev_d = wire 8
+    and cap_delta_d = wire 8 in
+    let cap_trig = reg spec cap_trig_d -- "cap_triggered"
+    and cap_prev = reg spec cap_prev_d -- "cap_prev"
+    and cap_delta = reg spec cap_delta_d -- "cap_delta" in
+    let capturing = i.buf_mode ==:. 3 in
+    let trig_pin_val = bit (log_shift srl phys_lines i.cap.trig_pin) 0 in
+    let trigger_met = mux2 i.cap.trig_en (trig_pin_val ==: i.cap.trig_level) vdd in
+    let diff_masked = reduce ~f:( |: ) (bits_lsb ((phys_lines ^: cap_prev) &: i.cap.mask)) in
+    let cap_sample =
+      capturing
+      &: not_at_end
+      &: mux2 cap_trig (diff_masked |: (cap_delta ==:. 255)) trigger_met
+    in
+    cap_trig_d <== mux2 capturing (cap_trig |: cap_sample) gnd;
+    cap_prev_d <== mux2 capturing (mux2 cap_sample phys_lines cap_prev) (zero 8);
+    cap_delta_d
+    <== priority_select_with_default
+          [ { valid = ~:capturing; value = zero 8 }
+          ; { valid = cap_sample; value = zero 8 }
+          ; { valid = not_at_end &: cap_trig; value = cap_delta +:. 1 }
+          ]
+          ~default:cap_delta;
+    let cap_done = capturing &: ~:not_at_end in
+    let hosts = i.buf_mode ==:. 0 in
     let host_stores = hosts &: i.buf_write
     and host_takes = hosts &: i.buf_read in
-    stores <== (records |: host_stores);
-    let moves_on = plays |: records |: host_stores |: host_takes in
+    stores <== (records |: cap_sample |: host_stores);
+    let moves_on = plays |: records |: cap_sample |: host_stores |: host_takes in
     next <== mux2 i.buf_set_ptr i.buf_ptr_in (mux2 moves_on (ptr +:. 1) ptr);
     (* The memory itself is not described here: it is named. The proof
        gives this side and the RTL the same arbitrary word out of it in
@@ -375,7 +401,13 @@ let create ?(planted_chain_bug = false) (i : _ P.I.t) : _ P.O.t =
        with the word being stored, and otherwise asked for the word the
        pointer is about to be at, since "it answers a cycle after it is
        asked". The rest of its pins are held as the chip holds them. *)
-    let stored = mux2 records (of_thread rx0.head rx1.head) i.buf_data in
+    let stored =
+      priority_select_with_default
+        [ { valid = records; value = of_thread rx0.head rx1.head }
+        ; { valid = cap_sample; value = concat_msb [ cap_delta; phys_lines ] }
+        ]
+        ~default:i.buf_data
+    in
     let memory =
       Instantiation.create
         ()
@@ -402,7 +434,12 @@ let create ?(planted_chain_bug = false) (i : _ P.I.t) : _ P.O.t =
         ~outputs:[ "A_DOUT", 16 ]
     in
     buf_word <== Map.find_exn memory "A_DOUT";
-    ptr
+    ( ptr
+    , { P.Capture_out.triggered = cap_trig
+      ; done_ = cap_done
+      ; prev = cap_prev
+      ; delta = cap_delta
+      } )
   in
   (* "If two threads write the same pin in the same cycle, the
      higher-numbered thread wins": thread 1 steps from the pins thread 0
@@ -494,6 +531,7 @@ let create ?(planted_chain_bug = false) (i : _ P.I.t) : _ P.O.t =
   ; pads_oe
   ; buf_ptr
   ; buf_word
+  ; cap = cap_out
   ; smp = { state = smp; strobe = smp_strobe; mid = smp_mid }
   ; t0 = out t0 ~div:div0 ~tx:tx0 ~rx:rx0
   ; t1 = out t1 ~div:div1 ~tx:tx1 ~rx:rx1

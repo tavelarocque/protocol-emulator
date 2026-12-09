@@ -56,6 +56,7 @@ fetch tpm_ghecko https://github.com/ghecko/libsigrokdecoder_spi-tpm 663bd8b94743
 fetch knx_mwalle https://github.com/mwalle/libsigrokdecode-knx-tp1 fa752b0f3c164848ef3d843772995e51a4e57726
 fetch knx_selfbus https://github.com/selfbus/development-tools 49240e349ce0aa313442ce3c1ecec65188837b18
 fetch mvb https://github.com/yeckel/sigrok_mvb_decoder 5b7119c3117065ab4d47f8c5a16f9099fa34767d
+fetch dsview https://github.com/DreamSourceLab/DSView 2e9e2c8e726df4ef5687d39b83d4f797cc44b574
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
@@ -87,6 +88,7 @@ copy_py spi_tpm_sniff "$SRC/tpm_ghecko/spi_tpm_sniff"
 copy_py knx-tp1 "$SRC/knx_mwalle"
 copy_py knx "$SRC/knx_selfbus/sigrok/decoders/knx"
 copy_py mvb "$SRC/mvb/mvb"
+copy_py pxx1 "$SRC/dsview/libsigrokdecode4DSL/decoders/pxx1"
 
 # sigrok's IRMP decoder (ir_irmp) hands every sample to IRMP, a C library in
 # the same libsigrokdecode source, which the 0.5.3 package neither builds nor

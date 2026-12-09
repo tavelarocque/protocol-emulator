@@ -113,6 +113,7 @@ let create ?plant (i : _ T.I.t) : _ T.O.t =
   (* LOAD: "[1:0] = the page program writes go to; bit 4 = write thread
      0's memory, bit 5 = thread 1's. Resets to 0x30: page 0 of both." *)
   and load = config ~init:0x30 ~name:"cfg_load" ~width:6 0x50
+  and cap_ctrl = config ~name:"cfg_cap_ctrl" ~width:13 0x57
   (* BUF_CTRL: "[1:0] = 1 play into a thread's TX FIFO, 2 record from its
      RX FIFO, 0 leave it to the host; bit 2 = which thread". BUF_END:
      "playing and recording stop when the pointer gets here". *)
@@ -212,6 +213,12 @@ let create ?plant (i : _ T.I.t) : _ T.O.t =
       ; buf_write = written 0x6B
       ; buf_data = data
       ; buf_read = reading &: (read_address ==:. 0x6B)
+      ; cap =
+          { mask = select cap_ctrl 7 0
+          ; trig_pin = select cap_ctrl 10 8
+          ; trig_level = bit cap_ctrl 11
+          ; trig_en = bit cap_ctrl 12
+          }
       ; smp =
           { enable = bit smp_ctrl 0
           ; pin = select smp_ctrl 3 1
@@ -244,6 +251,8 @@ let create ?plant (i : _ T.I.t) : _ T.O.t =
     ; 0x47, pin_modes
     ; 0x4E, sync_bypass
     ; 0x50, load
+    ; 0x57, cap_ctrl
+    ; 0x5E, concat_lsb [ core.cap.triggered; core.cap.done_ ]
     ; 0x68, buf_ctrl
     ; 0x69, core.buf_ptr
     ; 0x6A, buf_end
@@ -294,7 +303,7 @@ let create ?plant (i : _ T.I.t) : _ T.O.t =
         ; bit ctrl 1
         ; has_data 1
         ; is_full 1
-        ; gnd
+        ; core.cap.done_
         ]
   ; uio_out = core.pads_out
   ; uio_oe = core.pads_oe

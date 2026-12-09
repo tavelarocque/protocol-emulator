@@ -2,7 +2,7 @@
 
 The census draws protocols at random. This page asks the question the other
 way round: take every protocol in two decoder catalogues this project did not
-write, and say what happened to each one on the frozen v2.3 chip.
+write, and say what happened to each one on the chip.
 
 The catalogues are sigrok's (the decoders of sigrok-cli 0.7.2, the package
 the tests use, and of libsigrokdecode at commit `71f45144`, which has
@@ -19,20 +19,19 @@ evidence; CI runs it on every push (`census_rtl`).
 **The result.** The two catalogues hold 72 protocols that are decoded from
 pins. Four are parallel buses of 11 to 16 lines (GPIB, IEEE-488, the Z80 and
 Intel 8048 memory buses), which 8 protocol pins cannot carry. Of the 68 that
-fit, **67 run** as firmware, each judged by the catalogue's own decoder.
-One failed, and one was out of reach in round 2 and runs now:
+fit, **all 68 run** as firmware, each judged by the catalogue's own decoder.
+Two were out of reach or failed in round 2 on v2.3 and run now:
 
-- **FrSky PXX1 failed** in round 2: the blind hand-in gets the header,
-  channel packing, bit stuffing, line code and frame period right, and its
-  CRC wrong. FrSky's CRC is computed a byte at a time from a table and is not
-  what a bit-serial CRC register computes; the chip has no exclusive-or
-  instruction, and the route the review found (the CRC register as a 16-bit
-  exclusive-or accumulator) was not taken ([`RESULTS2.md`](RESULTS2.md)).
-  No 16-bit setting of the CRC register computes FrSky's CRC by itself: for
-  every one of the 65,535 nonzero 16-bit polynomials, with bytes fed either
-  bit first and the result read either way round, it differs from FrSky's
-  on random frames
-  ([`pxx1_crc_search.py`](pxx1_crc_search.py)).
+- **FrSky PXX1** failed in round 2 on v2.3: the blind hand-in got the
+  header, channel packing, bit stuffing, line code and frame period right,
+  and its CRC wrong ([`RESULTS2.md`](RESULTS2.md)). FrSky's CRC is computed a
+  byte at a time from a reflected `0x8408` table, which no 16-bit setting of
+  the bit-serial CRC register computes alone
+  ([`pxx1_crc_search.py`](pxx1_crc_search.py)). With v2.4's 1-cycle `xor`
+  instruction, thread 0 computes the table step on-chip using the CRC
+  register plus `xor` and chains bytes to thread 1 (`pxx1_crc` and
+  `pxx1_tx`), verified against DSView's `pxx1` decoder in `test_pxx1`.
+  Round 2's v2.3 result stands as reported.
 - **IRMP infrared** had no decoder that runs in round 2: sigrok's `ir_irmp`
   calls a native library sigrok-cli 0.7.2 does not have. That library is in
   sigrok's own source at the commit above, and
@@ -43,11 +42,11 @@ One failed, and one was out of reach in round 2 and runs now:
   a burst is blanked out. Round 2's result stands as reported; the tests
   came after it.
 
-All 67 run as firmware: four of them (RC-6, Qi, EM4100 and Morse) are also
+All 68 run as firmware: four of them (RC-6, Qi, EM4100 and Morse) are also
 tested framed by the host driver on two senders that know no code, but each
 has a program that makes the whole frame on the chip too. The chip-level
 tests run on the RTL and on the post-layout gate netlist. The 26 census
-programs and 3 pilot programs among the 67 passed their hidden tests on the
+programs and 3 pilot programs among the 68 passed their hidden tests on the
 reference model, and all of them run on the Hardcaml RTL in CI, matching the
 reference model cycle for cycle ([`run_on_chip.py`](run_on_chip.py)).
 
@@ -55,7 +54,7 @@ reference model cycle for cycle ([`run_on_chip.py`](run_on_chip.py)).
 
 The output of `python3 flex/coverage.py --fetch`, its summary line first.
 
-72 protocols decoded from pins in the two catalogues; 4 need more than 8 pins; of the 68 that fit, 67 run, 1 failed.
+72 protocols decoded from pins in the two catalogues; 4 need more than 8 pins; of the 68 that fit, 68 run.
 
 | Protocol (decoder id) | Catalogue | Result | Evidence |
 |---|---|---|---|
@@ -104,7 +103,7 @@ The output of `python3 flex/coverage.py --fetch`, its summary line first.
 | `pjdl` | DSView and sigrok | runs | chip-level test in `test/test.py` |
 | `ps2` | DSView and sigrok | runs | chip-level test in `test/test.py` |
 | `pwm` | DSView and sigrok | runs | chip-level test in `test/test.py` |
-| `pxx1` | DSView | failed | round 2, `flex/census2/pxx1/` |
+| `pxx1` | DSView | runs | chip-level test in `test/test.py`; round 2: fail, `flex/census2/pxx1/` |
 | `qi` | DSView and sigrok | runs | chip-level test in `test/test.py` |
 | `qspi` | DSView | runs | round 2, `flex/census2/qspi/` |
 | `rc_encode` | DSView and sigrok | runs | round 1, `flex/census/rc_encode/` |

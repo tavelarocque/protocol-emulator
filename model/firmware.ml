@@ -6546,6 +6546,114 @@ let ltc_words ?(user = List.init 8 ~f:(fun _ -> 0)) ?(colour = false) ~hours ~mi
   ]
 ;;
 
+(* FrSky PXX1: two chained threads, zero host CRC work.
+   Thread 0 (pxx1_crc, clkdiv=0, out_msb_first=false, in_msb_first=true,
+   threshold=16, crc_poly=0x8408, crc_init=0, CHAIN=1) forwards each payload
+   byte 0x000..0x0FF to thread 1 while updating the 16-bit table-driven CRC
+   using the hardware CRC register (8 reflected steps of 0x8408) and the
+   1-cycle xor instruction. On 0x100 (end of frame) it appends crc_hi, crc_lo,
+   and 0x100, then resets the CRC to 0. *)
+let pxx1_crc =
+  {|
+loop:   mov isr, x              ; save 16-bit crc
+        pull                    ; host word: 0x000..0x0FF byte, or 0x100 EOF
+        out y, 8                ; y = byte b
+        out x, 8                ; x = 0 for byte, 1 for EOF
+        jmp !x data
+        mov osr, isr            ; EOF: split 16-bit crc into hi and lo
+        out y, 8                ; y = crc_lo
+        out x, 8                ; x = crc_hi
+        in x, 16                ; isr = crc_hi (isr_count = 16)
+        push                    ; send crc_hi to thread 1
+        in y, 16                ; isr = crc_lo (isr_count = 16)
+        push                    ; send crc_lo to thread 1
+        set x, 1
+        in x, 8
+        in null, 8              ; isr = 0x100 (isr_count = 16, EOF marker)
+        push
+        set x, 0                ; reset crc = 0 for next frame
+        jmp loop
+data:   mov osr, isr            ; osr = 16-bit crc = (H << 8) | L
+        in y, 16                ; isr = byte b (isr_count = 16)
+        push                    ; forward byte b to thread 1
+        out x, 8                ; x = L, osr = H
+        in x, 8                 ; isr = L
+        in null, 8              ; isr = L << 8 (autopush off)
+        out x, 8                ; x = H
+        xor x, y                ; x = H ^ b
+        mov osr, x
+        mov crc, null           ; reset hardware CRC to 0
+        set x, 7
+crc_bit: out null, 1            ; 8 reflected steps of 0x8408 -> T[H ^ b]
+        jmp x-- crc_bit
+        mov x, crc              ; x = T[H ^ b]
+        mov y, isr              ; y = L << 8
+        xor x, y                ; x = T[H ^ b] ^ (L << 8)
+        jmp loop
+|}
+;;
+
+(* Thread 1 (pxx1_tx, clkdiv=25 at 50 MHz -> 0.5 us/tick, set_base=pin,
+   set_count=1, out_msb_first=true, threshold=16): idles high, sends an
+   unstuffed 0x7E opening flag, transmits all bytes from thread 0 MSB-first
+   with bit-stuffing (0 after five consecutive 1s), and sends an unstuffed
+   0x7E closing flag on 0x100. Low pulse = 16 ticks (8 us), 0 bit = 32 ticks
+   (16 us), 1 bit = 48 ticks (24 us), zero jitter across every branch. *)
+let pxx1_tx =
+  {|
+idle:   set pins, 1
+        pull                    ; wait for first payload byte
+        out y, 8                ; osr[15:8] = byte 0, osr_count = 8
+        set pins, 0 [15]        ; opening 0x7E: bit 0 = 0 (16 low + 16 high)
+        set pins, 1 [14]
+        set x, 5                ; 6 iterations for six 1 bits
+open_1: set pins, 0 [15]        ; 16 low + 32 high = 48 ticks
+        set pins, 1 [15]
+        nop [14]
+        jmp x-- open_1
+send_0: set pins, 0 [15]        ; bit 7 of 0x7E or data/stuff 0: 16 low
+        set pins, 1 [5]         ; + 6 high
+        set x, 5                ; + 1 = 23 ticks; next_bit takes 9 -> 32
+next_bit:
+        jmp !x stuff_0          ; t0
+        jmp !osre have_bit      ; t1
+        pull                    ; t2
+        out y, 8                ; t3: y = 0 for data, 1 for 0x100 EOF
+        jmp !y shift_bit        ; t4
+        nop [2]                 ; t5..t7
+        jmp close_7e            ; t8 -> close_7e at t9
+have_bit:
+        nop [1]                 ; t2..t3
+        jmp shift_bit           ; t4 -> shift_bit at t5
+shift_bit:
+        out y, 1                ; t5
+        jmp !y bit_is_0         ; t6
+        nop                     ; t7
+        jmp send_1              ; t8 -> send_1 at t9
+bit_is_0:
+        nop                     ; t7
+        jmp send_0              ; t8 -> send_0 at t9
+stuff_0:
+        nop [6]                 ; t1..t7
+        jmp send_0              ; t8 -> send_0 at t9
+send_1: set pins, 0 [15]        ; 16 low
+        set pins, 1 [15]        ; + 16 high
+        nop [5]                 ; + 6 high
+        jmp x-- next_bit        ; + 1 = 39 ticks; next_bit takes 9 -> 48
+close_7e:
+        set pins, 0 [15]        ; closing 0x7E: bit 0 = 0 (32 ticks)
+        set pins, 1 [14]
+        set x, 5
+close_1: set pins, 0 [15]       ; six 1 bits (48 ticks each)
+        set pins, 1 [15]
+        nop [14]
+        jmp x-- close_1
+        set pins, 0 [15]        ; bit 7 = 0 (32 ticks)
+        set pins, 1 [15]
+        jmp idle
+|}
+;;
+
 let all =
   [ "uart_tx", uart_tx
   ; "echo", echo
@@ -6614,4 +6722,6 @@ let all =
   ; "em4100_tx", em4100_tx
   ; "qi_tx", qi_tx
   ; "morse_tx", morse_tx
+  ; "pxx1_crc", pxx1_crc
+  ; "pxx1_tx", pxx1_tx
   ]

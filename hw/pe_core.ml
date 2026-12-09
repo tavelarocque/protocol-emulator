@@ -151,6 +151,26 @@ module Sampler_out = struct
   [@@deriving hardcaml]
 end
 
+module Capture_in = struct
+  type 'a t =
+    { mask : 'a [@bits 8]
+    ; trig_pin : 'a [@bits 3]
+    ; trig_level : 'a
+    ; trig_en : 'a
+    }
+  [@@deriving hardcaml]
+end
+
+module Capture_out = struct
+  type 'a t =
+    { triggered : 'a
+    ; done_ : 'a
+    ; prev : 'a [@bits 8]
+    ; delta : 'a [@bits 8]
+    }
+  [@@deriving hardcaml]
+end
+
 module I = struct
   type 'a t =
     { clock : 'a
@@ -166,10 +186,10 @@ module I = struct
     ; sync_bypass : 'a [@bits 8] (* pins read without the 2-flop synchroniser *)
     ; chain : 'a (* thread 0's RX FIFO feeds thread 1's TX FIFO *)
     ; buf_mode : 'a [@bits 2]
-      (* the packet buffer: 1 plays into [buf_thread]'s TX FIFO, 2 records
-         from its RX FIFO, 0 and 3 leave it to the host *)
+      (* the packet buffer: 0 host access, 1 plays into [buf_thread]'s TX FIFO,
+         2 records from its RX FIFO, 3 captures RLE edge timestamps of the 8 pins *)
     ; buf_thread : 'a
-    ; buf_end : 'a [@bits buffer_bits] (* playing and recording stop here *)
+    ; buf_end : 'a [@bits buffer_bits] (* playing, recording and capturing stop here *)
     ; buf_set_ptr : 'a (* the host sets the pointer to [buf_ptr_in] *)
     ; buf_ptr_in : 'a [@bits buffer_bits]
     ; buf_write : 'a
@@ -177,6 +197,7 @@ module I = struct
          while the buffer is left to the host, like [buf_read]. *)
     ; buf_data : 'a [@bits 16]
     ; buf_read : 'a (* the host has taken the word at the pointer, which moves on *)
+    ; cap : 'a Capture_in.t [@rtlprefix "cap_"]
     ; smp : 'a Sampler_in.t [@rtlprefix "smp_"]
     ; t0 : 'a Thread_in.t [@rtlprefix "t0_"]
     ; t1 : 'a Thread_in.t [@rtlprefix "t1_"]
@@ -193,6 +214,7 @@ module O = struct
     ; pads_oe : 'a [@bits 8]
     ; buf_ptr : 'a [@bits buffer_bits]
     ; buf_word : 'a [@bits 16] (* the word at the pointer *)
+    ; cap : 'a Capture_out.t [@rtlprefix "cap_"]
     ; smp : 'a Sampler_out.t [@rtlprefix "smp_"]
     ; t0 : 'a Thread_out.t [@rtlprefix "t0_"]
     ; t1 : 'a Thread_out.t [@rtlprefix "t1_"]
@@ -251,6 +273,10 @@ module Mutation = struct
     | Sampler_stuff_one_late (* a stuff bit is looked for after one equal bit too many *)
     | Sampler_stuff_drops_any (* the bit after a full run is taken out even if it is the same again *)
     | Sampler_stuff_bit_not_counted (* a new run starts from 0, not 1: the stuff bit is not counted in it *)
+    | Alu_xor_uses_or (* ALU xor computes bitwise OR instead of XOR *)
+    | Capture_ignores_mask (* capture treats all 8 pins as watched regardless of CAP_CTRL mask *)
+    | Capture_ignores_trigger (* capture triggers immediately even when trig_en is set *)
+    | Capture_delta_wraps_early (* capture emits heartbeat at delta 254 instead of 255 *)
   [@@deriving sexp_of, enumerate, equal]
 end
 
@@ -523,6 +549,17 @@ let rtl_step ?mutation (s : Signal.t Thread_state.t) (i : Signal.t Step_in.t)
   let crc_takes = advance &: s.crc_run &: mux2 i.crc_in (is_op 2) (is_op 3) in
   let set_value = uresize (select instr 4 0) 16 in
   let set_count = if is Set_pins_count_off_by_one then i.set_count +:. 1 else i.set_count in
+  (* 1-cycle bitwise ALU under opcode 7: [8:6] = 1..4 (xor/and/or/not), [5] = dst, [4] = src. *)
+  let alu_op = select instr 8 6 in
+  let alu_dst = bit instr 5 in
+  let alu_src = bit instr 4 in
+  let alu_valid = (alu_op >=:. 1) &: (alu_op <=:. 4) in
+  let alu_a = mux2 alu_dst s.y s.x in
+  let alu_b = mux2 alu_src s.y s.x in
+  let alu_xor = if is Alu_xor_uses_or then alu_a |: alu_b else alu_a ^: alu_b in
+  let alu_res =
+    mux (select (alu_op -:. 1) 1 0) [ alu_xor; alu_a &: alu_b; alu_a |: alu_b; ~:alu_b ]
+  in
   (* What the instruction itself writes to the pins this cycle (if it
      completes); side-set is then applied on top. *)
   let instr_pins =
@@ -645,6 +682,8 @@ let rtl_step ?mutation (s : Signal.t Thread_state.t) (i : Signal.t Step_in.t)
                            ; of_int ~width:2 3, [ page <-- select instr (page_bits - 1) 0 ]
                            ]
                        ] )
+                   ; ( of_int ~width:3 7
+                     , [ when_ alu_valid [ if_ alu_dst [ y <-- alu_res ] [ x <-- alu_res ] ] ] )
                    ]
                ]
            ]
@@ -883,14 +922,20 @@ let create ?mutation ?datapath ?(memory = Memory.Model) (i : _ I.t) : _ O.t =
     <== (i.smp.enable &: mux2 prescaled (mux2 due pass_one between) (pass_first |: pass_second));
     q, strobe_q
   in
+  (* --- Physical pin levels in the core clock domain (before the sampler overlay). --- *)
+  let phys_lines =
+    concat_lsb
+      (List.init num_pins ~f:(fun p ->
+         let ext = bit ext_in p in
+         let out = bit pin_out p in
+         mux (mode p) [ ext; out; out &: ext; ext ]))
+  in
   (* --- Pin levels seen by both threads this cycle. With the sampler on,
      its two pins show what it has recovered. --- *)
   let lines =
     concat_lsb
       (List.init num_pins ~f:(fun p ->
-         let ext = bit ext_in p in
-         let out = bit pin_out p in
-         let line = mux (mode p) [ ext; out; out &: ext; ext ] in
+         let line = bit phys_lines p in
          let pulse_pin = if is Sampler_pulse_on_wrong_pin then (p + 1) % num_pins else (p + num_pins - 1) % num_pins in
          (* The pin the bit shows on: three bits, so the sum counts round. *)
          (* The planted bug keeps [shift] in the circuit, so that the
@@ -1029,14 +1074,14 @@ let create ?mutation ?datapath ?(memory = Memory.Model) (i : _ I.t) : _ O.t =
      answers a cycle after it is asked, so it is asked for the word the
      pointer will be at next cycle, and in a cycle with a write it is not
      asked at all: nothing is played in the cycle after one. --- *)
-  let buf_ptr =
+  let buf_ptr, cap_out =
     let _, _, _, (tx0 : Tiny_fifo.t), (rx0 : Tiny_fifo.t) = List.nth_exn fifos 0 in
     let _, _, _, (tx1 : Tiny_fifo.t), (rx1 : Tiny_fifo.t) = List.nth_exn fifos 1 in
     let ptr_next = wire buffer_bits in
     let ptr = reg spec ptr_next -- "buf_ptr" in
     let we = wire 1 in
     let wrote = reg spec we -- "buf_wrote" in
-    let left_to_host = (i.buf_mode ==:. 0) |: (i.buf_mode ==:. 3) in
+    let left_to_host = i.buf_mode ==:. 0 in
     let more = if is Play_past_end then vdd else ptr <>: i.buf_end in
     (* The planted bug keeps the register in the circuit, so that the
        equivalence checker can still pair it with the spec's. *)
@@ -1048,14 +1093,50 @@ let create ?mutation ?datapath ?(memory = Memory.Model) (i : _ I.t) : _ O.t =
          &: (ptr <>: i.buf_end)
          &: ~:(i.chain &: ~:(i.buf_thread))
          &: ~:(mux2 i.buf_thread rx1.empty rx0.empty));
+    (* Mode 3: 50 MHz RLE edge-timestamp capture of the 8 physical pins into sram_buf. *)
+    let cap_trig_next = wire 1 in
+    let cap_prev_next = wire 8 in
+    let cap_delta_next = wire 8 in
+    let cap_triggered = reg spec cap_trig_next -- "cap_triggered" in
+    let cap_prev = reg spec cap_prev_next -- "cap_prev" in
+    let cap_delta = reg spec cap_delta_next -- "cap_delta" in
+    let in_capture = i.buf_mode ==:. 3 in
+    let cap_not_at_end = ptr <>: i.buf_end in
+    let cap_trig_level = mux i.cap.trig_pin (bits_lsb phys_lines) in
+    let cap_trig_en =
+      if is Capture_ignores_trigger then i.cap.trig_en &: ~:(i.cap.trig_en) else i.cap.trig_en
+    in
+    let cap_trig_hit = ~:cap_trig_en |: (cap_trig_level ==: i.cap.trig_level) in
+    let cap_mask =
+      if is Capture_ignores_mask then i.cap.mask |: ~:(i.cap.mask) else i.cap.mask
+    in
+    let cap_changed = ((phys_lines ^: cap_prev) &: cap_mask) <>:. 0 in
+    let cap_max_delta = if is Capture_delta_wraps_early then 254 else 255 in
+    let cap_write =
+      in_capture
+      &: cap_not_at_end
+      &: mux2 cap_triggered (cap_changed |: (cap_delta ==:. cap_max_delta)) cap_trig_hit
+    in
+    let cap_word = cap_delta @: phys_lines in
+    cap_trig_next <== (in_capture &: (cap_triggered |: cap_write));
+    cap_prev_next <== mux2 in_capture (mux2 cap_write phys_lines cap_prev) (zero 8);
+    cap_delta_next
+    <== mux2
+          in_capture
+          (mux2
+             cap_write
+             (zero 8)
+             (mux2 (cap_not_at_end &: cap_triggered) (cap_delta +:. 1) cap_delta))
+          (zero 8);
+    let cap_done = in_capture &: (ptr ==: i.buf_end) in
     let host_write = i.buf_write &: left_to_host in
     let host_read = i.buf_read &: left_to_host in
-    we <== (record |: host_write);
+    we <== (record |: cap_write |: host_write);
     ptr_next
     <== mux2
           i.buf_set_ptr
           i.buf_ptr_in
-          (mux2 (play |: record |: host_write |: host_read) (ptr +:. 1) ptr);
+          (mux2 (play |: record |: cap_write |: host_write |: host_read) (ptr +:. 1) ptr);
     buf_word
     <== memory_block
           (match memory with
@@ -1067,8 +1148,13 @@ let create ?mutation ?datapath ?(memory = Memory.Model) (i : _ I.t) : _ O.t =
           ~instance:"sram_buf"
           ~we
           ~addr:(mux2 we ptr ptr_next)
-          ~data:(mux2 record (mux2 i.buf_thread rx1.head rx0.head) i.buf_data);
-    ptr
+          ~data:(mux2 record (mux2 i.buf_thread rx1.head rx0.head) (mux2 cap_write cap_word i.buf_data));
+    ( ptr
+    , { Capture_out.triggered = cap_triggered
+      ; done_ = cap_done
+      ; prev = cap_prev
+      ; delta = cap_delta
+      } )
   in
   (* --- Step the threads in priority order, threading the pin value
      through: the later thread's writes land on top. --- *)
@@ -1163,6 +1249,7 @@ let create ?mutation ?datapath ?(memory = Memory.Model) (i : _ I.t) : _ O.t =
   ; pads_oe
   ; buf_ptr
   ; buf_word
+  ; cap = cap_out
   ; smp = { state = smp_state; strobe = smp_strobe; mid = smp_mid }
   ; t0 = thread_out 0
   ; t1 = thread_out 1

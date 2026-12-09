@@ -151,13 +151,16 @@ let%test_unit "thread 1's bank resets like thread 0's, and the unused slots read
   [%test_result: int] (read h (t1 Top.Addr.set_cfg)) ~expect:0x10;
   [%test_result: int] (read h (t1 Top.Addr.threshold)) ~expect:8;
   [%test_result: int] (status ~thread:1 h) ~expect:0;
-  (* Thread 1's bank has LOAD where thread 0's has CTRL. The other two
-     slots that hold globals in thread 0's bank are unused here. *)
+  (* Thread 1's bank has LOAD where thread 0's has CTRL, CAP_CTRL where
+     thread 0's has PIN_MODES, and read-only CAP_STATUS where thread 0's
+     has SYNC_BYPASS. *)
   [%test_result: int] (read h Top.Addr.load) ~expect:0x30;
-  write h (t1 Top.Addr.pin_modes) 0xFFFF;
-  write h (t1 Top.Addr.sync_bypass) 0xFFFF;
-  [%test_result: int] (read h (t1 Top.Addr.pin_modes)) ~expect:0;
-  [%test_result: int] (read h (t1 Top.Addr.sync_bypass)) ~expect:0;
+  [%test_result: int] (read h Top.Addr.cap_ctrl) ~expect:0;
+  [%test_result: int] (read h Top.Addr.cap_status) ~expect:0;
+  write h Top.Addr.cap_ctrl 0xFFFF;
+  write h Top.Addr.cap_status 0xFFFF;
+  [%test_result: int] (read h Top.Addr.cap_ctrl) ~expect:0x1FFF;
+  [%test_result: int] (read h Top.Addr.cap_status) ~expect:0;
   [%test_result: int] (read h Top.Addr.ctrl) ~expect:0 ~message:"global CTRL untouched";
   [%test_result: int] (read h Top.Addr.pin_modes) ~expect:0
 ;;
@@ -187,6 +190,7 @@ let%test_unit "configuration registers read back what was written" =
       ; pin_modes, 0xFFFF
       ; sync_bypass, 0xFF
       ; load, 0x3F
+      ; cap_ctrl, 0x1FFF
       ; smp_ctrl, 0x1FF
       ; smp_time, 0x7FFF
       ; smp_sync, 0xFF

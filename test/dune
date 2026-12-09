@@ -578,3 +578,19 @@
   (with-stdout-to
    morse_tx.hex
    (run %{dep:../bin/firmware_hex.exe} morse_tx))))
+
+(rule
+ (targets pxx1_crc.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   pxx1_crc.hex
+   (run %{dep:../bin/firmware_hex.exe} pxx1_crc))))
+
+(rule
+ (targets pxx1_tx.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   pxx1_tx.hex
+   (run %{dep:../bin/firmware_hex.exe} pxx1_tx))))

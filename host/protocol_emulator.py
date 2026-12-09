@@ -56,6 +56,13 @@ CRC_POLY = 0x61  # a thread's CRC polynomial: the low half, then the high half
 CRC_INIT = 0x63  # and what the register starts from, the same way
 SMP_PRE = 0x67  # the bit sampler: prescaler, pin shift, stuff bits
 SMP_CTRL, SMP_TIME, SMP_SYNC = 0x6C, 0x6D, 0x6E
+CAP_CTRL = 0x57  # 50 MHz RLE capture: [7:0] mask, [10:8] trig pin, [11] level, [12] trig_en
+CAP_STATUS = 0x5E  # bit 0 = triggered, bit 1 = done
+BUF_CTRL = 0x68  # shared 1024x16 SRAM buffer mode (0=off, 1=TX, 2=RX, 3=capture)
+BUF_PTR = 0x69
+BUF_END = 0x6A
+BUF_DATA = 0x6B
+BUF_WORDS = 1024
 BANK = 0x10  # thread 1's registers are thread 0's plus this
 FIFO_DEPTH = 4
 PROGRAM_WORDS = 256  # in each thread's memory
@@ -344,6 +351,50 @@ class Chip:
         if (self.read(STATUS + BANK * thread) >> 4) & 7 == 0:
             return None
         return self.read(RX_FIFO + BANK * thread)
+
+    def capture_start(self, mask=0xFF, trig_pin=0, trig_level=0, trig_en=False,
+                      words=BUF_WORDS):
+        """Arm the on-chip 50 MHz RLE edge-timestamp capture in the shared
+        1024x16 SRAM buffer (BUF_CTRL mode 3)."""
+        if not 1 <= words <= BUF_WORDS:
+            raise ValueError("capture word count out of range")
+        self.write(BUF_CTRL, 0)
+        ctrl = ((mask & 0xFF) | ((trig_pin & 7) << 8)
+                | ((1 if trig_level else 0) << 11)
+                | ((1 if trig_en else 0) << 12))
+        self.write(CAP_CTRL, ctrl)
+        self.write(BUF_PTR, 0)
+        self.write(BUF_END, words)
+        self.write(BUF_CTRL, 3)
+
+    def capture_status(self):
+        """Return capture state: triggered, done, and words written so far."""
+        s = self.read(CAP_STATUS)
+        return {
+            "triggered": bool(s & 1),
+            "done": bool(s & 2),
+            "words": self.read(BUF_PTR),
+        }
+
+    def capture_read(self, count=None):
+        """Stop mode-3 capture and read back [count] RLE words (default: all
+        words captured so far)."""
+        self.write(BUF_CTRL, 0)
+        n = self.read(BUF_PTR) if count is None else count
+        self.write(BUF_PTR, 0)
+        return [self.read(BUF_DATA) for _ in range(n)]
+
+
+def capture_expand(words):
+    """Expand mode-3 RLE capture words ({delta[7:0], pins[7:0]}) into a list
+    of (cycle, pins) pairs starting at cycle 0 on the trigger cycle."""
+    out = []
+    t = 0
+    for i, w in enumerate(words):
+        if i > 0:
+            t += ((w >> 8) & 0xFF) + 1
+        out.append((t, w & 0xFF))
+    return out
 
 
 # --- Protocols ----------------------------------------------------------------

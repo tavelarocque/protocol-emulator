@@ -57,10 +57,19 @@ type sampler_state =
   }
 [@@deriving sexp_of, equal]
 
+type capture_state =
+  { triggered : bool
+  ; prev : int
+  ; delta : int
+  ; done_ : bool
+  }
+[@@deriving sexp_of, equal]
+
 type state =
   { pin_out : int
   ; buf_ptr : int
   ; buf_read : int option (* the word the host read from the buffer this cycle *)
+  ; cap : capture_state
   ; smp : sampler_state
   ; t0 : thread_state
   ; t1 : thread_state
@@ -134,6 +143,7 @@ module Scenario = struct
          address, word). Random trials add their own. *)
     ; rates : (int * int) list (* per thread: host push %, host pop % *)
     ; buffer : buffer
+    ; capture : Isa.Capture_config.t
     ; sampler : Isa.Sampler_config.t (* at the start *)
     ; sampler_random : bool (* the host rewrites the sampler's registers as the trial runs *)
     ; pins : pins
@@ -282,14 +292,14 @@ let random_scenario ~seed ~cycles =
     | 1 -> 0xFF
     | _ -> rand 256
   in
-  (* The packet buffer: left alone in half the trials, playing a few words
-     into a thread or recording from one in the rest, anywhere in the
-     memory, its end included. The host then acts on it at random. *)
+  (* The packet buffer: off, playing, recording or capturing, anywhere in
+     the memory, its end included. The host then acts on it at random. *)
   let buffer =
     let mode : Isa.Buffer_mode.t =
       match rand 4 with
       | 0 -> Play
       | 1 -> Record
+      | 2 -> Capture
       | _ -> Off
     in
     let length = rand 24 in
@@ -301,6 +311,17 @@ let random_scenario ~seed ~cycles =
     ; script = []
     ; random = true
     }
+  in
+  (* Capture config: mask = 0 in a quarter of trials so delta reaches 255
+     within a 300-cycle run and tests heartbeat wrap. *)
+  let capture : Isa.Capture_config.t =
+    let mask =
+      match rand 4 with
+      | 0 -> 0
+      | 1 -> 0xFF
+      | _ -> rand 256
+    in
+    { mask; trig_pin = rand 8; trig_level = rand 2 = 0; trig_en = rand 2 = 0 }
   in
   (* The bit sampler: off in half the trials, on from the start in the
      rest, and rewritten by the host now and then in all of them. Half the
@@ -318,6 +339,7 @@ let random_scenario ~seed ~cycles =
     ; writes = []
     ; rates
     ; buffer
+    ; capture
     ; sampler
     ; sampler_random = true
     ; pins
@@ -365,6 +387,7 @@ let classify (model : Isa.t) ~thread ~word ~inputs =
   | Mov { dst; src = Crc } when not (Isa.Mov_loc.equal dst Crc) -> "mov from crc"
   | Mov { dst; src = _ } -> "mov to " ^ Isa.Mov_loc.to_string dst
   | Set { dst; _ } -> "set " ^ Isa.Set_dst.to_string dst
+  | Alu { alu_op; _ } -> "alu " ^ Isa.Alu_op.to_string alu_op
   | Nop when raw_op = 5 -> "mov (reserved -> nop)"
   | Nop -> "nop"
 ;;
@@ -450,12 +473,13 @@ let basic_bins (model : Isa.t) ~words ~chain ~inputs =
    | Off -> ()
    | Play when chain && model.buffer_thread = 1 -> add "(buffer: the chain owns that FIFO)"
    | Record when chain && model.buffer_thread = 0 -> add "(buffer: the chain owns that FIFO)"
-   | (Play | Record) when at_end -> add "(buffer: at its end)"
+   | (Play | Record | Capture) when at_end -> add "(buffer: at its end)"
    | Play when model.buffer_wrote -> add "(buffer: no play in the cycle after a write)"
    | Play when Queue.length th.tx_fifo >= Isa.fifo_depth -> add "(buffer: play waits, TX full)"
    | Play -> add "(buffer played a word)"
    | Record when Queue.is_empty th.rx_fifo -> ()
-   | Record -> add "(buffer recorded a word)");
+   | Record -> add "(buffer recorded a word)"
+   | Capture -> add "(buffer: capture active)");
   Queue.to_list bins
 ;;
 
@@ -630,10 +654,15 @@ let run ?coverage ?mutation ~rs (s : Scenario.t) =
   List.iter b.loaded ~f:(Isa.write_buffer model);
   Isa.set_buffer_ptr model b.first;
   model.buffer_wrote <- false;
-  (* The buffer's mode, thread and end are levels the host holds. *)
+  (* The buffer's mode, thread, end and capture config are levels the host holds. *)
   let buf_mode = ref b.mode
   and buf_thread = ref b.thread
   and buf_end = ref ((b.first + b.length) % Isa.buffer_size) in
+  Isa.set_capture model s.capture;
+  set i.cap.mask s.capture.mask;
+  set i.cap.trig_pin s.capture.trig_pin;
+  set i.cap.trig_level (Bool.to_int s.capture.trig_level);
+  set i.cap.trig_en (Bool.to_int s.capture.trig_en);
   (* The sampler's registers are levels the host holds too. *)
   let sampler = ref s.sampler in
   let runs = ref 0 in
@@ -699,10 +728,11 @@ let run ?coverage ?mutation ~rs (s : Scenario.t) =
            | 0 ->
              Some
                (Mode
-                  ( (match rand 3 with
+                  ( (match rand 4 with
                      | 0 -> Off
                      | 1 -> Play
-                     | _ -> Record)
+                     | 2 -> Record
+                     | _ -> Capture)
                   , rand Rtl.num_threads ))
            | 1 -> Some (Ptr (rand Isa.buffer_size))
            | 2 -> Some (End ((model.buffer_ptr + rand 16) % Isa.buffer_size))
@@ -723,7 +753,8 @@ let run ?coverage ?mutation ~rs (s : Scenario.t) =
         (match !buf_mode with
          | Off -> 0
          | Play -> 1
-         | Record -> 2);
+         | Record -> 2
+         | Capture -> 3);
       set i.buf_thread !buf_thread;
       set i.buf_end !buf_end;
       set i.buf_set_ptr 0;
@@ -912,10 +943,25 @@ let run ?coverage ?mutation ~rs (s : Scenario.t) =
         ; strobe = q.strobe
         }
       in
+      let rtl_cap =
+        { triggered = get o.cap.triggered = 1
+        ; prev = get o.cap.prev
+        ; delta = get o.cap.delta
+        ; done_ = get o.cap.done_ = 1
+        }
+      in
+      let model_cap =
+        { triggered = model.cap_triggered
+        ; prev = model.cap_prev
+        ; delta = model.cap_delta
+        ; done_ = Isa.cap_done model
+        }
+      in
       let rtl =
         { pin_out = get o.pin_out
         ; buf_ptr = get o.buf_ptr
         ; buf_read = rtl_read
+        ; cap = rtl_cap
         ; smp = rtl_smp
         ; t0 = rtl_thread 0
         ; t1 = rtl_thread 1
@@ -925,6 +971,7 @@ let run ?coverage ?mutation ~rs (s : Scenario.t) =
         { pin_out = Isa.pin_out model
         ; buf_ptr = Isa.buffer_ptr model
         ; buf_read = model_read
+        ; cap = model_cap
         ; smp = model_smp
         ; t0 = model_thread 0
         ; t1 = model_thread 1

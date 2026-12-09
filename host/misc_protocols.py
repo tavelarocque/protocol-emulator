@@ -150,3 +150,54 @@ class Bq2022a:
         if self.ow.read(1)[0] != pe.onewire_crc8(data):
             raise pe.OneWireError("data CRC error")
         return data
+
+
+class Pxx1Tx:
+    """FrSky PXX1 transmitter across two chained threads (pxx1_crc.hex on
+    thread 0, pxx1_tx.hex on thread 1). Thread 0 computes the table-driven
+    CRC-16 on-chip using the hardware CRC register and the 1-cycle xor
+    instruction; thread 1 emits the unstuffed 0x7E flags, bit-stuffed body,
+    and pulse-position line code (8 us low, 16 us '0', 24 us '1' at 50 MHz
+    with clkdiv=25)."""
+
+    def __init__(self, chip, crc_image, tx_image, pin=0, clkdiv=25):
+        self.chip = chip
+        chip.stop()
+        chip.load(crc_image, threads=(0,))
+        chip.load(tx_image, threads=(1,))
+        chip.configure(thread=0, out_msb_first=False, in_msb_first=True,
+                       threshold=16, clkdiv=0)
+        chip.write(pe.CRC_POLY, 0x8408)
+        chip.write(pe.CRC_POLY + 1, 0)
+        chip.write(pe.CRC_INIT, 0)
+        chip.write(pe.CRC_INIT + 1, 0)
+        chip.configure(thread=1, set_base=pin, set_count=1,
+                       out_msb_first=True, threshold=16, clkdiv=clkdiv)
+        chip.set_pin_modes({pin: pe.PUSH_PULL})
+        chip.run(threads=(0, 1), chain=True)
+
+    @staticmethod
+    def pack_payload(rx, flag1, flag2, channels, extra=0):
+        """Pack the 16 payload bytes of a PXX1 frame (rx, flags, 8 12-bit
+        channels in 4 pairs, extra byte)."""
+        if len(channels) != 8:
+            raise ValueError("PXX1 takes 8 channels")
+        out = [rx & 0xFF, flag1 & 0xFF, flag2 & 0xFF]
+        for i in range(0, 8, 2):
+            a = channels[i] & 0xFFF
+            b = channels[i + 1] & 0xFFF
+            out.append(a & 0xFF)
+            out.append(((a >> 8) & 0x0F) | ((b & 0x0F) << 4))
+            out.append((b >> 4) & 0xFF)
+        out.append(extra & 0xFF)
+        return out
+
+    def send_raw(self, payload):
+        """Send a raw 16-byte payload; the chip appends the CRC-16 and flags."""
+        for b in payload:
+            self.chip.push(b & 0xFF, thread=0)
+        self.chip.push(0x100, thread=0)
+
+    def send(self, rx, flag1, flag2, channels, extra=0):
+        """Pack and transmit a complete PXX1 frame."""
+        self.send_raw(self.pack_payload(rx, flag1, flag2, channels, extra))

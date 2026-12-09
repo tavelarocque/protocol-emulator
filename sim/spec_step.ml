@@ -313,13 +313,37 @@ module Make (C : Comb.S) = struct
           }
         ()
     in
-    let r_nop = finish () in
+    (* --- ALU / NOP (opcode 7) --- *)
+    let r_alu =
+      let sub = select ins 8 6 in
+      let dst_is_y = select ins 5 5 in
+      let src_is_y = select ins 4 4 in
+      let lhs = mux2 dst_is_y s.y s.x in
+      let rhs = mux2 src_is_y s.y s.x in
+      let res =
+        priority_select_with_default
+          [ { valid = sub ==:. 1; value = lhs ^: rhs }
+          ; { valid = sub ==:. 2; value = lhs &: rhs }
+          ; { valid = sub ==:. 3; value = lhs |: rhs }
+          ; { valid = sub ==:. 4; value = ~:rhs }
+          ]
+          ~default:lhs
+      in
+      let valid = (sub ==:. 1) |: (sub ==:. 2) |: (sub ==:. 3) |: (sub ==:. 4) in
+      let st =
+        { s with
+          x = mux2 (valid &: ~:dst_is_y) res s.x
+        ; y = mux2 (valid &: dst_is_y) res s.y
+        }
+      in
+      finish ~st ()
+    in
     let executed =
       List.fold_right
         (List.mapi
-           [ r_jmp; r_wait; r_in; r_out; r_pushpull; r_mov; r_set; r_nop ]
+           [ r_jmp; r_wait; r_in; r_out; r_pushpull; r_mov; r_set; r_alu ]
            ~f:(fun n r -> n, r))
-        ~init:r_nop
+        ~init:r_alu
         ~f:(fun (n, r) acc -> pick (select ins 15 13 ==:. n) r acc)
     in
     (* Side-set is driven on every executing cycle, stalled or not, over

@@ -212,6 +212,7 @@ let writes_x_or_y (i : Instruction.t) =
   | Mov { dst = X | Y; _ } -> true
   | Out { dst = X | Y; _ } -> true
   | Jmp { cond = X_dec | Y_dec; _ } -> true
+  | Alu _ -> true
   | _ -> false
 ;;
 
@@ -369,6 +370,24 @@ let paths p start =
         (match i.op with
          | Wait _ -> found := { ending = Waits a; through = List.rev through' } :: !found
          | Nop | Push | Pull | In _ -> next ~x ~y
+         | Alu { alu_op; dst; src } ->
+           let const_of = function
+             | Known v when Lin.is_const v -> Some (v.c land word_mask)
+             | _ -> None
+           in
+           let va = match dst with X -> const_of x | Y -> const_of y in
+           let vb = match src with X -> const_of x | Y -> const_of y in
+           let res =
+             match alu_op, va, vb with
+             | Xor, Some a, Some b -> Known (Lin.const ((a lxor b) land word_mask))
+             | And, Some a, Some b -> Known (Lin.const ((a land b) land word_mask))
+             | Or, Some a, Some b -> Known (Lin.const ((a lor b) land word_mask))
+             | Not, _, Some b -> Known (Lin.const (lnot b land word_mask))
+             | _ -> Read
+           in
+           (match dst with
+            | X -> next ~x:res ~y
+            | Y -> next ~x ~y:res)
          | Out { dst = X; _ } -> next ~x:Read ~y
          | Out { dst = Y; _ } -> next ~x ~y:Read
          | Out _ -> next ~x ~y

@@ -100,6 +100,12 @@ let parse_mov_loc ~line = function
   | s -> error ~line (sprintf "bad MOV operand %S" s)
 ;;
 
+let parse_alu_reg ~line = function
+  | "x" -> Alu_reg.X
+  | "y" -> Y
+  | s -> error ~line (sprintf "bad ALU operand %S (expected x or y)" s)
+;;
+
 (* The program, and where each label is. *)
 let assemble_with_labels ?(origin = 0) (source : string)
   : Instruction.t array * (string * int) list
@@ -251,6 +257,17 @@ let assemble_with_labels ?(origin = 0) (source : string)
       | [ "pull" ] -> Pull
       | [ "mov"; d; s ] -> Mov { dst = parse_mov_loc ~line d; src = parse_mov_loc ~line s }
       | [ "set"; d; v ] -> Set { dst = parse_set_dst ~line d; value = num v }
+      | [ "xor"; d; s ] ->
+        Alu { alu_op = Xor; dst = parse_alu_reg ~line d; src = parse_alu_reg ~line s }
+      | [ "and"; d; s ] ->
+        Alu { alu_op = And; dst = parse_alu_reg ~line d; src = parse_alu_reg ~line s }
+      | [ "or"; d; s ] ->
+        Alu { alu_op = Or; dst = parse_alu_reg ~line d; src = parse_alu_reg ~line s }
+      | [ "not"; d; s ] ->
+        Alu { alu_op = Not; dst = parse_alu_reg ~line d; src = parse_alu_reg ~line s }
+      | [ "not"; d ] ->
+        let r = parse_alu_reg ~line d in
+        Alu { alu_op = Not; dst = r; src = r }
       | _ -> error ~line (sprintf "cannot parse %S" text)
     in
     (match op with

@@ -527,3 +527,53 @@ let%test_unit "a program write: ignored while the thread runs, and holds it a cy
   run m ~cycles:1 ~inputs:0;
   [%test_result: int * int] (th.pc, th.x) ~expect:(1, 5)
 ;;
+
+(* --- 1-cycle bitwise ALU & mode-3 capture (v2.4) ------------------------- *)
+
+let%test_unit "1-cycle bitwise ALU: xor, and, or, not (2-arg and 1-arg)" =
+  let m =
+    machine
+      {|
+        set x, 22
+        set y, 13
+        xor x, y            ; x = 27
+        and y, x            ; y = 9
+        or x, y             ; x = 27
+        not y               ; y = 0xFFF6
+        not x, y            ; x = 0x0009
+hang:   jmp hang
+|}
+  in
+  let th = Isa.thread m 0 in
+  run m ~cycles:7 ~inputs:0;
+  [%test_result: int * int] (th.x, th.y) ~expect:(0x0009, 0xFFF6)
+;;
+
+let%test_unit "mode-3 capture: trigger, edge-timestamp RLE, heartbeat at delta 255" =
+  let m = machine "hang: jmp hang" in
+  Isa.set_buffer_ptr m 0;
+  Isa.set_buffer_end m 4;
+  Isa.set_capture m { mask = 0x01; trig_pin = 0; trig_level = true; trig_en = true };
+  Isa.set_buffer m ~mode:Capture ~thread:0;
+  (* Pin 0 low: waiting for trigger, nothing captured yet. *)
+  run m ~cycles:5 ~inputs:0x00;
+  [%test_result: int * bool] (Isa.buffer_ptr m, m.cap_triggered) ~expect:(0, false);
+  (* Pin 0 rises: triggers and writes initial sample (delta = 0, pins = 0x01). *)
+  run m ~cycles:1 ~inputs:0x01;
+  [%test_result: int * bool] (Isa.buffer_ptr m, m.cap_triggered) ~expect:(1, true);
+  (* Hold steady for 3 cycles, then fall on cycle 4: delta = 3, pins = 0x00. *)
+  run m ~cycles:3 ~inputs:0x01;
+  run m ~cycles:1 ~inputs:0x00;
+  [%test_result: int] (Isa.buffer_ptr m) ~expect:2;
+  (* Hold steady for 256 cycles: emits heartbeat at delta = 255, pins = 0x00. *)
+  run m ~cycles:256 ~inputs:0x00;
+  [%test_result: int] (Isa.buffer_ptr m) ~expect:3;
+  (* One more edge fills buffer to buf_end = 4 and asserts cap_done. *)
+  run m ~cycles:1 ~inputs:0x01;
+  [%test_result: int * bool] (Isa.buffer_ptr m, Isa.cap_done m) ~expect:(4, true);
+  Isa.set_buffer m ~mode:Off ~thread:0;
+  Isa.set_buffer_ptr m 0;
+  let words = Array.init 4 ~f:(fun _ -> Option.value_exn (Isa.read_buffer m)) |> Array.to_list in
+  [%test_result: int list] words ~expect:[ 0x0001; 0x0300; 0xFF00; 0x0001 ]
+;;
+

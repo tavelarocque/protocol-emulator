@@ -127,6 +127,8 @@ module Addr = struct
   let pin_modes = 0x47
   let sync_bypass = 0x4E
   let load = 0x50
+  let cap_ctrl = 0x57
+  let cap_status = 0x5E
   let buf_ctrl = 0x68
   let buf_ptr = 0x69
   let buf_end = 0x6A
@@ -216,6 +218,7 @@ let create ?mutation ?memory (i : _ I.t) : _ O.t =
   let pin_modes = config "cfg_pin_modes" 16 in
   let sync_bypass = config "cfg_sync_bypass" 8 in
   let load = config ~init:0x30 "cfg_load" 6 in
+  let cap_ctrl = config "cfg_cap_ctrl" 13 in
   let buf_ctrl = config "cfg_buf_ctrl" 3 in
   let buf_end = config "cfg_buf_end" Pe_core.buffer_bits in
   let smp_ctrl = config "cfg_smp_ctrl" 9 in
@@ -333,6 +336,12 @@ let create ?mutation ?memory (i : _ I.t) : _ O.t =
       ; buf_write = write_to Addr.buf_data
       ; buf_data = data_now
       ; buf_read
+      ; cap =
+          { mask = select cap_ctrl.value 7 0
+          ; trig_pin = select cap_ctrl.value 10 8
+          ; trig_level = bit cap_ctrl.value 11
+          ; trig_en = bit cap_ctrl.value 12
+          }
       ; smp =
           { enable = bit smp_ctrl.value 0
           ; pin = smp_pin
@@ -361,6 +370,8 @@ let create ?mutation ?memory (i : _ I.t) : _ O.t =
   table.(Addr.pin_modes) <- pin_modes.value;
   table.(Addr.sync_bypass) <- uresize sync_bypass.value 16;
   table.(Addr.load) <- uresize load.value 16;
+  table.(Addr.cap_ctrl) <- uresize cap_ctrl.value 16;
+  table.(Addr.cap_status) <- uresize (core.cap.done_ @: core.cap.triggered) 16;
   table.(Addr.buf_ctrl) <- uresize buf_ctrl.value 16;
   table.(Addr.buf_ptr) <- uresize core.buf_ptr 16;
   table.(Addr.buf_end) <- uresize buf_end.value 16;
@@ -406,6 +417,7 @@ let create ?mutation ?memory (i : _ I.t) : _ O.t =
      ; when_ (write_to Addr.pin_modes) [ pin_modes <-- data_now ]
      ; when_ (write_to Addr.sync_bypass) [ sync_bypass <-- select data_now 7 0 ]
      ; when_ (write_to Addr.load) [ load <-- select data_now 5 0 ]
+     ; when_ (write_to Addr.cap_ctrl) [ cap_ctrl <-- select data_now 12 0 ]
      ; when_ (write_to Addr.buf_ctrl) [ buf_ctrl <-- select data_now 2 0 ]
      ; when_
          (write_to Addr.buf_end)
@@ -426,7 +438,7 @@ let create ?mutation ?memory (i : _ I.t) : _ O.t =
         ; bit ctrl.value 1
         ; rx_nonempty 1
         ; tx_full 1
-        ; gnd
+        ; core.cap.done_
         ]
   ; uio_out = core.pads_out
   ; uio_oe = core.pads_oe

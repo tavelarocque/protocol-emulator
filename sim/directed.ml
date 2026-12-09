@@ -65,6 +65,7 @@ let make
       ; writes
       ; rates
       ; buffer
+      ; capture = Isa.Capture_config.off
       ; sampler
       ; sampler_random = false
       ; pins
