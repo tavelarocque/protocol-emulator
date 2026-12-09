@@ -34,6 +34,12 @@ jobs:
         run: |
           pip install yowasp-yosys==0.70.0.0.post1259
           python3 formal/sram_equiv.py
+      - name: Print the rebuilt playground page when it changed (gzip, base64), so it can be committed from a machine without js_of_ocaml
+        if: always()
+        run: |
+          if ! git diff --quiet -- docs/playground.html; then
+            echo "PLAYGROUND-BEGIN"; gzip -9c docs/playground.html | base64 -w 120; echo "PLAYGROUND-END"
+          fi
       - name: Keep the generated files, to commit when they changed (the playground needs js_of_ocaml)
         if: always()
         uses: actions/upload-artifact@v4
