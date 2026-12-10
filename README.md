@@ -53,11 +53,12 @@ each, and CI recomputes it from the repository on every push.
 | Parallel buses wider than 8 pins (GPIB, IEEE-488, Z80, Intel 8048) | 4 |
 | Run on the chip, as firmware, judged by the catalogue's decoder | **68 of 68** |
 
-29 of the 68 were written blind on v2.3 (26 in the census, 3 in its pilot), by AI
-agents that had only the instruction-set document and the simulator. Across
-all 45 passing blind hand-ins, an agent needed a median of 18 simulator runs
-(6 to 46) to get from a task sheet to a program that passed a hidden test it
-never saw, and the programs ran a median of 59 instructions (13 to 247).
+29 of the 68 were written blind on v2.3 (26 in the census, 3 in its pilot),
+in fresh sessions with only the instruction-set document and the simulator.
+Across all 45 passing blind hand-ins, a session needed a median of 18
+simulator runs (6 to 46) to get from a task sheet to a program that passed a
+hidden test it never saw, and the programs ran a median of 59 instructions
+(13 to 247).
 
 ## Protocols nobody here chose
 
@@ -66,11 +67,12 @@ that without choosing the protocols, a census was run under rules pushed
 before it started ([`flex/PREREG.md`](flex/PREREG.md)). Twenty protocols
 were drawn from sigrok's decoder list, which this project did not write,
 leaving out those the chip already had, in an order set by a public
-randomness beacon. Each went to an AI agent in a fresh session that had
+randomness beacon. Each was written blind, in a fresh session that had
 never seen the project, with only a task sheet,
-[`docs/isa.md`](docs/isa.md) and the simulator. A hidden test it never saw
-handed the recorded pins to sigrok's own decoder for that protocol and
-checked the timing limits the decoder does not.
+[`docs/isa.md`](docs/isa.md) and the simulator. A hidden test the session
+never saw handed the recorded pins to sigrok's own decoder for that protocol
+and checked the timing limits the decoder does not. How the blind programs
+were made is set out in [`docs/submission.md`](docs/submission.md).
 
 | Census | |
 |---|---|
@@ -83,20 +85,19 @@ checked the timing limits the decoder does not.
 
 Removing a feature never made a protocol impossible. Without the delay
 field some programs doubled in length; without side-set one protocol that
-moves two lines at once was 31 to 64 percent slower. The programmers were
-AI agents, not people, and the original sessions ran on the reference
-model; all 45 passing hand-ins across both rounds, and the pilot's 3
-programs, also run on the Hardcaml RTL in CI (`census_rtl`) through the SPI
-port and packet buffer, matching
-the reference model cycle-for-cycle on both pin events and RX words. The
+moves two lines at once was 31 to 64 percent slower. The original sessions
+ran on the reference model; all 45 passing hand-ins across both rounds, and
+the pilot's 3 programs, also run on the Hardcaml RTL in CI (`census_rtl`)
+through the SPI port and packet buffer, matching the reference model
+cycle-for-cycle on both pin events and RX words. The
 draw, every task sheet, hidden test and hand-in, and every departure from
 the rules are in [`flex/RESULTS.md`](flex/RESULTS.md).
 
 A second round ([`flex/RESULTS2.md`](flex/RESULTS2.md), rules pushed first
 in [`flex/PREREG2.md`](flex/PREREG2.md)) tried every protocol left on two
 larger outside decoder lists, 8 of the 9 attempted passing, then rebuilt 20
-of this repository's own protocols, drawn at random, by agents that never
-saw its firmware: 19 of 20 passed.
+of this repository's own protocols, drawn at random, blind, in fresh
+sessions that never saw its firmware: 19 of 20 passed.
 
 ## What else runs
 
