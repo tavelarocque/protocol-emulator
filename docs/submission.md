@@ -6,7 +6,12 @@ A programmable I/O chip: a two-thread CPU in the style of the RP2040's PIO,
 whose instructions read pins, write pins and count clock cycles. Nothing in
 the hardware knows what UART, SPI or I2C is; every protocol is a program,
 loaded over an SPI port at run time, driving 8 protocol pins that are each
-input, push-pull or open-drain. It is written in Hardcaml and designed for
+input, push-pull or open-drain. Each thread has 256 words of program memory
+in its own SRAM macro, and a third holds a 1024-word packet buffer. Beside
+PIO's side-set (pin writes made alongside another instruction) and
+per-instruction delay field, it adds waits that time out, a CRC register,
+a bit sampler that recovers a sender's clock, and CHAIN, which feeds one
+thread's output to the other. It is written in Hardcaml and designed for
 tapeout on Tiny Tapeout's IHP 130 nm CMOS5L process, 8x4 tiles; it passes
 the Tiny Tapeout precheck, and timing closes at 50 MHz at every corner.
 
@@ -25,12 +30,14 @@ before each draw ([`PREREG.md`](../flex/PREREG.md),
 [`PREREG2.md`](../flex/PREREG2.md)), took protocols from sigrok's and
 DSView's decoder lists, and in one part from this repository's own, in an
 order set by a public randomness beacon wherever there was a draw. For
-each one, an examiner wrote a task sheet and a hidden test, and showed the
-test fails broken waveforms before any firmware existed. A programmer in a
-fresh session that had never seen the repository got only the task sheet,
-the instruction set ([`isa.md`](isa.md)) and the simulator. The hidden test
-handed the recorded pins to the catalogue's own decoder and checked the
-timing limits the decoder does not.
+each one, an AI examiner in a fresh session wrote a task sheet and a
+hidden test, and showed the test fails broken waveforms before any firmware
+existed. An AI programmer in another fresh session, never shown the
+repository, got only the task sheet, the instruction set
+([`isa.md`](isa.md)) and the simulator. The hidden test handed the
+recorded pins to the catalogue's own decoder and checked the timing limits
+the decoder does not. The agents stand in for a newcomer who has only the
+documents; section 4 says how they were run.
 
 | Blind census ([`RESULTS.md`](../flex/RESULTS.md), [`RESULTS2.md`](../flex/RESULTS2.md)) | Passed | Predicted in advance |
 |---|---|---|
@@ -45,26 +52,29 @@ took a median of 18 simulator runs (6 to 46) from task sheet to hand-in.
 
 **Then the whole catalogue.** sigrok and DSView ship decoders for 72
 protocols read from pins. Four are parallel buses of 11 to 16 lines, wider
-than the chip's 8 pins. **All of the other 68 run on the chip as firmware,
-each judged by the catalogue's own decoder**: 29 written blind, the rest
-in the repository's chip-level tests.
+than the chip's 8 pins. **All of the other 68 run as firmware on the
+chip, in simulation, each judged by the catalogue's own decoder**: 29
+written blind (26 in the census, 3 in its pilot), the other 39 in the
+repository's chip-level tests.
 [`COVERAGE.md`](../flex/COVERAGE.md) lists every protocol with its
 evidence, and CI recomputes the count from the repository on every push.
 
 The two census failures are kept in the record. FrSky PXX1's CRC is
-computed a byte at a time from a table, which the CRC register cannot do
-alone; v2.4 added a 1-cycle bitwise ALU, and PXX1 now runs on two chained
-threads and passes DSView's decoder. Low-speed USB receive, rebuilt blind
-with framing moved from the host into firmware, did not fit its budget of
-7.88 cycles a bit; the repository's own USB host passes.
+computed a byte at a time from a table, which the bit-serial CRC register
+cannot do alone; v2.4 added a 1-cycle bitwise ALU, and PXX1 now runs on two
+threads, one computing the CRC for the other, and passes DSView's decoder.
+Low-speed USB receive, rebuilt blind with framing moved from the host into
+firmware, did not fit in its 8 clocks a bit (7.88 after clock tolerance);
+the repository's own USB host passes.
 
 ## 2. How it was designed and verified
 
 **The hardware changed only when a protocol could not be done without it,
-and then by a part that is not that protocol's.** For 10 Mbit Ethernet, at
-four clocks a bit, v2.1 and v2.2 added a packet buffer, self-refilling shift
-registers, a CRC register with any polynomial and a bit sampler that
-recovers a sender's clock; the frame is still a program. v2.4's ALU came
+and then by a part that is not that protocol's.** For 10 Mbit Ethernet,
+simulated at 40 MHz, four clocks a bit, v2.1 and v2.2 added a packet
+buffer, self-refilling shift registers, a CRC register with any polynomial
+and a bit sampler that recovers a sender's clock; the frame is still a
+program. v2.4's ALU came
 from PXX1. Every earlier program runs unchanged on every later version.
 
 Four methods carry the verification; the first is the one this project
@@ -76,11 +86,11 @@ adds.
    mutated copies of the passing programs, rejecting 190 of 225 (84%), with
    every survivor traced. Predictions were recorded before the results,
    round 2's transcripts were audited for reads outside the kit, and an
-   ablation reran the first eight protocols without the delay field or
-   side-set (40 of 40 still passed, some at twice the length). Finally,
-   every passing hand-in and the
-   pilot's 3 programs replay on the Hardcaml RTL through the SPI port,
-   matching the reference model cycle for cycle (48 of 48, `census_rtl`).
+   ablation ran the first eight protocols five times each, once on the full
+   chip and twice each without the delay field and without side-set (40 of
+   40 passed, some programs at twice the length). Finally, all 45 passing
+   hand-ins and the pilot's 3 programs replay on the Hardcaml RTL through
+   the SPI port, matching the reference model cycle for cycle (48 of 48).
 2. **Judges this project did not write, with a planted fault.** Of 134
    chip-level tests, 106 hand the recorded pins to an outside decoder
    (sigrok's, or for 34 protocols one it does not ship, fetched at a fixed
@@ -97,9 +107,10 @@ adds.
 4. **Timing read off the listing, and bugs planted everywhere.** An
    instruction takes one tick plus its delay unless it waits, so a checker
    follows every path through a loop and adds the ticks; a
-   `; @period y + 4` comment makes assembly fail if any path takes another
-   time ([`TIMING.md`](../examples/TIMING.md) covers all 69 programs). 404
-   bugs are planted across every layer as code, and the build fails if any
+   `; @period y + 4` comment (Y being a register the host loads) makes
+   assembly fail if any path takes another time
+   ([`TIMING.md`](../examples/TIMING.md) covers all 69 programs). 404 bugs
+   are planted across every layer as code, and the build fails if any
    survives ([`verification-layers.md`](verification-layers.md)).
 
 Thirteen real bugs, and the layer that found each, are in
@@ -111,7 +122,7 @@ Thirteen real bugs, and the layer that found each, are in
 |---|---|
 | Catalogue protocols that fit 8 pins and run as firmware, judged by the catalogue's decoder | **68 of 68** (72 in the catalogues, 4 too wide) |
 | Protocols with a program of their own on the chip, one per specification | 79 (50 in the repository's tests, 29 written blind) |
-| Protocols in the repository's chip-level tests | 101 (those 50, and 51 device protocols on the same engines) |
+| Protocols in the repository's chip-level tests | 101 (those 50, and 51 devices such as EEPROMs, radios and sensors, driven through the same engines) |
 | Blind hand-ins passing | 45 of 47 attempted; 48 of 48 programs match the RTL cycle for cycle |
 
 | Verification | |
@@ -152,17 +163,21 @@ AI also ran two parts of the verification. In the census, the examiners
 and programmers were AI agents, the programmers of the same model family
 as the assistant, each in a fresh session; the programmers never saw the
 repository, so they stand in for a newcomer with only the documents, and a
-person remains the better test. In
-coverage closure, the assistant read the random tests' coverage report and
-wrote directed scenarios for the gaps, judged by the reference model
+person remains the better test. In coverage closure, the assistant read the
+random tests' coverage report and wrote directed scenarios for the gaps,
+judged by the reference model
 ([`coverage-closure.md`](coverage-closure.md)). A second model, Google's
 Gemini, reviewed some changes and audited the counts in these documents
 against the repository.
 
-None of this asks you to trust the AI's judgement. Correctness rests on
-judges it did not write: outside decoders, device models by other people,
-proofs against an independent specification, and counts that CI
-recomputes from the repository.
+None of this asks you to trust the AI's judgement. The protocols are
+judged by decoders and device models other people wrote, and the proofs
+run in established tools (Z3, Yosys). The second specification the proofs
+check against was also written with the assistant, but from the
+instruction-set document and separately from the RTL. Its mistakes do get
+through: after v2.4, the second model's audit found 23 counts in these
+documents that still described v2.3, now fixed, and CI recomputes the
+catalogue count on every push.
 
 ## Where to find everything
 
