@@ -2,190 +2,167 @@
 
 Tave La Rocque
 
-The page to read first; every claim links to its evidence. The full report is
-[`design-and-verification.md`](design-and-verification.md).
+A programmable I/O chip: a two-thread CPU in the style of the RP2040's PIO,
+whose instructions read pins, write pins and count clock cycles. Nothing in
+the hardware knows what UART, SPI or I2C is; every protocol is a program,
+loaded over an SPI port at run time, driving 8 protocol pins that are each
+input, push-pull or open-drain. It is written in Hardcaml and designed for
+tapeout on Tiny Tapeout's IHP 130 nm CMOS5L process, 8x4 tiles; it passes
+the Tiny Tapeout precheck, and timing closes at 50 MHz at every corner.
 
-## The chip, and why it is flexible
+This page takes five minutes. Every claim links to its evidence, and the
+full argument is in [`design-and-verification.md`](design-and-verification.md).
 
-**What a program says is what the pins do.** For every program and every
-input, one clock of the chip's RTL equals one clock of an independent
-specification of the instruction set (a SAT proof), and the gate netlist
-after layout equals the RTL (a Yosys proof, rerun after every layout). An
-instruction takes one tick plus its delay field unless it waits on a pin or
-a FIFO, so a program's timing can be read off its listing. The timing
-checker does that: `pe_sim timing` gives how long each loop takes, and a
-comment `; @period EXPR` on a loop's label makes assembly fail if any path
-through the loop takes another time. [`TIMING.md`](../examples/TIMING.md)
-lists every loop of all 69 firmware programs (each UART data bit takes
-`y + 4` ticks, where the host loads Y with the divisor less 4); the checker
-is tested against the reference model on 190,550 loop turns of 300 random
-programs ([`timing/timing.ml`](../timing/timing.ml)).
+## 1. Flexibility: protocols nobody here chose
 
-The chip is a small two-thread CPU in the style of the RP2040's PIO. Its
-instructions read pins, write pins and count clock cycles. Nothing in the
-hardware knows what UART, SPI or I2C is: every protocol is a program, loaded
-over an SPI port at run time, driving 8 protocol pins that are each input,
-push-pull or open-drain. It is written in Hardcaml and designed for tapeout on
-Tiny Tapeout's IHP 130 nm process, 8x4 tiles.
+The competition's main question is whether the chip can be reprogrammed for
+protocols it was not designed for. Protocols this project picked cannot
+answer that, so the answer here comes from lists and judges it did not
+write.
 
-The hardware changed only when a protocol could not be done without it, and
-then by a part that is not that protocol's. For 10 Mbit Ethernet, four clocks
-a bit, v2.1 and v2.2 added a packet buffer, self-refilling shift registers, a
-CRC register with any polynomial and a bit sampler that recovers a sender's
-clock; the frame itself is still a program. v2.4 adds a 1-cycle bitwise ALU
-(`xor`, `and`, `or`, `not`) and on-chip 50 MHz RLE edge-timestamp capture
-in the existing 1024x16 SRAM buffer (`BUF_CTRL` mode 3), keeping full
-backward compatibility with every v2.3 program ([`firmware.md`](firmware.md)
-has the history).
+**A blind census.** Two pre-registered rounds, with rules fixed and pushed
+before each draw ([`PREREG.md`](../flex/PREREG.md),
+[`PREREG2.md`](../flex/PREREG2.md)), took protocols from sigrok's and
+DSView's decoder lists, and in one part from this repository's own, in an
+order set by a public randomness beacon wherever there was a draw. For
+each one, an examiner wrote a task sheet and a hidden test, and showed the
+test fails broken waveforms before any firmware existed. A programmer in a
+fresh session that had never seen the repository got only the task sheet,
+the instruction set ([`isa.md`](isa.md)) and the simulator. The hidden test
+handed the recorded pins to the catalogue's own decoder and checked the
+timing limits the decoder does not.
 
-## Every protocol in two outside catalogues
-
-The strongest test of flexibility this project could find is not a sample
-but a whole list someone else wrote. sigrok and DreamSourceLab's DSView, two
-logic-analyser projects, ship decoders for 72 protocols read from pins
-([`flex/COVERAGE.md`](../flex/COVERAGE.md) lists every one with its
-evidence, and [`flex/coverage.py`](../flex/coverage.py) recomputes it from the
-repository in CI on every push).
-
-| Coverage of sigrok's and DSView's catalogues | |
-|---|---|
-| Protocols decoded from pins | 72 |
-| Parallel buses wider than the chip's 8 protocol pins (GPIB, IEEE-488, Z80, Intel 8048) | 4 |
-| **Run on the chip as firmware, each judged by the catalogue's own decoder** | **68 of 68** |
-
-29 of the 68 were written blind on v2.3, by agents with only the instruction-set
-document and the simulator (the census below, and its pilot). Across all 45
-passing blind hand-ins, getting from a task sheet to a program that passed a
-hidden test took a median of 18 simulator runs (6 to 46), and the programs ran
-a median of 59 instructions (13 to 247).
-
-## The census: protocols nobody here chose
-
-Protocols this project chose cannot show whether the chip handles ones it was
-not designed for. Two pre-registered blind rounds were built to answer that,
-under rules fixed and pushed before each draw ([`flex/PREREG.md`](../flex/PREREG.md),
-[`flex/PREREG2.md`](../flex/PREREG2.md)). Each protocol went to an AI agent in
-a fresh session that had never seen the repository, with only a task sheet,
-the instruction set ([`isa.md`](isa.md)) and the simulator. A hidden test it
-never saw gave the recorded pins to an outside decoder and checked the timing
-limits the decoder does not.
-
-| Blind census ([`RESULTS.md`](../flex/RESULTS.md), [`RESULTS2.md`](../flex/RESULTS2.md)) | Passed | Predicted | Mutants rejected |
-|---|---|---|---|
-| Round 1: sigrok 0.7.2 list, drand order (`z80`, `mcs48` > 8 pins) | 18 of 18 attempted | 12 to 16 of 20 | 77 of 90 (86%) |
-| Round 2 Part A: remaining upstream sigrok and DSView decoders (`ir_irmp` no runnable judge) | 8 of 9 attempted (`pxx1` CRC fail) | 6 to 9 of 10 | 35 of 40 (88%) |
-| Round 2 Part B: 20 of 46 own-firmware protocols, drand order, rebuilt blind | 19 of 20 (`usb_ls` RX fail; CAN TX-only) | 17 to 20 of 20 | 78 of 95 (82%) |
-| **Combined across both rounds** | **45 of 47 attempted** | | **190 of 225 (84%)** |
-
-FlexRay, LPC, AC'97, SD native bus, FSI and CAN FD, named in advance as the
-likeliest to fail, all passed. Every mutation survivor across both rounds was
-traced and stayed within its task sheet's limits. In Round 1's ablation (first
-8 passes attempted again without the delay field or side-set), all 40 attempts
-passed: without delay some programs doubled (`rc_encode`: 20 and 29 instructions
-vs. 51 and 55), and without side-set `maple_bus` ran 31 to 64 percent slower.
-
-In Round 2 Part B, transcript audits confirmed no programmer (21 transcripts)
-or examiner (20) read repository firmware. Across the nine protocols reviewers
-judged to do the same work as the repository's firmware, the blind programs
-total 356 instructions against 318 (12 percent longer, from 21 percent shorter
-on LTC to 89 percent longer on DHT). The two failures are recorded in full:
-`pxx1` (FrSky's CRC is computed a byte at a time from a table, not as a
-bit-serial register does; whether that is a limit of the chip or of the
-document is open) and `usb_ls` (per-byte receiver
-work did not fit at 7.88 cycles a bit when packet framing moved from host to
-firmware). The limits: programmers were AI agents, not people; the census was
-judged on the reference model; and every departure is listed in the results.
-To verify the hardware matches, all 45 passing hand-ins across Round 1, Part A
-and Part B, and the pilot's 3 programs, also run on the Hardcaml RTL in CI through the chip's SPI slave
-port and packet buffer, matching cycle-for-cycle on pin events and RX words
-(`census_rtl` job).
-
-## What runs, and how it is judged
-
-| Counted strictly: one per specification | |
-|---|---|
-| Protocols with a program of their own on the chip | **79** |
-| ...in the repository's chip-level tests | 50 |
-| ...written blind in the census and its pilot | 29 |
-
-| In the repository's tests | |
-|---|---|
-| Protocols with firmware of their own | 50 |
-| Device protocols on those engines (MIDI, LIN, Modbus RTU and 48 devices, which test the engines against real parts' maps) | 51 |
-| Chip-level cocotb tests | 134 |
-| Of those, judged by a protocol decoder this project did not write | 106 |
-| Of the 106, with a fault forced on the wire that must change the verdict | 103 |
-
-RC-6, Qi, EM4100 and Morse run twice: with the frame made on the chip, and
-framed by the driver on two senders that know no code. The 101 include UART,
-SPI and I2C in both roles and both stretch goals,
-low-speed USB as a host and 10BASE-T Ethernet both ways. The decoders are
-sigrok's, or for 34 protocols ones it does not ship, fetched at fixed commits
-([`test/extra_decoders.sh`](../test/extra_decoders.sh)); device models by
-other people are used where they exist. The
-[README's protocol table](../README.md#protocols) gives every judge.
-
-## Architecture in brief
-
-![Block diagram of the chip](img/architecture.svg)
-
-Each thread has 256 words of program memory in an SRAM macro; a 1024-word
-packet buffer is in a third. The instruction set ([`isa.md`](isa.md)) departs
-from PIO where PIO is weakest for protocols: a wait can time out, open-drain is
-a pin mode, every 16-bit word is defined, and CHAIN feeds one thread into the
-other. The v2.4 layout passes LVS and the Tiny Tapeout precheck, and timing
-closes at 50 MHz at every corner ([`metrics.md`](metrics.md)). See recorded runs
-in [`demo.html`](demo.html), or edit firmware and run the exact reference model
-in the browser in [`playground.html`](playground.html).
-
-## How it was designed and verified
-
-| Question | Evidence | Where |
+| Blind census ([`RESULTS.md`](../flex/RESULTS.md), [`RESULTS2.md`](../flex/RESULTS2.md)) | Passed | Predicted in advance |
 |---|---|---|
-| Does the RTL match the specification? | SAT proof that one clock of the whole chip equals an independent specification, from every state | `sim/test_formal.ml`, `ocaml` job |
-| Does the gate netlist match the RTL? | Yosys proof after every layout: every output, all 1,137 flip-flops, every input to the memories | [`gl_equiv/`](../gl_equiv), `gl_equiv` job |
-| Are the proofs' memories the chip's? | Yosys proof against IHP's models of the SRAM macros | [`formal/`](../formal), `ocaml` job |
-| How long does each loop of a program take? | Read off the listing by the timing checker, for every path through the loop; `@period` declarations fail assembly when wrong; the checker compared with the reference model on 190,550 loop turns of 300 random programs | [`timing/timing.ml`](../timing/timing.ml), [`examples/TIMING.md`](../examples/TIMING.md), `ocaml` job |
-| Does the RTL behave like the reference model? | 400 random two-thread programs compared every cycle; coverage that fails the build on any zero | `sim/lockstep.ml`, [`coverage-closure.md`](coverage-closure.md) |
-| Do the protocols work on the gates? | The cocotb suite again on the post-layout netlist (`gl_test`), plus 11 core protocol and host-driver tests annotated with extracted post-layout cell `IOPATH` delays across fast, slow and typical SDF corners (33/33 runs, `gl_sdf`; wire delays and setup/hold are covered by OpenSTA) | `gl_test`, `gl_sdf` jobs |
-| Do the blind-census programs match the RTL? | All 45 passing blind-census hand-ins and the pilot's 3 programs loaded over SPI and compared cycle-for-cycle on pins and RX words against the reference model | [`flex/run_on_chip.py`](../flex/run_on_chip.py), `census_rtl` job |
-| Would the tests notice a bug? | 404 planted bugs, kept as code; the build fails if one survives | [`verification-layers.md`](verification-layers.md) |
-| Does the real driver work? | The MicroPython driver, unchanged, in cocotb and across 8/8 scenarios (UART, I2C, SPI, JTAG, SWD, 1-Wire, PS/2) plus timed USB handshakes on an emulated RP2040 wired to the RTL | `test/board_emu`, `board` job |
+| Round 1: 20 drawn from sigrok's list (2 need more than 8 pins) | 18 of 18 attempted | 12 to 16 of 20 |
+| Round 2, Part A: every remaining sigrok and DSView decoder | 8 of 9 attempted | 6 to 9 of 10 |
+| Round 2, Part B: 20 of this repository's own protocols, rebuilt blind | 19 of 20 | 17 to 20 of 20 |
+| **Both rounds** | **45 of 47** | |
 
-Each revision of the instruction set came from a protocol that did not fit,
-and each hardware change went in after its model, specifications, proofs and
-planted bugs. The reference model ([`model/isa.ml`](../model/isa.ml)) does not
-depend on the hardware, so the two cannot share a bug, and the protocols are
-judged by the outside decoders above. Thirteen real bugs, and the layer that
-found each, are told in [`bug-ledger.md`](bug-ledger.md).
+Six protocols named in advance as the likeliest to fail (FlexRay, LPC,
+AC'97, the SD card's native bus, FSI and CAN FD) all passed. A blind program
+took a median of 18 simulator runs (6 to 46) from task sheet to hand-in.
 
-## Limits
+**Then the whole catalogue.** sigrok and DSView ship decoders for 72
+protocols read from pins. Four are parallel buses of 11 to 16 lines, wider
+than the chip's 8 pins. **All of the other 68 run on the chip as firmware,
+each judged by the catalogue's own decoder**: 29 written blind, the rest
+in the repository's chip-level tests.
+[`COVERAGE.md`](../flex/COVERAGE.md) lists every protocol with its
+evidence, and CI recomputes the count from the repository on every push.
 
-- Everything is simulation, formal proof and an emulated board. Nothing has
-  run on an FPGA or on silicon, and 50 MHz rests on static timing analysis
-  alone.
-- The Ethernet receiver stands less jitter than the standard asks, so it needs
-  a clean, short link; it has been tested only against a sender written here.
-  The chip sends a frame or receives frames, not both.
-- USB is low speed and host only; the CAN node sends no error frames; I3C
-  keeps SDA open-drain, at 2 MHz. The rest: section 7 of the report.
+The two census failures are kept in the record. FrSky PXX1's CRC is
+computed a byte at a time from a table, which the CRC register cannot do
+alone; v2.4 added a 1-cycle bitwise ALU, and PXX1 now runs on two chained
+threads and passes DSView's decoder. Low-speed USB receive, rebuilt blind
+with framing moved from the host into firmware, did not fit its budget of
+7.88 cycles a bit; the repository's own USB host passes.
 
-## How AI was used
+## 2. How it was designed and verified
 
-An AI model, working as an assistant in this repository, wrote most of the
-RTL, firmware, tests and documents; the commits it co-wrote say so. The author
-set the goals, chose what to build and what to leave out, and approved every
-change before it was pushed. Among his decisions: freezing the hardware at
-v2.3, so the remaining time went to verification and the write-up; repairing
-the layout's slew and capacitance warnings before submitting; making the
-pre-registered blind census the headline evidence; and the direction of the
-demo page.
+**The hardware changed only when a protocol could not be done without it,
+and then by a part that is not that protocol's.** For 10 Mbit Ethernet, at
+four clocks a bit, v2.1 and v2.2 added a packet buffer, self-refilling shift
+registers, a CRC register with any polynomial and a bit sampler that
+recovers a sender's clock; the frame is still a program. v2.4's ALU came
+from PXX1. Every earlier program runs unchanged on every later version.
 
-The census's examiners and programmers were AI agents, each in a fresh
-session; the programmers never saw the repository. In coverage closure the
-assistant wrote directed tests and the reference model judged them
-([`coverage-closure.md`](coverage-closure.md)). Correctness rests on judges
-written separately or by other people (section 6 of the report).
+Four methods carry the verification; the first is the one this project
+adds.
+
+1. **The census as a verification method.** It measures flexibility
+   instead of asserting it, and its own instruments are checked: each hidden
+   test had to reject broken waveforms before use, and was then run against
+   mutated copies of the passing programs, rejecting 190 of 225 (84%), with
+   every survivor traced. Predictions were recorded before the results,
+   round 2's transcripts were audited for reads outside the kit, and an
+   ablation reran the first eight protocols without the delay field or
+   side-set (40 of 40 still passed, some at twice the length). Finally,
+   every passing hand-in and the
+   pilot's 3 programs replay on the Hardcaml RTL through the SPI port,
+   matching the reference model cycle for cycle (48 of 48, `census_rtl`).
+2. **Judges this project did not write, with a planted fault.** Of 134
+   chip-level tests, 106 hand the recorded pins to an outside decoder
+   (sigrok's, or for 34 protocols one it does not ship, fetched at a fixed
+   commit), and device models by other people are used where they exist.
+   In 103 of the 106, one bit is then forced on the recorded wire and the
+   decoder's verdict must change, so a judge that passes everything is
+   caught.
+3. **Proofs from the pins to the gates.** For every program and input, one
+   clock of the whole chip's RTL equals one clock of an independent
+   specification written from the instruction-set document (a SAT proof,
+   from every state). After every layout, Yosys proves the post-layout
+   netlist equal to the RTL (1,569 signal pairs), and the SRAM models used
+   in the proofs equal IHP's.
+4. **Timing read off the listing, and bugs planted everywhere.** An
+   instruction takes one tick plus its delay unless it waits, so a checker
+   follows every path through a loop and adds the ticks; a
+   `; @period y + 4` comment makes assembly fail if any path takes another
+   time ([`TIMING.md`](../examples/TIMING.md) covers all 69 programs). 404
+   bugs are planted across every layer as code, and the build fails if any
+   survives ([`verification-layers.md`](verification-layers.md)).
+
+Thirteen real bugs, and the layer that found each, are in
+[`bug-ledger.md`](bug-ledger.md).
+
+## 3. The numbers
+
+| Flexibility | |
+|---|---|
+| Catalogue protocols that fit 8 pins and run as firmware, judged by the catalogue's decoder | **68 of 68** (72 in the catalogues, 4 too wide) |
+| Protocols with a program of their own on the chip, one per specification | 79 (50 in the repository's tests, 29 written blind) |
+| Protocols in the repository's chip-level tests | 101 (those 50, and 51 device protocols on the same engines) |
+| Blind hand-ins passing | 45 of 47 attempted; 48 of 48 programs match the RTL cycle for cycle |
+
+| Verification | |
+|---|---|
+| Chip-level cocotb tests | 134, of which 106 judged by an outside decoder, 103 with a forced fault |
+| Planted bugs | 404, all caught |
+| Hidden-test mutants rejected | 190 of 225 (84%) |
+| Timing checker against the reference model | 190,550 loop turns of 300 random programs |
+| Post-layout cell-delay simulation (`gl_sdf`) | 11 tests at 3 corners, 33 of 33 pass |
+
+| Layout (v2.4, [`metrics.md`](metrics.md)) | |
+|---|---|
+| Area | 8x4 tiles; 15,588 standard cells, 1,137 flip-flops, 3 SRAM macros; 27.7% utilised |
+| Timing at a 20 ns target | met at every corner: +0.50 ns setup slack (slow), +0.12 ns hold slack (fast) |
+| Checks | 0 DRC, LVS, antenna, slew or capacitance violations; Tiny Tapeout precheck passes |
+| Power | 4.56 mW typical |
+
+**What this does not show.** Everything is simulation, formal proof and an
+emulated board: nothing has run on an FPGA or on silicon, and 50 MHz rests
+on static timing analysis. The Ethernet receiver needs a clean, short link
+and has been tested only against a sender written here; USB is low speed
+and host only. The census was judged on the reference model, and its
+programmers were AI agents, not people (section 4). The rest is in section
+7 of the report.
+
+## 4. How I used AI tools
+
+Most of the RTL, firmware, tests and documents were written by Anthropic's
+Claude working as a coding assistant in this repository; about nine in
+ten commits carry its co-author line. I set the goals, chose what to
+build and what to leave out, and approved every change before it was
+pushed. Among my decisions: freezing the hardware at v2.3 and reopening it
+once, for v2.4, to bring PXX1 onto the chip; repairing the layout's slew
+and capacitance warnings before submitting; making the pre-registered
+blind census the headline evidence; and the direction of the demo page.
+
+AI also ran two parts of the verification. In the census, the examiners
+and programmers were AI agents, the programmers of the same model family
+as the assistant, each in a fresh session; the programmers never saw the
+repository, so they stand in for a newcomer with only the documents, and a
+person remains the better test. In
+coverage closure, the assistant read the random tests' coverage report and
+wrote directed scenarios for the gaps, judged by the reference model
+([`coverage-closure.md`](coverage-closure.md)). A second model, Google's
+Gemini, reviewed some changes and audited the counts in these documents
+against the repository.
+
+None of this asks you to trust the AI's judgement. Correctness rests on
+judges it did not write: outside decoders, device models by other people,
+proofs against an independent specification, and counts that CI
+recomputes from the repository.
 
 ## Where to find everything
 
@@ -195,7 +172,8 @@ written separately or by other people (section 6 of the report).
 | Architecture and instruction set | [`isa.md`](isa.md), [`info.md`](info.md), [`firmware.md`](firmware.md) |
 | Assembler, simulator, example programs | `model/asm.ml`, `bin/pe_sim.ml`, [`examples/`](../examples) |
 | Timing checker, and every loop's time | [`timing/timing.ml`](../timing/timing.ml), [`examples/TIMING.md`](../examples/TIMING.md) |
-| Flexibility evidence | [`flex/RESULTS.md`](../flex/RESULTS.md), [`flex/RESULTS2.md`](../flex/RESULTS2.md), [`flex/census/`](../flex/census), [`flex/census2/`](../flex/census2) |
+| Flexibility evidence | [`flex/COVERAGE.md`](../flex/COVERAGE.md), [`flex/RESULTS.md`](../flex/RESULTS.md), [`flex/RESULTS2.md`](../flex/RESULTS2.md) |
+| Verification write-up | [`design-and-verification.md`](design-and-verification.md), [`verification-layers.md`](verification-layers.md) |
 | Interactive demo and playground | [`demo.html`](demo.html), [`playground.html`](playground.html) |
 | Host and program loading | [`info.md`](info.md); `host/protocol_emulator.py` and the other drivers in `host/` |
 | Reproducing | `./reproduce.sh`; "Running" in the [README](../README.md#running) |
