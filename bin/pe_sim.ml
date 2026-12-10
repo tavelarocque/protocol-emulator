@@ -47,53 +47,58 @@ module Asm = Pe_model.Asm
 module Sim_run = Pe_model.Sim_run
 module Timing = Pe_timing.Timing
 
-(* Errors in what the user gave (a program that does not assemble, a bad
-   flag, a missing file) print as one line and exit 1. The exceptions below
-   mean a bug in the tools, not in the input, so they are raised as before,
-   with their backtrace. *)
-let is_internal_bug = function
-  | Invalid_argument _
-  | Assert_failure _
-  | Match_failure _
-  | Division_by_zero
-  | Stdlib.Not_found
-  | Not_found_s _
-  | Stack_overflow
-  | Out_of_memory -> true
-  | _ -> false
-;;
-
-let format_error exn =
+(* An error in what the user gave (a program that does not assemble, a bad
+   flag, a missing file) prints as one line and exits 1. [user_error]
+   recognises only those; any other exception means a bug in the tools, is
+   never caught here, and is raised as usual with its backtrace. *)
+let user_error exn =
   match exn with
-  | Failure msg | Sys_error msg -> msg
+  | Failure msg | Sys_error msg -> Some msg
   | _ ->
     (match Exn.sexp_of_t exn with
      | Sexp.List
          [ Sexp.Atom "assembly error"
          ; Sexp.List [ Sexp.Atom "line"; Sexp.Atom line ]
          ; Sexp.List [ Sexp.Atom "msg"; Sexp.Atom msg ]
-         ] -> sprintf "line %s: %s" line msg
+         ] -> Some (sprintf "line %s: %s" line msg)
      | Sexp.List
          [ Sexp.Atom "assembly error"
          ; Sexp.List [ Sexp.Atom "line"; Sexp.Atom line ]
          ; Sexp.Atom msg
-         ; Sexp.Atom arg
-         ] -> sprintf "line %s: %s %s" line msg arg
+         ; (Sexp.Atom arg | Sexp.List [ _; Sexp.Atom arg ])
+         ] -> Some (sprintf "line %s: %s %S" line msg (String.strip arg))
      | Sexp.List
          [ Sexp.Atom "assembly error"
          ; Sexp.List [ Sexp.Atom "line"; Sexp.Atom line ]
          ; Sexp.Atom msg
-         ] -> sprintf "line %s: %s" line msg
-     | sexp -> Sexp.to_string_mach sexp)
+         ] -> Some (sprintf "line %s: %s" line msg)
+     | Sexp.List
+         [ Sexp.Atom "program does not fit"
+         ; Sexp.List [ Sexp.Atom "origin"; Sexp.Atom origin ]
+         ; Sexp.List [ Sexp.Atom "instructions"; Sexp.Atom count ]
+         ; Sexp.List [ Sexp.Atom "program_size"; Sexp.Atom size ]
+         ] ->
+       Some
+         (sprintf
+            "program does not fit: %s instructions from address %s, program memory \
+             holds %s"
+            count
+            origin
+            size)
+     | Sexp.List (Sexp.Atom "assembly error" :: _) as sexp ->
+       Some (Sexp.to_string_mach sexp)
+     | _ -> None)
 ;;
+
+let is_user_error exn = Option.is_some (user_error exn)
+let user_error_exn exn = Option.value_exn (user_error exn)
 
 let run_clean ?file f =
   try f () with
-  | exn when is_internal_bug exn -> raise exn
-  | exn ->
-    let msg = format_error exn in
+  | exn when is_user_error exn ->
+    let msg = user_error_exn exn in
     (match file with
-     | Some file when String.is_prefix msg ~prefix:file -> eprintf "%s\n" msg
+     | Some file when String.is_prefix msg ~prefix:(file ^ ": ") -> eprintf "%s\n" msg
      | Some file -> eprintf "%s: %s\n" file msg
      | None -> eprintf "pe_sim: %s\n" msg);
     exit 1
@@ -174,8 +179,7 @@ let run_cmd =
          let assemble file =
            let source = In_channel.read_all file in
            try Asm.assemble source with
-           | exn when not (is_internal_bug exn) ->
-             failwithf "%s: %s" file (format_error exn) ()
+           | exn when is_user_error exn -> failwithf "%s: %s" file (user_error_exn exn) ()
          in
          let thread file config tx =
            { Sim_run.program = assemble file
