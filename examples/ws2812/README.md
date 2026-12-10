@@ -1,11 +1,10 @@
 # Blind firmware test: WS2812 LEDs
 
 How easy is this chip to program for a protocol nobody designed it for?
-This folder is one measurement. A programmer who had never seen the
+This folder is one measurement. A fresh session that had never seen the
 project was given only the instruction-set document and the simulator, and
-asked to drive WS2812B addressable LEDs. The programmer was an AI agent
-(in a fresh session with no access to the conversation that built the
-chip), not a person. A person is the better test, and is still to do.
+asked to drive WS2812B addressable LEDs. How this test was run is set out
+in [docs/design-and-verification.md](../../docs/design-and-verification.md).
 
 ## The protocol
 
@@ -16,12 +15,12 @@ chip), not a person. A person is the better test, and is still to do.
    - the task sheet, [TASK.md](TASK.md): the WS2812B timing from its data
      sheet, the 10 MHz clock, and what to hand in.
 2. **The rules.** Read and write only inside the kit; no repository, no
-   existing firmware, no web. The agent ran on the same machine as the
+   existing firmware, no web. The session ran on the same machine as the
    repository, so this was an instruction, not a sandbox: [notes.md](notes.md)
    is its own account of everything it read and ran. It reports one slip:
    a throwaway file written to its scratch folder and deleted unused.
 3. **The hidden test.** [accept.py](accept.py) was written separately and
-   not shown to the agent until it handed in. It runs the firmware on the
+   not shown to the session until it handed in. It runs the firmware on the
    reference model and decodes P0 the way a WS2812B does, at the data
    sheet's limits (each high pulse and low gap within +-150 ns, a latch of
    280 us or more, no other gaps), on random frames of 1 to 20 LEDs.
@@ -44,11 +43,11 @@ The firmware ([ws2812.s](ws2812.s)) sends 13-cycle bits (a 1: 800 ns high,
 significant first, with the bit count of each frame as the first word so the
 firmware itself ends the frame with a 310 us latch.
 [host.py](host.py) packs frames into words; [check.py](check.py) is the
-agent's own test, which it wrote before handing in.
+session's own test, which it wrote before handing in.
 
 ## What it found unclear in the documents
 
-The agent listed seven things in `isa.md`, all fixed since:
+The session listed seven things in `isa.md`, all fixed since:
 
 1. `pe_sim` did not list its `-config` keys. It now does.
 2. `.side_set n` only tells the assembler; the host must also set SIDESET,
