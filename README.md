@@ -22,7 +22,7 @@ on a pin or a FIFO, so a program's timing can be read off its listing:
 `pe_sim timing` gives how long each loop takes (`y + 4` ticks for every
 UART data bit), and a comment `; @period y + 4` on the loop's label makes
 assembly fail if any path through the loop takes another time.
-[`examples/TIMING.md`](examples/TIMING.md) does this for all 67 programs in
+[`examples/TIMING.md`](examples/TIMING.md) does this for all 69 programs in
 `model/firmware.ml`; the checker ([`timing/timing.ml`](timing/timing.ml)) is
 tested against the reference model on 190,550 loop turns of 300 random
 programs. The specification is written from the instruction-set document,
@@ -35,13 +35,14 @@ section 3).
 sigrok and DreamSourceLab's DSView, two logic-analyser projects this one
 did not write, ship decoders for 72 protocols read from pins. Four are
 parallel buses of 11 to 16 lines, wider than the chip's 8 protocol pins. Of
-the other 68, **67 run on the frozen v2.3 chip as firmware, each judged by
-the catalogue's own decoder.** One failed: FrSky PXX1, whose CRC is computed a
-byte at a time from a table, which needs an exclusive-or the instruction set
-does not have, and no 16-bit setting of the chip's CRC register computes it
-(every one was tried, [`flex/pxx1_crc_search.py`](flex/pxx1_crc_search.py)).
+the other 68, **all 68 run on the chip as firmware, each judged by
+the catalogue's own decoder.** FrSky PXX1, the one protocol that failed in
+round 2 on v2.3 because its byte-at-a-time table CRC cannot be computed by
+a 16-bit bit-serial CRC register alone ([`flex/pxx1_crc_search.py`](flex/pxx1_crc_search.py)),
+now runs across two chained threads (`pxx1_crc` and `pxx1_tx`) using v2.4's
+1-cycle `xor` instruction and passes DSView's `pxx1` decoder (`test_pxx1`).
 sigrok's IRMP infrared decoder, which needs a native library the sigrok
-package does not ship, now has it built from sigrok's own source, and judges
+package does not ship, has it built from sigrok's own source, and judges
 the chip's RC-5 and SIRC firmware.
 [`flex/COVERAGE.md`](flex/COVERAGE.md) lists all 72 with the evidence for
 each, and CI recomputes it from the repository on every push.
@@ -50,10 +51,9 @@ each, and CI recomputes it from the repository on every push.
 |---|---|
 | Protocols decoded from pins in sigrok's and DSView's catalogues | 72 |
 | Parallel buses wider than 8 pins (GPIB, IEEE-488, Z80, Intel 8048) | 4 |
-| Run on the chip, as firmware, judged by the catalogue's decoder | **67 of 68** |
-| Failed (FrSky PXX1: a table-driven CRC) | 1 |
+| Run on the chip, as firmware, judged by the catalogue's decoder | **68 of 68** |
 
-29 of the 67 were written blind (26 in the census, 3 in its pilot), by AI
+29 of the 68 were written blind on v2.3 (26 in the census, 3 in its pilot), by AI
 agents that had only the instruction-set document and the simulator. Across
 all 45 passing blind hand-ins, an agent needed a median of 18 simulator runs
 (6 to 46) to get from a task sheet to a program that passed a hidden test it
@@ -110,14 +110,15 @@ and 48 devices (a TPM 2.0 among them), on the I2C, SPI, Microwire, UART,
 devices are tests of those engines against real parts' maps, not protocols
 of their own. RC-6, Qi, EM4100 and Morse run twice: with the whole frame
 made on the chip, and framed by the driver on two senders that know no code.
-Of the 132 chip-level tests, 104 hand the recorded pins to a protocol
-decoder this project did not write, and in 102 of those a fault forced on
-the wire must change the decoder's verdict. Every protocol and its judge is in the [table below](#protocols).
+Of the 134 chip-level tests, 106 hand the recorded pins (or an on-chip
+50 MHz RLE capture) to a protocol decoder this project did not write, and in
+103 of those a fault forced on the wire must change the decoder's verdict.
+Every protocol and its judge is in the [table below](#protocols).
 
 **In ten minutes:** [`docs/submission.md`](docs/submission.md) is the
 summary for judges. This page is the map.
 
-> **This is v2.3.** Branches `v2.2`, `v2.1` and `v2` (v2.0) hold the
+> **This is v2.4.** Branches `v2.3`, `v2.2`, `v2.1` and `v2` (v2.0) hold the
 > earlier versions, each a complete chip, laid out and passing its own
 > checks.
 
@@ -377,28 +378,29 @@ a bug.
 | Question | Answer | How |
 |---|---|---|
 | Does the RTL match the specification? | Proven, for the whole chip | SAT equivalence (Hardcaml_verify + Z3) of one clock of the top level against an independent spec, for every state and every input |
-| Does the gate netlist match the RTL? | Proven, after every layout | Yosys equivalence over every output, all 1,107 flip-flops and every pin of the three memories ([`gl_equiv/`](gl_equiv)) |
+| Does the gate netlist match the RTL? | Proven, after every layout | Yosys equivalence over every output, all 1,137 flip-flops and every pin of the three memories ([`gl_equiv/`](gl_equiv)) |
 | Is the memory in the proofs the memory on the chip? | Proven against IHP's models of the macros | Yosys: the flip-flop description the tests and proofs use, at both sizes, equals IHP's behavioural model of each SRAM, tied off as the chip ties it ([`formal/`](formal)). That the silicon macros match IHP's models is IHP's to guarantee |
 | Is every instruction defined? | Yes, all 65,536 words | exhaustive round trips, and the spec's datapath matched on every word |
 | Do the protocols work? | Each judged by an independent oracle | third-party device models and sigrok's decoders in cocotb, on the RTL and the gate netlist |
 | Do the protocols hold up with post-layout cell delays? | 33/33 runs across 3 corners | 11 core protocol and driver tests annotated with extracted post-layout SDF cell `IOPATH` delays across fast, slow and typical corners (`gl_sdf`); wire delays and setup/hold are covered by OpenSTA |
 | Do the blind-census programs run on the RTL? | 48 of 48: 45 passing hand-ins and the pilot's 3 programs | every passing hand-in from both rounds, and the pilot's programs, loaded over SPI into the Hardcaml RTL, matching the reference model cycle-for-cycle on pins and RX words (`census_rtl`) |
 | Does the host driver work? | The same file, unchanged | in cocotb, then in MicroPython on an emulated board (rp2040js) wired to the RTL |
-| Would the tests notice a bug? | 400 planted bugs, all caught | kept in the repo; the suite fails if one survives |
+| Would the tests notice a bug? | 404 planted bugs, all caught | kept in the repo; the suite fails if one survives |
 | Did the random tests reach everything? | Coverage is counted | any instruction, stall or timeout never seen fails the build |
 
 Generated files cannot drift: CI regenerates the Verilog, the firmware
 images, the example programs and the timing diagrams, and fails if a
 committed copy differs.
 
-The hardware has changed four times since v1.4: the program memory
+The hardware has changed five times since v1.4: the program memory
 (v2.0), the packet buffer, automatic refill and the CRC register (v2.1),
-the bit sampler (v2.2), and three settings for it, a prescaler, a pin
-shift and stuff-bit removal (v2.3). Each time the model, both independent
-specifications, the proofs, the planted bugs and the coverage that the
-build requires were extended first, and every earlier program still runs
-unchanged. Everything else since v1.4 is firmware, testing and
-documentation, none of which can put the chip at risk.
+the bit sampler (v2.2), three settings for it, a prescaler, a pin
+shift and stuff-bit removal (v2.3), and the 1-cycle bitwise ALU plus
+on-chip 50 MHz RLE capture in `BUF_CTRL` mode 3 (v2.4). Each time the
+model, both independent specifications, the proofs, the planted bugs and
+the coverage that the build requires were extended first, and every earlier
+program still runs unchanged. Everything else since v1.4 is firmware,
+testing and documentation, none of which can put the chip at risk.
 
 ## Repository
 
@@ -476,11 +478,13 @@ then `node run_usb.mjs` there (see `test/board_emu/README.md`).
 
 ## Metrics
 
-The v2.3 layout, on Tiny Tapeout's ttihp27a flow (8x4 tiles, 20 ns
-target): 15,065 standard cells and three SRAM macros, 23.8% utilisation
-at floorplanning, 0.76 m of wire, setup and hold met at every corner with
-1.24 ns to spare at the slow one, no slew or capacitance violations, LVS
-and the Tiny Tapeout precheck passing, laid out in about 70 minutes. Most
+The v2.4 layout, on Tiny Tapeout's ttihp27a flow (8x4 tiles, 20 ns
+target): 15,588 standard cells, 1,137 flip-flops and three SRAM macros,
+27.7% total utilisation (18.5% standard cells), 0.83 m of wire, setup and
+hold met at every corner with +0.50 ns slow setup slack and +0.12 ns fast
+hold slack, 4.56 mW typical power, 0 slew, capacitance, DRC, LVS and
+antenna violations, and the Tiny Tapeout precheck passing, laid out in
+about 45 minutes. Most
 chip-level tests clock the chip at 10 MHz; USB runs at 12 MHz, Ethernet at
 40, MVB at 48 and LFAST at 50, and KNX and SMPTE timecode below 10. The comparison with v1.4 and v2.0, the clock sweep, and the
 signoff warnings of the earlier layouts, what caused them and what

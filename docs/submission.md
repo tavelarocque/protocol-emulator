@@ -16,7 +16,7 @@ a FIFO, so a program's timing can be read off its listing. The timing
 checker does that: `pe_sim timing` gives how long each loop takes, and a
 comment `; @period EXPR` on a loop's label makes assembly fail if any path
 through the loop takes another time. [`TIMING.md`](../examples/TIMING.md)
-lists every loop of all 67 firmware programs (each UART data bit takes
+lists every loop of all 69 firmware programs (each UART data bit takes
 `y + 4` ticks, where the host loads Y with the divisor less 4); the checker
 is tested against the reference model on 190,550 loop turns of 300 random
 programs ([`timing/timing.ml`](../timing/timing.ml)).
@@ -32,9 +32,11 @@ The hardware changed only when a protocol could not be done without it, and
 then by a part that is not that protocol's. For 10 Mbit Ethernet, four clocks
 a bit, v2.1 and v2.2 added a packet buffer, self-refilling shift registers, a
 CRC register with any polynomial and a bit sampler that recovers a sender's
-clock; the frame itself is still a program. The hardware has been frozen at
-v2.3 since, and 64 of the 100 protocols in the repository came after that, as
-firmware or host framing alone ([`firmware.md`](firmware.md) has the history).
+clock; the frame itself is still a program. v2.4 adds a 1-cycle bitwise ALU
+(`xor`, `and`, `or`, `not`) and on-chip 50 MHz RLE edge-timestamp capture
+in the existing 1024x16 SRAM buffer (`BUF_CTRL` mode 3), keeping full
+backward compatibility with every v2.3 program ([`firmware.md`](firmware.md)
+has the history).
 
 ## Every protocol in two outside catalogues
 
@@ -49,10 +51,9 @@ repository in CI on every push).
 |---|---|
 | Protocols decoded from pins | 72 |
 | Parallel buses wider than the chip's 8 protocol pins (GPIB, IEEE-488, Z80, Intel 8048) | 4 |
-| **Run on the frozen chip as firmware, each judged by the catalogue's own decoder** | **67 of 68** |
-| Failed: FrSky PXX1, whose CRC is a byte-at-a-time table lookup the chip has no exclusive-or for | 1 |
+| **Run on the chip as firmware, each judged by the catalogue's own decoder** | **68 of 68** |
 
-29 of the 67 were written blind, by agents with only the instruction-set
+29 of the 68 were written blind on v2.3, by agents with only the instruction-set
 document and the simulator (the census below, and its pilot). Across all 45
 passing blind hand-ins, getting from a task sheet to a program that passed a
 hidden test took a median of 18 simulator runs (6 to 46), and the programs ran
@@ -109,11 +110,11 @@ port and packet buffer, matching cycle-for-cycle on pin events and RX words
 
 | In the repository's tests | |
 |---|---|
-| Protocols with firmware of their own | 49 |
+| Protocols with firmware of their own | 50 |
 | Device protocols on those engines (MIDI, LIN, Modbus RTU and 48 devices, which test the engines against real parts' maps) | 51 |
-| Chip-level cocotb tests | 132 |
-| Of those, judged by a protocol decoder this project did not write | 104 |
-| Of the 104, with a fault forced on the wire that must change the verdict | 102 |
+| Chip-level cocotb tests | 134 |
+| Of those, judged by a protocol decoder this project did not write | 106 |
+| Of the 106, with a fault forced on the wire that must change the verdict | 103 |
 
 RC-6, Qi, EM4100 and Morse run twice: with the frame made on the chip, and
 framed by the driver on two senders that know no code. The 100 include UART,
@@ -132,7 +133,7 @@ Each thread has 256 words of program memory in an SRAM macro; a 1024-word
 packet buffer is in a third. The instruction set ([`isa.md`](isa.md)) departs
 from PIO where PIO is weakest for protocols: a wait can time out, open-drain is
 a pin mode, every 16-bit word is defined, and CHAIN feeds one thread into the
-other. The v2.3 layout passes LVS and the Tiny Tapeout precheck, and timing
+other. The v2.4 layout passes LVS and the Tiny Tapeout precheck, and timing
 closes at 50 MHz at every corner ([`metrics.md`](metrics.md)). See recorded runs
 in [`demo.html`](demo.html), or edit firmware and run the exact reference model
 in the browser in [`playground.html`](playground.html).
@@ -142,13 +143,13 @@ in the browser in [`playground.html`](playground.html).
 | Question | Evidence | Where |
 |---|---|---|
 | Does the RTL match the specification? | SAT proof that one clock of the whole chip equals an independent specification, from every state | `sim/test_formal.ml`, `ocaml` job |
-| Does the gate netlist match the RTL? | Yosys proof after every layout: every output, all 1,107 flip-flops, every input to the memories | [`gl_equiv/`](../gl_equiv), `gl_equiv` job |
+| Does the gate netlist match the RTL? | Yosys proof after every layout: every output, all 1,137 flip-flops, every input to the memories | [`gl_equiv/`](../gl_equiv), `gl_equiv` job |
 | Are the proofs' memories the chip's? | Yosys proof against IHP's models of the SRAM macros | [`formal/`](../formal), `ocaml` job |
 | How long does each loop of a program take? | Read off the listing by the timing checker, for every path through the loop; `@period` declarations fail assembly when wrong; the checker compared with the reference model on 190,550 loop turns of 300 random programs | [`timing/timing.ml`](../timing/timing.ml), [`examples/TIMING.md`](../examples/TIMING.md), `ocaml` job |
 | Does the RTL behave like the reference model? | 400 random two-thread programs compared every cycle; coverage that fails the build on any zero | `sim/lockstep.ml`, [`coverage-closure.md`](coverage-closure.md) |
 | Do the protocols work on the gates? | The cocotb suite again on the post-layout netlist (`gl_test`), plus 11 core protocol and host-driver tests annotated with extracted post-layout cell `IOPATH` delays across fast, slow and typical SDF corners (33/33 runs, `gl_sdf`; wire delays and setup/hold are covered by OpenSTA) | `gl_test`, `gl_sdf` jobs |
 | Do the blind-census programs match the RTL? | All 45 passing blind-census hand-ins and the pilot's 3 programs loaded over SPI and compared cycle-for-cycle on pins and RX words against the reference model | [`flex/run_on_chip.py`](../flex/run_on_chip.py), `census_rtl` job |
-| Would the tests notice a bug? | 400 planted bugs, kept as code; the build fails if one survives | [`verification-layers.md`](verification-layers.md) |
+| Would the tests notice a bug? | 404 planted bugs, kept as code; the build fails if one survives | [`verification-layers.md`](verification-layers.md) |
 | Does the real driver work? | The MicroPython driver, unchanged, in cocotb and across 8/8 scenarios (UART, I2C, SPI, JTAG, SWD, 1-Wire, PS/2) plus timed USB handshakes on an emulated RP2040 wired to the RTL | `test/board_emu`, `board` job |
 
 Each revision of the instruction set came from a protocol that did not fit,

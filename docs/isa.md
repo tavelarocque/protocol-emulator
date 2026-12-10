@@ -1,4 +1,4 @@
-# Protocol emulator ISA, v2.3
+# Protocol emulator ISA, v2.4
 
 This document describes the instruction set in prose. The normative version
 is the executable model in `model/isa.ml`: where the two disagree, the model
@@ -375,16 +375,17 @@ exactly v1.
 | 100 | `push` / `pull` | `[8]` 0 = push, 1 = pull |
 | 101 | `mov dst, src` | `[8:6]` dst, `[5:3]` src |
 | 110 | `set dst, value` | `[8:7]` dst, `[4:0]` value |
-| 111 | `nop` | |
+| 111 | `nop` / bitwise ALU (`xor`, `and`, `or`, `not`) | `[8:6]` sub-op (0 = `nop`, 1 = `xor`, 2 = `and`, 3 = `or`, 4 = `not`, 5..7 = `nop`), `[5]` dst (`0` = `x`, `1` = `y`), `[4]` src (`0` = `x`, `1` = `y`) |
 
 Operand values: for `in` src and `out` dst, `pins` 0, `x` 1, `y` 2,
 `null` 3; for `set` dst, `pins` 0, `x` 1, `y` 2, `page` 3; for `mov`, `x` 0,
-`y` 1, `pins` 2, `isr` 3, `osr` 4, `null` 5, `crc` 6. Conditions are numbered in the `jmp`
-table below.
+`y` 1, `pins` 2, `isr` 3, `osr` 4, `null` 5, `crc` 6; for bitwise ALU
+(`xor d, s`, `and d, s`, `or d, s`, `not d, s` or `not d`), `x` 0, `y` 1.
+Conditions are numbered in the `jmp` table below.
 
-Unused operand bits are ignored. One reserved encoding is left, and it
-decodes as `nop` (its delay field still applies): `mov` with source or
-destination 7.
+Unused operand bits are ignored. Reserved encodings decode as `nop` (their
+delay field still applies): `mov` with source or destination 7, and opcode
+`111` with sub-op `0` or `5..7` (`0xE000` stays `nop`).
 
 ## Assembler syntax
 
@@ -739,6 +740,16 @@ rates.
   counter, the last level and a scratch register at once, which is two
   more than a thread has: hence their removal, in the block that already
   does the line coding.
+
+- **v2.4.** Two additions, both backward-compatible with every v2.3 program
+  and register default. First, a 1-cycle bitwise ALU (`xor`, `and`, `or`,
+  `not` on `x` and `y`) in the previously unused operand bits of opcode
+  `111` (`0xE000` remains `nop`), unlocking table-driven byte CRCs such as
+  FrSky PXX1 on-chip (68 of 68 catalogue protocols). Second, on-chip 50 MHz
+  RLE edge-timestamp capture (`BUF_CTRL` mode 3, `CAP_CTRL` at `0x57`,
+  `CAP_STATUS` at `0x5E`, `cap_done` on `uo_out[7]`) reusing the existing
+  1024x16 SRAM buffer with no new SRAM macros and leaving both threads'
+  FIFOs free.
 
 ## Open questions for review
 

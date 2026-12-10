@@ -19,7 +19,8 @@ for USB, 40 MHz for Ethernet, 48 MHz for MVB and 50 MHz for LFAST.
 | Full chip v2.1 (adds the packet buffer in a third macro, autopull and autopush, the CRC register), 8x4, 20 ns target | 13,787, and 3 macros | 22.9% | met | met |
 | Full chip v2.2 (adds the bit sampler), 8x4, 20 ns target | 14,083, and 3 macros | 23.3% | met | met |
 | Full chip v2.3 (adds the sampler's prescaler, pin shift and stuff-bit removal), 8x4, 20 ns target, first layout | 14,837, and 3 macros | 23.8% | +1.71 ns | +0.10 ns |
-| **Full chip v2.3, laid out again with wider repair margins** (the layout on `main`) | 15,065, and 3 macros | 23.8% | +1.24 ns | +0.10 ns |
+| Full chip v2.3, laid out again with wider repair margins | 15,065, and 3 macros | 23.8% | +1.24 ns | +0.10 ns |
+| **Full chip v2.4** (adds 1-cycle bitwise ALU and mode-3 50 MHz RLE capture), 8x4, 20 ns target | 15,588, and 3 macros | 27.7% (18.5% stdcells) | +0.50 ns | +0.12 ns |
 
 The first v1.4 build missed 50 MHz by 0.14 ns on one path, at the slow
 corner only (1.08 V, 125 °C). The current build, the same logic with its
