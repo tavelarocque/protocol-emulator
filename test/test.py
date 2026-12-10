@@ -841,7 +841,6 @@ async def test_separate_programs(dut):
         sda=dut.i2c_sda, sda_o=dut.i2c_sda_dev, scl=dut.i2c_scl, scl_o=dut.i2c_scl_dev,
         speed=400e3)
     divisor = 16
-    sink = UartSink(dut.uart_tx_p4, baud=10_000_000 // divisor, bits=8)
     target, uart = firmware("i2c_target"), firmware("uart_tx")
     assert len(target) + len(uart) > 64, "the point: these do not fit one 64-word memory"
     await write(dut, CTRL, 0)
@@ -866,6 +865,7 @@ async def test_separate_programs(dut):
     await write(dut, CTRL, 0b11)
     await push(dut, address)
     await push(dut, divisor - 4, bank=BANK1)
+    sink = UartSink(dut.uart_tx_p4, baud=10_000_000 // divisor, bits=8)
 
     # Both at once: a write over I2C while the UART sends.
     sent = b"v2"
