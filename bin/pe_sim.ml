@@ -47,18 +47,71 @@ module Asm = Pe_model.Asm
 module Sim_run = Pe_model.Sim_run
 module Timing = Pe_timing.Timing
 
+(* Errors in what the user gave (a program that does not assemble, a bad
+   flag, a missing file) print as one line and exit 1. The exceptions below
+   mean a bug in the tools, not in the input, so they are raised as before,
+   with their backtrace. *)
+let is_internal_bug = function
+  | Invalid_argument _
+  | Assert_failure _
+  | Match_failure _
+  | Division_by_zero
+  | Stdlib.Not_found
+  | Not_found_s _
+  | Stack_overflow
+  | Out_of_memory -> true
+  | _ -> false
+;;
+
+let format_error exn =
+  match exn with
+  | Failure msg | Sys_error msg -> msg
+  | _ ->
+    (match Exn.sexp_of_t exn with
+     | Sexp.List
+         [ Sexp.Atom "assembly error"
+         ; Sexp.List [ Sexp.Atom "line"; Sexp.Atom line ]
+         ; Sexp.List [ Sexp.Atom "msg"; Sexp.Atom msg ]
+         ] -> sprintf "line %s: %s" line msg
+     | Sexp.List
+         [ Sexp.Atom "assembly error"
+         ; Sexp.List [ Sexp.Atom "line"; Sexp.Atom line ]
+         ; Sexp.Atom msg
+         ; Sexp.Atom arg
+         ] -> sprintf "line %s: %s %s" line msg arg
+     | Sexp.List
+         [ Sexp.Atom "assembly error"
+         ; Sexp.List [ Sexp.Atom "line"; Sexp.Atom line ]
+         ; Sexp.Atom msg
+         ] -> sprintf "line %s: %s" line msg
+     | sexp -> Sexp.to_string_mach sexp)
+;;
+
+let run_clean ?file f =
+  try f () with
+  | exn when is_internal_bug exn -> raise exn
+  | exn ->
+    let msg = format_error exn in
+    (match file with
+     | Some file when String.is_prefix msg ~prefix:file -> eprintf "%s\n" msg
+     | Some file -> eprintf "%s: %s\n" file msg
+     | None -> eprintf "pe_sim: %s\n" msg);
+    exit 1
+;;
+
 let asm_cmd =
   Command.basic
     ~summary:"assemble a program; one hex word per line"
     (let%map_open.Command file = anon ("PROGRAM.s" %: string) in
      fun () ->
-       let source = In_channel.read_all file in
-       let program = Asm.assemble source in
-       match Timing.check source with
-       | [] -> Array.iter program ~f:(fun i -> printf "%04x\n" (Isa.Instruction.encode i))
-       | errors ->
-         List.iter errors ~f:(fun e -> eprintf "%s: %s\n" file e);
-         exit 1)
+       run_clean ~file (fun () ->
+         let source = In_channel.read_all file in
+         let program = Asm.assemble source in
+         match Timing.check source with
+         | [] -> Array.iter program ~f:(fun i -> printf "%04x\n" (Isa.Instruction.encode i))
+         | errors ->
+           List.iter errors ~f:(fun e -> eprintf "%s: %s\n" file e);
+           exit 1))
 ;;
 
 let timing_cmd =
@@ -66,8 +119,9 @@ let timing_cmd =
     ~summary:"how long one turn of each loop takes, from the program alone"
     (let%map_open.Command file = anon ("PROGRAM.s" %: string) in
      fun () ->
-       List.iter (Timing.report (In_channel.read_all file)) ~f:(fun (label, addr, v) ->
-         printf "%-12s %3d  %s\n" label addr (Timing.describe v)))
+       run_clean ~file (fun () ->
+         List.iter (Timing.report (In_channel.read_all file)) ~f:(fun (label, addr, v) ->
+           printf "%-12s %3d  %s\n" label addr (Timing.describe v))))
 ;;
 
 let run_cmd =
@@ -115,28 +169,35 @@ let run_cmd =
      and tx1 = flag "-tx1" (optional string) ~doc:"FILE thread 1's TX words (its RX words print as rx1)"
      in
      fun () ->
-       let read_words = Option.value_map ~default:[] ~f:(fun f -> Sim_run.words_of_string (In_channel.read_all f)) in
-       let thread file config tx =
-         { Sim_run.program = Asm.assemble (In_channel.read_all file)
-         ; config = Sim_run.config_of_string config
-         ; tx = read_words tx
-         }
-       in
-       Sim_run.run
-         ~lines
-         ~sync_bypass:(Sim_run.parse_int bypass)
-         ~sampler:(Sim_run.sampler_of_string sampler)
-         ~threads:
-           (thread file config tx
-            :: Option.value_map thread1 ~default:[] ~f:(fun f -> [ thread f config1 tx1 ]))
-         ~pin_modes:(Sim_run.modes_of_flags modes)
-         ~cycles
-         ~inputs:(Sim_run.parse_int inputs)
-         ~stimulus:
-           (Option.value_map stimulus ~default:[] ~f:(fun f ->
-              Sim_run.stimulus_of_string (In_channel.read_all f)))
-         ~emit:print_endline
-         ())
+       run_clean (fun () ->
+         let read_words = Option.value_map ~default:[] ~f:(fun f -> Sim_run.words_of_string (In_channel.read_all f)) in
+         let assemble file =
+           let source = In_channel.read_all file in
+           try Asm.assemble source with
+           | exn when not (is_internal_bug exn) ->
+             failwithf "%s: %s" file (format_error exn) ()
+         in
+         let thread file config tx =
+           { Sim_run.program = assemble file
+           ; config = Sim_run.config_of_string config
+           ; tx = read_words tx
+           }
+         in
+         Sim_run.run
+           ~lines
+           ~sync_bypass:(Sim_run.parse_int bypass)
+           ~sampler:(Sim_run.sampler_of_string sampler)
+           ~threads:
+             (thread file config tx
+              :: Option.value_map thread1 ~default:[] ~f:(fun f -> [ thread f config1 tx1 ]))
+           ~pin_modes:(Sim_run.modes_of_flags modes)
+           ~cycles
+           ~inputs:(Sim_run.parse_int inputs)
+           ~stimulus:
+             (Option.value_map stimulus ~default:[] ~f:(fun f ->
+                Sim_run.stimulus_of_string (In_channel.read_all f)))
+           ~emit:print_endline
+           ()))
 ;;
 
 let () =
