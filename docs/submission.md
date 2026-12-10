@@ -104,8 +104,8 @@ port and packet buffer, matching cycle-for-cycle on pin events and RX words
 
 | Counted strictly: one per specification | |
 |---|---|
-| Protocols with a program of their own on the chip | **78** |
-| ...in the repository's chip-level tests | 49 |
+| Protocols with a program of their own on the chip | **79** |
+| ...in the repository's chip-level tests | 50 |
 | ...written blind in the census and its pilot | 29 |
 
 | In the repository's tests | |
@@ -117,10 +117,10 @@ port and packet buffer, matching cycle-for-cycle on pin events and RX words
 | Of the 106, with a fault forced on the wire that must change the verdict | 103 |
 
 RC-6, Qi, EM4100 and Morse run twice: with the frame made on the chip, and
-framed by the driver on two senders that know no code. The 100 include UART,
+framed by the driver on two senders that know no code. The 101 include UART,
 SPI and I2C in both roles and both stretch goals,
 low-speed USB as a host and 10BASE-T Ethernet both ways. The decoders are
-sigrok's, or for 33 protocols ones it does not ship, fetched at fixed commits
+sigrok's, or for 34 protocols ones it does not ship, fetched at fixed commits
 ([`test/extra_decoders.sh`](../test/extra_decoders.sh)); device models by
 other people are used where they exist. The
 [README's protocol table](../README.md#protocols) gives every judge.

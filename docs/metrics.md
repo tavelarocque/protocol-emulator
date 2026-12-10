@@ -6,7 +6,7 @@ at the worst (slow, hot) corner: 50 MHz (20 ns) for the 6x4 builds, 40 MHz
 tests in this repository run the chip at 10 MHz for most protocols, 12 MHz
 for USB, 40 MHz for Ethernet, 48 MHz for MVB and 50 MHz for LFAST.
 
-| Design | Std cells | Utilisation (6x4; last six rows 8x4) | Setup slack | Hold slack |
+| Design | Std cells | Utilisation (6x4; last seven rows 8x4) | Setup slack | Hold slack |
 |--------|-----------|-------------------|-------------|------------|
 | UART bring-up | 328 | 0.5% | +12.4 ns | +0.17 ns |
 | Full chip v0 (SPI + 1-thread core, 32 words) | 8,002 | 12.5% | +6.3 ns | +0.14 ns |

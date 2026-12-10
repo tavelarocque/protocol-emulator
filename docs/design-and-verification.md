@@ -91,8 +91,8 @@ The freeze put that claim to the test. Since v1.4, with no hardware change:
 | WS2812 LED driver, written blind: by an AI agent given only `docs/isa.md`, the simulator and the LEDs' timing, never the repository; it passed a hidden data-sheet timing test on its first submission (`examples/ws2812`) | 16 words | side-set on P0, 13-cycle bits; the host sends each frame's bit count first so the firmware ends it with a 310 us latch |
 | 1-Wire bus engine (reset and presence, read and write time slots), with the ROM commands, ROM search and CRC8 in the host driver: a protocol the chip was not designed for, added once the hardware was finished | 25 words | open-drain DQ; CLKDIV set to the core clock in MHz so a tick is 1 us, and Y loops of 16 us for the long waits; a slot that writes a 1 and samples is a read, so one 8-instruction slot does both |
 | PS/2 host for keyboards and mice: a receiver that never stops listening on one thread, a transmitter on the other; added after 1-Wire, on the same finished hardware | 11 + 21 words | open-drain DATA and CLK; wait timeouts to abandon a frame the device gave up; a spare pin driven by the receiver's side-set and read by the transmitter's `wait`, so that one thread tells the other a frame is under way |
-| CAN: a transmitter that arbitrates and reads the ACK slot, and a listen-only receiver. Since v2.1's CRC register the transmitter makes the whole frame: bit stuffing and CRC-15 on the chip. Since v2.3's sampler settings the receiver is a node's: it checks the CRC and acknowledges (it sends no error frames) | 19 + 27 words on v1.4; 59 + 89 as a node | a wait with a zero timeout as the branch that reads the bus after every recessive bit sent; a timed wait as the watch for the edge to resynchronise on; `mov osr, isr` and an OUT with the other shift direction to branch on the bit just recorded. In the transmitter: the last level sent is which of two loops it is in, the run of equal bits is the ISR's shift count, and stuff bits are written without an OUT, so the CRC register never sees them. In the receiver: the sampler's pulse is the bit clock, the CRC register left at zero is the verdict, a timed wait on the line itself finds the gap between frames, and TXD read at one bit of the frame tells its own frames from another node's |
-| Host driver for the demo board | 1,277 lines of MicroPython | the register map only; for USB, a 7-instruction PIO program (RP2040 or RP2350) that runs the host port |
+| CAN: a transmitter that arbitrates and reads the ACK slot, and a listen-only receiver. Since v2.1's CRC register the transmitter makes the whole frame: bit stuffing and CRC-15 on the chip. Since v2.3's sampler settings the receiver is a node's: it checks the CRC and acknowledges (it sends no error frames) | 19 + 27 words on v1.4; 59 + 91 as a node | a wait with a zero timeout as the branch that reads the bus after every recessive bit sent; a timed wait as the watch for the edge to resynchronise on; `mov osr, isr` and an OUT with the other shift direction to branch on the bit just recorded. In the transmitter: the last level sent is which of two loops it is in, the run of equal bits is the ISR's shift count, and stuff bits are written without an OUT, so the CRC register never sees them. In the receiver: the sampler's pulse is the bit clock, the CRC register left at zero is the verdict, a timed wait on the line itself finds the gap between frames, and TXD read at one bit of the frame tells its own frames from another node's |
+| Host driver for the demo board | 1,328 lines of MicroPython | the register map only; for USB, a 12-instruction PIO program (RP2040 or RP2350) that runs the host port |
 
 None of these is mentioned in the ISA's design or its revisions, which were
 driven by the controllers. That they fit is the strongest evidence that the
@@ -180,11 +180,12 @@ the transmitter and the sender that feeds the receiver are written here
 from IEEE 802.3, and only the CRC-32 they check with is someone else's
 (`zlib`).
 
-**On v2.3, with the hardware frozen again.** The RTL has not changed
-since v2.3 (only the layout's repair settings have), and 64 of the 100
-protocols came after it: 25 engines of their own, the four protocols framed
-by the driver on the infrared burst sender and the level stream sender,
-and 29 devices on engines the chip had. They came in groups, each judged
+**On v2.3, with the hardware frozen again.** The RTL did not change from
+v2.3 until v2.4 added the bitwise ALU for FrSky PXX1 (only the layout's
+repair settings changed in between), and 64 of the 101 protocols came on
+v2.3: 25 engines of their own, the four protocols framed by the driver on
+the infrared burst sender and the level stream sender, and 35 devices on
+engines the chip had. They came in groups, each judged
 by a decoder this project did not write: Microwire, HDMI-CEC and RC-6;
 four devices read through the I2C controller's repeated START (above);
 step and direction, the DHT22 reader, TDM audio, the TLC5620, and Qi,
@@ -192,7 +193,7 @@ EM4100 and Morse; seventeen devices on the I2C, MDIO, SPI, Microwire,
 UART, 1-Wire and JTAG controllers; then twelve engines judged by decoders
 the packaged sigrok does not ship (SENT, J1850 VPW, DShot, SBUS, XY2-100,
 a caliper's port, I3C, compact JTAG, PJON over PJDL, LFAST with SIPI,
-Sony SIRC and an SLE 4442 reader) with seven more devices; and last
+Sony SIRC and an SLE 4442 reader) with thirteen more devices; and last
 MIL-STD-1553B, ARINC 429, SpaceWire, an ISO 7816-3 card reader, KNX TP1,
 MVB and SMPTE timecode as engines, with a TPM 2.0 on the SPI controller.
 In the twelve the host sends only the payload, and the chip makes the
@@ -225,8 +226,9 @@ also run on the Hardcaml RTL in CI through the chip's SPI slave port and
 packet buffer, matching cycle-for-cycle on pin events and RX words
 (`census_rtl` job). Together with the repository's own tests, the two
 rounds cover sigrok's and DSView's catalogues completely: of the 68
-protocols in them that are decoded from pins and fit 8 pins, 67 run, each
-judged by the catalogue's own decoder, and `pxx1` failed. `ir_irmp`, out of
+protocols in them that are decoded from pins and fit 8 pins, all 68 run,
+each judged by the catalogue's own decoder: `pxx1`, which failed in round
+2, runs on v2.4's bitwise ALU in the chip-level tests. `ir_irmp`, out of
 reach in round 2, now judges the RC-5 and SIRC firmware in chip-level tests,
 with the IRMP library built from sigrok's source
 ([`COVERAGE.md`](../flex/COVERAGE.md), recomputed in CI by
@@ -254,7 +256,7 @@ flowchart TB
     model -- "tested: all 65,536 words,<br/>two random states each" --> sstep
     sstep --> score --> stop
     stop -- "PROVED: one clock equal<br/>from every state (SAT)" --> rtl
-    model -- "tested: lockstep, 400 random<br/>programs + 18 directed" --> rtl
+    model -- "tested: lockstep, 400 random<br/>programs + 19 directed" --> rtl
     rtl -- "Hardcaml generator;<br/>CI checks it is current" --> v
     v -- "PROVED: equal on every pin<br/>after reset (Yosys)" --> gl
     fw -- "run on model, RTL<br/>and gates" --> oracles
@@ -284,7 +286,7 @@ types and constants (port records, the thread state record, the pin count).
 A bug in a shared interface definition would be on both sides.
 
 **Why the proof is not vacuous.** A proof that cannot fail proves nothing,
-so the suite plants bugs and requires each to break it. All 33 planted RTL
+so the suite plants bugs and requires each to break it. All 37 planted RTL
 bugs come back SAT with a counterexample, and so do the 2 planted in the
 host port and register file. So do 3 bugs planted in the specs
 themselves (CHAIN ignoring a full FIFO, STATUS levels swapped, RX popped by a
@@ -409,7 +411,7 @@ for ever read out the same.
 So from the first cycle after a reset, the netlist and the RTL drive the same
 value on every output pin, whatever the inputs. The base case can rest on one
 reset cycle because every register in the generated Verilog has a
-synchronous clear: all 121 register blocks begin with it. Five bugs planted in the netlist must each break the
+synchronous clear: all 129 register blocks begin with it. Five bugs planted in the netlist must each break the
 proof: a gate's function changed, a flip-flop held in reset, two
 flip-flops' inputs crossed, two address bits of a memory crossed (all four
 break the induction step), and a flip-flop that comes out of reset with
@@ -431,7 +433,7 @@ paths into and out of it as met.
 
 | Bug class | Example | Caught by | Cannot be caught by |
 |---|---|---|---|
-| Wrong instruction semantics in the RTL | X never decrements | the proof (every state); lockstep (within 23 programs) | protocol tests, unless the firmware happens to use that path |
+| Wrong instruction semantics in the RTL | X never decrements | the proof (every state); lockstep (the first random program) | protocol tests, unless the firmware happens to use that path |
 | Two threads interacting wrongly | pin priority inverted; CHAIN into a full FIFO | the whole-core proof; lockstep with cross bins | the datapath-only proof in general: it shares the composition logic on both sides, so it refutes the planted composition bugs only because they are planted on one side |
 | Host port or register map | STATUS bits swapped | the whole-chip proof; cocotb register tests | the core proof |
 | RTL and spec agree, both misread the ISA document | (none found) | lockstep against the reference model, which was written separately | the proof |
@@ -454,11 +456,11 @@ with planted bugs. Section 5 lists the layers that found real ones.
 ### Planted bugs
 
 Every layer keeps its planted bugs in the repository as code, and the suite
-fails if any survives. There are 400 in all:
+fails if any survives. There are 404 in all:
 
 | Layer | Planted bugs | Where |
 |---|---:|---|
-| core RTL | 33 | `Pe_core.Mutation`: lockstep and both core proofs. Thirteen from v1.4 and v2.0; eight for v2.1 (refill, CRC register, buffer); five for the bit sampler; seven for its prescaler, pin shift and stuff-bit removal |
+| core RTL | 37 | `Pe_core.Mutation`: lockstep and both core proofs. Thirteen from v1.4 and v2.0; eight for v2.1 (refill, CRC register, buffer); five for the bit sampler; seven for its prescaler, pin shift and stuff-bit removal; four for v2.4's bitwise ALU and capture |
 | specs | 3 | `Spec_top.Plant`, `Spec_core`: the proofs |
 | UART bring-up | 3 | `sim/test_uart_tx.ml` |
 | UART TX firmware | 2 | `sim/test_isa.ml` |
@@ -493,7 +495,7 @@ count as a catch. The host-port and register-file bugs are a parameter of
 `hw/top.ml`, off by default, following `hw/pe_core.ml`; the generated
 Verilog is byte-identical with or without the parameter in the source.
 
-All 400 are caught. Two candidates turned out not to be bugs, and the
+All 404 are caught. Two candidates turned out not to be bugs, and the
 reasons are informative:
 
 - Popping an empty RX FIFO: the proof showed the FIFO ignores that pop.
@@ -550,7 +552,7 @@ Thirteen of these are told in full in [`bug-ledger.md`](bug-ledger.md).
 | The I2C controller could not send a repeated START | writing the device tests for the EEPROM, clock and sensor, where sigrok's decoder expected one. First documented as a limit; since fixed, with a bit in the host's word that asks for one, and those three tests now read their registers through it |
 | The Ethernet driver made the two pins outputs after it had started the thread, so the first bits of the preamble never reached the pair | the chip-level test, which runs the real driver; on the model, where the test sets the pins itself, every frame had passed. The driver now sets the pins when it is created |
 | The CRC register's first design had one bit for "start from all ones", which is wrong for a CRC narrower than the register; and with a whole word taken each cycle the datapath proof did not finish | the published check values of CRC-16/USB and CRC-15/CAN, and the proof's own run time; the start value is now a 32-bit register and the CRC takes one bit per instruction |
-| A planted bug in the packet buffer (a word played in the cycle after the host writes one) was being caught by one random program in 400. When the bit sampler was added the random stream changed and none caught it | the rule that the random programs must catch every planted bug, which failed the build. The random host now often sets the buffer playing straight after a write, and the eighth program catches it |
+| A planted bug in the packet buffer (a word played in the cycle after the host writes one) was being caught by one random program in 400. When the bit sampler was added the random stream changed and none caught it | the rule that the random programs must catch every planted bug, which failed the build. The random host now often sets the buffer playing straight after a write, and the third program catches it |
 | The board co-simulation's build did not list the packet buffer's SRAM model, and v2.1's first push failed in CI | the board workflow; the driver comparison had been run locally against a build made before the change |
 | The reference model kept the sampler's prescaler count when the host switched the prescaler off in mid-run; the RTL clears it | lockstep, whose random host rewrites the sampler's registers as a trial runs. The model now clears it |
 | The CAN receiver's first version found the gap between frames by counting ten recessive bits from the sampler. With the stuff bits taken out, a frame with enough 0xFF bytes has ten in a row, and the receiver took the middle of a frame for the start of one. Its second version missed a frame that follows a bad one at the shortest spacing the standard allows | the model test's random traffic and its wrong-CRC case, judged by the second node. The receiver now times ten bit times on the line itself, and after a bad frame takes the next dominant bit as a start |
@@ -721,7 +723,8 @@ tests, can one misreading pass every layer? Four rules answer it.
   right, so sigrok judges the other two. The Wiegand and NEC receivers
   have no outside judge. The seven devices added last on the SPI
   controller are scripts of bytes, not models. The DS1307 and PWM tests
-  are the two sigrok tests with no fault planted on the wire.
+  are two of the three sigrok tests with no fault planted on the wire; the
+  third decodes the chip's own on-chip capture.
 
 ## 8. Reproducing
 
@@ -740,7 +743,7 @@ make -C test/board_emu && cd test/board_emu && node run_board.mjs && node run_us
 
 The setup is in the [README](../README.md). In recent GitHub Actions runs
 the OCaml job took about 55 minutes, more than half of it the proof of
-the packet buffer's memory, and the cocotb suite about 25. The 45/45
+the packet buffer's memory, and the cocotb suite about 25. The 48/48
 `census_rtl` job takes about 6 to 10 minutes, and `board` takes about 14.
 The layout itself takes about 70 minutes; the gate-level rerun of the
 cocotb suite takes about 2.5 to 3 hours, and the 3-corner `gl_sdf` cell-delay

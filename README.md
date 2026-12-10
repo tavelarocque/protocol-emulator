@@ -102,10 +102,10 @@ sessions that never saw its firmware: 19 of 20 passed.
 ## What else runs
 
 Counted strictly, one protocol per specification and only where the chip
-runs a program of its own for it, **78 protocols have firmware of their
-own**: 49 in this repository's chip-level tests and 29 written blind in the
-census and its pilot. Apart from the census, 100 protocols run in the
-chip-level tests: those 49, and 51 device protocols, MIDI, LIN, Modbus RTU
+runs a program of its own for it, **79 protocols have firmware of their
+own**: 50 in this repository's chip-level tests and 29 written blind in the
+census and its pilot. Apart from the census, 101 protocols run in the
+chip-level tests: those 50, and 51 device protocols, MIDI, LIN, Modbus RTU
 and 48 devices (a TPM 2.0 among them), on the I2C, SPI, Microwire, UART,
 1-Wire, JTAG and MDIO engines with the framing in the driver. The 48
 devices are tests of those engines against real parts' maps, not protocols
@@ -133,8 +133,9 @@ summary for judges. This page is the map.
 - **Hardware that did not need to know the protocols.** Nine engines were
   added to v1.4 with no RTL change. v2.0 changed one thing, the program
   memory, and eleven more engines followed, again with no RTL change.
-  The hardware has been frozen at v2.3 since, and 64 of the 100 protocols
-  came after it, 29 of them with firmware of their own.
+  The hardware was frozen again at v2.3, and 64 of the 101 protocols
+  came after it, 29 of them with firmware of their own. v2.4 changed it
+  once more, adding bitwise ALU instructions so FrSky PXX1 runs on the chip.
 - **Ethernet is where the hardware had to grow, and it grew by parts that
   are not Ethernet's.** A bit lasts four clocks, too few for a thread to
   fetch its data, compute a CRC or time an edge. So v2.1 added a packet
@@ -250,7 +251,8 @@ history.
 
 Assembly for each is in [`examples/`](examples); descriptions and limits
 are in [`docs/firmware.md`](docs/firmware.md). Each thread has 256 words;
-the largest engine, the MVB train bus, uses 112, and Ethernet transmit 70.
+the largest engine, the EM4100 tag, uses 119, the MVB train bus 112, and
+Ethernet transmit 70.
 The 45 passing blind-census hand-ins across both rounds and the pilot's 3
 programs are not in this table: their programs, task sheets and hidden
 tests are in [`flex/census/`](flex/census), [`flex/census2/`](flex/census2)
@@ -271,7 +273,7 @@ Hardcaml RTL against the reference model.
 | 10BASE-T Ethernet | transmitter with link pulses, and receiver, 10 Mbit/s | 70 + 14 | a receiver and a sender written from IEEE 802.3, the sender's clock 100 ppm off and its edges jittered; `zlib`'s CRC-32 |
 | WS2812 | driver | 16 | a hidden data-sheet timing test; sigrok's WS281x decoder |
 | PS/2 | host, both directions | 11 + 21 | a device written from the protocol's rules; sigrok's PS/2 decoder |
-| CAN | a node: a transmitter that stuffs the bits, makes the CRC and arbitrates, and a receiver that checks the CRC and acknowledges, all on the chip | 59 + 89 | a node written from ISO 11898-1; sigrok's CAN decoder |
+| CAN | a node: a transmitter that stuffs the bits, makes the CRC and arbitrates, and a receiver that checks the CRC and acknowledges, all on the chip | 59 + 91 | a node written from ISO 11898-1; sigrok's CAN decoder |
 | I2C to SPI | bridge, no host in the data path | 30 + 26 | the I2C and SPI oracles together |
 | I2S | transmitter, 16-bit stereo | 11 | sigrok's I2S decoder |
 | DMX512 | transmitter | 26 | sigrok's DMX512 decoder |
@@ -344,14 +346,15 @@ the pins are also recorded and handed to sigrok's protocol decoders, which
 this project did not write ([`test/sigrok.py`](test/sigrok.py)). Every
 protocol from I2S down is judged the same way, by sigrok's decoder for it.
 The USB, 1-Wire and WS2812 recordings go to sigrok as well, beside the
-device models. In all but two of the 104 tests (DS1307 and PWM) one bit is
-then forced on the recorded wire, and the decoder's verdict must change.
-Thirty-three of those protocols are judged by decoders the packaged
-sigrok-cli 0.7.2 does not ship: twenty-two from sigrok's own newer source,
-four from sigrok pull requests not yet merged (MIL-STD-1553, SpaceWire,
-TPM over SPI, SMPTE timecode), and the rest published by others (SENT,
-DShot, I3C, ISO 7816, ARINC 429, KNX, MVB, with a second decoder for the
-smart card, ARINC 429, KNX and the TPM; a test must pass both). These are
+device models. In all but three of the 106 tests (DS1307, PWM and the
+on-chip capture) one bit is then forced on the recorded wire, and the
+decoder's verdict must change. Thirty-four of those protocols are judged
+by decoders the packaged sigrok-cli 0.7.2 does not ship: twenty-two from
+sigrok's own newer source, four from sigrok pull requests not yet merged
+(MIL-STD-1553, SpaceWire, TPM over SPI, SMPTE timecode), DSView's for
+FrSky PXX1, and the rest published by others (SENT, DShot, I3C, ISO 7816,
+ARINC 429, KNX, MVB, with a second decoder for the smart card, ARINC 429,
+KNX and the TPM; a test must pass both). These are
 less reviewed than sigrok's own, and where one misreads a correct
 waveform the test's docstring says how.
 [`test/extra_decoders.sh`](test/extra_decoders.sh) fetches each at a fixed
