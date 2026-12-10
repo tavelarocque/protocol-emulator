@@ -18,3 +18,8 @@
   pe_timing)
  (preprocess
   (pps ppx_jane)))
+
+; How pe_sim reports a program or flag it cannot use: one line, exit 1.
+(cram
+ (applies_to pe_sim_errors)
+ (deps pe_sim.exe))
