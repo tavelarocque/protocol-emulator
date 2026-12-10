@@ -13,6 +13,15 @@ through [Tiny Tapeout](https://tinytapeout.com) on IHP 130 nm CMOS5L (8x4
 tiles). It passes the Tiny Tapeout precheck, and timing closes at 50 MHz at
 every corner.
 
+**Every protocol in two outside decoder catalogues that fits its 8 pins,
+68 of 68, runs as firmware on the chip in simulation**, each judged by
+the catalogue's own decoder; 29 of them were written blind, in fresh
+sessions that had never seen this repository.
+
+**Judges: start with [`docs/submission.md`](docs/submission.md)**, a
+five-minute summary in the order the competition weighs things, with
+every claim linked to its evidence.
+
 **What a program says is what the pins do.** For every program and every
 input, one clock of the chip's RTL equals one clock of an independent
 specification of its instruction set, proved with a SAT solver, and the
