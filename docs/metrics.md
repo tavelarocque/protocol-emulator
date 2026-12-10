@@ -158,7 +158,7 @@ and stuff-bit removal.
 | Wire | 0.44 m | 0.69 m | 0.70 m | 0.75 m |
 | Reported power at 50 MHz | 3.2 mW | 4.1 mW | 4.3 mW | 4.5 mW |
 | Setup and hold at 20 ns, every corner | met | met | met | met |
-| Detailed routing, first run | 5 passes | 6 passes, then the router jumped to its 17th setting | 5 passes | 5 passes |
+| Detailed routing, first run | 5 passes | 6 passes, then the router jumped to its 17th setting | 5 passes, cleared on iteration 8 | 5 passes, cleared on iteration 7 |
 | Detailed routing time | about 12 minutes | 30 minutes | 18 minutes | 18 minutes |
 | Layout time (the gds job) | 20 to 30 minutes | 37 minutes | 37 minutes | 42 minutes |
 
@@ -180,7 +180,8 @@ v2.2's placements both began with about 5% of the router's tiles over
 capacity and v2.3's with about 6%, where v2.0's began with 0.5%. v2.1's detailed routing did not
 clear its violations in its usual passes and the router escalated to a
 later, more aggressive setting before it did; v2.2 and v2.3, each
-slightly larger, cleared them in the same five passes as v2.0. That difference is one
+slightly larger, needed only a few iterations after their five passes,
+clearing on the 8th and the 7th. That difference is one
 placement against another, not a trend: the lesson from v1.4 is that
 layout runs vary, and a design this close to a hard run can have one.
 

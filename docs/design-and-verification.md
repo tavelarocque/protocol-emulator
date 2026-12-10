@@ -388,8 +388,8 @@ receivers a source that runs fast, slow, cuts frames short and repeats.
 **From the RTL to the gates.** After every layout, CI proves the
 post-layout netlist equal to the generated Verilog (`gl_equiv/`, Yosys).
 Every flip-flop in the netlist keeps its RTL register's name, so the two
-sides are paired by name: 1,538 pairs, every output pin, every one of the
-netlist's 1,107 flip-flops and everything driven into the three memories. A
+sides are paired by name: 1,569 pairs, every output pin, every one of the
+netlist's 1,137 flip-flops and everything driven into the three memories. A
 pairing is only a candidate invariant; a wrong one makes the proof fail,
 never pass. Two proofs then cover every run from reset:
 
@@ -741,11 +741,11 @@ make -C test/board_emu && cd test/board_emu && node run_board.mjs && node run_us
                 # the driver in MicroPython on an emulated demo board
 ```
 
-The setup is in the [README](../README.md). In recent GitHub Actions runs
-the OCaml job took about 55 minutes, more than half of it the proof of
-the packet buffer's memory, and the cocotb suite about 25. The 48/48
-`census_rtl` job takes about 6 to 10 minutes, and `board` takes about 14.
-The layout itself takes about 70 minutes; the gate-level rerun of the
-cocotb suite takes about 2.5 to 3 hours, and the 3-corner `gl_sdf` cell-delay
-job takes about 1 hour 22 minutes. The RTL-to-netlist proof with its
-five planted bugs takes about 3 minutes.
+The setup is in the [README](../README.md). In the GitHub Actions run
+for the v2.4 layout, the OCaml job took about 63 minutes, about 40 of
+them the proof of the packet buffer's memory, and the cocotb suite about
+52. The 48/48 `census_rtl` job took about 7 minutes, and `board` about 12.
+The layout itself took about 44 minutes; the gate-level rerun of the
+cocotb suite took about 3 hours 18 minutes, and the 3-corner `gl_sdf`
+cell-delay job about 1 hour 45 minutes. The RTL-to-netlist proof with its
+five planted bugs took about 3 minutes.
