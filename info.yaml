@@ -5,7 +5,7 @@ project:
   discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
   description:  "Protocol emulator: a two-thread PIO-style CPU; UART, SPI, I2C, JTAG, SWD, USB, 1-Wire, PS/2, CAN as firmware over SPI"      # One line description of what your project does
   language:     "Hardcaml (OCaml)" # other examples include SystemVerilog, Amaranth, VHDL, etc
-  clock_hz:     10000000       # Clock frequency in Hz (or 0 if not applicable)
+  clock_hz:     40000000       # Clock frequency in Hz (or 0 if not applicable)
 
   # How many tiles your design occupies? A single tile is about 202x155 uM.
   # The Jane Street protocol emulator competition allows up to 8x4, and asks
