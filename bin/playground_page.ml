@@ -650,7 +650,7 @@ let mvb () =
     { base with
       id = "mvb"
     ; title = "MVB train bus"
-    ; spec = "1.5 Mbit/s, the longest program: 112 instructions"
+    ; spec = "1.5 Mbit/s, 112 instructions"
     ; clock_hz = 48_000_000
     ; cycles = ((bits + (20 * List.length frames)) * 32) + 400
     ; inputs = 0

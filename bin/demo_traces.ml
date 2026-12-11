@@ -493,7 +493,7 @@ let servo_scene () =
     ~capture:"PWM during nine pulses: three each of 1.0, 1.5 and 2.0 ms"
     ~bench:"an RC servo"
     ~what:
-      "Nine instructions make a pulse train: high for one count, low for another, for as long as \
+      "Eight instructions make a pulse train: high for one count, low for another, for as long as \
        the thread runs. A servo reads the width of the pulse as an angle: 1 ms one end, 2 ms the \
        other, every 20 ms."
     ~claim:"Every pulse is measured here: 1000, 1500 and 2000 us to the clock cycle."

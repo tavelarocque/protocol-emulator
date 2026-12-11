@@ -145,7 +145,7 @@ taken 20 seconds. On v1.4 it took minutes.
 
 The log showed a Python traceback. One of the planted netlist bugs picked
 "flip-flop 900", a choice made when the netlist had 1,796 flip-flops; v2.0
-has 796. The script crashed before proving anything. The workflow piped
+had 796. The script crashed before proving anything. The workflow piped
 its output through `tee` to keep a copy, and a shell pipeline reports the
 exit status of its last command, so the step reported `tee`'s success. An
 earlier trial layout had "passed" the same way.
@@ -261,7 +261,7 @@ once by the buffer set playing, at one or two occurrences in 120,000
 cycles. One lucky trial had been standing in for a test.
 
 The random host now sets the buffer playing straight after a write in a
-third of the cycles where it can. The eighth program catches the bug, and
+third of the cycles where it can. The third program now catches the bug, and
 a directed scenario written for it catches it every time.
 
 *Found by:* the planted-bug suite, when an unrelated change reshuffled

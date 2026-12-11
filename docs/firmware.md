@@ -5,7 +5,8 @@ Every protocol engine, what it does and what it cost. The assembly is in
 the tests run: [`model/firmware.ml`](../model/firmware.ml). Each thread
 has 256 words of program memory, in four pages of 64; every engine here
 fits in one page except the Ethernet transmitter, which crosses into a
-second, and the RC-6, EM4100 and Qi transmitters, which use two. The two
+second, and CAN's transmitter, MVB, SMPTE timecode and the RC-6, EM4100
+and Qi transmitters, which use two. The two
 Ethernet programs are placed at addresses of their own, so they are not
 in `examples/`; their source is in `model/firmware.ml` with the rest.
 
@@ -17,6 +18,7 @@ in `examples/`; their source is in `model/firmware.ml` with the rest.
 | UART RX | 15 | mid-bit sampler; tolerates the sender's baud rate off by about 5%, the limit for that method; recovers from framing errors |
 | SPI controller | 26 | mode 0, 9 cycles per bit, any speed |
 | SPI controller, side-set | 26 | 2 cycles per bit: 5 Mbit/s at 10 MHz |
+| SPI controller, modes 1 and 3 | 26 each | the same pins, configuration and host word as the SPI controller, with SCK idling low (mode 1) or high (mode 3); data driven on the leading edge and sampled on the trailing one |
 | SPI device | 23 | mode 0 up to 625 kHz at 10 MHz; deselect seen even mid-byte |
 | I2C controller, loops | 49 | writes only, timed by counter loops |
 | I2C controller, divider | 30 | reads and writes, timed by the clock divider; clock stretching and timeouts; a repeated START where the host asks for one, as a register read needs |
@@ -27,7 +29,7 @@ in `examples/`; their source is in `model/firmware.ml` with the rest.
 | 1-Wire | 25 | reset and presence, read and write time slots at standard speed; the driver adds the ROM commands, the ROM search and CRC8 |
 | WS2812 LEDs | 16 | written blind, see below |
 | PS/2 host | 11 + 21 | a receiver on one thread that never stops listening and a transmitter on the other; the receiver tells the transmitter through a spare pin when a frame is under way, so a host byte never cuts one off too late for the device to notice |
-| CAN | 89 + 59 | a node: it sends data frames, making each from the identifier and the data (bit stuffing, CRC-15 on the CRC register, arbitration, the ACK slot), and receives every other node's on the bit sampler (clock recovery, stuff bits taken out), checks the CRC and acknowledges, up to 1 Mbit/s (the core clock is 20 times the bit rate, or a multiple of that). It sends no error frames, and leaves frames with 29-bit identifiers alone |
+| CAN | 91 + 59 | a node: it sends data frames, making each from the identifier and the data (bit stuffing, CRC-15 on the CRC register, arbitration, the ACK slot), and receives every other node's on the bit sampler (clock recovery, stuff bits taken out), checks the CRC and acknowledges, up to 1 Mbit/s (the core clock is 20 times the bit rate, or a multiple of that). It sends no error frames, and leaves frames with 29-bit identifiers alone |
 | I2S transmitter | 11 | 16-bit stereo, bit clock and word select made by the chip, 2.5 MHz bit clock at 10 MHz; the next sample is fetched inside the last bit, so the clock never stretches while the host keeps up |
 | DMX512 transmitter | 26 | break, mark after break, start code and slots at 250 kbit/s, two stop bits; the break is counted in the input shift register's bit counter, the only counter left free |
 | Wiegand transmitter | 17 | any frame length; 50 us pulses exactly 1 ms apart, also across word boundaries |
@@ -74,12 +76,16 @@ in `examples/`; their source is in `model/firmware.ml` with the rest.
 | EM4100 tag | 119 | the header, ten rows each with its even parity, the four column parities and the stop bit, Manchester coded at 64 field periods a bit, frames back to back; the column parities kept in the CRC register as a 4-bit exclusive-or; two pages |
 | Qi transmitter | 105 | the preamble, each byte with its start bit, odd parity and stop bit, and the checksum, at 2 kbit/s with a change at the start of every bit and in the middle of a 1; the checksum is the low byte of the CRC register, an 11-bit exclusive-or of the frames; two pages |
 | Morse key | 19 | dots, dashes and the gaps inside letters, between letters and between words, each a whole number of units, from a word a letter |
+| FrSky PXX1 | 35 + 44 | two chained threads: one passes each byte on while computing the frame's CRC-16 on the CRC register and v2.4's `xor`, then appends it; the other sends the frame between 0x7E flags with a 0 stuffed after five 1s, a 0 lasting 16 us and a 1 24 us, each starting with an 8 us low pulse |
 
-Everything from the I2C target down to CAN was written after the hardware
-was frozen at v1.4, as firmware alone.
+Everything from the I2C target down to PS/2 was written after the hardware
+was frozen at v1.4, as firmware alone. CAN began that way too; the node in
+the table uses the bit sampler and the settings added for it since.
 
-The last eleven were written on v2.0, whose only hardware change is the
-program memory; they too needed no change to the RTL. The transmitters are each tested by
+Eleven were written on v2.0, whose only hardware change is the program
+memory: the I2S, DMX512, Wiegand, NEC, MDIO, DALI and RC-5 transmitters,
+the Wiegand and NEC receivers, PWM and the NES gamepad. They too needed no
+change to the RTL. The transmitters are each tested by
 handing the recorded pins to sigrok's decoder for that protocol; the two
 receivers by sources written from the protocol's rules, with remotes off
 speed, frames cut short and, for NEC, repeat codes. MDIO also reads from a PHY
@@ -111,7 +117,8 @@ packet buffer, so it sends a frame or receives frames, not both at once.
 **Protocols that need no engine of their own.** Some protocols are an
 existing engine at particular settings plus framing on the host, and are
 tested the same way, with sigrok's decoder for the device stacked on its
-decoder for the bus:
+decoder for the bus. The table lists the first twenty; the chip-level
+tests cover 51 device protocols in all:
 
 | Protocol | Engine | Judged by |
 |---|---|---|
@@ -139,7 +146,7 @@ decoder for the bus:
 One limit these tests turned up: the I2C controller started a transfer
 only after a STOP, so it could not send the repeated START some devices
 ask for between setting a register pointer and reading. It can now: a bit
-in the host's word asks for one after a byte, and the three device tests
+in the host's word asks for one after a byte, and the four device tests
 above read their registers that way.
 
 For the last seven rows the device is a script of the bytes the part would
@@ -180,3 +187,7 @@ Each revision came from building something.
 | a review for silicon rather than simulation | the protocol pins had no input synchronisers | a two-flip-flop synchroniser per pin, bypassable |
 | every SPI host | bit-reversing bytes was an interface wart | a shift direction per thread |
 | the I2C target, and a CAN node that acknowledges | 64 shared words held one large program and nothing beside it, and a flip-flop memory could not be made larger | 256 words per thread in SRAM, and a PAGE register for jumps (v2.0) |
+| 10 Mbit Ethernet, 4 clocks a bit at 40 MHz | there is no clock in which to fetch a word, no host port supplies 625,000 words a second, and firmware cannot compute a CRC-32 that fast | automatic refill, the packet buffer and a CRC register (v2.1) |
+| Ethernet receive | a thread can take a bit it is handed, but at 4 samples a bit it cannot find the bit | the bit sampler, clock recovery in hardware (v2.2) |
+| a CAN node that receives and acknowledges | the sampler recovered only fast bits, the transmitter needs the line as it is, and following stuff bits in firmware takes two more registers than a thread has | the sampler's prescaler, pin shift and stuff-bit removal (v2.3) |
+| FrSky PXX1, which failed in the blind census | its CRC is computed a byte at a time from a table, which the bit-serial CRC register cannot do alone | a 1-cycle bitwise ALU (v2.4) |

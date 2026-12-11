@@ -29,8 +29,8 @@ which START sets and `set page, n` changes; START and TIMEOUT_VECTOR are
 full 8-bit addresses.
 
 Thread 0's registers are at 0x41-0x4F; thread 1 has an identical bank at
-0x51-0x5F. CTRL, PIN_MODES, SYNC_BYPASS, LOAD and the packet buffer's four registers
-are global. Every protocol
+0x51-0x5F. CTRL, PIN_MODES, SYNC_BYPASS, LOAD, the packet buffer's four registers,
+the bit sampler's five, CAP_CTRL and CAP_STATUS are global. Every protocol
 pin's input passes through a two-flip-flop synchroniser (two cycles of
 delay) unless its SYNC_BYPASS bit is set; the side-set SPI controller needs
 it set on MISO.
@@ -62,7 +62,7 @@ it set on MISO.
 | 0x63, 0x64 | CRC_INIT, low and high half: what the CRC register starts from (thread 1: 0x73, 0x74) |
 | 0x68 | BUF_CTRL (global): the packet buffer. Bits [1:0] = 1 play into a thread's TX FIFO, 2 record from its RX FIFO, 3 on-chip 50 MHz RLE pin capture ({delta[7:0], pins[7:0]} per edge or 255-cycle heartbeat), 0 leave it to the host; bit 2 which thread (modes 1 and 2) |
 | 0x69 | BUF_PTR (global): the buffer's pointer, 0 to 1023. A write sets it; it reads back as it stands |
-| 0x6A | BUF_END (global): playing and recording stop when the pointer gets here |
+| 0x6A | BUF_END (global): playing, recording and capture stop when the pointer gets here |
 | 0x6B | BUF_DATA (global): a write stores at the pointer, a read returns the word there, and each moves the pointer on; only while BUF_CTRL is 0 |
 | 0x67 | SMP_PRE (global): three more settings of the bit sampler, all 0 after reset. [9:0] its prescaler: 0 for two samples a clock cycle, otherwise one sample every that many cycles, and the pulse lasts as long; [12:10] how many pins on from its own the threads see the recovered bit, with the pulse on the pin after that; [15:13] stuff bits: the opposite bit after a run of that many equal bits is taken out (0: off) |
 | 0x6C | SMP_CTRL (global): the bit sampler. Bit 0 on; [3:1] its pin (the threads then see the recovered bit on that pin and a pulse for each bit on the next); bit 4 invert; bit 5 pass bits on only after SMP_SYNC has been seen; [8:6] bit times without an edge before the carrier is lost (7: never) |
@@ -85,10 +85,9 @@ project, clock it at 10 MHz (`tt.clock_project_PWM(10_000_000)`), and
 FIFO push/pop, with a class for each protocol: UART TX, the SPI controller,
 the I2C and SPI device modes, JTAG, SWD, USB host, 1-Wire, PS/2 and CAN. The cocotb tests run this same file against the chip. The
 register-level recipes below are what it does underneath. The UART, I2C,
-SPI, JTAG, SWD and USB classes have also run in MicroPython on an emulated
+SPI, JTAG, SWD, USB, 1-Wire and PS/2 classes have also run in MicroPython on an emulated
 demo board wired to the chip's RTL (`test/board_emu`), the closest thing to
-the board short of one; the 1-Wire, PS/2 and CAN classes have run in cocotb
-only.
+the board short of one; the CAN classes have run in cocotb only.
 
 The drivers for the protocols added on v2.0 (I2S, DMX512, Wiegand and NEC
 infrared in both directions, RC-5 infrared, MDIO, DALI, LIN, PWM and
@@ -103,7 +102,7 @@ made on the chip. The protocols added after them
 have a file each, named for their group: `host/i2c2_protocols.py` (LTC2607,
 MCP23017, SBUS), `motion_protocols.py` (DShot, XY2-100, a caliper's port),
 `i3c_protocols.py`, `auto_protocols.py` (SENT, J1850 VPW),
-`misc_protocols.py` (Sony SIRC, SLE 4442, TI SDQ) and `link_protocols.py`
+`misc_protocols.py` (Sony SIRC, SLE 4442, TI SDQ, FrSky PXX1) and `link_protocols.py`
 (compact JTAG, PJON over PJDL, LFAST with SIPI), `aero_protocols.py`
 (MIL-STD-1553B, ARINC 429, SpaceWire), `card_protocols.py` (ISO 7816
 card reader, TPM 2.0 over SPI) and `rail_protocols.py` (KNX TP1, MVB,

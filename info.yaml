@@ -45,7 +45,7 @@ pinout:
   uo[4]: "T1_RUNNING"
   uo[5]: "T1_RX_READY"
   uo[6]: "T1_TX_FULL"
-  uo[7]: ""
+  uo[7]: "CAP_DONE"
 
   # Bidirectional pins
   uio[0]: "P0"
