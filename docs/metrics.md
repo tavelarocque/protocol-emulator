@@ -26,9 +26,11 @@ The first v1.4 build missed 50 MHz by 0.14 ns on one path, at the slow
 corner only (1.08 V, 125 °C). The current build, the same logic with its
 registers named for the formal proofs, meets 50 MHz at every corner with
 1.19 ns to spare at the slow one. A 1.3 ns swing with no logic change is
-placement varying from one layout run to the next, so 50 MHz is not claimed:
-the chip is specified for 10 MHz (100 ns, about 80 ns of slack in every
-build). The 20 ns target was left as it was rather than relaxed to make the
+placement varying from one layout run to the next, so a margin of a
+nanosecond or so is thin, and v2.4's +0.50 ns is thinner. The chip declares
+10 MHz to Tiny Tapeout (`info.yaml`; 100 ns, about 80 ns of slack in every
+build); "timing closes at 50 MHz" means only what static timing analysis
+reports for the current layout. The 20 ns target was left as it was rather than relaxed to make the
 report clean, until the move to Tiny Tapeout's ttihp27a flow, the one the
 IHP shuttle uses. That flow's LibreLane (3.1.0.dev4) changed its default
 synthesis strategy from AREA 0 to DELAY 4, which buffers and duplicates

@@ -16,6 +16,8 @@ Part B rebuilt, blind, 20 protocols this repository already runs, drawn at rando
 
 PREREG2 fixes the list: every decoder in sigrok's libsigrokdecode at `71f45144` or in DSView at `2e9e2c8` that reads pins, decodes a protocol, needs at most 8 channels, and is not a protocol this repository already ran or round 1 used. That left 10, all attempted, so there was no draw.
 
+This report did not at first say how much the "already ran" rule narrowed the list. libsigrokdecode at `71f45144` adds ten pin decoders that sigrok-cli 0.7.2 lacks. On 24 November (commit `f214284`), a day after round 1's rules were pushed and two days before PREREG2, the repository added its own firmware and chip-level tests, written with full access to the project, for nine of them: caliper, cJTAG, J1850 VPW, LFAST, PJDL, SDQ, SIRC, SLE 44xx and XY2-100. Only the tenth, `ir_irmp`, reached Part A's list, which would otherwise have held 19. Four of the nine (caliper, PJDL, LFAST and XY2-100) were later drawn for Part B and rebuilt blind, and all four passed; cJTAG, J1850 VPW, SDQ, SIRC and SLE 44xx have only the repository's own tests.
+
 When the first programmer started, every kit held `docs/isa.md` as it was at commit `771319c` (SHA-256 `97b80dc6...`), which wrote in what round 1's programmers found unclear, and the same simulator as round 1 (SHA-256 `82b00ea2...`). [`census2/TASK-hashes2.txt`](census2/TASK-hashes2.txt) holds the hash of every task sheet, recorded when its programmer was launched. Before each hand-in was judged, its kit was checked against these hashes, and none had changed.
 
 ## Part A

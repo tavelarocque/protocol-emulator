@@ -10,13 +10,20 @@ a two-thread CPU in the style of the RP2040's PIO, whose instructions read
 pins, write pins and count cycles, so every protocol it speaks is firmware
 loaded over SPI at run time. Written in Hardcaml and designed for tapeout
 through [Tiny Tapeout](https://tinytapeout.com) on IHP 130 nm CMOS5L (8x4
-tiles). It passes the Tiny Tapeout precheck, and timing closes at 50 MHz at
-every corner.
+tiles). It passes the Tiny Tapeout precheck. Its declared clock is 10 MHz,
+and timing closes at 50 MHz at every corner, with 0.50 ns to spare at the
+slow one ([`docs/metrics.md`](docs/metrics.md)).
 
 **Every protocol in two outside decoder catalogues that fits its 8 pins,
 68 of 68, runs as firmware on the chip in simulation**, each judged by
 the catalogue's own decoder; 29 of them were written blind, in fresh
 sessions that had never seen this repository.
+
+This project was built with AI tools: most of the RTL, firmware, tests and
+documents were written by an AI coding assistant under my direction, and
+the blind programmers in the census below were AI agents, not people.
+Section 4 of [`docs/submission.md`](docs/submission.md#4-how-i-used-ai-tools)
+says how they were used.
 
 **Judges: start with [`docs/submission.md`](docs/submission.md)**, a
 five-minute summary in the order the competition weighs things, with
@@ -45,9 +52,9 @@ sigrok and DreamSourceLab's DSView, two logic-analyser projects this one
 did not write, ship decoders for 72 protocols read from pins. Four are
 parallel buses of 11 to 16 lines, wider than the chip's 8 protocol pins. Of
 the other 68, **all 68 run on the chip as firmware, each judged by
-the catalogue's own decoder.** FrSky PXX1, the one protocol that failed in
-round 2 on v2.3 because its byte-at-a-time table CRC cannot be computed by
-a 16-bit bit-serial CRC register alone ([`flex/pxx1_crc_search.py`](flex/pxx1_crc_search.py)),
+the catalogue's own decoder.** FrSky PXX1, the one catalogue protocol that
+failed in round 2 on v2.3 because its byte-at-a-time table CRC cannot be
+computed by the bit-serial CRC register alone ([`flex/pxx1_crc_search.py`](flex/pxx1_crc_search.py)),
 now runs across two chained threads (`pxx1_crc` and `pxx1_tx`) using v2.4's
 1-cycle `xor` instruction and passes DSView's `pxx1` decoder (`test_pxx1`).
 sigrok's IRMP infrared decoder, which needs a native library the sigrok
@@ -104,9 +111,11 @@ the rules are in [`flex/RESULTS.md`](flex/RESULTS.md).
 
 A second round ([`flex/RESULTS2.md`](flex/RESULTS2.md), rules pushed first
 in [`flex/PREREG2.md`](flex/PREREG2.md)) tried every protocol left on two
-larger outside decoder lists, 8 of the 9 attempted passing, then rebuilt 20
-of this repository's own protocols, drawn at random, blind, in fresh
-sessions that never saw its firmware: 19 of 20 passed.
+larger outside decoder lists, 8 of the 9 attempted passing, so 26 of the 27
+protocols the outside lists chose have passed. It then rebuilt 20 of this
+repository's own protocols, drawn at random, blind, in fresh sessions that
+never saw its firmware: 19 of 20 passed, CAN as a transmitter only. The two
+failures, FrSky PXX1 and low-speed USB, are reported in full.
 
 ## What else runs
 
@@ -125,7 +134,7 @@ Of the 134 chip-level tests, 106 hand the recorded pins (or an on-chip
 103 of those a fault forced on the wire must change the decoder's verdict.
 Every protocol and its judge is in the [table below](#protocols).
 
-**In ten minutes:** [`docs/submission.md`](docs/submission.md) is the
+**In five minutes:** [`docs/submission.md`](docs/submission.md) is the
 summary for judges. This page is the map.
 
 > **This is v2.4.** Branches `v2.3`, `v2.2`, `v2.1` and `v2` (v2.0) hold the

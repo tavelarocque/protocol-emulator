@@ -13,10 +13,22 @@ per-instruction delay field, it adds waits that time out, a CRC register,
 a bit sampler that recovers a sender's clock, and CHAIN, which feeds one
 thread's output to the other. It is written in Hardcaml and designed for
 tapeout on Tiny Tapeout's IHP 130 nm CMOS5L process, 8x4 tiles; it passes
-the Tiny Tapeout precheck, and timing closes at 50 MHz at every corner.
+the Tiny Tapeout precheck. Its declared clock is 10 MHz, and timing closes
+at 50 MHz at every corner, with 0.50 ns to spare at the slow one, a margin
+that moves by about a nanosecond from one layout run to the next
+([`metrics.md`](metrics.md)).
+
+![The chip: an SPI host port, two threads with their own program memory and FIFOs, the packet buffer, the bit sampler and 8 protocol pins](img/architecture.svg)
 
 This page takes five minutes. Every claim links to its evidence, and the
 full argument is in [`design-and-verification.md`](design-and-verification.md).
+
+**What is new here.** Three methods, each described below: a
+pre-registered blind census that measures flexibility on protocols nobody
+here chose; outside decoders as judges, each required to change its
+verdict when one bit is forced wrong on the wire; and loop timing read off
+the listing, where a `; @period` comment makes assembly fail if any path
+through a loop takes another time.
 
 ## 1. Flexibility: protocols nobody here chose
 
@@ -43,12 +55,25 @@ documents; section 4 says how they were run.
 |---|---|---|
 | Round 1: 20 drawn from sigrok's list (2 need more than 8 pins) | 18 of 18 attempted | 12 to 16 of 20 |
 | Round 2, Part A: every remaining sigrok and DSView decoder | 8 of 9 attempted | 6 to 9 of 10 |
-| Round 2, Part B: 20 of this repository's own protocols, rebuilt blind | 19 of 20 | 17 to 20 of 20 |
-| **Both rounds** | **45 of 47** | |
+| **Protocols chosen by the outside lists** | **26 of 27 attempted** | |
+| Round 2, Part B: 20 of this repository's own protocols, rebuilt blind | 19 of 20 (CAN as a transmitter only) | 17 to 20 of 20 |
+| All blind hand-ins | 45 of 47 | |
 
-Six protocols named in advance as the likeliest to fail (FlexRay, LPC,
-AC'97, the SD card's native bus, FSI and CAN FD) all passed. A blind program
-took a median of 18 simulator runs (6 to 46) from task sheet to hand-in.
+Eight protocols were named in advance as the likeliest to fail. The six
+that fit on 8 pins (FlexRay, LPC, AC'97, the SD card's native bus, FSI and
+CAN FD) all passed; the other two, the Z80 and Intel 8048 memory buses,
+need 11 and 14 parallel lines. A blind program took a median of 18
+simulator runs (6 to 46) from task sheet to hand-in. Of the 47 hand-ins, 26
+only transmit, 19 also read the line, and 2 only receive.
+
+One thing narrowed Part A's list. On 24 November, a day after round 1's
+rules were pushed and two days before round 2's, the repository added its
+own firmware, written with full access, for nine protocols on the newer
+sigrok list (caliper, cJTAG, J1850 VPW, LFAST, PJDL, SDQ, SIRC, SLE 44xx and
+XY2-100). Round 2's rules leave out protocols the repository already runs,
+so Part A's list had 10 protocols rather than 19. Four of the nine (caliper,
+PJDL, LFAST, XY2-100) were later drawn for Part B and rebuilt blind, and
+passed; the other five have only the repository's own tests.
 
 **Then the whole catalogue.** sigrok and DSView ship decoders for 72
 protocols read from pins. Four are parallel buses of 11 to 16 lines, wider
@@ -64,18 +89,22 @@ computed a byte at a time from a table, which the bit-serial CRC register
 cannot do alone; v2.4 added a 1-cycle bitwise ALU, and PXX1 now runs on two
 threads, one computing the CRC for the other, and passes DSView's decoder.
 Low-speed USB receive, rebuilt blind with framing moved from the host into
-firmware, did not fit in its 8 clocks a bit (7.88 after clock tolerance);
-the repository's own USB host passes.
+firmware, did not fit in its 8 clocks a bit (7.88 after clock tolerance).
+The repository's own USB host passes its tests, but it leaves the CRCs, bit
+stuffing and NRZI to the host computer, and its test runs the device at
+exactly 8.00 clocks a bit, so whether the blind task fits is open.
 
 ## 2. How it was designed and verified
 
-**The hardware changed only when a protocol could not be done without it,
-and then by a part that is not that protocol's.** For 10 Mbit Ethernet,
-simulated at 40 MHz, four clocks a bit, v2.1 and v2.2 added a packet
-buffer, self-refilling shift registers, a CRC register with any polynomial
-and a bit sampler that recovers a sender's clock; the frame is still a
-program. v2.4's ALU came
-from PXX1. Every earlier program runs unchanged on every later version.
+**After v1.4, the hardware changed only when a protocol could not be done
+without it, and then by a part that is not that protocol's**, with one
+exception below. For 10 Mbit Ethernet, simulated at 40 MHz, four clocks a
+bit, v2.1 and v2.2 added a packet buffer, self-refilling shift registers, a
+CRC register with any polynomial and a bit sampler that recovers a sender's
+clock; the frame is still a program. v2.4's ALU came from PXX1. The
+exception is v2.4's pin capture, which no protocol needed: it records the
+pins into the packet buffer at 50 MHz, so the chip can act as its own logic
+analyser. Every earlier program runs unchanged on every later version.
 
 Four methods carry the verification; the first is the one this project
 adds.
@@ -110,11 +139,15 @@ adds.
    `; @period y + 4` comment (Y being a register the host loads) makes
    assembly fail if any path takes another time
    ([`TIMING.md`](../examples/TIMING.md) covers all 69 programs). 404 bugs
-   are planted across every layer as code, and the build fails if any
-   survives ([`verification-layers.md`](verification-layers.md)).
+   are planted as code, and the build fails if any survives
+   ([`verification-layers.md`](verification-layers.md)): 49 in the
+   hardware (37 in the core RTL, 5 in the gate netlist), 3 in the
+   specifications, 14 in host drivers and 338 in firmware. The AI
+   assistant that wrote most of the RTL also chose the bugs planted in it.
 
-Thirteen real bugs, and the layer that found each, are in
-[`bug-ledger.md`](bug-ledger.md).
+Every real bug the checks found is listed, with the layer that found it, in
+section 5 of the report; [`bug-ledger.md`](bug-ledger.md) tells thirteen of
+them in full.
 
 ## 3. The numbers
 
@@ -123,12 +156,12 @@ Thirteen real bugs, and the layer that found each, are in
 | Catalogue protocols that fit 8 pins and run as firmware, judged by the catalogue's decoder | **68 of 68** (72 in the catalogues, 4 too wide) |
 | Protocols with a program of their own on the chip, one per specification | 79 (50 in the repository's tests, 29 written blind) |
 | Protocols in the repository's chip-level tests | 101 (those 50, and 51 devices such as EEPROMs, radios and sensors, driven through the same engines) |
-| Blind hand-ins passing | 45 of 47 attempted; 48 of 48 programs match the RTL cycle for cycle |
+| Blind hand-ins passing | 26 of 27 on protocols the outside lists chose; 45 of 47 with Part B; 48 of 48 programs match the RTL cycle for cycle |
 
 | Verification | |
 |---|---|
 | Chip-level cocotb tests | 134, of which 106 judged by an outside decoder, 103 with a forced fault |
-| Planted bugs | 404, all caught |
+| Planted bugs | 404, all caught: 49 hardware, 3 specification, 14 driver, 338 firmware |
 | Hidden-test mutants rejected | 190 of 225 (84%) |
 | Timing checker against the reference model | 190,550 loop turns of 300 random programs |
 | Post-layout cell-delay simulation (`gl_sdf`) | 11 tests at 3 corners, 33 of 33 pass |
@@ -144,9 +177,11 @@ Thirteen real bugs, and the layer that found each, are in
 emulated board: nothing has run on an FPGA or on silicon, and 50 MHz rests
 on static timing analysis. The Ethernet receiver needs a clean, short link
 and has been tested only against a sender written here; USB is low speed
-and host only. The census was judged on the reference model, and its
-programmers were AI agents, not people (section 4). The rest is in section
-7 of the report.
+and host only. Receiving is the thinner side of the blind evidence: only 2
+of the 47 hand-ins only receive, and the blind kit's simulator could not
+configure the bit sampler. The census was judged on the reference model,
+and its programmers were AI agents, not people (section 4). The rest is in
+section 7 of the report.
 
 ## 4. How I used AI tools
 
@@ -154,8 +189,9 @@ Most of the RTL, firmware, tests and documents were written by Anthropic's
 Claude working as a coding assistant in this repository; about nine in
 ten commits carry its co-author line. I set the goals, chose what to
 build and what to leave out, and approved every change before it was
-pushed. Among my decisions: freezing the hardware at v2.3 and reopening it
-once, for v2.4, to bring PXX1 onto the chip; repairing the layout's slew
+pushed. Among my decisions: freezing the hardware at v1.4 and reopening it
+only for protocols that needed it, then freezing it again at v2.3 and
+reopening it once, for v2.4, to bring PXX1 onto the chip; repairing the layout's slew
 and capacitance warnings before submitting; making the pre-registered
 blind census the headline evidence; and the direction of the demo page.
 
