@@ -1,0 +1,65 @@
+## j1850_vpw (agent-a0000b2dbfa5c4b5e.jsonl): 60 tool calls, 7 hits
+HIT Bash idle.s S=<scratchpad>; cd $S; printf 'loop: jmp loop\n' > idle.s; K=~/census3-kits/j1850_vpw/pe_sim; $K run idle.s -cycles 10; 
+HIT Bash idle.s S=<scratchpad>; cd $S; printf 'loop: jmp loop\n' > idle.s; K=~/census3-kits/j1850_vpw/pe_sim; $K run idle.s -cycles 10; 
+HIT Bash idle.s S=<scratchpad>; cd $S; printf 'loop: jmp loop\n' > idle.s; K=~/census3-kits/j1850_vpw/pe_sim; $K run idle.s -cycles 10; 
+HIT Bash idle.s S=<scratchpad>; cd $S; printf 'loop: jmp loop\n' > idle.s; K=~/census3-kits/j1850_vpw/pe_sim; $K run idle.s -cycles 10; 
+HIT Bash idle.s S=<scratchpad>; cd $S; printf 'loop: jmp loop\n' > idle.s; K=~/census3-kits/j1850_vpw/pe_sim; $K run idle.s -cycles 10; 
+HIT Bash idle.s S=<scratchpad>; cd $S; printf 'loop: jmp loop\n' > idle.s; K=~/census3-kits/j1850_vpw/pe_sim; $K run idle.s -cycles 10; 
+HIT Bash idle.s S=<scratchpad>; cd $S; printf 'loop: jmp loop\n' > idle.s; K=~/census3-kits/j1850_vpw/pe_sim; $K run idle.s -cycles 10; 
+## sdq (agent-a463907677ab21453.jsonl): 58 tool calls, 7 hits
+HIT Bash idle.s mkdir -p <scratchpad>/simt && cd <scratchpad>
+HIT Bash idle.s mkdir -p <scratchpad>/simt && cd <scratchpad>
+HIT Bash idle.s cd <scratchpad>/simt && P=~/census3-kits/sdq/pe_sim; $P run idle.s -cycles 10 -conf threshold=8 2>&1|head -3; echo ---; 
+HIT Bash idle.s cd <scratchpad>/simt && P=~/census3-kits/sdq/pe_sim; $P run idle.s -cycles 10 -conf threshold=8 2>&1|head -3; echo ---; 
+HIT Bash idle.s cd <scratchpad>/simt && P=~/census3-kits/sdq/pe_sim; $P run idle.s -cycles 10 -conf threshold=8 2>&1|head -3; echo ---; 
+HIT Bash idle.s cd <scratchpad>/simt && P=~/census3-kits/sdq/pe_sim; $P run idle.s -cycles 10 -conf threshold=8 2>&1|head -3; echo ---; 
+HIT Bash idle.s cd <scratchpad>/simt && P=~/census3-kits/sdq/pe_sim; $P run idle.s -cycles 10 -conf threshold=8 2>&1|head -3; echo ---; 
+## reviewer (agent-a4c87924fd666a016.jsonl): 107 tool calls, 12 hits
+HIT Bash bin/ cd ~/CODE/protocol-emulator/flex/census3/A; S=<scratchpad>; (cd cjtag/hidden && /usr/bin/time -l python3 -B selftest.py 
+HIT Bash bin/ cd ~/CODE/protocol-emulator/flex/census3/A; S=<scratchpad>; (cd cjtag/hidden && /usr/bin/time -l python3 -B selftest.py 
+HIT Bash t.s S=<scratchpad>; head -45 $S/st_cjtag.txt; cd $S; printf 'loop:\n  jmp loop\n' > t.s; ~/census3-kits/cjtag/pe_sim run t.s
+HIT Bash t.s S=<scratchpad>; head -45 $S/st_cjtag.txt; cd $S; printf 'loop:\n  jmp loop\n' > t.s; ~/census3-kits/cjtag/pe_sim run t.s
+HIT Bash t.s S=<scratchpad>; head -45 $S/st_cjtag.txt; cd $S; printf 'loop:\n  jmp loop\n' > t.s; ~/census3-kits/cjtag/pe_sim run t.s
+HIT Bash src/ cd ~/CODE/protocol-emulator/test; ls extra_decoders.src; git -C extra_decoders.src/libsigrokdecode rev-parse HEAD; git -C extra_decoders.src/libsigrokdecode status --short | head; for d in cjtag sae_j1850_vpw ir_sirc ir_ir
+HIT Bash src/ cd ~/CODE/protocol-emulator/test; ls extra_decoders.src; git -C extra_decoders.src/libsigrokdecode rev-parse HEAD; git -C extra_decoders.src/libsigrokdecode status --short | head; for d in cjtag sae_j1850_vpw ir_sirc ir_ir
+HIT Bash src/ cd ~/CODE/protocol-emulator/test; ls extra_decoders.src; git -C extra_decoders.src/libsigrokdecode rev-parse HEAD; git -C extra_decoders.src/libsigrokdecode status --short | head; for d in cjtag sae_j1850_vpw ir_sirc ir_ir
+HIT Bash src/ S=<scratchpad>; REPO=~/CODE/protocol-emulator; SRC="$REPO/test/extra_decoders.src/libsigrokdecode/irmp"; lib=$(otool -L 
+HIT Bash src/ S=<scratchpad>; REPO=~/CODE/protocol-emulator; SRC="$REPO/test/extra_decoders.src/libsigrokdecode/irmp"; lib=$(otool -L 
+HIT Bash src/ S=<scratchpad>; REPO=~/CODE/protocol-emulator; H=$REPO/flex/census3/A/sirc/hidden/libirmp.dylib; SRC="$REPO/test/extra_d
+HIT Bash .hex cd ~/CODE/protocol-emulator/flex/census3/A; find . \( -name "*.s" -o -name "*.hex" -o -name "__pycache__" \) | head; grep -rlE "test\.py|CJTAG_IDCODE|0x15A0E83D|j1850_crc8|sirc_bursts|Sle4442Card|Bq2022aDevice|sdq_crc8" . 
+## sirc (agent-a6de9b5d112f2f0f4.jsonl): 63 tool calls, 21 hits
+HIT Bash src/ cd ~/CODE/protocol-emulator/test/extra_decoders; grep -n -i "cdll\|LoadLibrary\|libirmp\|\.so\|dylib\|platform" ir_irmp/irmp_library.py | head -20; grep -n "options\|channels\|def decode\|putg\|put(" ir_irmp/pd.py | head -
+HIT Bash bin/ otool -L /opt/homebrew/bin/sigrok-cli | head; otool -L $(brew --prefix libsigrokdecode 2>/dev/null)/lib/libsigrokdecode*.dylib 2>/dev/null | head; brew list --versions | grep -i -E "python|glib|sigrok"; which cc pkg-config
+HIT Bash src/ mkdir -p ~/CODE/protocol-emulator/flex/census3/A/sirc/hidden; ls -la ~/CODE/protocol-emulator/flex/census3/A/sirc/hidden; cd ~/CODE/protocol-emulator/test/extra_decoders.src/libsigrokdec
+HIT Bash src/ cd ~/CODE/protocol-emulator/test/extra_decoders.src/libsigrokdecode/irmp; PYI=/opt/homebrew/opt/python@3.15/Frameworks/Python.framework/Versions/3.15/include/python3.15; cc -shared -fPIC -O2 -undefined dynamic_lookup -o /U
+HIT Bash src/ cd ~/CODE/protocol-emulator/test/extra_decoders.src/libsigrokdecode/irmp; grep -n "SIRCS" irmpprotocols.h | head -40; grep -n "SIRCS" irmp.c | head -80; grep -n "F_INTERRUPTS\|irmp_get_sample_rate" irmp-main-sharedlib.c ir
+HIT Bash src/ cd ~/CODE/protocol-emulator/test/extra_decoders.src/libsigrokdecode/irmp; sed -n 4155,4185p irmp.c; sed -n 5170,5240p irmp.c
+HIT Bash idle.s S=<scratchpad>; mkdir -p $S/t; cd $S/t; printf 'loop:  jmp loop\n' > idle.s; time ~/census3-kits/sirc/pe_sim run idle.s 
+HIT Bash idle.s S=<scratchpad>; mkdir -p $S/t; cd $S/t; printf 'loop:  jmp loop\n' > idle.s; time ~/census3-kits/sirc/pe_sim run idle.s 
+HIT Bash idle.s S=<scratchpad>; mkdir -p $S/t; cd $S/t; printf 'loop:  jmp loop\n' > idle.s; time ~/census3-kits/sirc/pe_sim run idle.s 
+HIT Bash idle.s S=<scratchpad>; mkdir -p $S/t; cd $S/t; printf 'loop:  jmp loop\n' > idle.s; time ~/census3-kits/sirc/pe_sim run idle.s 
+HIT Bash src/ cd ~/CODE/protocol-emulator/test/extra_decoders.src/libsigrokdecode/irmp; sed -n 5240,5330p irmp.c | grep -v ANALYZE; grep -n "key_repetition_len" irmp.c | head -30
+HIT Bash idle.s cd ~/CODE/protocol-emulator/flex/census2/partB/can/hidden; grep -n "def flag_name" -A15 accept.py; grep -n "pe_sim takes\|prefix" accept.py | head; cd ~/census3-kits/sirc; ./pe_sim run /private/tmp/claude
+HIT Bash idle.s cd ~/CODE/protocol-emulator/flex/census2/partB/can/hidden; grep -n "def flag_name" -A15 accept.py; grep -n "pe_sim takes\|prefix" accept.py | head; cd ~/census3-kits/sirc; ./pe_sim run /private/tmp/claude
+HIT Bash idle.s cd ~/CODE/protocol-emulator/flex/census2/partB/can/hidden; grep -n "def flag_name" -A15 accept.py; grep -n "pe_sim takes\|prefix" accept.py | head; cd ~/census3-kits/sirc; ./pe_sim run /private/tmp/claude
+HIT Bash src/ cd ~/CODE/protocol-emulator/test/extra_decoders.src/libsigrokdecode/irmp; grep -n "last_irmp_command\s*=" irmp.c; grep -n "repetition_frame_number\s*=" irmp.c
+HIT Bash src/ cd ~/CODE/protocol-emulator/test/extra_decoders.src/libsigrokdecode/irmp; sed -n 5470,5500p irmp.c; grep -n "IRMP_KEY_REPETITION_LEN\|AUTO_FRAME_REPETITION_LEN" irmp.c | head -5
+HIT Bash idle.s cd <scratchpad>/t; P=~/census3-kits/sirc/pe_sim; $P run idle.s -conf clkdiv=2 -cycles 5 2>&1 | head -4; $P run idle.s -c
+HIT Bash idle.s cd <scratchpad>/t; P=~/census3-kits/sirc/pe_sim; $P run idle.s -conf clkdiv=2 -cycles 5 2>&1 | head -4; $P run idle.s -c
+HIT Bash idle.s cd <scratchpad>/t; P=~/census3-kits/sirc/pe_sim; $P run idle.s -conf clkdiv=2 -cycles 5 2>&1 | head -4; $P run idle.s -c
+HIT Bash idle.s cd <scratchpad>/t; P=~/census3-kits/sirc/pe_sim; $P run idle.s -conf clkdiv=2 -cycles 5 2>&1 | head -4; $P run idle.s -c
+HIT Bash idle.s cd <scratchpad>/t; P=~/census3-kits/sirc/pe_sim; $P run idle.s -conf clkdiv=2 -cycles 5 2>&1 | head -4; $P run idle.s -c
+## cjtag (agent-a7bcf76f307d98e2a.jsonl): 56 tool calls, 4 hits
+HIT Bash src/ cd <scratchpad> 2>/dev/null || mkdir -p <scratchpad>
+HIT Bash loop.s S=<scratchpad>/simcheck; mkdir -p $S; cd $S cat > loop.s 
+HIT Bash bin/ cd ~/CODE/protocol-emulator/flex/census3/A/cjtag/hidden; T=$(mktemp -d <scratchpad>/st.XXXX); printf '#!/bin/sh\nexec py
+HIT Bash cjtag.s cd ~/CODE/protocol-emulator/flex/census3/A/cjtag/hidden; T=$(mktemp -d <scratchpad>/st.XXXX); printf '#!/bin/sh\nexec py
+## sle4442 (agent-accaebc46575e0e6a.jsonl): 63 tool calls, 8 hits
+HIT Bash p.s S=<scratchpad>; mkdir -p $S/simcheck && cd $S/simcheck && printf 'top: set x, 3\n in x, 8\n push\n jmp top\n' > p.s && printf 'l: jmp l\n'
+HIT Bash idle.s S=<scratchpad>; mkdir -p $S/simcheck && cd $S/simcheck && printf 'top: set x, 3\n in x, 8\n push\n jmp top\n' > p.s && printf 'l: jmp l\n'
+HIT Bash p.s S=<scratchpad>; mkdir -p $S/simcheck && cd $S/simcheck && printf 'top: set x, 3\n in x, 8\n push\n jmp top\n' > p.s && printf 'l: jmp l\n'
+HIT Bash idle.s S=<scratchpad>; mkdir -p $S/simcheck && cd $S/simcheck && printf 'top: set x, 3\n in x, 8\n push\n jmp top\n' > p.s && printf 'l: jmp l\n'
+HIT Bash p.s S=<scratchpad>; mkdir -p $S/simcheck && cd $S/simcheck && printf 'top: set x, 3\n in x, 8\n push\n jmp top\n' > p.s && printf 'l: jmp l\n'
+HIT Bash idle.s S=<scratchpad>; mkdir -p $S/simcheck && cd $S/simcheck && printf 'top: set x, 3\n in x, 8\n push\n jmp top\n' > p.s && printf 'l: jmp l\n'
+HIT Bash idle.s S=<scratchpad>; mkdir -p $S/simcheck && cd $S/simcheck && printf 'top: set x, 3\n in x, 8\n push\n jmp top\n' > p.s && printf 'l: jmp l\n'
+HIT Bash idle.s S=<scratchpad>; mkdir -p $S/simcheck && cd $S/simcheck && printf 'top: set x, 3\n in x, 8\n push\n jmp top\n' > p.s && printf 'l: jmp l\n'
