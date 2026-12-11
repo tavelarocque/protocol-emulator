@@ -46,8 +46,7 @@ found and closed, and how the result is kept honest.
      fails;
    - the directed suite alone closes every cross bin;
    - every scenario written for a planted bug catches that bug, and the suite
-     as a whole catches all of them. At v2.4 it does not: see the end of
-     the results.
+     as a whole catches all of them.
 
    The formal proof is the second judge for anything a scenario reveals in
    a thread's datapath: a divergence found by a directed test would be
@@ -56,7 +55,7 @@ found and closed, and how the result is kept honest.
 ## Results
 
 The random trials run 120,000 cycles (400 programs of 300). The directed
-suite is 19 scenarios, each run under 3 seeds for a few hundred cycles.
+suite is 21 scenarios, each run under 3 seeds for a few hundred cycles.
 
 | Cross bin | Random trials | Directed suite |
 |---|---:|---:|
@@ -83,44 +82,48 @@ simultaneous-access cases a FIFO is most likely to get wrong. Random trials
 hit them 3 and 4 times in 120,000 cycles; the directed suite hits them
 hundreds of times.
 
-Planted RTL bugs caught by the directed suite (33 of the 37; the random
-trials catch all 37, the slowest in program 191 of 400):
+Planted RTL bugs caught by the directed suite (all 37; random trials
+needed up to 191 programs to catch the slowest):
 
 | Bug | Directed scenarios that catch it |
 |---|---:|
-| X never decrements (thread 1) | 2 of 19 |
-| Wait timeout ignores its budget (thread 1) | 3 of 19 |
-| Delay field ignored (thread 1) | 5 of 19 |
-| SET writes one pin too many (thread 1) | 4 of 19 |
-| PUSH not right-justified (thread 1) | 3 of 19 |
-| Pin priority inverted | 1 of 19 |
-| Thread 1 fetches from thread 0's PC | 19 of 19 |
-| CHAIN moves a word into a full FIFO | 3 of 19 |
-| PUSH ignores the IN shift direction (thread 1) | 1 of 19 |
-| Synchroniser bypass read with inverted polarity | 3 of 19 |
-| A jump ignores PAGE | 1 of 19 |
-| A host write lands in a running thread's memory | 1 of 19 |
-| No hold after a write to a thread's memory | 1 of 19 |
-| Autopull fetches from an empty FIFO | 1 of 19 |
-| Autopush pushes into a full FIFO | 2 of 19 |
-| The CRC register ignores the shift direction | 1 of 19 |
-| The CRC register keeps following after it is read | 1 of 19 |
-| The buffer plays into a full FIFO | 2 of 19 |
-| The buffer plays past its end | 2 of 19 |
-| A recording buffer lets the host pop as well | 1 of 19 |
-| A word is played in the cycle after a write | 1 of 19 |
-| The sampler takes a cycle's two samples in the wrong order | 1 of 19 |
-| The sampler accepts an edge one sample too soon | 1 of 19 |
-| The sampler passes bits on before the sync word | 1 of 19 |
-| The sampler keeps its carrier after a bit time with no edge | 1 of 19 |
-| The sampler's pulse shows on the wrong pin | 2 of 19 |
-| The sampler's prescaler counts one cycle too many | 1 of 19 |
-| The prescaled sampler takes both of a cycle's samples | 1 of 19 |
-| The sampler's pin shift is ignored | 1 of 19 |
-| The prescaled sampler's pulse lasts one cycle, not until the next sample | 1 of 19 |
-| The sampler takes a stuff bit out one bit late | 1 of 19 |
-| The sampler drops the bit after a run whatever its level | 1 of 19 |
-| A stuff bit does not start the next run | 2 of 19 |
+| X never decrements (thread 1) | 2 of 21 |
+| Wait timeout ignores its budget (thread 1) | 3 of 21 |
+| Delay field ignored (thread 1) | 5 of 21 |
+| SET writes one pin too many (thread 1) | 4 of 21 |
+| PUSH not right-justified (thread 1) | 3 of 21 |
+| Pin priority inverted | 1 of 21 |
+| Thread 1 fetches from thread 0's PC | 21 of 21 |
+| CHAIN moves a word into a full FIFO | 3 of 21 |
+| PUSH ignores the IN shift direction (thread 1) | 1 of 21 |
+| Synchroniser bypass read with inverted polarity | 4 of 21 |
+| A jump ignores PAGE | 1 of 21 |
+| A host write lands in a running thread's memory | 1 of 21 |
+| No hold after a write to a thread's memory | 1 of 21 |
+| Autopull fetches from an empty FIFO | 1 of 21 |
+| Autopush pushes into a full FIFO | 2 of 21 |
+| The CRC register ignores the shift direction | 1 of 21 |
+| The CRC register keeps following after it is read | 1 of 21 |
+| The buffer plays into a full FIFO | 2 of 21 |
+| The buffer plays past its end | 2 of 21 |
+| A recording buffer lets the host pop as well | 1 of 21 |
+| A word is played in the cycle after a write | 1 of 21 |
+| The sampler takes a cycle's two samples in the wrong order | 1 of 21 |
+| The sampler accepts an edge one sample too soon | 1 of 21 |
+| The sampler passes bits on before the sync word | 1 of 21 |
+| The sampler keeps its carrier after a bit time with no edge | 1 of 21 |
+| The sampler's pulse shows on the wrong pin | 2 of 21 |
+| The sampler's prescaler counts one cycle too many | 1 of 21 |
+| The prescaled sampler takes both of a cycle's samples | 1 of 21 |
+| The sampler's pin shift is ignored | 1 of 21 |
+| The prescaled sampler's pulse lasts one cycle, not until the next sample | 1 of 21 |
+| The sampler takes a stuff bit out one bit late | 1 of 21 |
+| The sampler drops the bit after a run whatever its level | 1 of 21 |
+| A stuff bit does not start the next run | 2 of 21 |
+| XOR computes OR | 1 of 21 |
+| Capture ignores its mask | 1 of 21 |
+| Capture ignores its trigger | 1 of 21 |
+| Capture writes its quiet-time word a cycle early | 1 of 21 |
 
 Three bugs and the two scenarios written for them (one jumps between
 pages, one rewrites a thread's program while it is stopped, while it
@@ -133,18 +136,12 @@ edge on the last sample at which it must still be ignored. The last seven
 bugs and one scenario came with v2.3's settings for it: a line sampled
 once every three cycles, eight samples to the bit, with stuff bits to
 take out after runs of five at both levels, a run that goes on past five,
-the recovered bit shown two pins from the line, and one late edge.
-
-**v2.4's four bugs have no directed scenario.** v2.4 added a bitwise ALU
-and on-chip capture, and four planted bugs with them: XOR computed as OR,
-and capture ignoring its mask, ignoring its trigger, or wrapping its time
-count early. No scenario was written for them, so the check that the suite
-catches every planted bug fails on the first, `Alu_xor_uses_or`, and that
-failure is recorded in `sim/test_closure.ml` as the test's expected output,
-which keeps the build green. The random trials catch all four (the early
-wrap in program 191 of 400), and the SAT proof refutes each with a
-counterexample. Closing the gap means writing scenarios for them, as the
-ninth scenario did for the synchroniser below.
+the recovered bit shown two pins from the line, and one late edge. Four
+bugs and two scenarios came with v2.4: the bitwise ALU run on values that
+share 1 bits, in both threads, so XOR, AND and OR all differ; and one
+capture that must ignore its trigger pin at the wrong level, record the
+watched pin's edges and not the unwatched pin's, and then write one word
+after 256 quiet cycles.
 
 **The checks rejected a generated test.** The first version of the
 streaming scenario used two-instruction loops for both producer and
@@ -164,6 +161,14 @@ delay changed what the thread did. That is a gap in the suite, and the
 closure check that every bug is caught failed the build. The ninth
 scenario, which reads every pin on every cycle with half of them bypassing
 the synchroniser, closes it.
+
+**The check was overridden once.** v2.4's bitwise ALU and capture went in
+with their four planted bugs and no scenario for them. The closure check
+failed on the first, `Alu_xor_uses_or`, and that failure was recorded as
+the test's expected output, so the build stayed green while the suite
+missed four bugs. An audit of these documents against the tests found it,
+and the two v2.4 scenarios above close it. The lesson is the same as
+before: a check only works if its failures are fixed, not accepted.
 
 ## Why this design
 

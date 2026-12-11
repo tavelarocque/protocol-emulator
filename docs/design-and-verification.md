@@ -256,7 +256,7 @@ flowchart TB
     model -- "tested: all 65,536 words,<br/>two random states each" --> sstep
     sstep --> score --> stop
     stop -- "PROVED: one clock equal<br/>from every state (SAT)" --> rtl
-    model -- "tested: lockstep, 400 random<br/>programs + 19 directed" --> rtl
+    model -- "tested: lockstep, 400 random<br/>programs + 21 directed" --> rtl
     rtl -- "Hardcaml generator;<br/>CI checks it is current" --> v
     v -- "PROVED: equal on every pin<br/>after reset (Yosys)" --> gl
     fw -- "run on model, RTL<br/>and gates" --> oracles
@@ -314,7 +314,7 @@ every register of the bit sampler, and the random host rewrites the
 buffer's and the sampler's registers as a trial runs. Sixteen cross bins
 (two threads on one pin, CHAIN in the same cycle as a pull, a wait
 expiring on a divided thread, and so on) are closed by directed scenarios,
-19 of them now.
+21 of them now.
 
 **The memories.** In the OCaml tests and in both proofs, a program memory
 is a description in flip-flops of what the SRAM macro does: it registers
@@ -528,6 +528,7 @@ Thirteen of these are told in full in [`bug-ledger.md`](bug-ledger.md).
 | "PUSH stalls on a full RX FIFO" never happened in random testing | functional coverage failing the build |
 | An AI-written scenario ran phase-locked and never hit the bins it claimed | the closure check |
 | No directed scenario caught a synchroniser bug | the closure check (requires every planted bug caught) |
+| v2.4's four planted bugs went in with no directed scenario; the closure check failed on the first, and the failure was recorded as the test's expected output, so the build stayed green | an audit of these documents against the tests; two scenarios now catch all four |
 | The project's SPI slave model dropped a preloaded response on deselect; the I2C checker was too strict about the edge before STOP | the oracles disagreeing with the firmware, with the oracle at fault |
 | The first v1.4 build missed 50 MHz by 0.14 ns at the slow corner | static timing analysis |
 | A third-party USB device (usbhostslave's usbDevice example) never toggled DATA0/DATA1 on IN packets, so the second packet of a descriptor repeated DATA1 | the chip's host driver, which checks the toggle as USB 1.1 (8.6) requires; at full speed, as published, the descriptor fits one packet, so it never showed. Fixed in the vendored copy, marked and documented |

@@ -79,53 +79,43 @@ let%expect_test "the directed suite catches every planted bug" =
     let catchers = List.filter Directed.all ~f:catches in
     if List.is_empty catchers then raise_s [%message "mutant survived" name];
     printf "%-28s caught by %d of %d\n" name (List.length catchers) (List.length Directed.all));
-  [%expect.unreachable]
-[@@expect.uncaught_exn {|
-  (* CR expect_test_collector: This test expectation appears to contain a backtrace.
-     This is strongly discouraged as backtraces are fragile.
-     Please change this test to not include a backtrace. *)
-  ("mutant survived" Alu_xor_uses_or)
-  Raised at Base__Error.raise in file "src/error.ml" (inlined), line 9, characters 21-37
-  Called from Base__Error.raise_s in file "src/error.ml", line 10, characters 26-47
-  Called from Pe_test__Test_closure.(fun) in file "sim/test_closure.ml", line 80, characters 35-76
-  Called from Base__List0.iter in file "src/list0.ml", line 66, characters 4-7
-  Called from Pe_test__Test_closure.(fun) in file "sim/test_closure.ml", lines 66-81, characters 2-95
-  Called from Ppx_expect_runtime__Test_block.Configured.dump_backtrace in file "runtime/test_block.ml", line 142, characters 10-28
-
-  Trailing output
-  ---------------
-  Xdec_never_decrements        caught by 2 of 19
-  Wait_timeout_ignores_budget  caught by 3 of 19
-  Delay_field_ignored          caught by 5 of 19
-  Set_pins_count_off_by_one    caught by 4 of 19
-  Push_not_right_justified     caught by 3 of 19
-  Pin_priority_inverted        caught by 1 of 19
-  Fetch_port_crossed           caught by 19 of 19
-  Chain_ignores_full           caught by 3 of 19
-  Push_ignores_in_direction    caught by 1 of 19
-  Sync_bypass_inverted         caught by 3 of 19
-  Jump_ignores_page            caught by 1 of 19
-  Write_lands_while_running    caught by 1 of 19
-  No_hold_after_write          caught by 1 of 19
-  Autopull_ignores_empty       caught by 1 of 19
-  Autopush_ignores_full        caught by 2 of 19
-  Crc_ignores_direction        caught by 1 of 19
-  Crc_read_keeps_running       caught by 1 of 19
-  Play_ignores_full            caught by 2 of 19
-  Play_past_end                caught by 2 of 19
-  Record_keeps_host_pop        caught by 1 of 19
-  Play_after_write             caught by 1 of 19
-  Sampler_samples_swapped      caught by 1 of 19
-  Sampler_blank_one_short      caught by 1 of 19
-  Sampler_passes_before_sync   caught by 1 of 19
-  Sampler_keeps_carrier        caught by 1 of 19
-  Sampler_pulse_on_wrong_pin   caught by 2 of 19
-  Sampler_prescale_one_long    caught by 1 of 19
-  Sampler_prescaled_takes_both caught by 1 of 19
-  Sampler_shift_ignored        caught by 1 of 19
-  Sampler_pulse_not_held       caught by 1 of 19
-  Sampler_stuff_one_late       caught by 1 of 19
-  Sampler_stuff_drops_any      caught by 1 of 19
-  Sampler_stuff_bit_not_counted caught by 2 of 19
-  |}]
+  [%expect {|
+    Xdec_never_decrements        caught by 2 of 21
+    Wait_timeout_ignores_budget  caught by 3 of 21
+    Delay_field_ignored          caught by 5 of 21
+    Set_pins_count_off_by_one    caught by 4 of 21
+    Push_not_right_justified     caught by 3 of 21
+    Pin_priority_inverted        caught by 1 of 21
+    Fetch_port_crossed           caught by 21 of 21
+    Chain_ignores_full           caught by 3 of 21
+    Push_ignores_in_direction    caught by 1 of 21
+    Sync_bypass_inverted         caught by 4 of 21
+    Jump_ignores_page            caught by 1 of 21
+    Write_lands_while_running    caught by 1 of 21
+    No_hold_after_write          caught by 1 of 21
+    Autopull_ignores_empty       caught by 1 of 21
+    Autopush_ignores_full        caught by 2 of 21
+    Crc_ignores_direction        caught by 1 of 21
+    Crc_read_keeps_running       caught by 1 of 21
+    Play_ignores_full            caught by 2 of 21
+    Play_past_end                caught by 2 of 21
+    Record_keeps_host_pop        caught by 1 of 21
+    Play_after_write             caught by 1 of 21
+    Sampler_samples_swapped      caught by 1 of 21
+    Sampler_blank_one_short      caught by 1 of 21
+    Sampler_passes_before_sync   caught by 1 of 21
+    Sampler_keeps_carrier        caught by 1 of 21
+    Sampler_pulse_on_wrong_pin   caught by 2 of 21
+    Sampler_prescale_one_long    caught by 1 of 21
+    Sampler_prescaled_takes_both caught by 1 of 21
+    Sampler_shift_ignored        caught by 1 of 21
+    Sampler_pulse_not_held       caught by 1 of 21
+    Sampler_stuff_one_late       caught by 1 of 21
+    Sampler_stuff_drops_any      caught by 1 of 21
+    Sampler_stuff_bit_not_counted caught by 2 of 21
+    Alu_xor_uses_or              caught by 1 of 21
+    Capture_ignores_mask         caught by 1 of 21
+    Capture_ignores_trigger      caught by 1 of 21
+    Capture_delta_wraps_early    caught by 1 of 21
+    |}]
 ;;

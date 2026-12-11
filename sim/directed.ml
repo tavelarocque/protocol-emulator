@@ -38,6 +38,7 @@ let make
   ?(rates = [ 0, 0; 0, 0 ])
   ?(buffer = Scenario.no_buffer)
   ?(sampler = Isa.Sampler_config.off)
+  ?(capture = Isa.Capture_config.off)
   ?(pins = Scenario.Random_pins)
   ?(cycles = 400)
   ~name
@@ -65,7 +66,7 @@ let make
       ; writes
       ; rates
       ; buffer
-      ; capture = Isa.Capture_config.off
+      ; capture
       ; sampler
       ; sampler_random = false
       ; pins
@@ -666,6 +667,82 @@ lp:     in pins, 1 [6]
     ]
 ;;
 
+(* v2.4's bitwise ALU on both threads, with X and Y sharing 1 bits so that
+   XOR, AND and OR all give different answers, each result fed to the next
+   and shown on the pins. Thread 0 writes X, thread 1 writes Y. *)
+let alu =
+  make
+    ~name:"alu: xor, and, or and not on overlapping values, both threads"
+    ~target:[ "Alu_xor_uses_or" ]
+    [ ( 0
+      , {|
+lp:     set x, 21
+        set y, 15
+        xor x, y
+        and y, x
+        or x, y
+        not y
+        xor y, x
+        mov pins, x
+        jmp lp
+|}
+      , { cfg with out_base = 0; out_count = 4 } )
+    ; ( 20
+      , {|
+lp:     set y, 27
+        set x, 14
+        xor y, x
+        or x, y
+        and y, x
+        not x, y
+        xor x, x
+        mov pins, y
+        jmp lp
+|}
+      , { cfg with out_base = 4; out_count = 4 } )
+    ]
+;;
+
+(* v2.4's on-chip capture of the pins into the packet buffer, watching
+   pins 0 and 7 and waiting for pin 7 to go high. In turn: 30 cycles with
+   pin 7 low, which must not start it; pin 7 high, which does; pin 0
+   toggling, a word for each edge; pin 1 toggling, which is not watched and
+   must write nothing; then the pins held for 320 cycles, so that the only
+   word is the one after 256 quiet cycles. The threads read the pins and
+   are not in the way: capture uses no FIFO. *)
+let capture =
+  let level c =
+    if c < 30
+    then 0
+    else if c < 60
+    then 0x80
+    else if c < 100
+    then 0x80 lor ((c / 5) land 1)
+    else if c < 140
+    then 0x80 lor (((c / 5) land 1) lsl 1)
+    else 0x80
+  in
+  let wave = Array.init 460 ~f:(fun c -> level c, level c) in
+  make
+    ~name:"capture: a trigger, watched and unwatched edges, then a long quiet"
+    ~target:[ "Capture_ignores_mask"; "Capture_ignores_trigger"; "Capture_delta_wraps_early" ]
+    ~modes:all_input
+    ~buffer:{ Scenario.no_buffer with mode = Capture; first = 0; length = 64 }
+    ~capture:{ mask = 0x81; trig_pin = 7; trig_level = true; trig_en = true }
+    ~pins:(Wave wave)
+    ~cycles:(Array.length wave)
+    [ ( 0
+      , {|
+lp:     in pins, 8
+        jmp lp
+|}
+      , { cfg with in_base = 0; threshold = 16; autopush = true } )
+    ; 20, {|
+lp:     jmp lp
+|}, cfg
+    ]
+;;
+
 let all =
   [ pin_fight
   ; chain_backpressure
@@ -686,6 +763,8 @@ let all =
   ; buffer_write_then_play
   ; sampler_receives
   ; sampler_prescaled
+  ; alu
+  ; capture
   ]
 ;;
 
