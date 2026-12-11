@@ -10487,3 +10487,150 @@ async def test_onchip_capture(dut):
 
     small_st = await read_small_status()
     assert small_st["triggered"] and small_st["done"] and small_st["words"] == 2, small_st
+
+
+# --- Four threads (v2.5) ---------------------------------------------------
+#
+# Four protocols on the four threads at once, each from its own program
+# memory and each judged by sigrok's decoder for it; then a check that one
+# thread's pin timing does not depend on what the other three are doing.
+
+FOUR_I2S_START = 8  # more.I2sTx.START (Firmware.i2s_tx_start)
+
+
+def four_thread_setup(chip, run=(0, 1, 2, 3)):
+    """UART on P0 (thread 0), Wiegand on P1 and P2 (thread 1), DMX512 on
+    P3 (thread 2) and I2S on P4 to P6 (thread 3), each program in its own
+    thread's memory and each TX FIFO filled before any thread starts.
+    Returns what each was given, for the judges."""
+    uart_divisor, uart_data = 16, [0x55, 0xA3, 0x0F]
+    facility, card = 0x9C, 0xB1E5
+    data = [(facility >> (7 - k)) & 1 for k in range(8)] + [(card >> (15 - k)) & 1 for k in range(16)]
+    wiegand = [sum(data[:12]) & 1] + data + [1 ^ (sum(data[12:]) & 1)]
+    dmx_start, dmx_slots = 0x00, [0xC3, 0x5A]
+    i2s_frames = [(0x1234, 0xABCD), (0x8001, 0x7FFE)]
+    chip.stop()
+    for t, name in enumerate(["uart_tx", "wiegand_tx", "dmx_tx", "i2s_tx"]):
+        chip.load(firmware(name), threads=(t,))
+    chip.configure(thread=0, out_base=0, set_base=0)
+    chip.configure(thread=1, set_base=1, set_count=2, threshold=16, clkdiv=10_000_000 // 40_000)
+    chip.configure(thread=2, out_base=3, set_base=3, threshold=9)
+    chip.configure(thread=3, start=FOUR_I2S_START, sideset_base=4, sideset_count=2, out_base=6,
+                   out_count=1, threshold=16, out_msb_first=True, clkdiv=4)
+    fifo = {
+        0: [uart_divisor - 4] + uart_data,
+        1: [len(wiegand) - 1, sum(b << i for i, b in enumerate(wiegand[:16])),
+            sum(b << i for i, b in enumerate(wiegand[16:]))],
+        2: [10_000_000 // 250_000 - 4, 1 | (dmx_start << 1)] + [s << 1 for s in dmx_slots],
+        3: [w for frame in i2s_frames for w in frame],
+    }
+    for t, words in fifo.items():
+        for w in words:
+            chip.write(pe.TX_FIFO + chip.bank(t), w)
+    # As each driver does: UART and I2S pins drive from the start; Wiegand's
+    # and DMX512's firmware raises its lines before those pins drive them.
+    early = {0: pe.PUSH_PULL, 4: pe.PUSH_PULL, 5: pe.PUSH_PULL, 6: pe.PUSH_PULL}
+    chip.set_pin_modes(early)
+    chip.run(threads=run)
+    chip.set_pin_modes({**early, 1: pe.PUSH_PULL, 2: pe.PUSH_PULL, 3: pe.PUSH_PULL})
+    return {"uart": (uart_divisor, uart_data), "wiegand": wiegand,
+            "dmx": [dmx_start] + dmx_slots, "i2s": i2s_frames}
+
+
+@cocotb.test(timeout_time=400, timeout_unit="ms")
+async def test_four_protocols_four_threads(dut):
+    """UART, Wiegand, DMX512 and I2S on threads 0 to 3 at once, each read
+    back by sigrok's decoder for it."""
+    await reset(dut)
+    trace = pin_trace(dut, tx=0, d0=1, d1=2, dmx=3, sck=4, ws=5, sd=6)
+    chip = pe.Chip(sim_port(dut))
+
+    @bridge
+    def start():
+        given = four_thread_setup(chip)
+        # One more I2S frame closes the last checked sample on its WS edge.
+        chip.push(0, thread=3)
+        chip.push(0, thread=3)
+        return given
+
+    given = await start()
+    await ClockCycles(dut.clk, 300_000)  # the 26 Wiegand bits take 26 ms
+    trace.stop()
+    assert int(dut.uo_out.value) & 0b10010 == 0b10010, "threads 0 and 1 reported running"
+    if not sigrok.available():
+        return
+    # One trace holds seven lines, so each decoder is told its channels by name.
+    divisor, uart_data = given["uart"]
+    got = [b for _, b in uart_bytes(trace, "tx", 10_000_000 // divisor)]
+    assert got == uart_data, f"UART (thread 0): sent {uart_data}, sigrok read {got}"
+    want = "".join(map(str, given["wiegand"]))
+    frames = [t for t in texts(trace.decode("wiegand:d0=d0:d1=d1:bitwidth_ms=1")) if " bits " in t]
+    assert frames == [f"26 bits {want}"], f"Wiegand (thread 1): {frames}"
+    breaks = [a for a, b in trace.low_pulses("dmx") if b - a >= 920]
+    assert len(breaks) == 1, f"DMX512 (thread 2): {len(breaks)} breaks"
+    names = texts(trace.decode("dmx512:dmx=dmx", start=breaks[0]))
+    assert names[:2] == ["Break", "MAB"], names[:4]
+    slots = [int(t.split(" / ")[0]) for t in names if " / 0x" in t]
+    assert slots == given["dmx"] and not [t for t in names if "nvalid" in t], \
+        f"DMX512 (thread 2): sent {given['dmx']}, sigrok read {slots}"
+    want_i2s = [f"{side} channel: {v:08x}" for frame in given["i2s"]
+                for side, v in zip(("Left", "Right"), frame)]
+    found_i2s = trace.decode("i2s:sck=sck:ws=ws:sd=sd")
+    got_i2s = texts(found_i2s)[:4]
+    assert got_i2s == want_i2s, f"I2S (thread 3): {got_i2s}"
+    # Each judge must notice one fault forced on its own line.
+    a = uart_bytes(trace, "tx", 10_000_000 // divisor)[0][0]
+    forced = [b for _, b in uart_bytes(trace.forced("tx", a, a + divisor, 0), "tx",
+                                       10_000_000 // divisor)]
+    assert forced != uart_data, "UART: a forced data bit went unnoticed"
+    a = trace.low_pulses("d0")[0][0]
+    wrong = texts(trace.forced("d1", a, a + 500, 0).decode("wiegand:d0=d0:d1=d1:bitwidth_ms=1"))
+    assert f"26 bits {want}" not in wrong, "Wiegand: both lines low at once went unnoticed"
+    stop = next(a for a, _, t in trace.decode("dmx512:dmx=dmx", start=breaks[0]) if t == "Stop bit")
+    wrong = texts(trace.forced("dmx", stop, stop + 40, 0).decode("dmx512:dmx=dmx", start=breaks[0]))
+    assert [t for t in wrong if "nvalid" in t], "DMX512: a missing stop bit went unnoticed"
+    wrong = texts(trace.forced("sd", found_i2s[0][0], found_i2s[0][1], 1)
+                  .decode("i2s:sck=sck:ws=ws:sd=sd"))
+    assert wrong[0] == "Left channel: 0000ffff", f"I2S: a forced data line went unnoticed: {wrong[:2]}"
+
+
+@cocotb.test(timeout_time=200, timeout_unit="ms")
+async def test_four_threads_timing_isolation(dut):
+    """Thread 0's pin, cycle by cycle from the cycle it starts, is the same
+    whether it runs alone or beside three busy threads: no thread's timing
+    depends on another's."""
+    cycles = 3000
+
+    async def run_thread0(others):
+        await reset(dut)
+        chip = pe.Chip(sim_port(dut))
+        seen, started = [], []
+
+        async def record():
+            while len(seen) < cycles:
+                await RisingEdge(dut.clk)
+                if not started and (int(dut.uo_out.value) >> 1) & 1:
+                    started.append(True)
+                if started:
+                    seen.append(((int(dut.uio_out.value) & 1), int(dut.uio_oe.value) & 1))
+
+        recorder = cocotb.start_soon(record())
+
+        @bridge
+        def start():
+            four_thread_setup(chip, run=(0, 1, 2, 3) if others else (0,))
+            if others:  # keep the other three busy while thread 0 runs
+                for _ in range(3):
+                    chip.push(0x5A5A, thread=3)
+
+        await start()
+        await recorder
+        return seen
+
+    alone = await run_thread0(others=False)
+    beside = await run_thread0(others=True)
+    assert len(alone) == len(beside) == cycles
+    edges = sum(1 for a, b in zip(alone, alone[1:]) if a != b)
+    assert edges >= 10, f"thread 0's UART made only {edges} changes in {cycles} cycles"
+    first = next((k for k, (a, b) in enumerate(zip(alone, beside)) if a != b), None)
+    assert first is None, f"thread 0's pin differs at cycle {first}: alone {alone[first]}, beside {beside[first]}"
