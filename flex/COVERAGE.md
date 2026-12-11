@@ -49,6 +49,10 @@ tests run on the RTL and on the post-layout gate netlist. The 26 census
 programs and 3 pilot programs among the 68 passed their hidden tests on the
 reference model, and all of them run on the Hardcaml RTL in CI, matching the
 reference model cycle for cycle ([`run_on_chip.py`](run_on_chip.py)).
+Round 3 then rebuilt blind the five of the 68 that only the repository's own
+tests had run (cJTAG, J1850 VPW, SIRC, SLE 44xx and SDQ); all five passed
+([`RESULTS3.md`](RESULTS3.md)), and they run on the RTL in CI too. Their
+chip-level tests came first, so those stay the first evidence below.
 
 ## Every protocol
 
@@ -67,7 +71,7 @@ The output of `python3 flex/coverage.py --fetch`, its summary line first.
 | `can` | DSView and sigrok | runs | chip-level test in `test/test.py` |
 | `can_fd` | DSView | runs | round 2, `flex/census2/can_fd/` |
 | `cec` | DSView and sigrok | runs | chip-level test in `test/test.py` |
-| `cjtag` | DSView and sigrok | runs | chip-level test in `test/test.py` |
+| `cjtag` | DSView and sigrok | runs | chip-level test in `test/test.py`; round 3: pass, `flex/census3/A/cjtag/` |
 | `dali` | DSView and sigrok | runs | chip-level test in `test/test.py` |
 | `dcf77` | DSView and sigrok | runs | round 1, `flex/census/dcf77/` |
 | `dmx512` | DSView and sigrok | runs | chip-level test in `test/test.py` |
@@ -86,7 +90,7 @@ The output of `python3 flex/coverage.py --fetch`, its summary line first.
 | `ir_nec` | DSView and sigrok | runs | chip-level test in `test/test.py` |
 | `ir_rc5` | DSView and sigrok | runs | chip-level test in `test/test.py` |
 | `ir_rc6` | DSView and sigrok | runs | chip-level test in `test/test.py` |
-| `ir_sirc` | DSView and sigrok | runs | chip-level test in `test/test.py` |
+| `ir_sirc` | DSView and sigrok | runs | chip-level test in `test/test.py`; round 3: pass, `flex/census3/A/sirc/` |
 | `jtag` | DSView and sigrok | runs | chip-level test in `test/test.py` |
 | `lfast` | DSView and sigrok | runs | chip-level test in `test/test.py` |
 | `lpc` | DSView and sigrok | runs | round 1, `flex/census/lpc/` |
@@ -108,12 +112,12 @@ The output of `python3 flex/coverage.py --fetch`, its summary line first.
 | `qspi` | DSView | runs | round 2, `flex/census2/qspi/` |
 | `rc_encode` | DSView and sigrok | runs | round 1, `flex/census/rc_encode/` |
 | `rgb_led_ws281x` | DSView and sigrok | runs | chip-level test in `test/test.py` |
-| `sae_j1850_vpw` | DSView and sigrok | runs | chip-level test in `test/test.py` |
+| `sae_j1850_vpw` | DSView and sigrok | runs | chip-level test in `test/test.py`; round 3: pass, `flex/census3/A/j1850_vpw/` |
 | `sda2506` | DSView and sigrok | runs | round 1, `flex/census/sda2506/` |
 | `sdcard_sd` | DSView and sigrok | runs | round 1, `flex/census/sdcard_sd/` |
-| `sdq` | DSView and sigrok | runs | chip-level test in `test/test.py` |
+| `sdq` | DSView and sigrok | runs | chip-level test in `test/test.py`; round 3: pass, `flex/census3/A/sdq/` |
 | `seven_segment` | DSView and sigrok | runs | round 1, `flex/census/seven_segment/` |
-| `sle44xx` | DSView and sigrok | runs | chip-level test in `test/test.py` |
+| `sle44xx` | DSView and sigrok | runs | chip-level test in `test/test.py`; round 3: pass, `flex/census3/A/sle4442/` |
 | `spdif` | DSView and sigrok | runs | pilot, `flex/pilot/spdif/` |
 | `spi` | DSView and sigrok | runs | chip-level test in `test/test.py` |
 | `st7735` | DSView and sigrok | runs | pilot, `flex/pilot/st7735/` |

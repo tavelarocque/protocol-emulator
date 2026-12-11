@@ -6,8 +6,8 @@ on:
 
 jobs:
   census_rtl:
-    # Runs all 45 passing blind census firmware hand-ins (Round 1, Round 2
-    # Part A, and Round 2 Part B) and the 3 pilot programs on the actual
+    # Runs all 50 passing blind census firmware hand-ins (Round 1, Round 2
+    # Parts A and B, and Round 3 Part A) and the 3 pilot programs on the actual
     # Hardcaml RTL through the chip's SPI slave port and packet buffer,
     # checking cycle-for-cycle pin and RX word equivalence against the
     # reference model.

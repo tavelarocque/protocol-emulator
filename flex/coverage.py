@@ -18,7 +18,7 @@ cJTAG this repository runs, "smart_qspi" is Quad SPI. Each protocol is then
 matched to its evidence, which this script finds in the repository rather
 than taking from a list: a chip-level test in test/test.py that hands the
 pins to that decoder, or a census or pilot hand-in under flex/ with its
-result as RESULTS.md and RESULTS2.md report it.
+result as RESULTS.md, RESULTS2.md and RESULTS3.md report it.
 
   python3 flex/coverage.py --fetch            # clone the two newer catalogues
   python3 flex/coverage.py --cli DIR --lsd DIR --dsview DIR [--markdown FILE]
@@ -81,6 +81,13 @@ CENSUS = {
         "st7789")},
     "pxx1": ("round 2", "fail", "flex/census2/pxx1"),
     "ir_irmp": ("round 2", "no judge", "flex/census2/ir_irmp"),
+    # flex/RESULTS3.md, round 3 part A (flex/census3/A/<dir>/): rebuilt blind
+    # after the repository's own chip-level tests ran them
+    "cjtag": ("round 3", "pass", "flex/census3/A/cjtag"),
+    "sae_j1850_vpw": ("round 3", "pass", "flex/census3/A/j1850_vpw"),
+    "ir_sirc": ("round 3", "pass", "flex/census3/A/sirc"),
+    "sle44xx": ("round 3", "pass", "flex/census3/A/sle4442"),
+    "sdq": ("round 3", "pass", "flex/census3/A/sdq"),
 }
 
 
@@ -179,9 +186,11 @@ def main():
         elif proto in CENSUS:
             stage, result, folder = CENSUS[proto]
             assert os.path.isdir(os.path.join(ROOT, folder)), folder
-            if result != "pass" and proto in tested:
+            if (result != "pass" or stage == "round 3") and proto in tested:
                 # A census result stands as reported; a chip-level test that
-                # came after it is the evidence that the protocol runs.
+                # came after it is the evidence that the protocol runs. Round
+                # 3 rebuilt blind protocols whose chip-level tests came first,
+                # so those tests stay the first evidence.
                 rows.append((proto, where, "runs", f"chip-level test in `test/test.py`; "
                              f"{stage}: {result}, `{folder}/`"))
                 continue

@@ -37,9 +37,10 @@ protocols it was not designed for. Protocols this project picked cannot
 answer that, so the answer here comes from lists and judges it did not
 write.
 
-**A blind census.** Two pre-registered rounds, with rules fixed and pushed
-before each draw ([`PREREG.md`](../flex/PREREG.md),
-[`PREREG2.md`](../flex/PREREG2.md)), took protocols from sigrok's and
+**A blind census.** Three pre-registered rounds, with rules fixed and pushed
+before each attempt and each draw ([`PREREG.md`](../flex/PREREG.md),
+[`PREREG2.md`](../flex/PREREG2.md), [`PREREG3.md`](../flex/PREREG3.md)),
+took protocols from sigrok's and
 DSView's decoder lists, and in one part from this repository's own, in an
 order set by a public randomness beacon wherever there was a draw. For
 each one, an AI examiner in a fresh session wrote a task sheet and a
@@ -51,20 +52,22 @@ recorded pins to the catalogue's own decoder and checked the timing limits
 the decoder does not. The agents stand in for a newcomer who has only the
 documents; section 4 says how they were run.
 
-| Blind census ([`RESULTS.md`](../flex/RESULTS.md), [`RESULTS2.md`](../flex/RESULTS2.md)) | Passed | Predicted in advance |
+| Blind census ([`RESULTS.md`](../flex/RESULTS.md), [`RESULTS2.md`](../flex/RESULTS2.md), [`RESULTS3.md`](../flex/RESULTS3.md)) | Passed | Predicted in advance |
 |---|---|---|
 | Round 1: 20 drawn from sigrok's list (2 need more than 8 pins) | 18 of 18 attempted | 12 to 16 of 20 |
 | Round 2, Part A: every remaining sigrok and DSView decoder | 8 of 9 attempted | 6 to 9 of 10 |
 | **Protocols chosen by the outside lists** | **26 of 27 attempted** | |
 | Round 2, Part B: 20 of this repository's own protocols, rebuilt blind | 19 of 20 (CAN as a transmitter only) | 17 to 20 of 20 |
-| All blind hand-ins | 45 of 47 | |
+| Round 3, Part A: the 5 catalogue protocols no round had written blind, programmers from another company's model | 5 of 5 | 4 or 5 of 5 |
+| All blind hand-ins | 50 of 52 | |
 
 Eight protocols were named in advance as the likeliest to fail. The six
 that fit on 8 pins (FlexRay, LPC, AC'97, the SD card's native bus, FSI and
 CAN FD) all passed; the other two, the Z80 and Intel 8048 memory buses,
-need 11 and 14 parallel lines. A blind program took a median of 18
-simulator runs (6 to 46) from task sheet to hand-in. Of the 47 hand-ins, 26
-only transmit, 19 also read the line, and 2 only receive.
+need 11 and 14 parallel lines. Round 3 named Compact JTAG as its likeliest
+to fail; it passed, at 195 instructions. A blind program took a median of 17
+simulator runs (6 to 46) from task sheet to hand-in. Of the 52 hand-ins, 28
+only transmit, 22 also read the line, and 2 only receive.
 
 One thing narrowed Part A's list. On 24 November, a day after round 1's
 rules were pushed and two days before round 2's, the repository added its
@@ -73,13 +76,13 @@ sigrok list (caliper, cJTAG, J1850 VPW, LFAST, PJDL, SDQ, SIRC, SLE 44xx and
 XY2-100). Round 2's rules leave out protocols the repository already runs,
 so Part A's list had 10 protocols rather than 19. Four of the nine (caliper,
 PJDL, LFAST, XY2-100) were later drawn for Part B and rebuilt blind, and
-passed; the other five have only the repository's own tests.
+passed. Round 3 rebuilt the other five blind, and all five passed.
 
 **Then the whole catalogue.** sigrok and DSView ship decoders for 72
 protocols read from pins. Four are parallel buses of 11 to 16 lines, wider
 than the chip's 8 pins. **All of the other 68 run as firmware on the
-chip, in simulation, each judged by the catalogue's own decoder**: 29
-written blind (26 in the census, 3 in its pilot), the other 39 in the
+chip, in simulation, each judged by the catalogue's own decoder**: 34
+written blind (31 in the census, 3 in its pilot), the other 34 only in the
 repository's chip-level tests.
 [`COVERAGE.md`](../flex/COVERAGE.md) lists every protocol with its
 evidence, and CI recomputes the count from the repository on every push.
@@ -111,15 +114,16 @@ adds.
 
 1. **The census as a verification method.** It measures flexibility
    instead of asserting it, and its own instruments are checked: each hidden
-   test had to reject broken waveforms before use, and was then run against
-   mutated copies of the passing programs, rejecting 190 of 225 (84%), with
-   every survivor traced. Predictions were recorded before the results,
-   round 2's transcripts were audited for reads outside the kit, and an
+   test had to reject broken waveforms before use, and rounds 1 and 2's were
+   then run against mutated copies of the passing programs, rejecting 190 of
+   225 (84%), with every survivor traced. Predictions were recorded before
+   the results, rounds 2 and 3's transcripts were audited for reads outside
+   the kit, and an
    ablation ran the first eight protocols five times each, once on the full
    chip and twice each without the delay field and without side-set (40 of
-   40 passed, some programs at twice the length). Finally, all 45 passing
+   40 passed, some programs at twice the length). Finally, all 50 passing
    hand-ins and the pilot's 3 programs replay on the Hardcaml RTL through
-   the SPI port, matching the reference model cycle for cycle (48 of 48).
+   the SPI port, matching the reference model cycle for cycle (53 of 53).
 2. **Judges this project did not write, with a planted fault.** Of 134
    chip-level tests, 106 hand the recorded pins to an outside decoder
    (sigrok's, or for 34 protocols one it does not ship, fetched at a fixed
@@ -154,9 +158,9 @@ them in full.
 | Flexibility | |
 |---|---|
 | Catalogue protocols that fit 8 pins and run as firmware, judged by the catalogue's decoder | **68 of 68** (72 in the catalogues, 4 too wide) |
-| Protocols with a program of their own on the chip, one per specification | 79 (50 in the repository's tests, 29 written blind) |
+| Protocols with a program of their own on the chip, one per specification | 79 (50 in the repository's tests, 5 of them since rebuilt blind; 29 first written blind) |
 | Protocols in the repository's chip-level tests | 101 (those 50, and 51 devices such as EEPROMs, radios and sensors, driven through the same engines) |
-| Blind hand-ins passing | 26 of 27 on protocols the outside lists chose; 45 of 47 with Part B; 48 of 48 programs match the RTL cycle for cycle |
+| Blind hand-ins passing | 26 of 27 on protocols the outside lists chose; 50 of 52 in all three rounds; 53 of 53 programs match the RTL cycle for cycle |
 
 | Verification | |
 |---|---|
@@ -178,8 +182,9 @@ emulated board: nothing has run on an FPGA or on silicon, and 50 MHz rests
 on static timing analysis. The Ethernet receiver needs a clean, short link
 and has been tested only against a sender written here; USB is low speed
 and host only. Receiving is the thinner side of the blind evidence: only 2
-of the 47 hand-ins only receive, and the blind kit's simulator could not
-configure the bit sampler. The census was judged on the reference model,
+of the 52 hand-ins only receive, and the kit for rounds 1 and 2 could not
+configure the bit sampler; round 3's second part, ten receivers with a kit
+that can, has not run yet. The census was judged on the reference model,
 and its programmers were AI agents, not people (section 4). The rest is in
 section 7 of the report.
 
@@ -196,15 +201,43 @@ and capacitance warnings before submitting; making the pre-registered
 blind census the headline evidence; and the direction of the demo page.
 
 AI also ran two parts of the verification. In the census, the examiners
-and programmers were AI agents, the programmers of the same model family
-as the assistant, each in a fresh session; the programmers never saw the
-repository, so they stand in for a newcomer with only the documents, and a
-person remains the better test. In coverage closure, the assistant read the
+and programmers were AI agents, each in a fresh session; the programmers
+never saw the repository, so they stand in for a newcomer with only the
+documents, and a person remains the better test. In rounds 1 and 2 the
+programmers were Claude, the same model family as the assistant, which
+could share its blind spots about the documents it wrote. In coverage closure, the assistant read the
 random tests' coverage report and wrote directed scenarios for the gaps,
 judged by the reference model
 ([`coverage-closure.md`](coverage-closure.md)). A second model, Google's
 Gemini, reviewed some changes and audited the counts in these documents
 against the repository.
+
+**How round 3's programs were made.** Round 3 changed the programmer to
+answer that gap ([`RESULTS3.md`](../flex/RESULTS3.md)). Its five Part A
+programs (Compact JTAG, J1850 VPW, Sony SIRC, the SLE 4442 card and SDQ)
+were written by Google's Gemini, model Gemini 4 Neon, run through Google's
+Antigravity agent environment, one session at a time. Each session opened
+in a folder outside the repository holding only the task sheet,
+[`isa.md`](isa.md) and the simulator, with round 2's programmer brief word
+for word, and handed in once; each took 6 to 10 minutes and 14 to 17
+simulator runs. The examiners, who wrote each task sheet and hidden test
+from the public specification and the outside decoder, and the reviewer,
+who read every sheet and test before any programmer started, were fresh
+Claude sessions, as before. The assistant ran the round as organiser: it
+built the kits, launched each session, judged each hand-in with its hidden
+test on five seeds, and read every transcript. No hand-in was edited.
+Every programmer stayed inside its folder, and an audit of the examiners'
+and reviewer's transcripts found no read of the firmware or host driver.
+The departures, each reported in full in `RESULTS3.md`: the examiners took
+pins and clocks from the repository's tests, where the README gives none
+(all five pins match those tests, and every clock but Compact JTAG's 50
+MHz); the review found two values copied from tests, a SIRC address and
+receiver hold and an SDQ session, and both were changed before any
+attempt; a message was typed into the Compact JTAG programmer's session a
+minute after its hand-in, and changed no file; and SIRC's judge loads
+IRMP's library, which the examiner compiled on macOS from sigrok's
+unchanged source. Whether this repository is in Gemini's training data is
+not known.
 
 None of this asks you to trust the AI's judgement. The protocols are
 judged by decoders and device models other people wrote, and the proofs
@@ -223,7 +256,7 @@ catalogue count on every push.
 | Architecture and instruction set | [`isa.md`](isa.md), [`info.md`](info.md), [`firmware.md`](firmware.md) |
 | Assembler, simulator, example programs | `model/asm.ml`, `bin/pe_sim.ml`, [`examples/`](../examples) |
 | Timing checker, and every loop's time | [`timing/timing.ml`](../timing/timing.ml), [`examples/TIMING.md`](../examples/TIMING.md) |
-| Flexibility evidence | [`flex/COVERAGE.md`](../flex/COVERAGE.md), [`flex/RESULTS.md`](../flex/RESULTS.md), [`flex/RESULTS2.md`](../flex/RESULTS2.md) |
+| Flexibility evidence | [`flex/COVERAGE.md`](../flex/COVERAGE.md), [`flex/RESULTS.md`](../flex/RESULTS.md), [`flex/RESULTS2.md`](../flex/RESULTS2.md), [`flex/RESULTS3.md`](../flex/RESULTS3.md) |
 | Verification write-up | [`design-and-verification.md`](design-and-verification.md), [`verification-layers.md`](verification-layers.md) |
 | Interactive demo and playground | [`demo.html`](demo.html), [`playground.html`](playground.html) |
 | Host and program loading | [`info.md`](info.md); `host/protocol_emulator.py` and the other drivers in `host/` |

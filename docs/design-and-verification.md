@@ -18,7 +18,7 @@ pieces. The instruction set is in [`isa.md`](isa.md), the datasheet in
 | C3 | The gate-level netlist behaves like the RTL | Formal equivalence of the post-layout netlist and the generated Verilog (Yosys, in CI after every layout); the cocotb suite rerun on the netlist; LVS | Proof, from the first cycle after a reset, on every output pin and every pin of the three memories, whatever the memories hold; Hardcaml's Verilog generation and the SRAM macro itself are trusted (section 7) |
 | C4 | The chip meets timing at every clock the tests run it at: 10 MHz for most protocols, 12 MHz for USB, 40 for Ethernet, 48 for MVB and 50 for LFAST | Static timing analysis of the 8x4 layout at a 20 ns target (50 MHz), three corners; 3-corner SDF cell-delay gate simulations (`gl_sdf`, 33/33 runs) | Setup and hold met at every corner, with +0.50 ns of setup slack at the slow one and +0.12 ns of hold slack at the fast one, and no slew or capacitance violation at any (section 7). Eleven core tests also pass on the post-layout netlist annotated with extracted cell `IOPATH` delays across fast, slow and typical SDF corners; wire delays and setup/hold checks still rest on OpenSTA |
 | C5 | A real host can drive it | The demo board's MicroPython driver, run unchanged against the chip in cocotb, and in MicroPython on an emulated demo board (rp2040js running Tiny Tapeout's firmware) wired to the RTL: 8/8 scenarios (UART, I2C, SPI controller and device, JTAG, SWD, 1-Wire and PS/2) plus timed USB handshakes against device models (CAN does not run there yet; the drivers added since v2.0 run there against a chip that only records what it is asked, and must ask the same as under CPython) | Tests in simulation and emulation; not yet run on hardware |
-| C6 | The chip runs protocols it was not designed for | Every protocol in sigrok's and DSView's catalogues that is decoded from pins and fits 8 pins: all 68 of 68 run as firmware, each judged by the catalogue's own decoder; 29 of them programmed blind on v2.3 from the instruction-set document alone ([`COVERAGE.md`](../flex/COVERAGE.md), section 2) | Complete over two outside lists, recomputed in CI; the blind programs were judged on the reference model and match the RTL cycle for cycle. `pxx1`, which failed in round 2 on v2.3, now runs on-chip via v2.4's 1-cycle `xor` instruction (`test_pxx1`) |
+| C6 | The chip runs protocols it was not designed for | Every protocol in sigrok's and DSView's catalogues that is decoded from pins and fits 8 pins: all 68 of 68 run as firmware, each judged by the catalogue's own decoder; 34 of them programmed blind from the instruction-set document alone, 29 on v2.3 and 5 on v2.4 ([`COVERAGE.md`](../flex/COVERAGE.md), section 2) | Complete over two outside lists, recomputed in CI; the blind programs were judged on the reference model and match the RTL cycle for cycle. `pxx1`, which failed in round 2 on v2.3, now runs on-chip via v2.4's 1-cycle `xor` instruction (`test_pxx1`) |
 | C7 | A program's timing can be read off its listing | Every instruction takes one tick plus its delay unless it stalls (C1 makes that the chip's behaviour); the timing checker follows every path through each loop and adds the ticks, and fails assembly when a declared `@period` does not hold ([`timing/timing.ml`](../timing/timing.ml), every firmware loop in [`examples/TIMING.md`](../examples/TIMING.md)) | Exact for paths that do not wait on a pin or a FIFO; the checker is tested against the reference model on 190,550 loop turns of 300 random programs, not proved |
 
 ## 2. Design
@@ -219,13 +219,18 @@ passed ([`RESULTS.md`](../flex/RESULTS.md)). A second pre-registered round
 added the remaining upstream sigrok and DSView decoders (Part A: 8 of 9
 attempted passed; `pxx1` failed CRC, `ir_irmp` had no runnable judge) and
 20 of the repository's own-firmware protocols rebuilt blind in drand order
-(Part B: 19 of 20 passed; `usb_ls` failed RX). Combined across both rounds,
-45 of 47 attempted protocols passed with 190 of 225 (84%) single-number
-mutants rejected, and all 45 passing hand-ins (and the pilot's 3 programs)
-also run on the Hardcaml RTL in CI through the chip's SPI slave port and
-packet buffer, matching cycle-for-cycle on pin events and RX words
-(`census_rtl` job). Together with the repository's own tests, the two
-rounds cover sigrok's and DSView's catalogues completely: of the 68
+(Part B: 19 of 20 passed; `usb_ls` failed RX). A third round
+([`PREREG3.md`](../flex/PREREG3.md), [`RESULTS3.md`](../flex/RESULTS3.md))
+gave the five catalogue protocols no round had written blind (`cjtag`,
+`sae_j1850_vpw`, `ir_sirc`, `sle44xx`, `sdq`) to programmers from another
+company's model, Google's Gemini, on v2.4: Part A, 5 of 5 passed, against
+a prediction of 4 or 5; its Part B, ten receivers, has not run yet. Across
+the three rounds, 50 of 52 attempted protocols passed; rounds 1 and 2's
+hidden tests rejected 190 of 225 (84%) single-number mutants; and all 50
+passing hand-ins (and the pilot's 3 programs) also run on the Hardcaml RTL
+in CI through the chip's SPI slave port and packet buffer, matching
+cycle-for-cycle on pin events and RX words (`census_rtl` job). Together
+with the repository's own tests, the rounds cover sigrok's and DSView's catalogues completely: of the 68
 protocols in them that are decoded from pins and fit 8 pins, all 68 run,
 each judged by the catalogue's own decoder: `pxx1`, which failed in round
 2, runs on v2.4's bitwise ALU in the chip-level tests. `ir_irmp`, out of
@@ -745,7 +750,7 @@ make -C test/board_emu && cd test/board_emu && node run_board.mjs && node run_us
 The setup is in the [README](../README.md). In the GitHub Actions run
 for the v2.4 layout, the OCaml job took about 63 minutes, about 40 of
 them the proof of the packet buffer's memory, and the cocotb suite about
-52. The 48/48 `census_rtl` job took about 7 minutes, and `board` about 12.
+52. The `census_rtl` job, then 48 programs, took about 7 minutes, and `board` about 12.
 The layout itself took about 44 minutes; the gate-level rerun of the
 cocotb suite took about 3 hours 18 minutes, and the 3-corner `gl_sdf`
 cell-delay job about 1 hour 45 minutes. The RTL-to-netlist proof with its

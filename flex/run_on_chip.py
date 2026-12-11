@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: © 2026 Tave La Rocque
 # SPDX-License-Identifier: Apache-2.0
-"""Run all 45 passing blind census firmware hand-ins (Round 1, Round 2 Part A,
-and Round 2 Part B) and the 3 programs of the census pilot on the actual
+"""Run all 50 passing blind census firmware hand-ins (Round 1, Round 2 Parts A
+and B, and Round 3 Part A) and the 3 programs of the census pilot on the actual
 Hardcaml RTL (or post-layout gate netlist) through the chip's SPI slave port
 and packet buffer, and compare both pin events (cycle-for-cycle) and RX words
 against the reference model
@@ -11,7 +11,7 @@ against the reference model
 Usage:
   python3 flex/run_on_chip.py [--gates] [--all] [--check-model] [PROTOCOL ...]
 
-By default runs all 45 passing blind-census hand-ins and the 3 pilot programs. Pass --check-model to
+By default runs all 50 passing blind-census hand-ins and the 3 pilot programs. Pass --check-model to
 validate assembly, reference model execution, and RX quiescence locally
 without invoking iverilog/cocotb.
 """
@@ -90,7 +90,8 @@ def _i2c_target_stim():
     return stim
 
 
-# All 45 passing blind-census hand-ins (18 Round 1 + 8 Round 2 Part A + 19 Round 2 Part B)
+# All 50 passing blind-census hand-ins (18 Round 1 + 8 Round 2 Part A + 19 Round 2 Part B
+# + 5 Round 3 Part A)
 # and the 3 pilot programs.
 # Each entry is (round_dir, tx_words, stimulus_events, cycles).
 CASES = {
@@ -387,6 +388,79 @@ CASES = {
         [],
         5_000,
     ),
+    # --- Round 3 Part A (flex/census3/A/<name>/handin/, 5 protocols): each task
+    # sheet's example, its words, stimulus and cycles as its hidden test makes them ---
+    "cjtag": (
+        "flex/census3/A/cjtag/handin",
+        [0x2004, 0x000E, 0x1020, 0x0000, 0x0000],
+        [
+            (0, 0xFF), (4462, 0xFD), (4503, 0xFF), (4612, 0xFD), (4653, 0xFF), (4762, 0xFD),
+            (4803, 0xFF), (6262, 0xFD), (6303, 0xFF), (6862, 0xFD), (6903, 0xFF), (7012, 0xFD),
+            (7053, 0xFF), (7162, 0xFD), (7203, 0xFF), (7462, 0xFD), (7503, 0xFF), (7612, 0xFD),
+            (7653, 0xFF), (7762, 0xFD), (7803, 0xFF), (7912, 0xFD), (7953, 0xFF), (8062, 0xFD),
+            (8103, 0xFF), (8212, 0xFD), (8253, 0xFF), (8362, 0xFD), (8403, 0xFF), (8512, 0xFD),
+            (8553, 0xFF), (8662, 0xFD), (8703, 0xFF), (8812, 0xFD), (8853, 0xFF), (9112, 0xFD),
+            (9153, 0xFF), (9712, 0xFD), (9753, 0xFF), (10012, 0xFD), (10053, 0xFF), (10162, 0xFD),
+            (10203, 0xFF), (10462, 0xFD), (10503, 0xFF),
+        ],
+        11_950,
+    ),
+    "j1850_vpw": (
+        "flex/census3/A/j1850_vpw/handin",
+        [0x0048, 0x006B, 0x0010, 0x0041, 0x0100],
+        [],
+        88_080,
+    ),
+    "sirc": (
+        "flex/census3/A/sirc/handin",
+        [0x000C, 0x0013, 0x0004],
+        [],
+        500_000,
+    ),
+    "sle4442": (
+        "flex/census3/A/sle4442/handin",
+        [0x0100, 0x0230, 0x00FC],
+        [
+            (0, 0xFF), (2270, 0xFB), (2645, 0xFF), (2895, 0xFB), (3645, 0xFF), (3895, 0xFB),
+            (4145, 0xFF), (4895, 0xFB), (5395, 0xFF), (5645, 0xFB), (7395, 0xFF), (7645, 0xFB),
+            (8395, 0xFF), (8645, 0xFB), (9395, 0xFF), (9645, 0xFB), (10145, 0xFF), (17145, 0xFB),
+            (17395, 0xFF), (17645, 0xFB), (17895, 0xFF), (18395, 0xFB), (18645, 0xFF), (18895, 0xFB),
+            (19145, 0xFF), (20145, 0xFB), (21145, 0xFF), (21645, 0xFB), (22645, 0xFF), (23395, 0xFB),
+            (24895, 0xFF),
+        ],
+        26_750,
+    ),
+    "sdq": (
+        "flex/census3/A/sdq/handin",
+        [0x0100, 0x027C],
+        [
+            (0, 0xFF), (7300, 0xFE), (8800, 0xFF), (18845, 0xFE), (19340, 0xFF), (19605, 0xFE),
+            (20100, 0xFF), (21125, 0xFE), (21620, 0xFF), (21885, 0xFE), (22380, 0xFF), (22645, 0xFE),
+            (23140, 0xFF), (23405, 0xFE), (23900, 0xFF), (25685, 0xFE), (26180, 0xFF), (28725, 0xFE),
+            (29220, 0xFF), (29485, 0xFE), (29980, 0xFF), (30245, 0xFE), (30740, 0xFF), (31005, 0xFE),
+            (31500, 0xFF), (32525, 0xFE), (33020, 0xFF), (33285, 0xFE), (33780, 0xFF), (34805, 0xFE),
+            (35300, 0xFF), (38605, 0xFE), (39100, 0xFF), (40125, 0xFE), (40620, 0xFF), (40885, 0xFE),
+            (41380, 0xFF), (41645, 0xFE), (42140, 0xFF), (42405, 0xFE), (42900, 0xFF), (43165, 0xFE),
+            (43660, 0xFF), (43925, 0xFE), (44420, 0xFF), (44685, 0xFE), (45180, 0xFF), (45445, 0xFE),
+            (45940, 0xFF), (47725, 0xFE), (48220, 0xFF), (48485, 0xFE), (48980, 0xFF), (49245, 0xFE),
+            (49740, 0xFF), (50005, 0xFE), (50500, 0xFF), (50765, 0xFE), (51260, 0xFF), (51525, 0xFE),
+            (52020, 0xFF), (52285, 0xFE), (52780, 0xFF), (53045, 0xFE), (53540, 0xFF), (53805, 0xFE),
+            (54300, 0xFF), (54565, 0xFE), (55060, 0xFF), (55325, 0xFE), (55820, 0xFF), (56085, 0xFE),
+            (56580, 0xFF), (56845, 0xFE), (57340, 0xFF), (57605, 0xFE), (58100, 0xFF), (58365, 0xFE),
+            (58860, 0xFF), (59125, 0xFE), (59620, 0xFF), (59885, 0xFE), (60380, 0xFF), (60645, 0xFE),
+            (61140, 0xFF), (63685, 0xFE), (64180, 0xFF), (74020, 0xFE), (75520, 0xFF), (103045, 0xFE),
+            (103540, 0xFF), (105325, 0xFE), (105820, 0xFF), (108365, 0xFE), (108860, 0xFF), (109125, 0xFE),
+            (109620, 0xFF), (112165, 0xFE), (112660, 0xFF), (112925, 0xFE), (113420, 0xFF), (113685, 0xFE),
+            (114180, 0xFF), (114445, 0xFE), (114940, 0xFF), (115965, 0xFE), (116460, 0xFF), (117485, 0xFE),
+            (117980, 0xFF), (118245, 0xFE), (118740, 0xFF), (119005, 0xFE), (119500, 0xFF), (119765, 0xFE),
+            (120260, 0xFF), (120525, 0xFE), (121020, 0xFF), (121285, 0xFE), (121780, 0xFF), (122045, 0xFE),
+            (122540, 0xFF), (122805, 0xFE), (123300, 0xFF), (123565, 0xFE), (124060, 0xFF), (125845, 0xFE),
+            (126340, 0xFF), (126605, 0xFE), (127100, 0xFF), (130405, 0xFE), (130900, 0xFF), (131925, 0xFE),
+            (132420, 0xFF), (132685, 0xFE), (133180, 0xFF), (136485, 0xFE), (136980, 0xFF), (138765, 0xFE),
+            (139260, 0xFF),
+        ],
+        143_520,
+    ),
 }
 
 
@@ -511,7 +585,7 @@ def first_diff(a, b, label="event"):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--gates", action="store_true", help="run on post-layout gate netlist (GATES=yes)")
-    ap.add_argument("--all", action="store_true", help="run all 45 passing blind-census protocols and the 3 pilot programs (default)")
+    ap.add_argument("--all", action="store_true", help="run all 50 passing blind-census protocols and the 3 pilot programs (default)")
     ap.add_argument("--check-model", action="store_true", help="verify assembly, reference output, and RX quiescence locally without RTL sim")
     ap.add_argument("protocols", nargs="*", help="specific protocol names to run")
     args = ap.parse_args()

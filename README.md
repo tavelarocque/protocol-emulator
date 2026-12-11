@@ -16,7 +16,7 @@ slow one ([`docs/metrics.md`](docs/metrics.md)).
 
 **Every protocol in two outside decoder catalogues that fits its 8 pins,
 68 of 68, runs as firmware on the chip in simulation**, each judged by
-the catalogue's own decoder; 29 of them were written blind, in fresh
+the catalogue's own decoder; 34 of them have been written blind, in fresh
 sessions that had never seen this repository.
 
 This project was built with AI tools: most of the RTL, firmware, tests and
@@ -69,11 +69,12 @@ each, and CI recomputes it from the repository on every push.
 | Parallel buses wider than 8 pins (GPIB, IEEE-488, Z80, Intel 8048) | 4 |
 | Run on the chip, as firmware, judged by the catalogue's decoder | **68 of 68** |
 
-29 of the 68 were written blind on v2.3 (26 in the census, 3 in its pilot),
-in fresh sessions with only the instruction-set document and the simulator.
-Across all 45 passing blind hand-ins, a session needed a median of 18
+34 of the 68 have been written blind, in fresh sessions with only the
+instruction-set document and the simulator: 29 on v2.3 (26 in the census, 3
+in its pilot) and 5 on v2.4 in round 3.
+Across all 50 passing blind hand-ins, a session needed a median of 17
 simulator runs (6 to 46) to get from a task sheet to a program that passed a
-hidden test it never saw, and the programs ran a median of 59 instructions
+hidden test it never saw, and the programs ran a median of 62 instructions
 (13 to 247).
 
 ## Protocols nobody here chose
@@ -102,9 +103,9 @@ were made is set out in [`docs/submission.md`](docs/submission.md).
 Removing a feature never made a protocol impossible. Without the delay
 field some programs doubled in length; without side-set one protocol that
 moves two lines at once was 31 to 64 percent slower. The original sessions
-ran on the reference model; all 45 passing hand-ins across both rounds, and
-the pilot's 3 programs, also run on the Hardcaml RTL in CI (`census_rtl`)
-through the SPI port and packet buffer, matching the reference model
+ran on the reference model; all 50 passing hand-ins across the three
+rounds, and the pilot's 3 programs, also run on the Hardcaml RTL in CI
+(`census_rtl`) through the SPI port and packet buffer, matching the reference model
 cycle-for-cycle on both pin events and RX words. The
 draw, every task sheet, hidden test and hand-in, and every departure from
 the rules are in [`flex/RESULTS.md`](flex/RESULTS.md).
@@ -117,14 +118,19 @@ repository's own protocols, drawn at random, blind, in fresh sessions that
 never saw its firmware: 19 of 20 passed, CAN as a transmitter only. The two
 failures, FrSky PXX1 and low-speed USB, are reported in full.
 
+Round 3 ([`flex/RESULTS3.md`](flex/RESULTS3.md), rules in
+[`flex/PREREG3.md`](flex/PREREG3.md)): the 5 catalogue protocols no earlier
+round had written blind, each written from the documents alone, passed 5 of 5.
+
 ## What else runs
 
 Counted strictly, one protocol per specification and only where the chip
 runs a program of its own for it, **79 protocols have firmware of their
-own**: 50 in this repository's chip-level tests and 29 written blind in the
-census and its pilot. Apart from the census, 101 protocols run in the
-chip-level tests: those 50, and 51 device protocols, MIDI, LIN, Modbus RTU
-and 48 devices (a TPM 2.0 among them), on the I2C, SPI, Microwire, UART,
+own**: 50 in this repository's chip-level tests (5 of them since rebuilt
+blind) and 29 first written blind in the census and its pilot. Apart from
+the census, 101 protocols run in the chip-level tests: those 50, and 51
+device protocols, MIDI, LIN, Modbus RTU and 48 devices (a TPM 2.0 among
+them), on the I2C, SPI, Microwire, UART,
 1-Wire, JTAG and MDIO engines with the framing in the driver. The 48
 devices are tests of those engines against real parts' maps, not protocols
 of their own. RC-6, Qi, EM4100 and Morse run twice: with the whole frame
@@ -270,10 +276,11 @@ Assembly for each is in [`examples/`](examples); descriptions and limits
 are in [`docs/firmware.md`](docs/firmware.md). Each thread has 256 words;
 the largest engine, the EM4100 tag, uses 119, the MVB train bus 112, and
 Ethernet transmit 70.
-The 45 passing blind-census hand-ins across both rounds and the pilot's 3
-programs are not in this table: their programs, task sheets and hidden
-tests are in [`flex/census/`](flex/census), [`flex/census2/`](flex/census2)
-and [`flex/pilot/`](flex/pilot), and CI (`census_rtl`) runs all 48 on the
+The 50 passing blind-census hand-ins across the three rounds and the
+pilot's 3 programs are not in this table: their programs, task sheets and hidden
+tests are in [`flex/census/`](flex/census), [`flex/census2/`](flex/census2),
+[`flex/census3/`](flex/census3) and [`flex/pilot/`](flex/pilot), and CI
+(`census_rtl`) runs all 53 on the
 Hardcaml RTL against the reference model.
 
 | Protocol | Role | Instructions | Checked against |
@@ -404,7 +411,7 @@ a bug.
 | Is every instruction defined? | Yes, all 65,536 words | exhaustive round trips, and the spec's datapath matched on every word |
 | Do the protocols work? | Each judged by an independent oracle | third-party device models and sigrok's decoders in cocotb, on the RTL and the gate netlist |
 | Do the protocols hold up with post-layout cell delays? | 33/33 runs across 3 corners | 11 core protocol and driver tests annotated with extracted post-layout SDF cell `IOPATH` delays across fast, slow and typical corners (`gl_sdf`); wire delays and setup/hold are covered by OpenSTA |
-| Do the blind-census programs run on the RTL? | 48 of 48: 45 passing hand-ins and the pilot's 3 programs | every passing hand-in from both rounds, and the pilot's programs, loaded over SPI into the Hardcaml RTL, matching the reference model cycle-for-cycle on pins and RX words (`census_rtl`) |
+| Do the blind-census programs run on the RTL? | 53 of 53: 50 passing hand-ins and the pilot's 3 programs | every passing hand-in from the three rounds, and the pilot's programs, loaded over SPI into the Hardcaml RTL, matching the reference model cycle-for-cycle on pins and RX words (`census_rtl`) |
 | Does the host driver work? | The same file, unchanged | in cocotb, then in MicroPython on an emulated board (rp2040js) wired to the RTL |
 | Would the tests notice a bug? | 404 planted bugs, all caught | kept in the repo; the suite fails if one survives |
 | Did the random tests reach everything? | Coverage is counted | any instruction, stall or timeout never seen fails the build |
