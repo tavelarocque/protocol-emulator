@@ -46,7 +46,8 @@ found and closed, and how the result is kept honest.
      fails;
    - the directed suite alone closes every cross bin;
    - every scenario written for a planted bug catches that bug, and the suite
-     as a whole catches all of them.
+     as a whole catches all of them. At v2.4 it does not: see the end of
+     the results.
 
    The formal proof is the second judge for anything a scenario reveals in
    a thread's datapath: a divergence found by a directed test would be
@@ -59,22 +60,22 @@ suite is 19 scenarios, each run under 3 seeds for a few hundred cycles.
 
 | Cross bin | Random trials | Directed suite |
 |---|---:|---:|
-| pins: both threads write the same pin | 5,248 | 399 |
-| chain: move into thread 1 TX holding 0 | 179 | 12 |
-| chain: move into thread 1 TX holding 1 | 58 | 36 |
-| chain: move into thread 1 TX holding 2 | 45 | 33 |
-| chain: move into thread 1 TX holding 3 | 78 | 1,230 |
+| pins: both threads write the same pin | 5,693 | 399 |
+| chain: move into thread 1 TX holding 0 | 167 | 12 |
+| chain: move into thread 1 TX holding 1 | 56 | 36 |
+| chain: move into thread 1 TX holding 2 | 42 | 33 |
+| chain: move into thread 1 TX holding 3 | 81 | 1,230 |
 | chain: move in a cycle thread 1 pulls | **3** | 420 |
 | chain: move in a cycle thread 0 pushes | **4** | 558 |
-| chain: thread 0 PUSH stalled behind a full chain | 1,040 | 1,626 |
-| divider: timed wait expires on a divided thread | 450 | 42 |
-| divider: delay counted on a divided thread | 10,447 | 534 |
-| divider: side-set on a divided thread | 15,374 | 780 |
-| enable: disabled during a delay | 198 | 9 |
-| enable: disabled during a timed wait | 43 | 6 |
-| enable: disabled between divider ticks | 211 | 6 |
-| side-set: driven during a stall | 38,071 | 351 |
-| fifo: both threads stalled on FIFOs | 1,029 | 1,176 |
+| chain: thread 0 PUSH stalled behind a full chain | 872 | 1,626 |
+| divider: timed wait expires on a divided thread | 584 | 42 |
+| divider: delay counted on a divided thread | 10,103 | 534 |
+| divider: side-set on a divided thread | 15,426 | 780 |
+| enable: disabled during a delay | 191 | 9 |
+| enable: disabled during a timed wait | 63 | 6 |
+| enable: disabled between divider ticks | 198 | 6 |
+| side-set: driven during a stall | 38,133 | 351 |
+| fifo: both threads stalled on FIFOs | 877 | 1,176 |
 
 The two bins random testing almost never reached, a word crossing the chain
 in the same cycle that thread 1 pulls or thread 0 pushes, are the
@@ -82,8 +83,8 @@ simultaneous-access cases a FIFO is most likely to get wrong. Random trials
 hit them 3 and 4 times in 120,000 cycles; the directed suite hits them
 hundreds of times.
 
-Planted RTL bugs caught by the directed suite (all 33; random trials needed
-up to 23 programs to catch the slowest):
+Planted RTL bugs caught by the directed suite (33 of the 37; the random
+trials catch all 37, the slowest in program 191 of 400):
 
 | Bug | Directed scenarios that catch it |
 |---|---:|
@@ -133,6 +134,17 @@ bugs and one scenario came with v2.3's settings for it: a line sampled
 once every three cycles, eight samples to the bit, with stuff bits to
 take out after runs of five at both levels, a run that goes on past five,
 the recovered bit shown two pins from the line, and one late edge.
+
+**v2.4's four bugs have no directed scenario.** v2.4 added a bitwise ALU
+and on-chip capture, and four planted bugs with them: XOR computed as OR,
+and capture ignoring its mask, ignoring its trigger, or wrapping its time
+count early. No scenario was written for them, so the check that the suite
+catches every planted bug fails on the first, `Alu_xor_uses_or`, and that
+failure is recorded in `sim/test_closure.ml` as the test's expected output,
+which keeps the build green. The random trials catch all four (the early
+wrap in program 191 of 400), and the SAT proof refutes each with a
+counterexample. Closing the gap means writing scenarios for them, as the
+ninth scenario did for the synchroniser below.
 
 **The checks rejected a generated test.** The first version of the
 streaming scenario used two-instruction loops for both producer and
