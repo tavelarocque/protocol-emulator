@@ -7,7 +7,10 @@ the linked URL.
 ## What this changes in the project
 
 The literature points at concrete next steps, in rough order of value per
-hour:
+hour. This list was written early in the project, when a program was 32
+words; items 2, 3 and 4 have since been done
+([`verification-layers.md`](verification-layers.md)), and the instruction
+set is at v2.4:
 
 1. **Shrink failing random programs to minimal reproducers**, as TestRIG does
    with QuickCheck [V1]. Our differential test currently reports the first
@@ -114,7 +117,7 @@ hour:
   Real-Time Applications*, ICALEPCS 2019.
   https://proceedings.jacow.org/icalepcs2019/papers/wempr003.pdf
   Measured PRU latency and jitter; keep program and data on the
-  deterministic path, as our flop-based program memory does.
+  deterministic path, as our SRAM program memory does.
 - [P3] Ubicom/Scenix SX *Virtual Peripherals* (community mirror).
   https://pic.hallikainen.org/techref/scenix/virtperf.htm
   The original software-peripheral idea, and its flaw: one shared CPU
@@ -138,7 +141,7 @@ hour:
   comes back.
 - [P9] *Pico-PIO-USB* (open source). https://github.com/sekigon-gonnoc/Pico-PIO-USB
   USB low/full speed in 3 PIO state machines and 32 instructions: a budget
-  for our USB stretch goal.
+  to compare with our USB host's 49.
 - [P10] *rv003usb* (open source). https://github.com/cnlohr/rv003usb
   Software low-speed USB and how tight its timing is.
 - [P11] *Pico-10BASE-T* (open source). https://github.com/kingyoPiyo/Pico-10BASE-T

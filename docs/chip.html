@@ -169,7 +169,7 @@ footer a { color: var(--copper); }
   <header>
     <h1>Protocol Emulator<small>tt_um_tavelarocque_protocol_emulator · ISA v1.4 · two threads · IHP SG13 130 nm · 8×4 Tiny Tapeout tiles</small></h1>
     <div class="specs" aria-label="Layout results">
-      <span class="lbl">latest layout, two threads (the layout submitted)</span>
+      <span class="lbl">the v1.4 layout, an earlier one (the submitted v2.4 layout is not rendered here)</span>
       <span class="chip">17,925 std cells</span>
       <span class="chip">20.8% of the tiles</span>
       <span class="chip">rated <b>10 MHz</b> (~80 ns slack)</span>
@@ -256,7 +256,8 @@ footer a { color: var(--copper); }
 
   <section class="card">
     <p class="eyebrow">Verification</p>
-    <h2>How the chip is checked</h2>
+    <h2>How the chip was checked at v1.4</h2>
+    <p>The counts on this page are v1.4's. The current ones, for v2.4, are in <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/verification-layers.md" target="_blank" rel="noopener">docs/verification-layers.md</a>.</p>
     <p>Every behaviour is defined by an executable reference model (<code>model/isa.ml</code>) written for clarity and with no dependency on the hardware, so the two cannot share a bug. Everything else is checked against it, against independent protocol devices, or against a separately written specification.</p>
     <div class="vgrid" id="vgrid"></div>
     <p class="eyebrow" style="margin-top:14px">Planted RTL bugs, all caught by random testing, the directed suite and the proof</p>

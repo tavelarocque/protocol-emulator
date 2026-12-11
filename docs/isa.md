@@ -219,6 +219,19 @@ SRAM: it answers a cycle after it is asked, and in a cycle in which it is
 written it is not asked, so nothing is played in the cycle after a write.
 Reset does not clear it.
 
+**On-chip capture (v2.4).** Set to mode 3, the buffer records the 8
+protocol pins itself, every clock cycle, without either thread or FIFO.
+`CAP_CTRL` chooses which pins are watched and an optional trigger: a pin
+and a level to wait for. When the capture starts (at once, or when the
+trigger pin reaches its level) it writes one word; after that it writes
+one each time a watched pin changes, and one after 256 cycles without a
+change. Each word is `{delta[7:0], pins[7:0]}`: the levels of all 8 pins,
+and the cycles since the previous word, less one. It stops when the
+pointer reaches the end; `CAP_STATUS` and `uo_out[7]` then show that it is
+done, and the host reads the words back a word at a time with the buffer
+off. No FIFO is touched, so both threads can run a protocol while their
+pins are recorded.
+
 ### The bit sampler
 
 One block of hardware in front of the threads, for line codes too fast for
@@ -589,6 +602,14 @@ and bits still in the OSR.
 **`set dst, value`** writes a 5-bit immediate to `pins` (`set_count` pins
 from `set_base`), `x`, `y` or `page` (the value modulo 4).
 
+**`xor dst, src`, `and dst, src`, `or dst, src`, `not dst, src`** (v2.4)
+combine `x` and `y` bit by bit in one cycle: `dst` becomes `dst` XOR, AND
+or OR `src`, or for `not` the complement of `src`; `not dst` complements
+`dst` in place. Each operand is `x` or `y`, so `xor x, x` clears X. They
+are encoded in opcode `111`, which before v2.4 was only `nop`; `nop`
+(`0xE000`) is unchanged. They were added for FrSky PXX1, whose CRC takes a
+byte at a time from a table (`pxx1_crc` in `model/firmware.ml`).
+
 Every write of several pins, by `set pins`, `out pins`, `mov pins` or
 side-set, puts bit k of the value on pin `base + k`, wrapping from P7 to
 P0. No instruction inverts a pin: a program that toggles one keeps the
@@ -618,6 +639,9 @@ the host:
   pointer, and sets it playing into a thread or recording from one
 - sets the bit sampler's pin, timing and sync word, and reads whether it
   has a carrier
+- sets the packet buffer capturing the pins (v2.4): which pins, and an
+  optional trigger; it reads whether the capture has started and whether
+  it is done, which `uo_out[7]` also shows
 - reads status (FIFO levels, PCs)
 
 The register map is in `docs/info.md` and `hw/top.ml`.

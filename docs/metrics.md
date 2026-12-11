@@ -114,7 +114,10 @@ the target kept: it leaves a margin that 16 does not. The lesson from v1.4
 stands, that slack within about a nanosecond moves from one layout run to
 the next, so 62.5 MHz is not claimed. 50 MHz is what static timing
 analysis says the layout can do, not something a test has shown: the
-simulations have no gate delays in them, whatever clock they run.
+simulations then had no gate delays in them, whatever clock they ran.
+Since v2.3, `gl_sdf` runs 11 tests on the netlist with each cell's delay
+from the layout, at all three corners, but without the wires' delays or
+setup and hold checks, which static timing analysis covers.
 
 **Signoff warnings on v2.0.** They were explained and repaired on v2.3:
 see "v2.3 laid out again" below. As first written: the checker reports
@@ -226,8 +229,8 @@ timing analysis.
 ## v2.3 laid out again: the signoff warnings, explained and repaired
 
 The warnings that arrived with the SRAM macros were on the macros' pins,
-as suspected, and the layout on `main` no longer has them. The RTL is
-v2.3's, unchanged; five layout settings changed.
+as suspected, and the final v2.3 layout no longer has them. The RTL is
+v2.3's, unchanged; five layout settings changed. v2.4 kept those settings.
 
 **What they were.** The checker's reports name every pin. On the first
 v2.3 layout:
@@ -256,7 +259,7 @@ enough that this rarely shows. The macros' are not.
 
 **What was tried.** Three more layouts of the same RTL, each on a branch:
 
-| | First layout | A second repair after global routing, 25% margin (`sram-repair`) | Both repairs with margins of 60% and 75% (`sram-margins`, now `main`) | A buffer placed beside every SRAM pin (`sram-eco`) |
+| | First layout | A second repair after global routing, 25% margin (`sram-repair`) | Both repairs with margins of 60% and 75% (`sram-margins`, kept) | A buffer placed beside every SRAM pin (`sram-eco`) |
 |---|---|---|---|---|
 | Capacitance violations, fast / slow / typical | 16 / 15 / 15 | 13 / 11 / 12 | 0 / 0 / 0 | 0 / 0 / 0 |
 | Slew violations, fast / slow / typical | 2 / 14 / 3 | 2 / 9 / 3 | 0 / 0 / 0 | 0 / 4 / 0 |
@@ -280,7 +283,7 @@ on the netlist.
 
 **What the margins cost.**
 
-| | First layout | The layout on `main` |
+| | First layout | The final v2.3 layout |
 |---|---|---|
 | Standard cells | 14,837 | 15,065 |
 | Buffers added to repair timing | 2,913 | 3,154 |
@@ -320,3 +323,33 @@ described above.
 **Still not explained:** the 389 inverters that v2.3's synthesis added.
 The checker now reports no setup, hold, slew or capacitance violation at
 any corner.
+
+## v2.4: the layout on `main`
+
+v2.4 adds a 1-cycle bitwise ALU and on-chip capture of the pins into the
+packet buffer, with v2.3's final layout settings. From the CI run of
+commit 542bdd4 (the `gds`, `precheck`, `gl_equiv`, `gl_test` and `gl_sdf`
+jobs) and the layout's `metrics.csv`:
+
+| | v2.4 |
+|---|---|
+| Standard cells | 15,588, and 3 SRAM macros |
+| Flip-flops | 1,137 |
+| Utilisation | 27.7% (18.5% standard cells) |
+| Wire | 0.83 m |
+| Setup slack, slow corner, 20 ns target | +0.50 ns |
+| Hold slack, fast corner | +0.12 ns |
+| Reported power | 4.56 mW |
+| Slew, capacitance and antenna violations; LVS and routing DRC errors | 0 |
+| Tiny Tapeout precheck | passes |
+| Netlist proven equal to the RTL (`gl_equiv`) | 1,569 signals: every output, all 1,137 flip-flops and every pin of the three memories |
+| cocotb suite on the gate-level netlist (`gl_test`) | 134 of 134 |
+| Netlist with the layout's cell delays (`gl_sdf`) | 11 tests at each of 3 corners, 33 of 33; 14,233 cells and 32,391 delay paths per corner |
+| The gds job | about 44 minutes |
+
+Setup slack fell from v2.3's 1.24 ns to 0.50 ns. As the sections above
+say, slack within about a nanosecond moves from one layout run to the
+next; 50 MHz is what static timing analysis says this layout can do, not
+something a test has shown. The reports list 85 pins that drive more than
+the flow's target of eight loads (83 on v2.3), all of them the last
+buffers of the clock tree; no signoff check is made on it.
