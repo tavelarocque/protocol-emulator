@@ -1,0 +1,4 @@
+Round 3 kit, recorded 2026-12-11 when the kits were built, before any round-3 attempt.
+isa.md  = docs/isa.md at 413a194 (unchanged since), SHA-256 7b73f59616d22c42b6e44f3e00b5e8194ab7ada6b3ce7795c818fbf28e05445c
+pe_sim  = bin/pe_sim.exe built from f7de18e (bin/ and model/ last changed in 0adcc7a), SHA-256 2897858c347a1eb93e455918d5252f70c5b9e21eb9cb9d17ce47a4cd8e704918
+Each kit, including the pilot's, holds these two files byte for byte. Task sheet hashes are recorded separately when each programmer is launched.
