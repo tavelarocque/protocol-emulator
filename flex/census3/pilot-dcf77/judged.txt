@@ -1,0 +1,90 @@
+== seed 1
+case 0 (joined at bit 50: 70 pulses, 61 words): PASS
+case 1 (line high at the start: a pulse cut short: 89 pulses, 60 words): PASS
+case 2 (a whole minute before the first marker: 121 pulses, 62 words): PASS
+case 3 (shortest and longest pulses, edges 20 ms off: 68 pulses, 64 words): PASS
+case 4 (three minutes across a new year: 181 pulses, 178 words): PASS
+case 5 (a pulse the receiver missed: 140 pulses, 121 words): PASS
+case 6 (ten pulses after the last whole minute: 108 pulses, 69 words): PASS
+case 7 (random 0: 95 pulses, 67 words): PASS
+case 8 (random 1: 72 pulses, 66 words): PASS
+case 9 (random 2: 130 pulses, 122 words): PASS
+case 10 (random 3: 97 pulses, 62 words): PASS
+case 11 (random 4: 96 pulses, 68 words): PASS
+case 12 (random 5: 183 pulses, 125 words): PASS
+case 13 (random 6: 77 pulses, 64 words): PASS
+case 14 (random 7: 139 pulses, 122 words): PASS
+RATE bytes=16 cycles=14123695
+ACCEPT PASS
+== seed 2
+case 0 (joined at bit 50: 70 pulses, 61 words): PASS
+case 1 (line high at the start: a pulse cut short: 89 pulses, 60 words): PASS
+case 2 (a whole minute before the first marker: 121 pulses, 62 words): PASS
+case 3 (shortest and longest pulses, edges 20 ms off: 68 pulses, 64 words): PASS
+case 4 (three minutes across a new year: 181 pulses, 178 words): PASS
+case 5 (a pulse the receiver missed: 140 pulses, 121 words): PASS
+case 6 (ten pulses after the last whole minute: 108 pulses, 69 words): PASS
+case 7 (random 0: 71 pulses, 63 words): PASS
+case 8 (random 1: 85 pulses, 66 words): PASS
+case 9 (random 2: 158 pulses, 127 words): PASS
+case 10 (random 3: 164 pulses, 125 words): PASS
+case 11 (random 4: 100 pulses, 61 words): PASS
+case 12 (random 5: 97 pulses, 66 words): PASS
+case 13 (random 6: 131 pulses, 126 words): PASS
+case 14 (random 7: 96 pulses, 68 words): PASS
+RATE bytes=9 cycles=9713923
+ACCEPT PASS
+== seed 3
+case 0 (joined at bit 50: 70 pulses, 61 words): PASS
+case 1 (line high at the start: a pulse cut short: 89 pulses, 60 words): PASS
+case 2 (a whole minute before the first marker: 121 pulses, 62 words): PASS
+case 3 (shortest and longest pulses, edges 20 ms off: 68 pulses, 64 words): PASS
+case 4 (three minutes across a new year: 181 pulses, 178 words): PASS
+case 5 (a pulse the receiver missed: 140 pulses, 121 words): PASS
+case 6 (ten pulses after the last whole minute: 108 pulses, 69 words): PASS
+case 7 (random 0: 88 pulses, 67 words): PASS
+case 8 (random 1: 167 pulses, 122 words): PASS
+case 9 (random 2: 125 pulses, 121 words): PASS
+case 10 (random 3: 137 pulses, 120 words): PASS
+case 11 (random 4: 130 pulses, 123 words): PASS
+case 12 (random 5: 136 pulses, 128 words): PASS
+case 13 (random 6: 108 pulses, 65 words): PASS
+case 14 (random 7: 153 pulses, 128 words): PASS
+RATE bytes=16 cycles=15600382
+ACCEPT PASS
+== seed 7
+case 0 (joined at bit 50: 70 pulses, 61 words): PASS
+case 1 (line high at the start: a pulse cut short: 89 pulses, 60 words): PASS
+case 2 (a whole minute before the first marker: 121 pulses, 62 words): PASS
+case 3 (shortest and longest pulses, edges 20 ms off: 68 pulses, 64 words): PASS
+case 4 (three minutes across a new year: 181 pulses, 178 words): PASS
+case 5 (a pulse the receiver missed: 140 pulses, 121 words): PASS
+case 6 (ten pulses after the last whole minute: 108 pulses, 69 words): PASS
+case 7 (random 0: 117 pulses, 61 words): PASS
+case 8 (random 1: 117 pulses, 62 words): PASS
+case 9 (random 2: 88 pulses, 69 words): PASS
+case 10 (random 3: 125 pulses, 68 words): PASS
+case 11 (random 4: 86 pulses, 62 words): PASS
+case 12 (random 5: 183 pulses, 127 words): PASS
+case 13 (random 6: 154 pulses, 124 words): PASS
+case 14 (random 7: 93 pulses, 67 words): PASS
+RATE bytes=9 cycles=9409657
+ACCEPT PASS
+== seed 11
+case 0 (joined at bit 50: 70 pulses, 61 words): PASS
+case 1 (line high at the start: a pulse cut short: 89 pulses, 60 words): PASS
+case 2 (a whole minute before the first marker: 121 pulses, 62 words): PASS
+case 3 (shortest and longest pulses, edges 20 ms off: 68 pulses, 64 words): PASS
+case 4 (three minutes across a new year: 181 pulses, 178 words): PASS
+case 5 (a pulse the receiver missed: 140 pulses, 121 words): PASS
+case 6 (ten pulses after the last whole minute: 108 pulses, 69 words): PASS
+case 7 (random 0: 133 pulses, 128 words): PASS
+case 8 (random 1: 121 pulses, 67 words): PASS
+case 9 (random 2: 146 pulses, 128 words): PASS
+case 10 (random 3: 112 pulses, 68 words): PASS
+case 11 (random 4: 83 pulses, 64 words): PASS
+case 12 (random 5: 144 pulses, 120 words): PASS
+case 13 (random 6: 175 pulses, 122 words): PASS
+case 14 (random 7: 100 pulses, 65 words): PASS
+RATE bytes=9 cycles=10207699
+ACCEPT PASS
