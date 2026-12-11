@@ -129,6 +129,7 @@ module Addr = struct
   let load = 0x50
   let cap_ctrl = 0x57
   let cap_status = 0x5E
+  let pair = 0x60
   let buf_ctrl = 0x68
   let buf_ptr = 0x69
   let buf_end = 0x6A
@@ -214,12 +215,13 @@ let create ?mutation ?memory (i : _ I.t) : _ O.t =
   let config ?(init = 0) name width =
     Variable.reg (spec_to (of_int ~width init)) ~width |> named name
   in
-  let ctrl = config "cfg_ctrl" 3 in
+  let ctrl = config "cfg_ctrl" 5 in
+  let pair = config "cfg_pair" 1 in
   let pin_modes = config "cfg_pin_modes" 16 in
   let sync_bypass = config "cfg_sync_bypass" 8 in
-  let load = config ~init:0x30 "cfg_load" 6 in
+  let load = config ~init:0x30 "cfg_load" 8 in
   let cap_ctrl = config "cfg_cap_ctrl" 13 in
-  let buf_ctrl = config "cfg_buf_ctrl" 3 in
+  let buf_ctrl = config "cfg_buf_ctrl" 4 in
   let buf_end = config "cfg_buf_end" Pe_core.buffer_bits in
   let smp_ctrl = config "cfg_smp_ctrl" 9 in
   let smp_time = config "cfg_smp_time" 15 in
@@ -238,10 +240,17 @@ let create ?mutation ?memory (i : _ I.t) : _ O.t =
       (mux smp_pin (bits_lsb i.uio_in))
     -- "smp_fall"
   in
+  (* CTRL: bits 0 and 1 enable threads 0 and 1, bit 2 is CHAIN, bits 3 and
+     4 enable threads 2 and 3. *)
+  let enable_bit n = bit ctrl.value (if n < 2 then n else n + 1) in
   (* One bank of per-thread registers. Returns its writes as (address,
      register, write rule), its RX pop strobe, and the thread's core inputs. *)
   let bank n =
-    let a = Addr.for_thread n in
+    (* Threads 2 and 3 share the addresses of threads 0 and 1: PAIR picks
+       which two the banks reach. *)
+    let a = Addr.for_thread (n land 1) in
+    let here = pair.value ==:. n / 2 in
+    let write_to addr = write_to addr &: here in
     let config ?init name width = config ?init (sprintf "cfg_t%d_%s" n name) width in
     let start = config "start" Pe_core.pc_bits in
     let out_cfg = config ~init:0x10 "out_cfg" 8 in
@@ -280,7 +289,7 @@ let create ?mutation ?memory (i : _ I.t) : _ O.t =
     in
     let rx_pop = wire 1 in
     let core_in =
-      { Pe_core.Thread_in.enable = bit ctrl.value n
+      { Pe_core.Thread_in.enable = enable_bit n
       ; start = start.value
       ; out_base = select out_cfg.value 2 0
       ; out_count = select out_cfg.value 7 4
@@ -321,7 +330,7 @@ let create ?mutation ?memory (i : _ I.t) : _ O.t =
       ; clear = i.clear
       ; prog_we =
           repeat (data_done &: is_write &: (addr <:. Addr.program_words)) Pe_core.num_threads
-          &: (if is Load_writes_both then ones Pe_core.num_threads else select load.value 5 4)
+          &: (if is Load_writes_both then ones Pe_core.num_threads else select load.value 7 4)
       ; prog_addr = select load.value (Pe_core.page_bits - 1) 0 @: select addr 5 0
       ; prog_data = data_now
       ; pin_modes = pin_modes.value
@@ -329,7 +338,7 @@ let create ?mutation ?memory (i : _ I.t) : _ O.t =
       ; sync_bypass = sync_bypass.value
       ; chain = bit ctrl.value 2
       ; buf_mode = select buf_ctrl.value 1 0
-      ; buf_thread = bit buf_ctrl.value 2
+      ; buf_thread = select buf_ctrl.value 3 2
       ; buf_end = buf_end.value
       ; buf_set_ptr = write_to Addr.buf_ptr
       ; buf_ptr_in = select data_now (Pe_core.buffer_bits - 1) 0
@@ -359,6 +368,8 @@ let create ?mutation ?memory (i : _ I.t) : _ O.t =
           }
       ; t0 = bank_in 0
       ; t1 = bank_in 1
+      ; t2 = bank_in 2
+      ; t3 = bank_in 3
       }
   in
   let rx_nonempty n = (Pe_core.O.thread core n).rx_level <>:. 0 in
@@ -367,6 +378,7 @@ let create ?mutation ?memory (i : _ I.t) : _ O.t =
   let read_addr = select cmd_now 6 0 in
   let table = Array.create ~len:(Addr.last + 2) (zero 16) in
   table.(Addr.ctrl) <- uresize ctrl.value 16;
+  table.(Addr.pair) <- uresize pair.value 16;
   table.(Addr.pin_modes) <- pin_modes.value;
   table.(Addr.sync_bypass) <- uresize sync_bypass.value 16;
   table.(Addr.load) <- uresize load.value 16;
@@ -381,13 +393,20 @@ let create ?mutation ?memory (i : _ I.t) : _ O.t =
   table.(Addr.smp_sync) <- uresize smp_sync.value 16;
   table.(Addr.smp_pre) <- uresize smp_pre.value 16;
   table.(Addr.smp_status) <- uresize (core.smp.state.synced @: core.smp.state.carrier) 16;
-  List.iteri banks ~f:(fun n (writes, _, _) ->
-    let a = Addr.for_thread n in
+  (* A bank address reads thread n's register, or thread n + 2's when
+     PAIR is set. *)
+  let bank_entries n =
+    let writes, _, _ = List.nth_exn banks n in
+    let a = Addr.for_thread (n land 1) in
     let t = Pe_core.O.thread core n in
-    List.iter writes ~f:(fun (addr, (r : Variable.t), _) -> table.(addr) <- uresize r.value 16);
-    table.(a Addr.rx_fifo) <- mux2 (rx_nonempty n) t.rx_data (zero 16);
-    table.(a Addr.status)
-    <- concat_msb [ t.pc; bit ctrl.value n; t.rx_level; gnd; t.tx_level ]);
+    List.map writes ~f:(fun (addr, (r : Variable.t), _) -> addr, uresize r.value 16)
+    @ [ a Addr.rx_fifo, mux2 (rx_nonempty n) t.rx_data (zero 16)
+      ; a Addr.status, concat_msb [ t.pc; enable_bit n; t.rx_level; gnd; t.tx_level ]
+      ]
+  in
+  List.iter [ 0; 1 ] ~f:(fun n ->
+    List.iter2_exn (bank_entries n) (bank_entries (n + 2)) ~f:(fun (addr, low) (_, high) ->
+      table.(addr) <- mux2 pair.value high low));
   (* The last entry is zero, and mux repeats it for higher addresses. *)
   let read_value = mux read_addr (Array.to_list table) in
   buf_read <== (cmd_done &: ~:(bit cmd_now 7) &: (read_addr ==:. Addr.buf_data));
@@ -395,7 +414,8 @@ let create ?mutation ?memory (i : _ I.t) : _ O.t =
     rx_pop
     <== (cmd_done
          &: ~:(bit cmd_now 7)
-         &: (read_addr ==:. Addr.for_thread n Addr.rx_fifo)
+         &: (read_addr ==:. Addr.for_thread (n land 1) Addr.rx_fifo)
+         &: (pair.value ==:. n / 2)
          &: rx_nonempty n));
   compile
     ([ if_
@@ -413,12 +433,13 @@ let create ?mutation ?memory (i : _ I.t) : _ O.t =
              (fall &: (bit_count.value >=:. if is Miso_shifts_early then 8 else 9))
              [ miso_shift <-- sll miso_shift.value 1 ]
          ]
-     ; when_ (write_to Addr.ctrl) [ ctrl <-- select data_now 2 0 ]
+     ; when_ (write_to Addr.ctrl) [ ctrl <-- select data_now 4 0 ]
+     ; when_ (write_to Addr.pair) [ pair <-- select data_now 0 0 ]
      ; when_ (write_to Addr.pin_modes) [ pin_modes <-- data_now ]
      ; when_ (write_to Addr.sync_bypass) [ sync_bypass <-- select data_now 7 0 ]
-     ; when_ (write_to Addr.load) [ load <-- select data_now 5 0 ]
+     ; when_ (write_to Addr.load) [ load <-- select data_now 7 0 ]
      ; when_ (write_to Addr.cap_ctrl) [ cap_ctrl <-- select data_now 12 0 ]
-     ; when_ (write_to Addr.buf_ctrl) [ buf_ctrl <-- select data_now 2 0 ]
+     ; when_ (write_to Addr.buf_ctrl) [ buf_ctrl <-- select data_now 3 0 ]
      ; when_
          (write_to Addr.buf_end)
          [ buf_end <-- select data_now (Pe_core.buffer_bits - 1) 0 ]

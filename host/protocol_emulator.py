@@ -38,7 +38,8 @@ The USB host needs the port driven by PIO instead (see UsbHost)::
 CTRL = 0x40
 PIN_MODES = 0x47
 SYNC_BYPASS = 0x4E
-LOAD = 0x50  # page [1:0]; bit 4 = thread 0's memory, bit 5 = thread 1's
+LOAD = 0x50  # page [1:0]; bits 4 to 7 = thread 0's to thread 3's memory
+PAIR = 0x60  # v2.5: 0, the banks reach threads 0 and 1; 1, threads 2 and 3
 START = 0x41
 OUT_CFG = 0x42
 SET_CFG = 0x43
@@ -63,7 +64,8 @@ BUF_PTR = 0x69
 BUF_END = 0x6A
 BUF_DATA = 0x6B
 BUF_WORDS = 1024
-BANK = 0x10  # thread 1's registers are thread 0's plus this
+BANK = 0x10  # thread 1's registers are thread 0's plus this (3's are 2's plus this)
+THREADS = 4
 FIFO_DEPTH = 4
 PROGRAM_WORDS = 256  # in each thread's memory
 PAGE_WORDS = 64  # a jump reaches one page; LOAD picks the page a write goes to
@@ -248,6 +250,17 @@ def demo_board_port():
 class Chip:
     def __init__(self, port):
         self.port = port
+        self.pair = 0  # PAIR as after reset
+
+    def bank(self, thread):
+        """The offset of [thread]'s registers from thread 0's. Threads 2 and
+        3 share the addresses of threads 0 and 1; this selects their pair
+        first if it is not selected already."""
+        pair = thread // 2
+        if pair != self.pair:
+            self.write(PAIR, pair)
+            self.pair = pair
+        return BANK * (thread % 2)
 
     def write(self, addr, data):
         self.port.transfer((1 << 23) | (addr << 16) | (data & 0xFFFF))
@@ -260,7 +273,7 @@ class Chip:
         return self.port.transfer(addr << 16) & 0xFFFF
 
     def stop(self):
-        """Disable both threads (they return to their start state)."""
+        """Disable every thread (they return to their start state)."""
         self.write(CTRL, 0)
 
     def load(self, words, origin=0, threads=(0, 1)):
@@ -290,7 +303,7 @@ class Chip:
         the reset values. [auto] is the top of the SHIFT register: 1
         autopull, 2 autopush, 4 the CRC register reads inverted, 8 it
         follows IN's bits."""
-        bank = BANK * thread
+        bank = self.bank(thread)
         self.write(START + bank, start)
         self.write(OUT_CFG + bank, out_base | (out_count << 4))
         self.write(SET_CFG + bank, set_base | (set_count << 4))
@@ -319,10 +332,11 @@ class Chip:
 
     @staticmethod
     def ctrl(threads=(0,), chain=False):
-        """The CTRL value that enables [threads] (and CHAIN)."""
+        """The CTRL value that enables [threads] (and CHAIN): bits 0 and 1
+        for threads 0 and 1, bit 2 CHAIN, bits 3 and 4 for threads 2 and 3."""
         v = 4 if chain else 0
         for t in threads:
-            v |= 1 << t
+            v |= 1 << (t if t < 2 else t + 1)
         return v
 
     def run(self, threads=(0,), chain=False):
@@ -330,27 +344,27 @@ class Chip:
         self.write(CTRL, self.ctrl(threads, chain))
 
     def status(self, thread=0):
-        s = self.read(STATUS + BANK * thread)
+        s = self.read(STATUS + self.bank(thread))
         return {"pc": (s >> 8) & 0xFF, "enabled": bool(s & 0x80),
                 "rx_level": (s >> 4) & 7, "tx_level": s & 7}
 
     def push(self, value, thread=0):
         """Queue a word on a thread's TX FIFO, waiting while it is full."""
-        while self.read(STATUS + BANK * thread) & 7 >= FIFO_DEPTH:
+        while self.read(STATUS + self.bank(thread)) & 7 >= FIFO_DEPTH:
             pass
-        self.write(TX_FIFO + BANK * thread, value)
+        self.write(TX_FIFO + self.bank(thread), value)
 
     def pop(self, thread=0):
         """Take a word from a thread's RX FIFO, waiting while it is empty."""
-        while (self.read(STATUS + BANK * thread) >> 4) & 7 == 0:
+        while (self.read(STATUS + self.bank(thread)) >> 4) & 7 == 0:
             pass
-        return self.read(RX_FIFO + BANK * thread)
+        return self.read(RX_FIFO + self.bank(thread))
 
     def try_pop(self, thread=0):
         """A word from the RX FIFO, or None if it is empty."""
-        if (self.read(STATUS + BANK * thread) >> 4) & 7 == 0:
+        if (self.read(STATUS + self.bank(thread)) >> 4) & 7 == 0:
             return None
-        return self.read(RX_FIFO + BANK * thread)
+        return self.read(RX_FIFO + self.bank(thread))
 
     def capture_start(self, mask=0xFF, trig_pin=0, trig_level=0, trig_en=False,
                       words=BUF_WORDS):

@@ -49,15 +49,18 @@
     "substituting_steps": { "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes" }
   },
 
-  "//": "All three along the bottom, flipped (FS) so their pins face up towards the logic.",
-  "//": "x = 3.36 + n x 11.24 um keeps each macro's power columns under the PDN stripes (n = 0, 24 and 48).",
+  "//": "All five along the bottom, flipped (FS) so their pins face up towards the logic: threads 0 and 1,",
+  "//": "the packet buffer, then threads 2 and 3 (v2.4).",
+  "//": "x = 3.36 + n x 11.24 um keeps each macro's power columns under the PDN stripes (n = 0, 24, 48, 72 and 96).",
   "//": "The packet buffer (RM_IHPSG13_1P_1024x16_c2_bm_bist) is the same width as the program memories",
   "//": "(236.8 um) with the same power columns, and 336.46 um tall where they are 118.78.",
   "MACROS": {
     "RM_IHPSG13_1P_256x16_c2_bm_bist": {
       "instances": {
         "u_protocol_emulator.sram0": { "location": [3.36, 3.78], "orientation": "FS" },
-        "u_protocol_emulator.sram1": { "location": [273.12, 3.78], "orientation": "FS" }
+        "u_protocol_emulator.sram1": { "location": [273.12, 3.78], "orientation": "FS" },
+        "u_protocol_emulator.sram2": { "location": [812.64, 3.78], "orientation": "FS" },
+        "u_protocol_emulator.sram3": { "location": [1082.40, 3.78], "orientation": "FS" }
       },
       "gds": ["pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_256x16_c2_bm_bist.gds"],
       "lef": ["pdk_dir::libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_256x16_c2_bm_bist.lef"],
@@ -87,6 +90,10 @@
     "u_protocol_emulator.sram0 VPWR VGND VDDARRAY! VSS!",
     "u_protocol_emulator.sram1 VPWR VGND VDD! VSS!",
     "u_protocol_emulator.sram1 VPWR VGND VDDARRAY! VSS!",
+    "u_protocol_emulator.sram2 VPWR VGND VDD! VSS!",
+    "u_protocol_emulator.sram2 VPWR VGND VDDARRAY! VSS!",
+    "u_protocol_emulator.sram3 VPWR VGND VDD! VSS!",
+    "u_protocol_emulator.sram3 VPWR VGND VDDARRAY! VSS!",
     "u_protocol_emulator.sram_buf VPWR VGND VDD! VSS!",
     "u_protocol_emulator.sram_buf VPWR VGND VDDARRAY! VSS!"
   ],
