@@ -192,12 +192,11 @@ in the page, also one file with no network access
 ![Block diagram: host, SPI port and registers, program memory, packet buffer, two threads with FIFOs, and the pins with the bit sampler](docs/img/architecture.svg)
 
 [`docs/chip.html`](docs/chip.html) is a laid-out chip in 3D: every one of
-the 101,866 cells where the tools placed it (17,925 of logic; the rest are
-the fill and decoupling cells that pack the empty rows), coloured by its block,
+the 90,657 cells of the v2.4 layout where the tools placed it (15,588
+standard cells of logic and the three SRAM macros; the rest are the fill
+and decoupling cells that pack the empty rows), coloured by its block,
 with the reference model running real firmware in the page and lighting
-the flip-flops that hold a 1. It shows the v1.4 layout, with the program
-memory as the block of flip-flops that v2.0 replaced by two SRAM macros;
-the layouts since have not been rendered yet. It is one self-contained file
+the flip-flops that hold a 1. It is one self-contained file
 with no network access: download it and open it in a browser, or
 [view it here](https://htmlpreview.github.io/?https://github.com/tavelarocque/protocol-emulator/blob/main/docs/chip.html).
 
