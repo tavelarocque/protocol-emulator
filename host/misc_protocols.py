@@ -157,10 +157,14 @@ class Pxx1Tx:
     thread 0, pxx1_tx.hex on thread 1). Thread 0 computes the table-driven
     CRC-16 on-chip using the hardware CRC register and the 1-cycle xor
     instruction; thread 1 emits the unstuffed 0x7E flags, bit-stuffed body,
-    and pulse-position line code (8 us low, 16 us '0', 24 us '1' at 50 MHz
-    with clkdiv=25)."""
+    and pulse-position line code (8 us low, 16 us '0', 24 us '1'): its
+    ticks are 0.5 us, so [clock_hz] must be a multiple of 2 MHz (clkdiv 5
+    at 10 MHz, 20 at 40 MHz)."""
 
-    def __init__(self, chip, crc_image, tx_image, pin=0, clkdiv=25):
+    def __init__(self, chip, crc_image, tx_image, pin=0, clock_hz=10_000_000):
+        if clock_hz <= 0 or clock_hz % 2_000_000 or clock_hz // 2_000_000 > 65535:
+            raise ValueError("PXX1 needs a clock that is a multiple of 2 MHz")
+        clkdiv = clock_hz // 2_000_000
         self.chip = chip
         chip.stop()
         chip.load(crc_image, threads=(0,))
@@ -201,3 +205,35 @@ class Pxx1Tx:
     def send(self, rx, flag1, flag2, channels, extra=0):
         """Pack and transmit a complete PXX1 frame."""
         self.send_raw(self.pack_payload(rx, flag1, flag2, channels, extra))
+
+
+class Ws2812Tx:
+    """WS2812 LED strip on pin 0 (ws2812.hex, the program written blind in
+    examples/ws2812, whose encode() makes the words). The program counts
+    in ticks of 100 ns, so the clock divider is the clock over 10 MHz,
+    rounded, and the tick must come within 10% of 100 ns: the strip
+    allows 150 ns either way on a pulse of up to 9 ticks. [first]: words
+    queued before the thread starts (up to four), so no bit of the first
+    frame waits on the host."""
+
+    START = 5
+
+    def __init__(self, chip, image, clock_hz=10_000_000, first=()):
+        clkdiv = (clock_hz + 5_000_000) // 10_000_000
+        if not 1 <= clkdiv <= 65535 or abs(clock_hz - 10_000_000 * clkdiv) * 10 > clock_hz:
+            raise ValueError("no clock divider gives 100 ns ticks within 10%% at %d Hz" % clock_hz)
+        if len(first) > pe.FIFO_DEPTH:
+            raise ValueError("at most %d words before the start" % pe.FIFO_DEPTH)
+        self.chip = chip
+        chip.stop()
+        chip.load(image)
+        chip.configure(start=self.START, sideset_base=0, sideset_count=1, threshold=16,
+                       out_msb_first=True, clkdiv=0 if clkdiv == 1 else clkdiv)
+        for w in first:
+            chip.push(w)
+        chip.run()
+        chip.set_pin_modes({0: pe.PUSH_PULL})  # an output once the thread holds it low
+
+    def write(self, words):
+        for w in words:
+            self.chip.push(w)

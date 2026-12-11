@@ -15,18 +15,19 @@ class CJtagController(pe.JtagController):
     """Compact JTAG probe (cjtag.hex), IEEE 1149.7 in the OScan1 format:
     TCKC on pin 0, TMSC on pin 1, open-drain, which needs a pull-up. Each
     JTAG clock is three TCKC clocks: nTDI and TMS from the chip, TDO from
-    the target. A JTAG clock takes 13 core clocks x clkdiv: 770 kHz at 10
-    MHz with clkdiv 0 or 1. reset, shift_ir and shift_dr are JTAG's, once
-    activate has brought the target online."""
+    the target. A JTAG clock takes 13 core clocks x clkdiv, at most
+    [tck_hz]: 769 kHz at 10 MHz, every cycle. reset, shift_ir and shift_dr
+    are JTAG's, once activate has brought the target online."""
 
     ACTIVATE = 0x8000
 
-    def __init__(self, chip, image, clkdiv=0):
+    def __init__(self, chip, image, tck_hz=770_000, clock_hz=10_000_000):
         self.chip = chip
         chip.stop()
         chip.load(image)
         chip.configure(sideset_base=0, sideset_count=1, set_base=1, set_count=1,
-                       out_base=1, out_count=1, in_base=1, threshold=16, clkdiv=clkdiv)
+                       out_base=1, out_count=1, in_base=1, threshold=16,
+                       clkdiv=pe.clkdiv_for(clock_hz, tck_hz, 13))
         chip.run()  # TCKC is low from the program's first instruction
         chip.set_pin_modes({0: pe.PUSH_PULL, 1: pe.OPEN_DRAIN})
 
@@ -128,8 +129,10 @@ class PjonPjdl:
 
 class LfastSipi:
     """SIPI (Zipwire) frames over NXP's LFAST (lfast.hex): TXP's level on
-    pin 0, push-pull, for an LVDS driver; low when idle. A bit is 5 ticks:
-    5 Mbit/s, LFAST's low speed, at 50 MHz with clkdiv 2. The chip makes
+    pin 0, push-pull, for an LVDS driver; low when idle. A bit is 5 ticks,
+    so the clock must be a multiple of 5 x [bit_rate]: 5 Mbit/s, LFAST's
+    low speed, at 25 MHz every cycle (40 MHz gives no whole number of
+    clocks a bit). The chip makes
     the sync pattern, the SIPI CRC-16 and the sleep bit; the words of a
     frame go through the packet buffer, as they leave faster than the host
     port can push them. It sends; the answers come back on the other pair,
@@ -139,7 +142,7 @@ class LfastSipi:
     SIZE_CODES = {4: 1, 8: 2, 12: 3, 16: 4, 32: 5, 64: 6, 36: 7}  # payload bytes: code
     DATA_A = 0b0100  # LFAST's logical channel types: data channels A to H are 4 to 11
 
-    def __init__(self, chip, image, clock_hz=50_000_000, bit_rate=5_000_000):
+    def __init__(self, chip, image, clock_hz=25_000_000, bit_rate=5_000_000):
         if clock_hz % (5 * bit_rate):
             raise ValueError("the bit rate must be the clock / (5 x clkdiv)")
         self.chip = chip

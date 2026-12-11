@@ -24,13 +24,13 @@ On the demo board::
     tt.shuttle.tt_um_tavelarocque_protocol_emulator.enable()
     tt.clock_project_PWM(10_000_000)
     chip = pe.Chip(pe.demo_board_port())
-    uart = pe.UartTx(chip, pe.load_hex("uart_tx.hex"), divisor=87)  # 115200 baud
+    uart = pe.UartTx(chip, pe.load_hex("uart_tx.hex"), baud=115_200, clock_hz=10_000_000)
     uart.write(b"hello")
 
 The USB host needs the port driven by PIO instead (see UsbHost)::
 
     tt.clock_project_PWM(12_000_000)
-    usb = pe.UsbHost(pe.Chip(pe.PioPort()), pe.load_hex("usb_host.hex"))
+    usb = pe.UsbHost(pe.Chip(pe.PioPort()), pe.load_hex("usb_host.hex"), clock_hz=12_000_000)
 """
 
 # --- Register map (hw/top.ml) ------------------------------------------------
@@ -418,11 +418,31 @@ def capture_expand(words):
 # run at once from one image (see docs/info.md).
 
 
-class UartTx:
-    """8N1 transmitter on [pin] (uart_tx.hex). [divisor] = core clocks per
-    bit, at least 4: 87 for 115200 baud at 10 MHz."""
+def clkdiv_for(clock_hz, rate_hz, ticks, least=1):
+    """CLKDIV for a thread that makes a clock of its own, [ticks] ticks a
+    period: the rate is [rate_hz] or the fastest below it that the core
+    clock [clock_hz] gives. [least] is the smallest divider the program
+    allows. A divider of 1 is written as 0, the reset value: both run the
+    thread every cycle."""
+    if clock_hz <= 0 or rate_hz <= 0:
+        raise ValueError("the clock and the rate must be positive")
+    d = max(least, int(-(-clock_hz // (ticks * rate_hz))))
+    if d > 65535:
+        raise ValueError("%d Hz is too slow for a %d Hz clock" % (rate_hz, clock_hz))
+    return 0 if d == 1 else d
 
-    def __init__(self, chip, image, divisor, pin=0):
+
+class UartTx:
+    """8N1 transmitter on [pin] (uart_tx.hex) at [baud] on a core clock of
+    [clock_hz]. A bit is a whole number of core clocks, at least 4, and
+    the rate must come within 2% of [baud]: 115200 baud at 10 MHz is 87
+    clocks a bit, 114,943 baud."""
+
+    def __init__(self, chip, image, baud, clock_hz=10_000_000, pin=0):
+        divisor = (clock_hz + baud // 2) // baud if baud > 0 else 0
+        if not 4 <= divisor <= 65539 or abs(clock_hz - divisor * baud) * 50 > divisor * baud:
+            raise ValueError("%d baud is not within 2%% at %d Hz" % (baud, clock_hz))
+        self.divisor = divisor
         self.chip = chip
         chip.stop()
         chip.load(image)
@@ -437,15 +457,19 @@ class UartTx:
 
 
 class SpiController:
-    """Mode-0 SPI controller at core clock / 2 (spi_fast.hex): P0 SCK, P1
-    MOSI, P2 MISO, P3 CS_N. Plain bytes both ways (SHIFT MSB first)."""
+    """Mode-0 SPI controller (spi_fast.hex): P0 SCK, P1 MOSI, P2 MISO, P3
+    CS_N. Plain bytes both ways (SHIFT MSB first). SCK is the core clock
+    over 2 x clkdiv, at most [sck_hz]: 5 MHz at 10 MHz, every cycle. MISO
+    is read one tick (clkdiv core clocks) after SCK falls, so the device
+    and both pads must answer within that."""
 
-    def __init__(self, chip, image):
+    def __init__(self, chip, image, sck_hz=5_000_000, clock_hz=10_000_000):
         self.chip = chip
         chip.stop()
         chip.load(image)
         chip.configure(sideset_base=0, sideset_count=1, out_base=1, out_count=3,
-                       in_base=2, out_msb_first=True, in_msb_first=True)
+                       in_base=2, out_msb_first=True, in_msb_first=True,
+                       clkdiv=clkdiv_for(clock_hz, sck_hz, 2))
         chip.set_pin_modes({0: PUSH_PULL, 1: PUSH_PULL, 3: PUSH_PULL})
         chip.set_sync_bypass([2])  # MISO is sampled one clock after SCK falls
         chip.run()
@@ -496,14 +520,15 @@ class I2cDevice:
 
 class JtagController:
     """JTAG controller (jtag.hex): P0 TCK, P1 TMS, P2 TDI, P3 TDO. TCK runs
-    at core clock / (5 x clkdiv), 2 MHz at 10 MHz with clkdiv 0 or 1."""
+    at core clock / (5 x clkdiv), at most [tck_hz]: 2 MHz at 10 MHz,
+    every cycle."""
 
-    def __init__(self, chip, image, clkdiv=0):
+    def __init__(self, chip, image, tck_hz=2_000_000, clock_hz=10_000_000):
         self.chip = chip
         chip.stop()
         chip.load(image)
         chip.configure(sideset_base=0, sideset_count=1, out_base=1, out_count=2,
-                       in_base=3, threshold=16, clkdiv=clkdiv)
+                       in_base=3, threshold=16, clkdiv=clkdiv_for(clock_hz, tck_hz, 5))
         chip.set_pin_modes({0: PUSH_PULL, 1: PUSH_PULL, 2: PUSH_PULL})
         chip.run()
 
@@ -569,12 +594,14 @@ class SwdController:
 
     DPIDR, CTRL_STAT, SELECT, RDBUFF = 0x0, 0x4, 0x8, 0xC
 
-    def __init__(self, chip, image, clkdiv=0):
+    def __init__(self, chip, image, swclk_hz=2_000_000, clock_hz=10_000_000):
+        """SWCLK is the core clock over 5 x clkdiv, at most [swclk_hz]: 2 MHz
+        at 10 MHz, every cycle."""
         self.chip = chip
         chip.stop()
         chip.load(image)
         chip.configure(sideset_base=0, sideset_count=1, out_base=1, out_count=1,
-                       in_base=1, threshold=16, clkdiv=clkdiv)
+                       in_base=1, threshold=16, clkdiv=clkdiv_for(clock_hz, swclk_hz, 5))
         chip.set_pin_modes({0: PUSH_PULL, 1: OPEN_DRAIN})
         chip.run()
 
@@ -1227,8 +1254,10 @@ class UsbError(Exception):
 
 class UsbHost:
     """Low-speed USB host (usb_host.hex) through a USB 1.1 transceiver in
-    VO/FSE0 mode: P0 VP, P1 VM (inputs); P2 VO, P3 FSE0, P4 OE_N. The core
-    clock must be 12 MHz (8 clocks per bit at 1.5 Mbit/s).
+    VO/FSE0 mode: P0 VP, P1 VM (inputs); P2 VO, P3 FSE0, P4 OE_N. The
+    engine takes 8 ticks a bit at 1.5 Mbit/s, so its ticks must be 12 MHz:
+    [clock_hz] is 12 MHz, or a multiple of it with the engine's clkdiv
+    making up the rest (24 or 36 MHz under the 40 MHz target).
 
     The engine (Firmware.usb) runs on one thread and echo on the other,
     relaying through CHAIN, so both threads' FIFOs are one buffer on
@@ -1242,7 +1271,12 @@ class UsbHost:
     must run a batch at its own pace. PioPort does; bit-banging from
     MicroPython is about a hundred times too slow (test/board_emu)."""
 
-    def __init__(self, chip, image):
+    def __init__(self, chip, image, clock_hz=12_000_000):
+        if clock_hz <= 0 or clock_hz % 12_000_000:
+            raise ValueError("low-speed USB needs a clock that is a multiple of 12 MHz")
+        self.clkdiv = clock_hz // 12_000_000
+        if self.clkdiv == 1:
+            self.clkdiv = 0
         self.chip = chip
         chip.stop()
         chip.load(image)
@@ -1257,7 +1291,8 @@ class UsbHost:
         self.chip.configure(thread=engine, start=USB_ENGINE_ORIGIN, in_base=0,
                             out_base=2, out_count=1, set_base=2, set_count=1,
                             sideset_base=3, sideset_count=2, threshold=16,
-                            timeout=2, timeout_vector=USB_ENGINE_ORIGIN + USB_TMO)
+                            timeout=2, timeout_vector=USB_ENGINE_ORIGIN + USB_TMO,
+                            clkdiv=self.clkdiv)
         self.chip.run(threads=(relay,), chain=True)  # the engine stays stopped
         self.engine = engine
 

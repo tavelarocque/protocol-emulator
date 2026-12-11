@@ -8,7 +8,7 @@
 # scan, and what is refused.
 _chip = _Recorder(words=[0x3D, 0xE8, 0xA0, 0x15, 0x05])
 _j = CJtagController(_chip, _image)
-CJtagController(_chip, _image, clkdiv=2)
+CJtagController(_chip, _image, tck_hz=385_000)
 _j.activate()
 _j.reset()
 print("cjtag idcode", hex(_j.shift_dr(0, 32)), "ir", _j.shift_ir(0b1111, 4))

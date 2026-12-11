@@ -1120,7 +1120,7 @@ async def test_host_driver_uart_and_spi(dut):
 
     @bridge
     def send():
-        pe.UartTx(chip, firmware("uart_tx"), divisor=divisor).write(message)
+        pe.UartTx(chip, firmware("uart_tx"), baud=10_000_000 // divisor).write(message)
 
     await send()
     received = bytearray()
@@ -3411,7 +3411,7 @@ async def test_midi(dut):
 
     @bridge
     def play():
-        pe.UartTx(chip, firmware("uart_tx"), divisor=320).write(message)
+        pe.UartTx(chip, firmware("uart_tx"), baud=31_250).write(message)
 
     await play()
     await ClockCycles(dut.clk, 5 * 3200)
@@ -4438,7 +4438,7 @@ async def test_ade7758(dut):
 
     @bridge
     def session():
-        wire = more.Microwire(chip, firmware("microwire"), clkdiv=4)
+        wire = more.Microwire(chip, firmware("microwire"), sk_hz=500_000)
 
         def read(register, size):
             return value_of(wire.transfer(bits_of(register, 8) + [0] * 8 * size)[8:])
@@ -4731,15 +4731,15 @@ async def test_pjon_pjdl(dut):
 
 @cocotb.test(timeout_time=20, timeout_unit="ms")
 async def test_lfast_sipi(dut):
-    """SIPI frames over LFAST at its low speed, 5 Mbit/s: the chip at 50 MHz,
-    10 clocks a bit (CLKDIV 2). A write, a read and a request for the JTAG
+    """SIPI frames over LFAST at its low speed, 5 Mbit/s: the chip at 25 MHz,
+    5 clocks a bit, every cycle. A write, a read and a request for the JTAG
     ID, back to back from the packet buffer. The chip makes each frame's
     sync pattern, the SIPI CRC-16 and the sleep bit. sigrok's LFAST decoder
     times the bits from the first one and its SIPI decoder on top must read
     every field and find every CRC right."""
-    await reset(dut, period_ps=20_000)
+    await reset(dut, period_ps=40_000)
     trace = sigrok.Trace(dut, {"data": lambda: int(dut.uio_out.value) & int(dut.uio_oe.value) & 1},
-                         clock_hz=50_000_000)
+                         clock_hz=25_000_000)
     chip = pe.Chip(sim_port(dut))
     L = link.LfastSipi
     frames = [L.write_frame(0x40001000, 0xDEADBEEF, tag=1, channel=1),
@@ -4752,11 +4752,11 @@ async def test_lfast_sipi(dut):
     await session()
     await ClockCycles(dut.clk, 4_000)
     trace.stop()
-    # Every level lasts a whole number of 10-clock bits, but for the idle
+    # Every level lasts a whole number of 5-clock bits, but for the idle
     # line between two frames.
     edges = [t for t, _ in trace.level("data")][1:]
-    odd = [b - a for a, b in zip(edges, edges[1:]) if (b - a) % 10]
-    assert len(odd) == 2 and all(d > 40 for d in odd), odd
+    odd = [b - a for a, b in zip(edges, edges[1:]) if (b - a) % 5]
+    assert len(odd) == 2 and all(d > 20 for d in odd), odd
     if sigrok.extra_available():
         fields = "lfast=sync:header_pl_size:header_ch_type:header_cts:sleep:warning"
         found = trace.decode("lfast:data=data,sipi", fields, extra=True)
@@ -5808,7 +5808,7 @@ async def test_modbus_rtu(dut):
 
     @bridge
     def send():
-        pe.UartTx(chip, firmware("uart_tx"), divisor=87).write(frame)  # 114,943 baud
+        pe.UartTx(chip, firmware("uart_tx"), baud=115_200).write(frame)  # 114,943 baud
 
     await send()
     await ClockCycles(dut.clk, 8000)  # the silence that ends a frame
@@ -6013,7 +6013,7 @@ async def test_arm_itm(dut):
     @bridge
     def start():
         nonlocal uart
-        uart = pe.UartTx(chip, firmware("uart_tx"), divisor=87)
+        uart = pe.UartTx(chip, firmware("uart_tx"), baud=115_200)
         uart.write(boot)
 
     @bridge
@@ -6103,7 +6103,7 @@ async def test_arm_tpiu(dut):
 
     @bridge
     def send():
-        pe.UartTx(chip, firmware("uart_tx"), divisor=87).write(sent)
+        pe.UartTx(chip, firmware("uart_tx"), baud=115_200).write(sent)
 
     await send()
     await ClockCycles(dut.clk, (FIFO_DEPTH + 2) * 870)
@@ -6321,7 +6321,7 @@ async def test_ethernet(dut):
 
     @bridge
     def link_only():
-        more.EthernetTx(chip, firmware("eth_tx"), link_ticks=400)
+        more.EthernetTx(chip, firmware("eth_tx"), link_us=100)
 
     await link_only()
     watcher = cocotb.start_soon(watch())
@@ -7215,15 +7215,9 @@ async def test_ws2812(dut):
 
     @bridge
     def light():
-        chip.stop()
-        chip.load(firmware("ws2812"))
-        chip.configure(start=5, sideset_base=0, sideset_count=1, threshold=16, out_msb_first=True)
         # The whole frame queued before the thread starts, so no bit waits
-        # on the host; the pin made an output once the thread holds it low.
-        for word in encoder.encode([leds]):
-            chip.push(word)
-        chip.run()
-        chip.set_pin_modes({0: pe.PUSH_PULL})
+        # on the host.
+        misc.Ws2812Tx(chip, firmware("ws2812"), first=encoder.encode([leds]))
 
     await light()
     await ClockCycles(dut.clk, 8000)
@@ -7626,7 +7620,7 @@ async def test_tdm_audio(dut):
     @bridge
     def play():
         # A last frame of silence clocks out the one before.
-        extra.TdmTx(chip, firmware("tdm_tx"), slots=4, clkdiv=4).write(frames + [[0] * 4])
+        extra.TdmTx(chip, firmware("tdm_tx"), slots=4, bclk_hz=625_000).write(frames + [[0] * 4])
 
     await play()
     await ClockCycles(dut.clk, 3_000)
@@ -7665,7 +7659,7 @@ async def test_tlc5620_dac(dut):
 
     @bridge
     def play():
-        dac = extra.Tlc5620(chip, firmware("tlc5620"), clkdiv=2)
+        dac = extra.Tlc5620(chip, firmware("tlc5620"), tick_ns=200)
         for d, value, double, update in writes:
             dac.write(d, value, double=double, update=update)
 
@@ -7798,7 +7792,7 @@ async def test_xy2_100(dut):
 
     @bridge
     def play():
-        scanner = motion.Xy2100(chip, firmware("xy2_x"), firmware("xy2_y"), clkdiv=1)
+        scanner = motion.Xy2100(chip, firmware("xy2_x"), firmware("xy2_y"))
         scanner.play(points + [(0, 0)])
         scanner.wait()
 
@@ -10325,7 +10319,7 @@ async def test_pxx1(dut):
 
     @bridge
     def play():
-        tx = misc.Pxx1Tx(chip, firmware("pxx1_crc"), firmware("pxx1_tx"))
+        tx = misc.Pxx1Tx(chip, firmware("pxx1_crc"), firmware("pxx1_tx"), clock_hz=50_000_000)
         tx.send(rx, flag1, flag2, channels, extra)
 
     await play()
@@ -10397,7 +10391,7 @@ async def test_onchip_capture(dut):
 
     @bridge
     def arm_and_check_idle():
-        uart = pe.UartTx(chip, firmware("uart_tx"), divisor=50, pin=0)
+        uart = pe.UartTx(chip, firmware("uart_tx"), baud=1_000_000, clock_hz=50_000_000, pin=0)
         chip.capture_start(mask=0x01, trig_pin=0, trig_level=0, trig_en=True, words=64)
         st = chip.capture_status()
         return uart, st

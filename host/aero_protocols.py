@@ -183,16 +183,20 @@ class SpaceWireTx:
     the characters and their parity, and spacewire_ds.hex on thread 1,
     which puts them on D and S, with CHAIN): D on pin 0 and S on pin 1,
     push-pull, both low before the first bit. A real link is LVDS: each pin
-    feeds an LVDS driver. A bit is 5 ticks: [clkdiv] 1 is 2 Mbit/s at
-    10 MHz and 10 Mbit/s, the start-up rate, at 50 MHz. Transmit only: no
-    FCT is sent or awaited, and after a packet's last NULL the lines hold
-    still, which a receiver takes for a disconnect."""
+    feeds an LVDS driver. A bit is 5 ticks of clkdiv core clocks: the
+    rate is [bit_rate] or the fastest below it that [clock_hz] gives, and
+    must come within 10% of it (the start-up rate is 10 Mbit/s +- 1,
+    which needs at least 45 MHz; 2 Mbit/s, the default, is 10 MHz every
+    cycle). [bitrate] is the rate it runs at. Transmit only: no FCT is
+    sent or awaited, and after a packet's last NULL the lines hold still,
+    which a receiver takes for a disconnect."""
 
     EOP = 0x100
 
-    def __init__(self, chip, chars_image, ds_image, clkdiv=1, clock_hz=10_000_000):
-        if not 1 <= clkdiv <= 65535:
-            raise ValueError("clkdiv out of range")
+    def __init__(self, chip, chars_image, ds_image, bit_rate=2_000_000, clock_hz=10_000_000):
+        clkdiv = pe.clkdiv_for(clock_hz, bit_rate, 5) or 1
+        if clock_hz * 10 < 9 * 5 * clkdiv * bit_rate:
+            raise ValueError("%d bit/s is not within 10%% at %d Hz" % (bit_rate, clock_hz))
         self.chip = chip
         self.bitrate = clock_hz // (5 * clkdiv)
         self._end = None

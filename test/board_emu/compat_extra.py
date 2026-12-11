@@ -47,11 +47,11 @@ _show("dht", _chip)
 
 # The level stream: cells into words, and the three codes sent with it.
 _chip = _ready(_Recorder())
-_b = Bitstream(_chip, _image, 7)
+_b = Bitstream(_chip, _image, 714_286)
 _b.send_cells([1, 0, 1, 1])
 _b.send_cells([1] * 17, rest=1)
 _b.flush()
-for _bad in (0, 65536):
+for _bad in (20_000_001, 76, 700_000):
     try:
         Bitstream(_chip, _image, _bad)
     except ValueError as e:
@@ -87,7 +87,7 @@ _show("morse", _chip)
 
 # TDM audio: the slot count, frames, and a frame of the wrong length.
 _chip = _Recorder()
-_a = TdmTx(_chip, _image, slots=4, clkdiv=4)
+_a = TdmTx(_chip, _image, slots=4, bclk_hz=625_000)
 _a.write([[0x8001, 0x1234, -1, 0], [1, 2, 3, 4]])
 try:
     _a.write([[1, 2, 3]])
