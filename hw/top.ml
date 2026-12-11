@@ -1,4 +1,4 @@
-(* Chip top level: SPI host port, register file, and the two-thread
+(* Chip top level: SPI host port, register file, and the four-thread
    protocol-emulator core, mapped onto the Tiny Tapeout pins.
 
    Pins
@@ -12,6 +12,8 @@
      uo_out[4]  thread 1 enabled
      uo_out[5]  thread 1 RX FIFO not empty
      uo_out[6]  thread 1 TX FIFO full
+     uo_out[7]  capture done (see CAP_CTRL)
+   (Threads 2 and 3 have no status pins; the host reads their STATUS.)
      uio[7:0]   the 8 protocol pins, each input / push-pull / open-drain
 
    SPI transaction: CS low, 24 bits, CS high.
@@ -25,13 +27,16 @@
 
    Register map. Thread 0's bank is at 0x40, thread 1's at 0x50, with the
    same layout; offsets 0x0, 0x7 and 0xE hold global registers (0x50 is
-   LOAD; 0x57 and 0x5E are unused).
+   LOAD, 0x57 CAP_CTRL, 0x5E CAP_STATUS). Threads 2 and 3 have banks of the
+   same layout at the same addresses: PAIR picks whether the two banks
+   reach threads 0 and 1 or threads 2 and 3.
      0x00-0x3F  program memory word (write): word [5:0] of the page, and
                 into the memories, that LOAD names
      0x40       CTRL (global): bit 0 = thread 0 enable, bit 1 = thread 1
-                enable. One write starts or stops both together. Bit 2 =
-                CHAIN: thread 0's RX FIFO feeds thread 1's TX FIFO directly,
-                and the host cannot pop thread 0 or push thread 1.
+                enable, bit 3 = thread 2, bit 4 = thread 3. One write starts
+                or stops any of them together. Bit 2 = CHAIN: thread 0's RX
+                FIFO feeds thread 1's TX FIFO directly, and the host cannot
+                pop thread 0 or push thread 1.
      0x47       PIN_MODES (global), 2 bits per pin: 0 input, 1 push-pull,
                 2 open-drain
      0x4E       SYNC_BYPASS (global), 1 bit per pin: read that pin's input
@@ -39,12 +44,17 @@
                 cycles sooner, but only safe for signals known to be stable
                 when sampled)
      0x50       LOAD (global): [1:0] = the page program writes go to;
-                bit 4 = write thread 0's memory, bit 5 = thread 1's.
-                Resets to 0x30: page 0 of both. A write to the memory of an
+                bits 4 to 7 = write the memory of threads 0 to 3.
+                Resets to 0x30: page 0 of threads 0 and 1. A write to the memory of an
                 enabled thread is ignored.
+     0x57       CAP_CTRL (global): the edge capture into the packet
+                buffer (BUF_CTRL mode 3); see docs/isa.md
+     0x5E       CAP_STATUS (read): the capture's state
+     0x60       PAIR (global): 0 = the banks at 0x40 and 0x50 reach threads
+                0 and 1, 1 = threads 2 and 3
      0x68       BUF_CTRL (global): the packet buffer. [1:0] = 1 play into a
-                thread's TX FIFO, 2 record from its RX FIFO, 0 leave it to
-                the host; bit 2 = which thread
+                thread's TX FIFO, 2 record from its RX FIFO, 3 capture
+                edges, 0 leave it to the host; [3:2] = which thread
      0x69       BUF_PTR (global): the buffer's pointer, 0 to 1023. A write
                 sets it; it reads back as it stands
      0x6A       BUF_END (global): playing and recording stop when the
@@ -93,8 +103,8 @@
                 polynomial, low power first
      bank + 0x23, 0x24  CRC_INIT, low and high half: what it starts from
    Configuration registers read back what was written; unmapped addresses
-   read 0. Pin conflicts: if both threads write a pin in the same cycle,
-   thread 1 wins. *)
+   read 0. Pin conflicts: if two threads write a pin in the same cycle,
+   the higher-numbered thread wins. *)
 
 open! Core
 open! Hardcaml

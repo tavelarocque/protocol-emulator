@@ -11,10 +11,10 @@
    memory is an SRAM macro, which registers its address: it is given the pc
    the thread will have next cycle, so its output is always the instruction
    at the pc the thread has now (see [program_memory]). All reads of the pins see the levels at the
-   start of the cycle. Pin writes land at the clock edge; when both threads
-   write the same pin in the same cycle, thread 1 wins. That rule is built
-   structurally: thread 1's datapath takes thread 0's next pin value as its
-   starting point, exactly as the reference model threads one [pin_out]
+   start of the cycle. Pin writes land at the clock edge; when two threads
+   write the same pin in the same cycle, the higher-numbered thread wins.
+   That rule is built structurally: each thread's datapath takes the
+   previous thread's next pin value as its starting point, exactly as the reference model threads one [pin_out]
    through the threads in order. *)
 
 open! Core
