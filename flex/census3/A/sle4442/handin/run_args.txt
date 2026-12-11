@@ -1,0 +1,1 @@
+-config clkdiv=5,set_base=0,set_count=2,out_base=2,out_count=1,in_base=2 -mode 0=pp -mode 1=pp -mode 2=od

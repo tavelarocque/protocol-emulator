@@ -1,0 +1,75 @@
+1. interface
+   sheet's words: 0x0048, 0x006B, 0x0010, 0x0041, 0x0100, 0x006C, 0x0010, 0x00F1, 0x0022, 0x0011, 0x019A
+2. the sheet's example
+   19 rows match the judge and the generator; 50 edges, frame ends at 48080
+3. waveforms
+   ideal                                            pass 
+   every pulse at its upper limit                   pass 
+   every pulse at its lower limit                   pass 
+   every pulse jittered by up to 2 us               pass 
+   gaps of exactly 3000                             pass 
+   gaps of exactly 20000                            pass 
+   first SOF at cycle 4000                          pass 
+   first SOF at cycle 20000                         pass 
+   P0 driven low at cycle 100                       pass 
+   flip_bit                                         FAIL (decoder, waveform: waveform: frame 0: symbol 3 (bit 4 of byte 0, active) lasts 640 cycles, wanted 1260 to 130)
+   lsb_first                                        FAIL (decoder, waveform: waveform: frame 0: symbol 1 (bit 6 of byte 0, active) lasts 1280 cycles, wanted 620 to 660)
+   crc_not_inverted                                 FAIL (decoder, waveform: waveform: frame 0: symbol 40 (bit 7 of the CRC, passive) lasts 640 cycles, wanted 1260 to )
+   crc_init_zero                                    FAIL (decoder, waveform: waveform: frame 0: symbol 40 (bit 7 of the CRC, passive) lasts 640 cycles, wanted 1260 to )
+   no_crc                                           FAIL (decoder, waveform: waveform: frame 0: 41 pulses, wanted 49 (the SOF and 48 symbols))
+   extra_byte                                       FAIL (decoder, waveform: waveform: frame 0: symbol 40 (bit 7 of the CRC, passive) lasts 640 cycles, wanted 1260 to )
+   inverted                                         FAIL (decoder, waveform: waveform: P0 is not driven low by cycle 100)
+   short_too_short                                  FAIL (waveform: waveform: frame 0: symbol 0 (bit 7 of byte 0, passive) lasts 610 cycles, wanted 620 to 660)
+   short_too_long                                   FAIL (waveform: waveform: frame 0: symbol 0 (bit 7 of byte 0, passive) lasts 670 cycles, wanted 620 to 660)
+   long_too_short                                   FAIL (waveform: waveform: frame 0: symbol 3 (bit 4 of byte 0, active) lasts 1250 cycles, wanted 1260 to 13)
+   long_too_long                                    FAIL (waveform: waveform: frame 0: symbol 3 (bit 4 of byte 0, active) lasts 1310 cycles, wanted 1260 to 13)
+   sof_short                                        FAIL (waveform: waveform: frame 0: the SOF lasts 1970 cycles, wanted 1980 to 2020)
+   sof_long                                         FAIL (waveform: waveform: frame 0: the SOF lasts 2030 cycles, wanted 1980 to 2020)
+   drop_frame                                       FAIL (decoder, waveform: waveform: 1 separate bursts of edges on P0, wanted 2 frames)
+   repeat_frame                                     FAIL (decoder, waveform: waveform: 3 separate bursts of edges on P0, wanted 2 frames)
+   stray_pulse                                      FAIL (waveform: waveform: 3 separate bursts of edges on P0, wanted 2 frames)
+   glitch_in_gap                                    FAIL (decoder, waveform: waveform: 1 separate bursts of edges on P0, wanted 2 frames)
+   end_high                                         FAIL (waveform: waveform: 3 separate bursts of edges on P0, wanted 2 frames)
+   rx_word                                          FAIL (waveform: waveform: the firmware pushed 1 word(s) to the host (rx 114580 0), none wanted)
+   missing_last_symbol                              FAIL (decoder, waveform: waveform: frame 0: 47 pulses, wanted 49 (the SOF and 48 symbols))
+   gaps of 2999                                     FAIL (waveform: waveform: passive bus before frame 1 is 2999 cycles, at least 3000 wanted)
+   gaps of 20001                                    FAIL (waveform: waveform: passive bus before frame 1 is 20001 cycles, at most 20000 allowed)
+   first SOF at cycle 3999                          FAIL (waveform: waveform: the first SOF begins at cycle 3999, not before 4000 allowed)
+   first SOF at cycle 20001                         FAIL (waveform: waveform: the first SOF begins at cycle 20001, limit 20000)
+   P0 driven low at cycle 101                       FAIL (waveform: waveform: P0 is not driven low by cycle 100)
+   P0 left high until just before the first SOF     FAIL (waveform: waveform: P0 is not driven low by cycle 100)
+   every short symbol 61 us                         FAIL (waveform: waveform: frame 0: symbol 0 (bit 7 of byte 0, passive) lasts 610 cycles, wanted 620 to 660)
+   every long symbol 131 us                         FAIL (waveform: waveform: frame 0: symbol 3 (bit 4 of byte 0, active) lasts 1310 cycles, wanted 1260 to 13)
+   SOF 197 us                                       FAIL (waveform: waveform: frame 0: the SOF lasts 1970 cycles, wanted 1980 to 2020)
+   735 verdicts on 5 seeds, 9 good and 29 broken waveforms
+4. end to end, through a fake pe_sim that prints ideal_wave's output
+   seed 1: ACCEPT PASS, RATE bytes=28 cycles=291839
+   case 0 (the task sheet's example: 1 frame, 5 bytes): PASS
+   case 1 (the task sheet's words: 2 frames, 11 bytes): PASS
+   case 2 (shortest frames, mostly zeros and mostly ones: 2 frames, 8 bytes): PASS
+   case 3 (longest frame: 1 frame, 11 bytes): PASS
+   case 4 (alternating bits: 1 frame, 11 bytes): PASS
+   case 5 (six short frames: 6 frames, 24 bytes): PASS
+   case 6 (random 0: 2 frames, 12 bytes): PASS
+   case 7 (random 1: 4 frames, 32 bytes): PASS
+   case 8 (random 2: 5 frames, 25 bytes): PASS
+   case 9 (random 3: 5 frames, 38 bytes): PASS
+   case 10 (random 4: 5 frames, 24 bytes): PASS
+   case 11 (random 5: 5 frames, 42 bytes): PASS
+   case 12 (random 6: 5 frames, 25 bytes): PASS
+   case 13 (random 7: 5 frames, 28 bytes): PASS
+   RATE bytes=28 cycles=291839
+   ACCEPT PASS
+   seed 2: ACCEPT PASS, RATE bytes=48 cycles=457199
+   seed 3: ACCEPT PASS, RATE bytes=25 cycles=226079
+   seed 7: ACCEPT PASS, RATE bytes=37 cycles=350719
+   seed 11: ACCEPT PASS, RATE bytes=31 cycles=314879
+   broken (flip_bit): 14 of 14 cases fail, ACCEPT FAIL
+   broken (every short symbol 67 us): 14 of 14 cases fail, ACCEPT FAIL
+   broken (rx_word): 14 of 14 cases fail, ACCEPT FAIL
+5. run_args.txt
+   5 good accepted, 16 bad refused, a two-line file refused, -thread1 with no file refused
+6. the kit's pe_sim with two programs that are not J1850 firmware
+   idle: 14 of 14 cases fail cleanly, no RATE line; e.g. case 0 (the task sheet's example: 1 frame, 5 bytes): FAIL: waveform: P0 is not driven low by cycle 100; decoder: annotation 0 is 'nothing', wanted '1x
+   low: 14 of 14 cases fail cleanly, no RATE line; e.g. case 0 (the task sheet's example: 1 frame, 5 bytes): FAIL: waveform: 0 separate bursts of edges on P0, wanted 1 frames; decoder: annotation 0 is 'noth
+SELFTEST PASS

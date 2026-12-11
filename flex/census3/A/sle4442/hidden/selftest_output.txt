@@ -1,0 +1,131 @@
+
+== interface and the sheet's example
+  ok: TX words 0x0100, 0x0230, 0x00FC
+  ok: RX words A2 13 10 91 5A 0F C3 81
+  ok: Read Protection with address 0x12, data 0x34 is 0x0234, 0x3412
+  ok: S = 95, N = 26750
+  ok: reset: RST 2000-2250, CLK 2060-2185
+  ok: ATR pulses
+  ok: start pulse in slot 35 at 10750
+  ok: control 0x30 LSB first
+  ok: address 0xFC LSB first
+  ok: stop pulse at 17000
+  ok: 32 data pulses from 17250, the last pulse at 25250
+  ok: the stimulus printed in TASK.md equals the judge's (31 lines)
+  ok: TASK.md says '0x0100, 0x0230, 0x00FC'
+  ok: TASK.md says '0x00A2, 0x0013, 0x0010, 0x0091, 0x005A, 0x000F,'
+  ok: TASK.md says 'S is 95 and N is 26750'
+  ok: TASK.md says 'The host sends only the words defined above.'
+
+== the decoder reads the scripted card, and is not blind
+  decoder on the sheet's example: Interrupt | Reset | Answer To Reset: a2 | Answer To Reset: 13 | Answer To Reset: 10 | Answer To Reset: 91 | Answer To Reset: a2 13 10 91 | Start | Command: 30 | Command: fc | Command: 00 | read main memory, addr fc | Stop | Outgoing data: 5a | Outgoing data: 0f | Outgoing data: c3 | Outgoing data: 81 | Outgoing: 5a 0f c3 81
+  ok: the example decodes as wanted
+  ok: a card byte changed in the stimulus fails the decoder check
+  ok: an ATR byte changed in the stimulus fails the decoder check
+
+== waveforms, every case of seeds 1 2 3 7 11
+  fault one command bit flipped                    -> waveform: the chip's I/O output is 0 at cycle 12240, in CLK pulse 39 (operation 1, bit, placed 12250 to 12375)
+  fault command bytes MSB first                    -> waveform: the chip's I/O output is 0 at cycle 10990, in CLK pulse 34 (operation 1, bit, placed 11000 to 11125)
+  fault one rx byte wrong                          -> rx: rx word 2 is '0x0000', wanted '0x0010'
+  fault an rx word missing                         -> rx: 20 rx words, wanted 21 (first extra or missing: '0x0091')
+  fault an extra rx word                           -> rx: 22 rx words, wanted 21 (first extra or missing: '0x0000')
+  fault bits 15..8 set in rx words                 -> rx: rx word 0 is '0x01a2', wanted '0x00a2'
+  fault rx words from both threads                 -> rx: words pushed by both threads (11 by thread 0, 10 by thread 1); all must come from one
+  fault card's bits read one bit late              -> rx: rx word 0 is '0x00d1', wanted '0x00a2'
+  fault one CLK edge 6 late                        -> waveform: CLK edge 40 is a rise at cycle 7256, wanted a rise at 7250 +-5 (CLK pulse 20 (operation 0, atr, plac
+  fault one CLK edge 6 early                       -> waveform: CLK edge 41 is a fall at cycle 7369, wanted a fall at 7375 +-5 (CLK pulse 20 (operation 0, atr, plac
+  fault one RST edge 6 late                        -> waveform: RST edge 1 is a fall at cycle 2256, wanted a fall at 2250 +-5
+  fault slots of 251 cycles                        -> waveform: RST edge 2 is a rise at cycle 49941, wanted a rise at 49750 +-5
+  fault RST falls 6 early (RST high 24.4 us)       -> waveform: RST edge 1 is a fall at cycle 2244, wanted a fall at 2250 +-5
+  fault start condition at R + 39 (t2)             -> waveform: the chip's I/O output is 0 at cycle 10789, in CLK pulse 33 (operation 1, start, placed 10750 to 1087
+  fault start condition at F - 39 (t3)             -> waveform: the chip's I/O output is 1 at cycle 10835, in CLK pulse 33 (operation 1, start, placed 10750 to 1087
+  fault stop condition at R + 39 (t6)              -> waveform: the chip's I/O output is 1 at cycle 17039, in CLK pulse 58 (operation 1, stop, placed 17000 to 17125
+  fault stop condition at F - 39                   -> waveform: the chip's I/O output is 0 at cycle 17085, in CLK pulse 58 (operation 1, stop, placed 17000 to 17125
+  fault bit changed 10 after the fall (hold)       -> waveform: the chip's I/O output is 1 at cycle 10885, in CLK pulse 33 (operation 1, start, placed 10750 to 1087
+  fault start set up while CLK is low              -> waveform: the chip's I/O output is 0 at cycle 10730, outside a command, where I/O must be released
+  fault no stop condition                          -> waveform: the chip's I/O output is 0 at cycle 17085, in CLK pulse 58 (operation 1, stop, placed 17000 to 17125
+  fault I/O pulled low after the stop              -> waveform: the chip's I/O output is 0 at cycle 17185, outside a command, where I/O must be released
+  fault no pulse after the card's bytes            -> waveform: CLK edge 182 is a rise at cycle 25750, wanted a rise at 25250 +-5 (CLK pulse 91 (operation 1, extra,
+  fault Read Main Memory one byte short            -> waveform: RST edge 2 is a rise at cycle 47750, wanted a rise at 49750 +-5
+  fault no idle slot                               -> waveform: RST edge 2 is a rise at cycle 49000, wanted a rise at 49750 +-5
+  fault reset pulse without its clock pulse        -> waveform: CLK edge 0 is a rise at cycle 2500, wanted a rise at 2060 +-5 (CLK pulse 0 (operation 0, reset, plac
+  fault RST still high at cycle 100                -> waveform: RST is not driven low by cycle 100
+  fault CLK still high at cycle 100                -> waveform: CLK is not driven low by cycle 100
+  fault a one-cycle CLK glitch before slot 0       -> waveform: CLK edge 0 is a rise at cycle 1500, wanted a rise at 2060 +-5 (CLK pulse 0 (operation 0, reset, plac
+  fault a one-cycle I/O glitch before slot 0       -> waveform: the chip's I/O output is 0 at cycle 1500, outside a command, where I/O must be released
+  fault CLK left high at the end                   -> waveform: CLK has 505 edges after it is first driven low, wanted 504 (first extra at cycle 67350)
+  ok: 840 passing waveforms judged (12 variants per case), 1977 faulty ones judged, 123 faults not applicable to a case (e.g. no Read Main Memory in it)
+
+== the whole judge through main(), with a stand-in pe_sim printing the ideal reader
+  ok: seed 1: ideal reader, ACCEPT PASS (14 cases)
+  ok: seed 1: RATE bytes=11 cycles=25374
+    case 0 (the task sheet's example: reset main@fc; 11 bytes): PASS
+    case 1 (a read before any reset: prot reset; 11 bytes): PASS
+    case 2 (every read, card output delay 1.0 us: reset sec main@ff prot reset reset; 30 bytes): PASS
+    case 3 (zeros and ones: reset main@f0 prot sec; 37 bytes): PASS
+    case 4 (ones and zeros: reset main@f6 prot sec; 31 bytes): PASS
+    case 5 (the whole main memory, card output delay 2.0 us: reset main@00; 263 bytes): PASS
+    case 6 (random 0, card delay 12: main@f8 main@f4 reset; 30 bytes): PASS
+    case 7 (random 1, card delay 15: sec main@f6 main@ea sec; 52 bytes): PASS
+    case 8 (random 2, card delay 13: prot reset reset; 15 bytes): PASS
+    case 9 (random 3, card delay 17: main@e1; 34 bytes): PASS
+    case 10 (random 4, card delay 17: reset main@f9 main@e2; 47 bytes): PASS
+    case 11 (random 5, card delay 17: reset; 4 bytes): PASS
+    case 12 (random 6, card delay 20: reset main@fc; 11 bytes): PASS
+    case 13 (random 7, card delay 19: main@fc reset; 11 bytes): PASS
+    RATE bytes=11 cycles=25374
+    ACCEPT PASS
+  ok: seed 1: fault 'command bytes MSB first', ACCEPT FAIL (13 of 14 cases fail)
+  ok: seed 1: fault 'one CLK edge 6 late', ACCEPT FAIL (14 of 14 cases fail)
+  ok: seed 1: fault 'an rx word missing', ACCEPT FAIL (14 of 14 cases fail)
+  ok: seed 2: ideal reader, ACCEPT PASS (14 cases)
+  ok: seed 2: RATE bytes=221 cycles=447374
+  ok: seed 2: fault 'command bytes MSB first', ACCEPT FAIL (14 of 14 cases fail)
+  ok: seed 2: fault 'one CLK edge 6 late', ACCEPT FAIL (14 of 14 cases fail)
+  ok: seed 2: fault 'an rx word missing', ACCEPT FAIL (14 of 14 cases fail)
+  ok: seed 3: ideal reader, ACCEPT PASS (14 cases)
+  ok: seed 3: RATE bytes=37 cycles=78624
+  ok: seed 3: fault 'command bytes MSB first', ACCEPT FAIL (14 of 14 cases fail)
+  ok: seed 3: fault 'one CLK edge 6 late', ACCEPT FAIL (14 of 14 cases fail)
+  ok: seed 3: fault 'an rx word missing', ACCEPT FAIL (14 of 14 cases fail)
+  ok: seed 7: ideal reader, ACCEPT PASS (14 cases)
+  ok: seed 7: RATE bytes=64 cycles=134624
+  ok: seed 7: fault 'command bytes MSB first', ACCEPT FAIL (13 of 14 cases fail)
+  ok: seed 7: fault 'one CLK edge 6 late', ACCEPT FAIL (14 of 14 cases fail)
+  ok: seed 7: fault 'an rx word missing', ACCEPT FAIL (14 of 14 cases fail)
+  ok: seed 11: ideal reader, ACCEPT PASS (14 cases)
+  ok: seed 11: RATE bytes=210 cycles=422624
+  ok: seed 11: fault 'command bytes MSB first', ACCEPT FAIL (13 of 14 cases fail)
+  ok: seed 11: fault 'one CLK edge 6 late', ACCEPT FAIL (14 of 14 cases fail)
+  ok: seed 11: fault 'an rx word missing', ACCEPT FAIL (14 of 14 cases fail)
+
+== run_args.txt
+  ok: accepted '-mode 0=pp -mode 1=pp -mode 2=od'
+  ok: accepted '-mode 0=pp -mode 1=pp -mode 2=od -config clkdiv=5,sideset_base=1,sideset_count=1'
+  ok: accepted '-mod 0=pp -mod 1=pp -mod 2=od -sampler pin=2,prescale=5 -bypass 0x04'
+  ok: accepted '-mode 0=pp -mode 1=pp -mode 2=od -thread1 sle4442_t1.s -config1 in_base=2'
+  ok: accepted '-mode 2=od -mode 1=pp -mode 0=pp -mode 5=pp'
+  ok: refused ''
+  ok: refused '-mode 0=pp -mode 1=pp'
+  ok: refused '-mode 0=pp -mode 1=pp -mode 2=pp'
+  ok: refused '-mode 0=od -mode 1=pp -mode 2=od'
+  ok: refused '-mode 0=pp -mode 1=pp -mode 2=od -tx words.txt'
+  ok: refused '-mode 0=pp -mode 1=pp -mode 2=od -tx1 words.txt'
+  ok: refused '-mode 0=pp -mode 1=pp -mode 2=od -cycles 5'
+  ok: refused '-mode 0=pp -mode 1=pp -mode 2=od -stimulus s.txt'
+  ok: refused '-mode 0=pp -mode 1=pp -mode 2=od -inputs 0xff'
+  ok: refused '-mode 0=pp -mode 1=pp -mode 2=od -lines'
+  ok: refused '-mode 0=pp -mode 1=pp -mode 2=od -c clkdiv=5'
+  ok: refused '-mode 0=pp -mode 1=pp -mode 2=od -thread1 other.s'
+  ok: refused '-mode 0=pp -mode 1=pp -mode 2=od -config'
+  ok: refused '-mode 0=pp -mode 1=pp -mode 2=od\n-config clkdiv=5'
+  ok: refused: -thread1 sle4442_t1.s with the file missing
+
+== the kit's pe_sim, with two programs that are not SLE 4442 firmware
+  ok: loops, writes no pin: 14 cases, each a waveform failure, ACCEPT FAIL, no RATE
+    case 0 (the task sheet's example: reset main@fc; 11 bytes): FAIL: waveform: RST is not driven low by cycle 100; decoder: annotation 0 is 'Start', want
+  ok: drives P0 to P2 low once, then loops: 14 cases, each a waveform failure, ACCEPT FAIL, no RATE
+    case 0 (the task sheet's example: reset main@fc; 11 bytes): FAIL: waveform: RST has 0 edges after it is first driven low, wanted 2 (first missing at 2
+
+SELFTEST PASS
+python3 -B selftest.py 1 2 3 7 11  270.17s user 49.86s system 100% cpu 5:19.32 total

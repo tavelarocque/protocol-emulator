@@ -1,0 +1,284 @@
+1. interface
+  ok: tx_words of the sheet's example: 0x000C, 0x0013, 0x0004, 0x000F, 0x002A, 0x0097, 0x0014, 0x0039, 0x001A, 0x00E2
+  ok: the sheet prints those words
+  ok: the sheet's payload-only sentence
+2. the sheet's example table
+  ok: the table's 13 rows equal the judge's ideal rises
+  ok: the generator's rises equal the judge's (480 rises)
+  ok: the frame takes 32 units, ending at 192,000, as the sheet says
+3. IRMP and repeated frames
+  ok: IRMP on [12-bit cmd 0x12 addr 0x04, 12-bit cmd 0x12 addr 0x04, 12-bit cmd 0x12 addr 0x04, 12-bit cmd 0x12 addr 0x04, 12-bit cmd 0x12 addr 0x04, 12-bit cmd 0x12 addr 0x04]: 4 reports, 0x0212, Flags: -; 0x0212, Flags: repeat; 0x0212, Flags: repeat; 0x0212, Flags: repeat
+  ok: IRMP on [12-bit cmd 0x01 addr 0x02, 12-bit cmd 0x01 addr 0x02, 12-bit cmd 0x03 addr 0x02, 12-bit cmd 0x01 addr 0x02]: 3 reports, 0x0101, Flags: -; 0x0103, Flags: -; 0x0101, Flags: -
+  ok: IRMP on [20-bit cmd 0x10 addr 0x05 ext 0x01, 20-bit cmd 0x10 addr 0x05 ext 0x09, 20-bit cmd 0x10 addr 0x05 ext 0x01, 20-bit cmd 0x10 addr 0x05 ext 0x09, 20-bit cmd 0x10 addr 0x05 ext 0x01]: 3 reports, 0x1290, Flags: -; 0x1290, Flags: -; 0x1290, Flags: -
+  ok: IRMP on [15-bit cmd 0x22 addr 0x80, 15-bit cmd 0x22 addr 0x80, 12-bit cmd 0x22 addr 0x00, 15-bit cmd 0x22 addr 0x80]: 3 reports, 0x4022, Flags: -; 0x0022, Flags: -; 0x4022, Flags: -
+4. waveforms
+ seed 1
+  ok: ideal, the task sheet's example: pass
+  ok: ideal, all zeros, 12 bits: the shortest frame: pass
+  ok: ideal, all ones, 20 bits: the longest frame: pass
+  ok: ideal, all ones, 15 bits: pass
+  ok: ideal, the task sheet's three formats: pass
+  ok: ideal, alternating bits, each format: pass
+  ok: ideal, a key held: one frame four times: pass
+  ok: ideal, six frames, shortest and longest in turn: pass
+  ok: ideal, random 0: pass
+  ok: ideal, random 1: pass
+  ok: ideal, random 2: pass
+  ok: ideal, random 3: pass
+  ok: ideal, random 4: pass
+  ok: ideal, random 5: pass
+  ok: ideal, random 6: pass
+  ok: ideal, random 7: pass
+  on "the task sheet's three formats" (3 frames)
+  ok: must pass, duty 63: pass
+  ok: must pass, duty 125: pass
+  ok: must pass, jitter 2: pass
+  ok: must pass, first rise at 1000: pass
+  ok: must pass, first rise at 50000: pass
+  ok: must pass, P0 low at cycle 100: pass
+  ok: must fail, one bit flipped: caught by decoder+waveform: waveform: frame 2, command bit 0, carrier period 24: rise at 942000 cycles after the first rise, ideal 936000 
+  ok: must fail, most significant bit first: caught by decoder+waveform: waveform: frame 0, command bit 0, carrier period 24: rise at 42000 cycles after the first rise, ideal 36000 (l
+  ok: must fail, address sent as 8 bits: caught by decoder+waveform: waveform: frame 1, the start burst, carrier period 0: rise at 198000 cycles after the first rise, ideal 450000
+  ok: must fail, start burst 3 units: caught by decoder+waveform: waveform: frame 0, the start burst, carrier period 72: rise at 24000 cycles after the first rise, ideal 18000 
+  ok: must fail, start burst 5 units: caught by decoder+waveform: waveform: frame 0, command bit 0, carrier period 0: rise at 24000 cycles after the first rise, ideal 30000 (li
+  ok: must fail, carrier 39.84 kHz: caught by waveform: waveform: frame 0, the start burst, carrier period 3: rise at 753 cycles after the first rise, ideal 750 (limi
+  ok: must fail, one rise 3 cycles late: caught by waveform: waveform: frame 1, address bit 4, carrier period 0: rise at 648003 cycles after the first rise, ideal 648000 (
+  ok: must fail, one rise 3 cycles early: caught by waveform: waveform: frame 1, command bit 2, carrier period 8: rise at 511997 cycles after the first rise, ideal 512000 (
+  ok: must fail, duty 62: caught by waveform: waveform: a carrier pulse at cycle 12345 is high for 62 cycles, allowed 63 to 125
+  ok: must fail, duty 126: caught by waveform: waveform: a carrier pulse at cycle 12345 is high for 126 cycles, allowed 63 to 125
+  ok: must fail, frames 1000 cycles too close: caught by waveform: waveform: frame 1, the start burst, carrier period 0: rise at 449000 cycles after the first rise, ideal 450000
+  ok: must fail, frames 3 cycles too far apart: caught by waveform: waveform: frame 1, the start burst, carrier period 0: rise at 450003 cycles after the first rise, ideal 450000
+  ok: must fail, first rise at 999: caught by waveform: waveform: the first carrier rise is at cycle 999, allowed 1000 to 50000
+  ok: must fail, first rise at 50001: caught by waveform: waveform: the first carrier rise is at cycle 50001, allowed 1000 to 50000
+  ok: must fail, P0 low at cycle 101: caught by waveform: waveform: P0 is not driven low by cycle 100
+  ok: must fail, P0 never driven low: caught by waveform: waveform: P0 is not driven low by cycle 100
+  ok: must fail, carrier held as a steady level: caught by decoder+waveform: waveform: a carrier pulse at cycle 12345 is high for 23833 cycles, allowed 63 to 125
+  ok: must fail, a frame missing: caught by decoder+waveform: waveform: frame 1, command bit 1, carrier period 0: rise at 486000 cycles after the first rise, ideal 492000 (
+  ok: must fail, a frame repeated: caught by decoder+waveform: waveform: frame 1, command bit 1, carrier period 0: rise at 486000 cycles after the first rise, ideal 492000 (
+  ok: must fail, one carrier period missing: caught by waveform: waveform: frame 0, the start burst, carrier period 10: rise at 2750 cycles after the first rise, ideal 2500 (l
+  ok: must fail, stray pulse after the last frame: caught by waveform: waveform: 1969 carrier pulses, wanted 1968: an extra one at cycle 1272178
+  ok: must fail, left high at the end: caught by waveform: waveform: P0 is high at the end of the run (rose at cycle 1242095)
+  on 'random 7' (6 frames)
+  ok: must pass, duty 63: pass
+  ok: must pass, duty 125: pass
+  ok: must pass, jitter 2: pass
+  ok: must pass, first rise at 1000: pass
+  ok: must pass, first rise at 50000: pass
+  ok: must pass, P0 low at cycle 100: pass
+  ok: must fail, one bit flipped: caught by decoder+waveform: waveform: frame 5, command bit 1, carrier period 0: rise at 2286000 cycles after the first rise, ideal 2292000
+  ok: must fail, most significant bit first: caught by decoder+waveform: waveform: frame 0, command bit 0, carrier period 24: rise at 42000 cycles after the first rise, ideal 36000 (l
+  ok: must fail, address sent as 8 bits: caught by decoder+waveform: waveform: frame 1, the start burst, carrier period 0: rise at 216000 cycles after the first rise, ideal 450000
+  ok: must fail, start burst 3 units: caught by decoder+waveform: waveform: frame 0, the start burst, carrier period 72: rise at 24000 cycles after the first rise, ideal 18000 
+  ok: must fail, start burst 5 units: caught by decoder+waveform: waveform: frame 0, command bit 0, carrier period 0: rise at 24000 cycles after the first rise, ideal 30000 (li
+  ok: must fail, carrier 39.84 kHz: caught by waveform: waveform: frame 0, the start burst, carrier period 3: rise at 753 cycles after the first rise, ideal 750 (limi
+  ok: must fail, one rise 3 cycles late: caught by waveform: waveform: frame 3, the start burst, carrier period 36: rise at 1359003 cycles after the first rise, ideal 1359
+  ok: must fail, one rise 3 cycles early: caught by waveform: waveform: frame 2, the start burst, carrier period 72: rise at 917997 cycles after the first rise, ideal 91800
+  ok: must fail, duty 62: caught by waveform: waveform: a carrier pulse at cycle 12345 is high for 62 cycles, allowed 63 to 125
+  ok: must fail, duty 126: caught by waveform: waveform: a carrier pulse at cycle 12345 is high for 126 cycles, allowed 63 to 125
+  ok: must fail, frames 1000 cycles too close: caught by waveform: waveform: frame 1, the start burst, carrier period 0: rise at 449000 cycles after the first rise, ideal 450000
+  ok: must fail, frames 3 cycles too far apart: caught by waveform: waveform: frame 1, the start burst, carrier period 0: rise at 450003 cycles after the first rise, ideal 450000
+  ok: must fail, first rise at 999: caught by waveform: waveform: the first carrier rise is at cycle 999, allowed 1000 to 50000
+  ok: must fail, first rise at 50001: caught by waveform: waveform: the first carrier rise is at cycle 50001, allowed 1000 to 50000
+  ok: must fail, P0 low at cycle 101: caught by waveform: waveform: P0 is not driven low by cycle 100
+  ok: must fail, P0 never driven low: caught by waveform: waveform: P0 is not driven low by cycle 100
+  ok: must fail, carrier held as a steady level: caught by decoder+waveform: waveform: a carrier pulse at cycle 12345 is high for 23833 cycles, allowed 63 to 125
+  ok: must fail, a frame missing: caught by decoder+waveform: waveform: frame 1, command bit 0, carrier period 24: rise at 492000 cycles after the first rise, ideal 486000 
+  ok: must fail, a frame repeated: caught by decoder+waveform: waveform: frame 1, command bit 4, carrier period 0: rise at 534000 cycles after the first rise, ideal 540000 (
+  ok: must fail, one carrier period missing: caught by waveform: waveform: frame 0, the start burst, carrier period 10: rise at 2750 cycles after the first rise, ideal 2500 (l
+  ok: must fail, stray pulse after the last frame: caught by waveform: waveform: 3529 carrier pulses, wanted 3528: an extra one at cycle 2550178
+  ok: must fail, left high at the end: caught by waveform: waveform: P0 is high at the end of the run (rose at cycle 2520095)
+ seed 2
+  ok: ideal, the task sheet's example: pass
+  ok: ideal, all zeros, 12 bits: the shortest frame: pass
+  ok: ideal, all ones, 20 bits: the longest frame: pass
+  ok: ideal, all ones, 15 bits: pass
+  ok: ideal, the task sheet's three formats: pass
+  ok: ideal, alternating bits, each format: pass
+  ok: ideal, a key held: one frame four times: pass
+  ok: ideal, six frames, shortest and longest in turn: pass
+  ok: ideal, random 0: pass
+  ok: ideal, random 1: pass
+  ok: ideal, random 2: pass
+  ok: ideal, random 3: pass
+  ok: ideal, random 4: pass
+  ok: ideal, random 5: pass
+  ok: ideal, random 6: pass
+  ok: ideal, random 7: pass
+  on "the task sheet's three formats" (3 frames)
+  ok: must pass, duty 63: pass
+  ok: must pass, duty 125: pass
+  ok: must pass, jitter 2: pass
+  ok: must pass, first rise at 1000: pass
+  ok: must pass, first rise at 50000: pass
+  ok: must pass, P0 low at cycle 100: pass
+  ok: must fail, one bit flipped: caught by decoder+waveform: waveform: frame 2, command bit 0, carrier period 24: rise at 942000 cycles after the first rise, ideal 936000 
+  ok: must fail, most significant bit first: caught by decoder+waveform: waveform: frame 0, command bit 0, carrier period 24: rise at 42000 cycles after the first rise, ideal 36000 (l
+  ok: must fail, address sent as 8 bits: caught by decoder+waveform: waveform: frame 1, the start burst, carrier period 0: rise at 198000 cycles after the first rise, ideal 450000
+  ok: must fail, start burst 3 units: caught by decoder+waveform: waveform: frame 0, the start burst, carrier period 72: rise at 24000 cycles after the first rise, ideal 18000 
+  ok: must fail, start burst 5 units: caught by decoder+waveform: waveform: frame 0, command bit 0, carrier period 0: rise at 24000 cycles after the first rise, ideal 30000 (li
+  ok: must fail, carrier 39.84 kHz: caught by waveform: waveform: frame 0, the start burst, carrier period 3: rise at 753 cycles after the first rise, ideal 750 (limi
+  ok: must fail, one rise 3 cycles late: caught by waveform: waveform: frame 1, address bit 4, carrier period 0: rise at 648003 cycles after the first rise, ideal 648000 (
+  ok: must fail, one rise 3 cycles early: caught by waveform: waveform: frame 1, command bit 2, carrier period 8: rise at 511997 cycles after the first rise, ideal 512000 (
+  ok: must fail, duty 62: caught by waveform: waveform: a carrier pulse at cycle 12345 is high for 62 cycles, allowed 63 to 125
+  ok: must fail, duty 126: caught by waveform: waveform: a carrier pulse at cycle 12345 is high for 126 cycles, allowed 63 to 125
+  ok: must fail, frames 1000 cycles too close: caught by waveform: waveform: frame 1, the start burst, carrier period 0: rise at 449000 cycles after the first rise, ideal 450000
+  ok: must fail, frames 3 cycles too far apart: caught by waveform: waveform: frame 1, the start burst, carrier period 0: rise at 450003 cycles after the first rise, ideal 450000
+  ok: must fail, first rise at 999: caught by waveform: waveform: the first carrier rise is at cycle 999, allowed 1000 to 50000
+  ok: must fail, first rise at 50001: caught by waveform: waveform: the first carrier rise is at cycle 50001, allowed 1000 to 50000
+  ok: must fail, P0 low at cycle 101: caught by waveform: waveform: P0 is not driven low by cycle 100
+  ok: must fail, P0 never driven low: caught by waveform: waveform: P0 is not driven low by cycle 100
+  ok: must fail, carrier held as a steady level: caught by decoder+waveform: waveform: a carrier pulse at cycle 12345 is high for 23833 cycles, allowed 63 to 125
+  ok: must fail, a frame missing: caught by decoder+waveform: waveform: frame 1, command bit 1, carrier period 0: rise at 486000 cycles after the first rise, ideal 492000 (
+  ok: must fail, a frame repeated: caught by decoder+waveform: waveform: frame 1, command bit 1, carrier period 0: rise at 486000 cycles after the first rise, ideal 492000 (
+  ok: must fail, one carrier period missing: caught by waveform: waveform: frame 0, the start burst, carrier period 10: rise at 2750 cycles after the first rise, ideal 2500 (l
+  ok: must fail, stray pulse after the last frame: caught by waveform: waveform: 1969 carrier pulses, wanted 1968: an extra one at cycle 1272178
+  ok: must fail, left high at the end: caught by waveform: waveform: P0 is high at the end of the run (rose at cycle 1242095)
+  on 'random 7' (3 frames)
+  ok: must pass, duty 63: pass
+  ok: must pass, duty 125: pass
+  ok: must pass, jitter 2: pass
+  ok: must pass, first rise at 1000: pass
+  ok: must pass, first rise at 50000: pass
+  ok: must pass, P0 low at cycle 100: pass
+  ok: must fail, one bit flipped: caught by decoder+waveform: waveform: frame 2, command bit 0, carrier period 24: rise at 942000 cycles after the first rise, ideal 936000 
+  ok: must fail, most significant bit first: caught by decoder+waveform: waveform: frame 0, command bit 4, carrier period 0: rise at 84000 cycles after the first rise, ideal 90000 (li
+  ok: must fail, address sent as 8 bits: caught by decoder+waveform: waveform: frame 0, extended bit 0, carrier period 24: rise at 240000 cycles after the first rise, ideal 234000
+  ok: must fail, start burst 3 units: caught by decoder+waveform: waveform: frame 0, the start burst, carrier period 72: rise at 24000 cycles after the first rise, ideal 18000 
+  ok: must fail, start burst 5 units: caught by decoder+waveform: waveform: frame 0, command bit 0, carrier period 0: rise at 24000 cycles after the first rise, ideal 30000 (li
+  ok: must fail, carrier 39.84 kHz: caught by waveform: waveform: frame 0, the start burst, carrier period 3: rise at 753 cycles after the first rise, ideal 750 (limi
+  ok: must fail, one rise 3 cycles late: caught by waveform: waveform: frame 1, command bit 1, carrier period 24: rise at 504003 cycles after the first rise, ideal 504000 
+  ok: must fail, one rise 3 cycles early: caught by waveform: waveform: frame 0, extended bit 3, carrier period 16: rise at 279997 cycles after the first rise, ideal 280000
+  ok: must fail, duty 62: caught by waveform: waveform: a carrier pulse at cycle 12345 is high for 62 cycles, allowed 63 to 125
+  ok: must fail, duty 126: caught by waveform: waveform: a carrier pulse at cycle 12345 is high for 126 cycles, allowed 63 to 125
+  ok: must fail, frames 1000 cycles too close: caught by waveform: waveform: frame 1, the start burst, carrier period 0: rise at 449000 cycles after the first rise, ideal 450000
+  ok: must fail, frames 3 cycles too far apart: caught by waveform: waveform: frame 1, the start burst, carrier period 0: rise at 450003 cycles after the first rise, ideal 450000
+  ok: must fail, first rise at 999: caught by waveform: waveform: the first carrier rise is at cycle 999, allowed 1000 to 50000
+  ok: must fail, first rise at 50001: caught by waveform: waveform: the first carrier rise is at cycle 50001, allowed 1000 to 50000
+  ok: must fail, P0 low at cycle 101: caught by waveform: waveform: P0 is not driven low by cycle 100
+  ok: must fail, P0 never driven low: caught by waveform: waveform: P0 is not driven low by cycle 100
+  ok: must fail, carrier held as a steady level: caught by decoder+waveform: waveform: a carrier pulse at cycle 12345 is high for 23833 cycles, allowed 63 to 125
+  ok: must fail, a frame missing: caught by decoder+waveform: waveform: frame 1, command bit 4, carrier period 0: rise at 534000 cycles after the first rise, ideal 540000 (
+  ok: must fail, a frame repeated: caught by decoder+waveform: waveform: frame 1, command bit 1, carrier period 24: rise at 510000 cycles after the first rise, ideal 504000 
+  ok: must fail, one carrier period missing: caught by waveform: waveform: frame 0, the start burst, carrier period 10: rise at 2750 cycles after the first rise, ideal 2500 (l
+  ok: must fail, stray pulse after the last frame: caught by waveform: waveform: 2209 carrier pulses, wanted 2208: an extra one at cycle 1146178
+  ok: must fail, left high at the end: caught by waveform: waveform: P0 is high at the end of the run (rose at cycle 1116095)
+ seed 3
+  ok: ideal, the task sheet's example: pass
+  ok: ideal, all zeros, 12 bits: the shortest frame: pass
+  ok: ideal, all ones, 20 bits: the longest frame: pass
+  ok: ideal, all ones, 15 bits: pass
+  ok: ideal, the task sheet's three formats: pass
+  ok: ideal, alternating bits, each format: pass
+  ok: ideal, a key held: one frame four times: pass
+  ok: ideal, six frames, shortest and longest in turn: pass
+  ok: ideal, random 0: pass
+  ok: ideal, random 1: pass
+  ok: ideal, random 2: pass
+  ok: ideal, random 3: pass
+  ok: ideal, random 4: pass
+  ok: ideal, random 5: pass
+  ok: ideal, random 6: pass
+  ok: ideal, random 7: pass
+  on "the task sheet's three formats" (3 frames)
+  ok: must pass, duty 63: pass
+  ok: must pass, duty 125: pass
+  ok: must pass, jitter 2: pass
+  ok: must pass, first rise at 1000: pass
+  ok: must pass, first rise at 50000: pass
+  ok: must pass, P0 low at cycle 100: pass
+  ok: must fail, one bit flipped: caught by decoder+waveform: waveform: frame 2, command bit 0, carrier period 24: rise at 942000 cycles after the first rise, ideal 936000 
+  ok: must fail, most significant bit first: caught by decoder+waveform: waveform: frame 0, command bit 0, carrier period 24: rise at 42000 cycles after the first rise, ideal 36000 (l
+  ok: must fail, address sent as 8 bits: caught by decoder+waveform: waveform: frame 1, the start burst, carrier period 0: rise at 198000 cycles after the first rise, ideal 450000
+  ok: must fail, start burst 3 units: caught by decoder+waveform: waveform: frame 0, the start burst, carrier period 72: rise at 24000 cycles after the first rise, ideal 18000 
+  ok: must fail, start burst 5 units: caught by decoder+waveform: waveform: frame 0, command bit 0, carrier period 0: rise at 24000 cycles after the first rise, ideal 30000 (li
+  ok: must fail, carrier 39.84 kHz: caught by waveform: waveform: frame 0, the start burst, carrier period 3: rise at 753 cycles after the first rise, ideal 750 (limi
+  ok: must fail, one rise 3 cycles late: caught by waveform: waveform: frame 1, address bit 4, carrier period 0: rise at 648003 cycles after the first rise, ideal 648000 (
+  ok: must fail, one rise 3 cycles early: caught by waveform: waveform: frame 1, command bit 2, carrier period 8: rise at 511997 cycles after the first rise, ideal 512000 (
+  ok: must fail, duty 62: caught by waveform: waveform: a carrier pulse at cycle 12345 is high for 62 cycles, allowed 63 to 125
+  ok: must fail, duty 126: caught by waveform: waveform: a carrier pulse at cycle 12345 is high for 126 cycles, allowed 63 to 125
+  ok: must fail, frames 1000 cycles too close: caught by waveform: waveform: frame 1, the start burst, carrier period 0: rise at 449000 cycles after the first rise, ideal 450000
+  ok: must fail, frames 3 cycles too far apart: caught by waveform: waveform: frame 1, the start burst, carrier period 0: rise at 450003 cycles after the first rise, ideal 450000
+  ok: must fail, first rise at 999: caught by waveform: waveform: the first carrier rise is at cycle 999, allowed 1000 to 50000
+  ok: must fail, first rise at 50001: caught by waveform: waveform: the first carrier rise is at cycle 50001, allowed 1000 to 50000
+  ok: must fail, P0 low at cycle 101: caught by waveform: waveform: P0 is not driven low by cycle 100
+  ok: must fail, P0 never driven low: caught by waveform: waveform: P0 is not driven low by cycle 100
+  ok: must fail, carrier held as a steady level: caught by decoder+waveform: waveform: a carrier pulse at cycle 12345 is high for 23833 cycles, allowed 63 to 125
+  ok: must fail, a frame missing: caught by decoder+waveform: waveform: frame 1, command bit 1, carrier period 0: rise at 486000 cycles after the first rise, ideal 492000 (
+  ok: must fail, a frame repeated: caught by decoder+waveform: waveform: frame 1, command bit 1, carrier period 0: rise at 486000 cycles after the first rise, ideal 492000 (
+  ok: must fail, one carrier period missing: caught by waveform: waveform: frame 0, the start burst, carrier period 10: rise at 2750 cycles after the first rise, ideal 2500 (l
+  ok: must fail, stray pulse after the last frame: caught by waveform: waveform: 1969 carrier pulses, wanted 1968: an extra one at cycle 1272178
+  ok: must fail, left high at the end: caught by waveform: waveform: P0 is high at the end of the run (rose at cycle 1242095)
+  on 'random 7' (1 frames)
+  ok: must pass, duty 63: pass
+  ok: must pass, duty 125: pass
+  ok: must pass, jitter 2: pass
+  ok: must pass, first rise at 1000: pass
+  ok: must pass, first rise at 50000: pass
+  ok: must pass, P0 low at cycle 100: pass
+  ok: must fail, one bit flipped: caught by decoder+waveform: waveform: frame 0, command bit 1, carrier period 0: rise at 36000 cycles after the first rise, ideal 42000 (li
+  ok: must fail, most significant bit first: caught by decoder+waveform: waveform: frame 0, command bit 2, carrier period 0: rise at 48000 cycles after the first rise, ideal 54000 (li
+  ok: must fail, address sent as 8 bits: caught by decoder+waveform: waveform: 528 carrier pulses, wanted 456: an extra one at cycle 204345
+  ok: must fail, start burst 3 units: caught by decoder+waveform: waveform: frame 0, the start burst, carrier period 72: rise at 24000 cycles after the first rise, ideal 18000 
+  ok: must fail, start burst 5 units: caught by decoder+waveform: waveform: frame 0, command bit 0, carrier period 0: rise at 24000 cycles after the first rise, ideal 30000 (li
+  ok: must fail, carrier 39.84 kHz: caught by waveform: waveform: frame 0, the start burst, carrier period 3: rise at 753 cycles after the first rise, ideal 750 (limi
+  ok: must fail, one rise 3 cycles late: caught by waveform: waveform: frame 0, command bit 4, carrier period 12: rise at 87003 cycles after the first rise, ideal 87000 (l
+  ok: must fail, one rise 3 cycles early: caught by waveform: waveform: frame 0, command bit 2, carrier period 8: rise at 55997 cycles after the first rise, ideal 56000 (li
+  ok: must fail, duty 62: caught by waveform: waveform: a carrier pulse at cycle 12345 is high for 62 cycles, allowed 63 to 125
+  ok: must fail, duty 126: caught by waveform: waveform: a carrier pulse at cycle 12345 is high for 126 cycles, allowed 63 to 125
+  (skipped, frames 1000 cycles too close: needs two frames)
+  (skipped, frames 3 cycles too far apart: needs two frames)
+  ok: must fail, first rise at 999: caught by waveform: waveform: the first carrier rise is at cycle 999, allowed 1000 to 50000
+  ok: must fail, first rise at 50001: caught by waveform: waveform: the first carrier rise is at cycle 50001, allowed 1000 to 50000
+  ok: must fail, P0 low at cycle 101: caught by waveform: waveform: P0 is not driven low by cycle 100
+  ok: must fail, P0 never driven low: caught by waveform: waveform: P0 is not driven low by cycle 100
+  ok: must fail, carrier held as a steady level: caught by decoder+waveform: waveform: a carrier pulse at cycle 12345 is high for 23833 cycles, allowed 63 to 125
+  (skipped, a frame missing: needs two frames)
+  ok: must fail, a frame repeated: caught by decoder+waveform: waveform: 912 carrier pulses, wanted 456: an extra one at cycle 462345
+  ok: must fail, one carrier period missing: caught by waveform: waveform: frame 0, the start burst, carrier period 10: rise at 2750 cycles after the first rise, ideal 2500 (l
+  ok: must fail, stray pulse after the last frame: caught by waveform: waveform: 457 carrier pulses, wanted 456: an extra one at cycle 228178
+  ok: must fail, left high at the end: caught by waveform: waveform: P0 is high at the end of the run (rose at cycle 198095)
+5. RATE
+  ok: seed 1, random 7: RATE bytes=12 cycles=2520177
+  ok: seed 2, random 7: RATE bytes=8 cycles=1116177
+  ok: seed 3, random 7: RATE bytes=2 cycles=198177
+6. the whole judge, with a stand-in simulator printing the ideal waveform
+    case 14 (random 6: 2 frames): PASS
+    case 15 (random 7: 6 frames): PASS
+    RATE bytes=12 cycles=2520177
+    ACCEPT PASS
+  ok: fault None: exit 0, ACCEPT PASS
+  ok: 16 cases pass and a RATE line is printed
+    case 13 (random 5: 5 frames): FAIL: waveform: frame 2, address bit 4, carrier period 24: rise at 1104003 cycles after the first rise, ideal 1104000 (limit +-2)
+    case 14 (random 6: 2 frames): FAIL: waveform: frame 0, address bit 7, carrier period 12: rise at 237003 cycles after the first rise, ideal 237000 (limit +-2)
+    case 15 (random 7: 6 frames): FAIL: waveform: frame 3, the start burst, carrier period 36: rise at 1359003 cycles after the first rise, ideal 1359000 (limit +-2)
+    ACCEPT FAIL
+  ok: fault one rise 3 cycles late: exit 1, ACCEPT FAIL
+  ok: every case fails
+7. hand-in rules
+  ok: '-mode 0=pp': accepted
+  ok: '-config clkdiv=25,set_base=0 -mode 0=pp': accepted
+  ok: '-mode 0=pp -thread1 sirc_t1.s -config1 clkdiv=5 -sampler enable=0 -bypass 0x00': accepted
+  ok: '-mod 0=pp -samp enable=0 -thread sirc_t1.s': accepted
+  ok: '-mode 0=pp -tx x.txt': run_args.txt must not give -tx: the test does
+  ok: '-mode 0=pp -tx1 x.txt': run_args.txt must not give -tx1: the test does
+  ok: '-mode 0=pp -cycles 5': run_args.txt must not give -cycles: the test does
+  ok: '-mode 0=pp -inputs 0xff': run_args.txt must not give -inputs: the test does
+  ok: '-mode 0=pp -stimulus s.txt': run_args.txt must not give -stimulus: the test does
+  ok: '-mode 0=pp -lines': run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1, -thread1 flags, not '-lines'
+  ok: '-mode 0=pp -c clkdiv=2': run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1, -thread1 flags, not '-c'
+  ok: '-mode 0=pp\n-config clkdiv=2': run_args.txt must be one line
+  ok: '-mode': run_args.txt: -mode has no value
+  ok: '-config clkdiv=25': P0 must be push-pull (-mode 0=pp), not in
+  ok: '-mode 0=od': P0 must be push-pull (-mode 0=pp), not od
+  ok: '-mode 0=pp -mode 0=in': P0 must be push-pull (-mode 0=pp), not in
+  ok: '-mode 0=pp -thread1 other.s': run_args.txt: -thread1 must name sirc_t1.s, not 'other.s'
+  ok: '-mode 0=pp -thread1 sirc_t1.s (missing)': run_args.txt names sirc_t1.s, which is missing
+  ok: '-mode 0=pp --config clkdiv=2': run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1, -thread1 flags, not '--config'
+  ok: '-mode 0=pp -help x': run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1, -thread1 flags, not '-help'
+  ok: '-mod 0=pp -conf clkdiv=2': run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1, -thread1 flags, not '-conf'
+8. the real simulator, with programs that are not SIRC firmware
+  ok: never writes P0: 16 cases fail on the waveform, no RATE; first: case 0 (the task sheet's example: 1 frame): FAIL: waveform: P0 is not driven low by cycle 100; decoder: ir_sirc: annotat
+  ok: never writes P0, with thread 1: 16 cases fail on the waveform, no RATE; first: case 0 (the task sheet's example: 1 frame): FAIL: waveform: P0 is not driven low by cycle 100; decoder: ir_sirc: annotat
+  ok: drives P0 low once: 16 cases fail on the waveform, no RATE; first: case 0 (the task sheet's example: 1 frame): FAIL: waveform: P0 never rises: no carrier at all; decoder: ir_sirc: annotat
+  ok: drives P0 low once, with thread 1: 16 cases fail on the waveform, no RATE; first: case 0 (the task sheet's example: 1 frame): FAIL: waveform: P0 never rises: no carrier at all; decoder: ir_sirc: annotat
+SELFTEST PASS

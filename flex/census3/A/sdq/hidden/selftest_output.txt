@@ -1,0 +1,214 @@
+
+== interface and the task sheet's example
+ok    CRC-8 (X^8+X^5+X^4+1, reflected, from 0) of 123456789 is 0xA1
+ok    the example ROM is 09 3B A4 17 60 00 00 EE (got 093ba417600000ee)
+ok    the ROM followed by its CRC gives 0
+ok    CRC of F0 7C 00 is 0x76
+ok    memory 0x7C..0x7F is 0E 05 30 2F
+ok    CRC of 0E 05 30 2F is 0x6F
+ok    example TX words 0x0100 0x027C
+ok    example RX words as the sheet lists them
+ok    example run is 143520 cycles
+ok    a third transaction would start at 141520
+ok    resets fall at 2000 and 68720
+ok    72 and 80 slots
+ok    transaction 0 places 12000, 17320, 18080, 65960
+ok    transaction 1 places 78720, 102280, 133440, 138760
+ok    the stimulus begins as the sheet shows: [(0, 255), (7300, 254), (8800, 255), (18845, 254), (19340, 255)]
+ok    both CRCs wrong gives 0x8003
+ok    no device gives 0x8004
+ok    presence certainly low from T+5600 to T+6150
+ok    after the longest write 0 the wire is high >= 5 us before the next slot (54 cycles)
+ok    the shortest device 0 is longer than half the decoder's bit
+ok    every limit sits on the right side of the decoder's thresholds (380, 912)
+
+== every stimulus decodes as intended (ideal host + device, sigrok sdq)
+ok    seed 1, the task sheet's example: decodes
+ok    seed 1, one read of the last byte: decodes
+ok    seed 1, the whole memory, the device at its fastest: decodes
+ok    seed 1, ones and zeros, the device at its slowest: decodes
+ok    seed 1, every CRC damaged: decodes
+ok    seed 1, no device, then a device: decodes
+ok    seed 1, random 0: decodes
+ok    seed 1, random 1: decodes
+ok    seed 1, random 2: decodes
+ok    seed 1, random 3: decodes
+ok    seed 1, random 4: decodes
+ok    seed 1, random 5: decodes
+ok    seed 1, random 6: decodes
+ok    seed 1, random 7: decodes
+ok    seed 2, the task sheet's example: decodes
+ok    seed 2, one read of the last byte: decodes
+ok    seed 2, the whole memory, the device at its fastest: decodes
+ok    seed 2, ones and zeros, the device at its slowest: decodes
+ok    seed 2, every CRC damaged: decodes
+ok    seed 2, no device, then a device: decodes
+ok    seed 2, random 0: decodes
+ok    seed 2, random 1: decodes
+ok    seed 2, random 2: decodes
+ok    seed 2, random 3: decodes
+ok    seed 2, random 4: decodes
+ok    seed 2, random 5: decodes
+ok    seed 2, random 6: decodes
+ok    seed 2, random 7: decodes
+ok    seed 3, the task sheet's example: decodes
+ok    seed 3, one read of the last byte: decodes
+ok    seed 3, the whole memory, the device at its fastest: decodes
+ok    seed 3, ones and zeros, the device at its slowest: decodes
+ok    seed 3, every CRC damaged: decodes
+ok    seed 3, no device, then a device: decodes
+ok    seed 3, random 0: decodes
+ok    seed 3, random 1: decodes
+ok    seed 3, random 2: decodes
+ok    seed 3, random 3: decodes
+ok    seed 3, random 4: decodes
+ok    seed 3, random 5: decodes
+ok    seed 3, random 6: decodes
+ok    seed 3, random 7: decodes
+
+== the ideal host passes; every fault fails somewhere
+ok    seed 1, the task sheet's example: ideal passes
+ok    seed 1, one read of the last byte: ideal passes
+ok    seed 1, the whole memory, the device at its fastest: ideal passes
+ok    seed 1, ones and zeros, the device at its slowest: ideal passes
+ok    seed 1, every CRC damaged: ideal passes
+ok    seed 1, no device, then a device: ideal passes
+ok    seed 1, random 0: ideal passes
+ok    seed 1, random 1: ideal passes
+ok    seed 1, random 2: ideal passes
+ok    seed 1, random 3: ideal passes
+ok    seed 1, random 4: ideal passes
+ok    seed 1, random 5: ideal passes
+ok    seed 1, random 6: ideal passes
+ok    seed 1, random 7: ideal passes
+ok    seed 2, the task sheet's example: ideal passes
+ok    seed 2, one read of the last byte: ideal passes
+ok    seed 2, the whole memory, the device at its fastest: ideal passes
+ok    seed 2, ones and zeros, the device at its slowest: ideal passes
+ok    seed 2, every CRC damaged: ideal passes
+ok    seed 2, no device, then a device: ideal passes
+ok    seed 2, random 0: ideal passes
+ok    seed 2, random 1: ideal passes
+ok    seed 2, random 2: ideal passes
+ok    seed 2, random 3: ideal passes
+ok    seed 2, random 4: ideal passes
+ok    seed 2, random 5: ideal passes
+ok    seed 2, random 6: ideal passes
+ok    seed 2, random 7: ideal passes
+ok    seed 3, the task sheet's example: ideal passes
+ok    seed 3, one read of the last byte: ideal passes
+ok    seed 3, the whole memory, the device at its fastest: ideal passes
+ok    seed 3, ones and zeros, the device at its slowest: ideal passes
+ok    seed 3, every CRC damaged: ideal passes
+ok    seed 3, no device, then a device: ideal passes
+ok    seed 3, random 0: ideal passes
+ok    seed 3, random 1: ideal passes
+ok    seed 3, random 2: ideal passes
+ok    seed 3, random 3: ideal passes
+ok    seed 3, random 4: ideal passes
+ok    seed 3, random 5: ideal passes
+ok    seed 3, random 6: ideal passes
+ok    seed 3, random 7: ideal passes
+ok    fault flip_write fails 12 case(s); first: the task sheet's example: waveform: transaction 1, written byte 1 bit 0 (write 0): P0 low for 60 cycles, 600 to 700 allowed
+ok    fault late_fall fails 13 case(s); first: the task sheet's example: waveform: transaction 0, written byte 0 bit 5: P0 falls at cycle 15804, its place is 15800 (limit +-3)
+ok    fault drift fails 13 case(s); first: the task sheet's example: waveform: transaction 0, written byte 0 bit 4: P0 falls at cycle 15044, its place is 15040 (limit +-3)
+ok    fault short_w0 fails 8 case(s); first: the task sheet's example: waveform: transaction 0, written byte 0 bit 3 (write 0): P0 low for 599 cycles, 600 to 700 allowed
+ok    fault long_read fails 13 case(s); first: the task sheet's example: waveform: transaction 0, read byte 4 bit 0 (read): P0 low for 131 cycles, 10 to 130 allowed
+ok    fault reset_rise fails 14 case(s); first: the task sheet's example: waveform: transaction 0, reset: P0 rises at cycle 7004, its place is 7000 (limit +-3)
+ok    fault sample_late fails 13 case(s); first: the task sheet's example: rx: rx word 0 is '0x00ff', wanted '0x0009'
+ok    fault no_crc_check fails 5 case(s); first: every CRC damaged: rx: rx word 7 is '0x8000', wanted '0x8001'
+ok    fault crc_forwarded fails 13 case(s); first: the task sheet's example: rx: rx word 7 is '0x00ee', wanted '0x8000'
+ok    fault ignore_presence fails 3 case(s); first: no device, then a device: waveform: the chip pulls P0 low at cycle 12000; the next pulse (transaction 1, reset) belongs at 14000 (+-3)
+ok    fault stray_pulse fails 14 case(s); first: the task sheet's example: waveform: the chip pulls P0 low at cycle 140520, where no pulse belongs (after transaction 1, read byte 5 bit 7)
+ok    fault rx1 fails 14 case(s); first: the task sheet's example: rx: thread 1 pushed 1 word(s); the host reads thread 0 only
+
+== accept.py end to end, the ideal host behind a pe_sim wrapper
+   seed 1:
+      case 0 (the task sheet's example: ROM mem@7C; 11 bytes read): PASS
+      case 1 (one read of the last byte: mem@7F; 1 bytes read): PASS
+      case 2 (the whole memory, the device at its fastest: ROM mem@00; 135 bytes read): PASS
+      case 3 (ones and zeros, the device at its slowest: ROM mem@70 mem@60; 55 bytes read): PASS
+      case 4 (every CRC damaged: ROM(bad CRC) mem@78(bad CRC) mem@7A(bad CRC) mem@75(bad CRC) ROM; 39 bytes read): PASS
+      case 5 (no device, then a device: ROM(absent) mem@7D(absent) ROM mem@7B; 12 bytes read): PASS
+      case 6 (random 0: mem@05(bad CRC); 123 bytes read): PASS
+      case 7 (random 1: ROM mem@4E; 57 bytes read): PASS
+      case 8 (random 2: mem@67; 25 bytes read): PASS
+      case 9 (random 3: ROM; 7 bytes read): PASS
+      case 10 (random 4: ROM(absent) mem@75(absent); 0 bytes read): PASS
+      case 11 (random 5: ROM mem@7A ROM(bad CRC) ROM; 27 bytes read): PASS
+      case 12 (random 6: mem@71(bad CRC); 15 bytes read): PASS
+      case 13 (random 7: ROM(absent) mem@2D(bad CRC) ROM mem@63(bad CRC); 119 bytes read): PASS
+      RATE bytes=119 cycles=853910
+      ACCEPT PASS
+ok    seed 1: ideal host ACCEPT PASS
+ok    seed 1: RATE line printed
+   seed 2:
+      case 0 (the task sheet's example: ROM mem@7C; 11 bytes read): PASS
+      case 1 (one read of the last byte: mem@7F; 1 bytes read): PASS
+      case 2 (the whole memory, the device at its fastest: ROM mem@00; 135 bytes read): PASS
+      case 3 (ones and zeros, the device at its slowest: ROM mem@70 mem@60; 55 bytes read): PASS
+      case 4 (every CRC damaged: ROM(bad CRC) mem@78(bad CRC) mem@7A(bad CRC) mem@75(bad CRC) ROM; 39 bytes read): PASS
+      case 5 (no device, then a device: ROM(absent) mem@7D(absent) ROM mem@7B; 12 bytes read): PASS
+      case 6 (random 0: mem@3B; 69 bytes read): PASS
+      case 7 (random 1: mem@6B mem@54(bad CRC) mem@77(bad CRC); 74 bytes read): PASS
+      case 8 (random 2: ROM ROM(bad CRC); 14 bytes read): PASS
+      case 9 (random 3: mem@7D(bad CRC) ROM ROM(bad CRC); 17 bytes read): PASS
+      case 10 (random 4: mem@6B(bad CRC) ROM; 28 bytes read): PASS
+      case 11 (random 5: mem@2E; 82 bytes read): PASS
+      case 12 (random 6: ROM(bad CRC) ROM; 14 bytes read): PASS
+      case 13 (random 7: mem@1B ROM; 108 bytes read): PASS
+      RATE bytes=108 cycles=726550
+      ACCEPT PASS
+ok    seed 2: ideal host ACCEPT PASS
+ok    seed 2: RATE line printed
+   seed 3:
+      case 0 (the task sheet's example: ROM mem@7C; 11 bytes read): PASS
+      case 1 (one read of the last byte: mem@7F; 1 bytes read): PASS
+      case 2 (the whole memory, the device at its fastest: ROM mem@00; 135 bytes read): PASS
+      case 3 (ones and zeros, the device at its slowest: ROM mem@70 mem@60; 55 bytes read): PASS
+      case 4 (every CRC damaged: ROM(bad CRC) mem@78(bad CRC) mem@7A(bad CRC) mem@75(bad CRC) ROM; 39 bytes read): PASS
+      case 5 (no device, then a device: ROM(absent) mem@7D(absent) ROM mem@7B; 12 bytes read): PASS
+      case 6 (random 0: mem@66; 26 bytes read): PASS
+      case 7 (random 1: mem@67 mem@79(bad CRC); 32 bytes read): PASS
+      case 8 (random 2: mem@74(bad CRC); 12 bytes read): PASS
+      case 9 (random 3: ROM ROM mem@38(bad CRC) mem@73; 99 bytes read): PASS
+      case 10 (random 4: mem@7A mem@08(bad CRC); 126 bytes read): PASS
+      case 11 (random 5: mem@74(bad CRC) ROM(bad CRC); 19 bytes read): PASS
+      case 12 (random 6: ROM(absent); 0 bytes read): PASS
+      case 13 (random 7: mem@71(bad CRC) mem@6E ROM mem@69(bad CRC); 63 bytes read): PASS
+      RATE bytes=63 cycles=549910
+      ACCEPT PASS
+ok    seed 3: ideal host ACCEPT PASS
+ok    seed 3: RATE line printed
+ok    fault flip_write: ACCEPT FAIL (12 case lines fail)
+ok    fault drift: ACCEPT FAIL (13 case lines fail)
+ok    fault sample_late: ACCEPT FAIL (13 case lines fail)
+ok    fault no_crc_check: ACCEPT FAIL (5 case lines fail)
+ok    fault ignore_presence: ACCEPT FAIL (3 case lines fail)
+
+== hand-in rules: run_args.txt
+ok    accepted: -mode 0=od -config threshold=8,autopush=1 -sampler pin=0,prescale=10 -bypass 0x01
+ok    accepted: -mode 0=od -config1 threshold=8 -thread1 sdq_t1.s
+ok    accepted: -mod 0=od -config1 clkdiv=2 -samp pin=0 -by 0x01 -th sdq_t1.s
+ok    end to end with -thread1 and -config1: ACCEPT PASS
+ok    refused: '-mode 0=od -tx words.txt' (setup: FAIL: run_args.txt must not give -tx)
+ok    refused: '-mode 0=od -tx1 w.txt' (setup: FAIL: run_args.txt must not give -tx1)
+ok    refused: '-mode 0=od -cycles 5' (setup: FAIL: run_args.txt must not give -cycles)
+ok    refused: '-mode 0=od -inputs 0xff' (setup: FAIL: run_args.txt must not give -inputs)
+ok    refused: '-mode 0=od -stimulus s.txt' (setup: FAIL: run_args.txt must not give -stimulus)
+ok    refused: '-mode 0=od -lines' (setup: FAIL: run_args.txt must not give -lines)
+ok    refused: '-mode 0=pp' (setup: FAIL: P0 (SDQ) must be open-drain (-mode 0=od); got pp)
+ok    refused: '' (setup: FAIL: P0 (SDQ) must be open-drain (-mode 0=od); got in)
+ok    refused: '-mode 0=od -c threshold=8' (setup: FAIL: run_args.txt: '-c' is not a pe_sim flag (or is an ambiguous prefix))
+ok    refused: '-mode 0=od -thread1 other.s' (setup: FAIL: run_args.txt: -thread1 must name sdq_t1.s)
+ok    refused: '-mode 0=od --config threshold=8' (setup: FAIL: run_args.txt: '--config' is not a pe_sim flag (or is an ambiguous prefix))
+ok    refused: '-mode 0=od -config' (setup: FAIL: run_args.txt: -config has no value)
+ok    refused: -thread1 without sdq_t1.s
+
+== the real simulator, a do-nothing program
+      case 0 (the task sheet's example: ROM mem@7C; 11 bytes read): FAIL: waveform: the chip makes 0 low pulses on P0, 154 wanted; the first missing is transaction 0, reset (at 2000); decoder: annotation 1 is 'Byte: 0x00', wanted 'Break'; rx: 0 rx words, wanted 13 (first extra or missing: '0x0009')
+      case 1 (one read of the last byte: mem@7F; 1 bytes read): FAIL: waveform: the chip makes 0 low pulses on P0, 57 wanted; the first missing is transaction 0, reset (at 2000); decoder: annotation 1 is 'Byte: 0x00', wanted 'Break'; rx: 0 rx words, wanted 2 (first extra or missing: '0x002f')
+      case 2 (the whole memory, the device at its fastest: ROM mem@00; 135 bytes read): FAIL: waveform: the chip makes 0 low pulses on P0, 1146 wanted; the first missing is transaction 0, reset (at 2000); decoder: annotation 1 is 'Byte: 0x00', wanted 'Break'; rx: 0 rx words, wanted 137 (first extra or missing: '0x0009')
+ok    the real pe_sim runs, and an idle program fails every case
+
+SELFTEST PASS (0 wrong)

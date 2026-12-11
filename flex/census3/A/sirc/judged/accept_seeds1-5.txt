@@ -1,0 +1,95 @@
+== seed 1
+case 0 (the task sheet's example: 1 frame): PASS
+case 1 (all zeros, 12 bits: the shortest frame: 1 frame): PASS
+case 2 (all ones, 20 bits: the longest frame: 1 frame): PASS
+case 3 (all ones, 15 bits: 1 frame): PASS
+case 4 (the task sheet's three formats: 3 frames): PASS
+case 5 (alternating bits, each format: 4 frames): PASS
+case 6 (a key held: one frame four times: 4 frames): PASS
+case 7 (six frames, shortest and longest in turn: 6 frames): PASS
+case 8 (random 0: 1 frame): PASS
+case 9 (random 1: 4 frames): PASS
+case 10 (random 2: 3 frames): PASS
+case 11 (random 3: 4 frames): PASS
+case 12 (random 4: 3 frames): PASS
+case 13 (random 5: 5 frames): PASS
+case 14 (random 6: 2 frames): PASS
+case 15 (random 7: 6 frames): PASS
+RATE bytes=12 cycles=2514050
+ACCEPT PASS
+== seed 2
+case 0 (the task sheet's example: 1 frame): PASS
+case 1 (all zeros, 12 bits: the shortest frame: 1 frame): PASS
+case 2 (all ones, 20 bits: the longest frame: 1 frame): PASS
+case 3 (all ones, 15 bits: 1 frame): PASS
+case 4 (the task sheet's three formats: 3 frames): PASS
+case 5 (alternating bits, each format: 4 frames): PASS
+case 6 (a key held: one frame four times: 4 frames): PASS
+case 7 (six frames, shortest and longest in turn: 6 frames): PASS
+case 8 (random 0: 1 frame): PASS
+case 9 (random 1: 2 frames): PASS
+case 10 (random 2: 3 frames): PASS
+case 11 (random 3: 4 frames): PASS
+case 12 (random 4: 2 frames): PASS
+case 13 (random 5: 4 frames): PASS
+case 14 (random 6: 2 frames): PASS
+case 15 (random 7: 3 frames): PASS
+RATE bytes=8 cycles=1110050
+ACCEPT PASS
+== seed 3
+case 0 (the task sheet's example: 1 frame): PASS
+case 1 (all zeros, 12 bits: the shortest frame: 1 frame): PASS
+case 2 (all ones, 20 bits: the longest frame: 1 frame): PASS
+case 3 (all ones, 15 bits: 1 frame): PASS
+case 4 (the task sheet's three formats: 3 frames): PASS
+case 5 (alternating bits, each format: 4 frames): PASS
+case 6 (a key held: one frame four times: 4 frames): PASS
+case 7 (six frames, shortest and longest in turn: 6 frames): PASS
+case 8 (random 0: 1 frame): PASS
+case 9 (random 1: 6 frames): PASS
+case 10 (random 2: 1 frame): PASS
+case 11 (random 3: 6 frames): PASS
+case 12 (random 4: 2 frames): PASS
+case 13 (random 5: 6 frames): PASS
+case 14 (random 6: 2 frames): PASS
+case 15 (random 7: 1 frame): PASS
+RATE bytes=2 cycles=192050
+ACCEPT PASS
+== seed 4
+case 0 (the task sheet's example: 1 frame): PASS
+case 1 (all zeros, 12 bits: the shortest frame: 1 frame): PASS
+case 2 (all ones, 20 bits: the longest frame: 1 frame): PASS
+case 3 (all ones, 15 bits: 1 frame): PASS
+case 4 (the task sheet's three formats: 3 frames): PASS
+case 5 (alternating bits, each format: 4 frames): PASS
+case 6 (a key held: one frame four times: 4 frames): PASS
+case 7 (six frames, shortest and longest in turn: 6 frames): PASS
+case 8 (random 0: 1 frame): PASS
+case 9 (random 1: 4 frames): PASS
+case 10 (random 2: 2 frames): PASS
+case 11 (random 3: 3 frames): PASS
+case 12 (random 4: 2 frames): PASS
+case 13 (random 5: 4 frames): PASS
+case 14 (random 6: 3 frames): PASS
+case 15 (random 7: 3 frames): PASS
+RATE bytes=7 cycles=1116050
+ACCEPT PASS
+== seed 5
+case 0 (the task sheet's example: 1 frame): PASS
+case 1 (all zeros, 12 bits: the shortest frame: 1 frame): PASS
+case 2 (all ones, 20 bits: the longest frame: 1 frame): PASS
+case 3 (all ones, 15 bits: 1 frame): PASS
+case 4 (the task sheet's three formats: 3 frames): PASS
+case 5 (alternating bits, each format: 4 frames): PASS
+case 6 (a key held: one frame four times: 4 frames): PASS
+case 7 (six frames, shortest and longest in turn: 6 frames): PASS
+case 8 (random 0: 3 frames): PASS
+case 9 (random 1: 4 frames): PASS
+case 10 (random 2: 1 frame): PASS
+case 11 (random 3: 1 frame): PASS
+case 12 (random 4: 1 frame): PASS
+case 13 (random 5: 2 frames): PASS
+case 14 (random 6: 2 frames): PASS
+case 15 (random 7: 3 frames): PASS
+RATE bytes=7 cycles=1152050
+ACCEPT PASS

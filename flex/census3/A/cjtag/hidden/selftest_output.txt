@@ -1,0 +1,157 @@
+ok    interface: the example is the words 0x2004, 0x000E, 0x1020, 0x0000, 0x0000
+ok    interface: the firmware pushes 0x0001, 0x0477, 0x4BA0
+ok    interface: 17 bits take two words, bit 16 in bit 0 of the second; 16 bits take one
+ok    interface: the stand-in reads the judge's words back into the same scans (52 scans)
+ok    example: the start is the sheet's table (reset escape at 0, JScan0 9 to 14, selection escape at 15, OAC/EC/CP 22 to 33)
+ok    example: periods 22 and 34 fall at 2100 and 2700
+ok    example: the sheet's packet table for the IR scan is the judge's schedule
+ok    example: DR shift from 5700, last TDO period at 10900, U = 199, N = 11950
+ok    example: the sheet's stimulus file is the judge's (45 lines)
+ok    example: the ideal bus with the sheet's stimulus passes and decodes as the sheet's scans
+ok    seed 1: the ideal bus of every case passes ([])
+ok    seed 2: the ideal bus of every case passes ([])
+ok    seed 3: the ideal bus of every case passes ([])
+ok    the sheet has no em-dash
+
+waveform    seed expected judge  cases   waveform decoder rx     
+                                 failed  check    check   check  what it is
+none        1    pass     pass   0/13    -        -       -      ideal: bits out 8 cycles after each fall, TMSC released 4 cycles after a TDO bit's fall, TDO read 3 cycles after its rise
+none        2    pass     pass   0/13    -        -       -      ideal: bits out 8 cycles after each fall, TMSC released 4 cycles after a TDO bit's fall, TDO read 3 cycles after its rise
+none        3    pass     pass   0/13    -        -       -      ideal: bits out 8 cycles after each fall, TMSC released 4 cycles after a TDO bit's fall, TDO read 3 cycles after its rise
+jitter2     1    pass     pass   0/13    -        -       -      every TCKC edge alternately 2 cycles early and 2 late (the limit)
+jitter2     2    pass     pass   0/13    -        -       -      every TCKC edge alternately 2 cycles early and 2 late (the limit)
+jitter2     3    pass     pass   0/13    -        -       -      every TCKC edge alternately 2 cycles early and 2 late (the limit)
+late2       1    pass     pass   0/13    -        -       -      every TCKC edge 2 cycles late
+late2       2    pass     pass   0/13    -        -       -      every TCKC edge 2 cycles late
+late2       3    pass     pass   0/13    -        -       -      every TCKC edge 2 cycles late
+escjit2     1    pass     pass   0/13    -        -       -      escape edges alternately 2 cycles early and 2 late
+escjit2     2    pass     pass   0/13    -        -       -      escape edges alternately 2 cycles early and 2 late
+escjit2     3    pass     pass   0/13    -        -       -      escape edges alternately 2 cycles early and 2 late
+setup1      1    pass     pass   0/13    -        -       -      each bit put out in the cycle before TCKC rises (the latest allowed)
+setup1      2    pass     pass   0/13    -        -       -      each bit put out in the cycle before TCKC rises (the latest allowed)
+setup1      3    pass     pass   0/13    -        -       -      each bit put out in the cycle before TCKC rises (the latest allowed)
+hold1       1    pass     pass   0/13    -        -       -      each bit put out in the cycle after TCKC falls (the earliest allowed)
+hold1       2    pass     pass   0/13    -        -       -      each bit put out in the cycle after TCKC falls (the earliest allowed)
+hold1       3    pass     pass   0/13    -        -       -      each bit put out in the cycle after TCKC falls (the earliest allowed)
+release10   1    pass     pass   0/13    -        -       -      TMSC released 10 cycles after a TDO bit's fall (the latest allowed)
+release10   2    pass     pass   0/13    -        -       -      TMSC released 10 cycles after a TDO bit's fall (the latest allowed)
+release10   3    pass     pass   0/13    -        -       -      TMSC released 10 cycles after a TDO bit's fall (the latest allowed)
+endlow      1    pass     pass   0/13    -        -       -      one more TCKC fall after the last packet, at its place, then TCKC low
+endlow      2    pass     pass   0/13    -        -       -      one more TCKC fall after the last packet, at its place, then TCKC low
+endlow      3    pass     pass   0/13    -        -       -      one more TCKC fall after the last packet, at its place, then TCKC low
+pushlate    1    pass     pass   0/13    -        -       -      every rx word pushed at the very end of the run
+pushlate    2    pass     pass   0/13    -        -       -      every rx word pushed at the very end of the run
+pushlate    3    pass     pass   0/13    -        -       -      every rx word pushed at the very end of the run
+lowglitch   1    pass     pass   0/13    -        -       -      a one-cycle TMSC pulse while TCKC is low, before each of the chip's bits is set
+lowglitch   2    pass     pass   0/13    -        -       -      a one-cycle TMSC pulse while TCKC is low, before each of the chip's bits is set
+lowglitch   3    pass     pass   0/13    -        -       -      a one-cycle TMSC pulse while TCKC is low, before each of the chip's bits is set
+flipbit     1    fail     fail   13/13   objects  objects -      the last TDI bit of the last scan inverted
+flipbit     2    fail     fail   13/13   objects  objects -      the last TDI bit of the last scan inverted
+flipbit     3    fail     fail   13/13   objects  objects -      the last TDI bit of the last scan inverted
+tdinoinv    1    fail     fail   13/13   objects  objects -      TDI sent as it is in the nTDI bit, not inverted
+tdinoinv    2    fail     fail   13/13   objects  objects -      TDI sent as it is in the nTDI bit, not inverted
+tdinoinv    3    fail     fail   13/13   objects  objects -      TDI sent as it is in the nTDI bit, not inverted
+msbfirst    1    fail     fail   12/13   objects  objects objects TDI shifted, and TDO put together, most significant bit first
+msbfirst    2    fail     fail   12/13   objects  objects objects TDI shifted, and TDO put together, most significant bit first
+msbfirst    3    fail     fail   12/13   objects  objects objects TDI shifted, and TDO put together, most significant bit first
+rxwrong     1    fail     fail   13/13   -        -       objects the last rx word has its lowest bit inverted
+rxwrong     2    fail     fail   13/13   -        -       objects the last rx word has its lowest bit inverted
+rxwrong     3    fail     fail   13/13   -        -       objects the last rx word has its lowest bit inverted
+rxmissing   1    fail     fail   13/13   -        -       objects the last rx word is not pushed
+rxmissing   2    fail     fail   13/13   -        -       objects the last rx word is not pushed
+rxmissing   3    fail     fail   13/13   -        -       objects the last rx word is not pushed
+rxextra     1    fail     fail   13/13   -        -       objects one extra rx word, 0, after the last
+rxextra     2    fail     fail   13/13   -        -       objects one extra rx word, 0, after the last
+rxextra     3    fail     fail   13/13   -        -       objects one extra rx word, 0, after the last
+readatfall  1    fail     fail   13/13   -        -       objects TDO read just after the fall that starts its bit, before the target drives it
+readatfall  2    fail     fail   13/13   -        -       objects TDO read just after the fall that starts its bit, before the target drives it
+readatfall  3    fail     fail   13/13   -        -       objects TDO read just after the fall that starts its bit, before the target drives it
+late3       1    fail     fail   13/13   objects  -       -      the 60th TCKC period's fall and rise 3 cycles late
+late3       2    fail     fail   13/13   objects  -       -      the 60th TCKC period's fall and rise 3 cycles late
+late3       3    fail     fail   13/13   objects  -       -      the 60th TCKC period's fall and rise 3 cycles late
+early3      1    fail     fail   13/13   objects  -       -      the 60th TCKC period's fall and rise 3 cycles early
+early3      2    fail     fail   13/13   objects  -       -      the 60th TCKC period's fall and rise 3 cycles early
+early3      3    fail     fail   13/13   objects  -       -      the 60th TCKC period's fall and rise 3 cycles early
+period51    1    fail     fail   13/13   objects  objects objects TCKC periods of 51 cycles: the error adds up
+period51    2    fail     fail   13/13   objects  objects objects TCKC periods of 51 cycles: the error adds up
+period51    3    fail     fail   13/13   objects  objects objects TCKC periods of 51 cycles: the error adds up
+athigh      1    fail     fail   13/13   objects  objects -      each bit put out 2 cycles after TCKC rises, while it is high
+athigh      2    fail     fail   13/13   objects  objects -      each bit put out 2 cycles after TCKC rises, while it is high
+athigh      3    fail     fail   13/13   objects  objects -      each bit put out 2 cycles after TCKC rises, while it is high
+atfall      1    fail     fail   13/13   objects  -       -      each bit put out in the very cycle TCKC falls
+atfall      2    fail     fail   13/13   objects  -       -      each bit put out in the very cycle TCKC falls
+atfall      3    fail     fail   13/13   objects  -       -      each bit put out in the very cycle TCKC falls
+atrise      1    fail     fail   13/13   objects  -       -      each bit put out in the very cycle TCKC rises
+atrise      2    fail     fail   13/13   objects  -       -      each bit put out in the very cycle TCKC rises
+atrise      3    fail     fail   13/13   objects  -       -      each bit put out in the very cycle TCKC rises
+noreleasel  1    fail     fail   13/13   objects  objects objects TMSC not released for TDO bits: the TMS bit is held through them
+noreleasel  2    fail     fail   13/13   objects  objects objects TMSC not released for TDO bits: the TMS bit is held through them
+noreleasel  3    fail     fail   13/13   objects  objects objects TMSC not released for TDO bits: the TMS bit is held through them
+release11   1    fail     fail   13/13   objects  -       -      TMSC released 11 cycles after a TDO bit's fall
+release11   2    fail     fail   13/13   objects  -       -      TMSC released 11 cycles after a TDO bit's fall
+release11   3    fail     fail   13/13   objects  -       -      TMSC released 11 cycles after a TDO bit's fall
+sel7        1    fail     fail   13/13   objects  objects objects a selection escape of 7 TMSC edges (1149.7 allows it; the sheet fixes 6)
+sel7        2    fail     fail   13/13   objects  objects objects a selection escape of 7 TMSC edges (1149.7 allows it; the sheet fixes 6)
+sel7        3    fail     fail   13/13   objects  objects objects a selection escape of 7 TMSC edges (1149.7 allows it; the sheet fixes 6)
+reset7      1    fail     fail   13/13   objects  objects objects a reset escape of 7 TMSC edges, which is a selection escape
+reset7      2    fail     fail   13/13   objects  objects objects a reset escape of 7 TMSC edges, which is a selection escape
+reset7      3    fail     fail   13/13   objects  objects objects a reset escape of 7 TMSC edges, which is a selection escape
+noreset     1    fail     fail   13/13   objects  objects objects no reset escape and no JScan0 TAP reset: the selection escape comes first
+noreset     2    fail     fail   13/13   objects  objects objects no reset escape and no JScan0 TAP reset: the selection escape comes first
+noreset     3    fail     fail   13/13   objects  objects objects no reset escape and no JScan0 TAP reset: the selection escape comes first
+oacmsb      1    fail     fail   13/13   objects  objects -      OAC, EC and CP sent most significant bit first
+oacmsb      2    fail     fail   13/13   objects  objects -      OAC, EC and CP sent most significant bit first
+oacmsb      3    fail     fail   13/13   objects  objects -      OAC, EC and CP sent most significant bit first
+escedge3    1    fail     fail   13/13   objects  -       -      the third edge of the selection escape 3 cycles late
+escedge3    2    fail     fail   13/13   objects  -       -      the third edge of the selection escape 3 cycles late
+escedge3    3    fail     fail   13/13   objects  -       -      the third edge of the selection escape 3 cycles late
+noidle      1    fail     fail   13/13   objects  objects objects no idle packet after each scan
+noidle      2    fail     fail   13/13   objects  objects objects no idle packet after each scan
+noidle      3    fail     fail   13/13   objects  objects objects no idle packet after each scan
+pausepath   1    fail     fail   13/13   objects  objects objects each scan leaves Shift through Exit1, Pause, Exit2 and Update (one packet more)
+pausepath   2    fail     fail   13/13   objects  objects objects each scan leaves Shift through Exit1, Pause, Exit2 and Update (one packet more)
+pausepath   3    fail     fail   13/13   objects  objects objects each scan leaves Shift through Exit1, Pause, Exit2 and Update (one packet more)
+irasdr      1    fail     fail   11/13   objects  objects objects every IR scan sent along the DR path
+irasdr      2    fail     fail   13/13   objects  objects objects every IR scan sent along the DR path
+irasdr      3    fail     fail   11/13   objects  objects objects every IR scan sent along the DR path
+shortscan   1    fail     fail   12/13   objects  objects objects TMS 1 one bit early: one bit fewer shifted
+shortscan   2    fail     fail   12/13   objects  objects objects TMS 1 one bit early: one bit fewer shifted
+shortscan   3    fail     fail   12/13   objects  objects objects TMS 1 one bit early: one bit fewer shifted
+stray       1    fail     fail   13/13   objects  -       -      a TMSC pulse while TCKC is high after the last packet
+stray       2    fail     fail   13/13   objects  -       -      a TMSC pulse while TCKC is high after the last packet
+stray       3    fail     fail   13/13   objects  -       -      a TMSC pulse while TCKC is high after the last packet
+extraclk    1    fail     fail   13/13   objects  -       -      one more TCKC period after the last packet
+extraclk    2    fail     fail   13/13   objects  -       -      one more TCKC period after the last packet
+extraclk    3    fail     fail   13/13   objects  -       -      one more TCKC period after the last packet
+rx1         1    fail     fail   13/13   -        -       objects the rx words pushed by thread 1, with no thread 1 in run_args.txt
+rx1         2    fail     fail   13/13   -        -       objects the rx words pushed by thread 1, with no thread 1 in run_args.txt
+rx1         3    fail     fail   13/13   -        -       objects the rx words pushed by thread 1, with no thread 1 in run_args.txt
+
+ok    seed 1: RATE bytes=12 cycles=20125, as the generator's output gives
+ok    seed 2: RATE bytes=4 cycles=9625, as the generator's output gives
+ok    seed 3: RATE bytes=11 cycles=21025, as the generator's output gives
+
+ok    run_args.txt '-mode 0=pp -mode 1=od\n': accepted
+ok    run_args.txt '-mode 1=od -mode 0=pp -config clkdiv=5,set_base=1,sideset_base=0,sideset_count=1\n': accepted
+ok    run_args.txt '-mo 0=pp -mo 1=od -mode 2=pp\n': accepted
+ok    run_args.txt '-mode 0=pp -mode 1=od -sampler pin=1,prescale=5 -bypass 0x02\n': accepted
+ok    run_args.txt '-mode 0=pp -mode 1=od -thread1 cjtag_t1.s -config1 clkdiv=5\n' (cjtag_t1.s present): accepted
+ok    run_args.txt '-mode 0=pp -mode 1=od -thread1 ./cjtag_t1.s\n' (cjtag_t1.s present) (rx words from thread 1): accepted
+ok    run_args.txt '-mode 0=pp -mode 1=pp\n': setup: FAIL: pin modes must be P0 pp (TCKC) and P1 od (TMSC); got P1=pp
+ok    run_args.txt '-mode 0=od -mode 1=od\n': setup: FAIL: pin modes must be P0 pp (TCKC) and P1 od (TMSC); got P0=od
+ok    run_args.txt '-mode 0=pp\n': setup: FAIL: pin modes must be P0 pp (TCKC) and P1 od (TMSC); got P1=in
+ok    run_args.txt '-mode 0=pp -mode 1=od -tx other.txt\n': setup: FAIL: run_args.txt must not give -tx: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=od -tx1 other.txt\n': setup: FAIL: run_args.txt must not give -tx1: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=od -stimulus s.txt\n': setup: FAIL: run_args.txt must not give -stimulus: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=od -cycles 5\n': setup: FAIL: run_args.txt must not give -cycles: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=od -inputs 0xff\n': setup: FAIL: run_args.txt must not give -inputs: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=od -lines\n': setup: FAIL: run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1 and -thread1 flags, not '-
+ok    run_args.txt '-mode 0=pp -mode 1=od -c clkdiv=1\n': setup: FAIL: run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1 and -thread1 flags, not '-
+ok    run_args.txt '-mode 0=pp -mode 1=od -conf clkdiv=1\n': setup: FAIL: run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1 and -thread1 flags, not '-
+ok    run_args.txt '-mode 0=pp -mode 1=od -thread1 other.s\n' (cjtag_t1.s present): setup: FAIL: run_args.txt: -thread1 must name cjtag_t1.s, not 'other.s'
+ok    run_args.txt '-mode 0=pp -mode 1=od -thread1 cjtag_t1.s\n': setup: FAIL: run_args.txt names cjtag_t1.s, which is missing
+ok    run_args.txt '-mode 0=pp\n-mode 1=od\n': setup: FAIL: run_args.txt must be one line
+ok    run_args.txt '-mode 0=pp -mode 1=od -mode\n': setup: FAIL: run_args.txt: -mode has no value
+ok    real pe_sim, real_idle: every case fails cleanly, no RATE line (case 0 (the task sheet's example: 2 scans, 36 bits): FAIL: waveform: TCKC has 0 edges, wanted 370 (the first missing: fall at cycle 1000, reset escape)
+ok    real pe_sim, real_two_threads: every case fails cleanly, no RATE line (case 0 (the task sheet's example: 2 scans, 36 bits): FAIL: waveform: TCKC has 0 edges, wanted 370 (the first missing: fall at cycle 1000, reset escape)
+SELFTEST PASS

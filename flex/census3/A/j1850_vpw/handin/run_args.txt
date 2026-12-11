@@ -1,0 +1,1 @@
+-mode 0=pp -config clkdiv=10,set_base=0,set_count=1,threshold=16,out_msb_first=1,crc_poly=0xB8,crc_init=0xFF,crc_invert=1,crc_in=1

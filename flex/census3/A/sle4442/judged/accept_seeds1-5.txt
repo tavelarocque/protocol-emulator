@@ -1,0 +1,85 @@
+== seed 1
+case 0 (the task sheet's example: reset main@fc; 11 bytes): PASS
+case 1 (a read before any reset: prot reset; 11 bytes): PASS
+case 2 (every read, card output delay 1.0 us: reset sec main@ff prot reset reset; 30 bytes): PASS
+case 3 (zeros and ones: reset main@f0 prot sec; 37 bytes): PASS
+case 4 (ones and zeros: reset main@f6 prot sec; 31 bytes): PASS
+case 5 (the whole main memory, card output delay 2.0 us: reset main@00; 263 bytes): PASS
+case 6 (random 0, card delay 12: main@f8 main@f4 reset; 30 bytes): PASS
+case 7 (random 1, card delay 15: sec main@f6 main@ea sec; 52 bytes): PASS
+case 8 (random 2, card delay 13: prot reset reset; 15 bytes): PASS
+case 9 (random 3, card delay 17: main@e1; 34 bytes): PASS
+case 10 (random 4, card delay 17: reset main@f9 main@e2; 47 bytes): PASS
+case 11 (random 5, card delay 17: reset; 4 bytes): PASS
+case 12 (random 6, card delay 20: reset main@fc; 11 bytes): PASS
+case 13 (random 7, card delay 19: main@fc reset; 11 bytes): PASS
+RATE bytes=11 cycles=25375
+ACCEPT PASS
+== seed 2
+case 0 (the task sheet's example: reset main@fc; 11 bytes): PASS
+case 1 (a read before any reset: prot reset; 11 bytes): PASS
+case 2 (every read, card output delay 1.0 us: reset sec main@ff prot reset reset; 30 bytes): PASS
+case 3 (zeros and ones: reset main@f0 prot sec; 37 bytes): PASS
+case 4 (ones and zeros: reset main@f6 prot sec; 31 bytes): PASS
+case 5 (the whole main memory, card output delay 2.0 us: reset main@00; 263 bytes): PASS
+case 6 (random 0, card delay 10: main@f5; 14 bytes): PASS
+case 7 (random 1, card delay 12: main@e3 sec; 39 bytes): PASS
+case 8 (random 2, card delay 20: main@d2 reset main@f6; 66 bytes): PASS
+case 9 (random 3, card delay 10: main@ef sec reset reset main@b2 main@fb; 124 bytes): PASS
+case 10 (random 4, card delay 10: main@ff prot; 11 bytes): PASS
+case 11 (random 5, card delay 16: sec main@ee; 28 bytes): PASS
+case 12 (random 6, card delay 18: reset sec prot; 18 bytes): PASS
+case 13 (random 7, card delay 17: main@9e reset main@fb main@97; 221 bytes): PASS
+RATE bytes=221 cycles=447375
+ACCEPT PASS
+== seed 3
+case 0 (the task sheet's example: reset main@fc; 11 bytes): PASS
+case 1 (a read before any reset: prot reset; 11 bytes): PASS
+case 2 (every read, card output delay 1.0 us: reset sec main@ff prot reset reset; 30 bytes): PASS
+case 3 (zeros and ones: reset main@f0 prot sec; 37 bytes): PASS
+case 4 (ones and zeros: reset main@f6 prot sec; 31 bytes): PASS
+case 5 (the whole main memory, card output delay 2.0 us: reset main@00; 263 bytes): PASS
+case 6 (random 0, card delay 13: main@b0 main@f7; 95 bytes): PASS
+case 7 (random 1, card delay 15: prot reset main@84; 138 bytes): PASS
+case 8 (random 2, card delay 15: sec; 7 bytes): PASS
+case 9 (random 3, card delay 11: prot sec main@f8 reset; 29 bytes): PASS
+case 10 (random 4, card delay 15: prot reset; 11 bytes): PASS
+case 11 (random 5, card delay 10: main@f2 sec prot sec main@9e; 139 bytes): PASS
+case 12 (random 6, card delay 11: main@f6 prot main@f9; 30 bytes): PASS
+case 13 (random 7, card delay 20: main@ef main@f9 prot; 37 bytes): PASS
+RATE bytes=37 cycles=78625
+ACCEPT PASS
+== seed 4
+case 0 (the task sheet's example: reset main@fc; 11 bytes): PASS
+case 1 (a read before any reset: prot reset; 11 bytes): PASS
+case 2 (every read, card output delay 1.0 us: reset sec main@ff prot reset reset; 30 bytes): PASS
+case 3 (zeros and ones: reset main@f0 prot sec; 37 bytes): PASS
+case 4 (ones and zeros: reset main@f6 prot sec; 31 bytes): PASS
+case 5 (the whole main memory, card output delay 2.0 us: reset main@00; 263 bytes): PASS
+case 6 (random 0, card delay 13: main@00; 259 bytes): PASS
+case 7 (random 1, card delay 19: main@f4 sec main@e9 reset; 52 bytes): PASS
+case 8 (random 2, card delay 13: main@f5 reset sec; 25 bytes): PASS
+case 9 (random 3, card delay 17: main@f8 sec prot; 25 bytes): PASS
+case 10 (random 4, card delay 18: main@f2; 17 bytes): PASS
+case 11 (random 5, card delay 17: reset prot main@e7 main@f4 main@e3 main@fe; 91 bytes): PASS
+case 12 (random 6, card delay 16: reset reset reset; 12 bytes): PASS
+case 13 (random 7, card delay 11: reset main@e0 main@e1 reset main@b2; 158 bytes): PASS
+RATE bytes=158 cycles=322125
+ACCEPT PASS
+== seed 5
+case 0 (the task sheet's example: reset main@fc; 11 bytes): PASS
+case 1 (a read before any reset: prot reset; 11 bytes): PASS
+case 2 (every read, card output delay 1.0 us: reset sec main@ff prot reset reset; 30 bytes): PASS
+case 3 (zeros and ones: reset main@f0 prot sec; 37 bytes): PASS
+case 4 (ones and zeros: reset main@f6 prot sec; 31 bytes): PASS
+case 5 (the whole main memory, card output delay 2.0 us: reset main@00; 263 bytes): PASS
+case 6 (random 0, card delay 19: main@f3 prot main@f2; 40 bytes): PASS
+case 7 (random 1, card delay 17: prot main@f9 sec main@ea; 49 bytes): PASS
+case 8 (random 2, card delay 13: main@f4; 15 bytes): PASS
+case 9 (random 3, card delay 12: main@f9; 10 bytes): PASS
+case 10 (random 4, card delay 13: reset sec main@f4; 26 bytes): PASS
+case 11 (random 5, card delay 17: sec reset reset reset main@fe; 24 bytes): PASS
+case 12 (random 6, card delay 12: main@fa prot; 16 bytes): PASS
+case 13 (random 7, card delay 15: prot; 7 bytes): PASS
+RATE bytes=7 cycles=16625
+ACCEPT PASS

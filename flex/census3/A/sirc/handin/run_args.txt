@@ -1,0 +1,1 @@
+-mode 0=pp -config start=72,sideset_base=0,sideset_count=1,clkdiv=50,threshold=16

@@ -1,0 +1,1 @@
+-mode 0=od -mode 1=pp -mode 2=pp -mode 3=pp -mode 4=pp -mode 5=pp -mode 6=pp -mode 7=pp -config clkdiv=10,set_base=0,set_count=1,out_base=1,out_count=7,in_base=0,threshold=8,crc_poly=0x8c,crc_init=0,crc_invert=0,crc_in=1

@@ -1,0 +1,85 @@
+== seed 1
+case 0 (the task sheet's example: ROM mem@7C; 11 bytes read): PASS
+case 1 (one read of the last byte: mem@7F; 1 bytes read): PASS
+case 2 (the whole memory, the device at its fastest: ROM mem@00; 135 bytes read): PASS
+case 3 (ones and zeros, the device at its slowest: ROM mem@70 mem@60; 55 bytes read): PASS
+case 4 (every CRC damaged: ROM(bad CRC) mem@78(bad CRC) mem@7A(bad CRC) mem@75(bad CRC) ROM; 39 bytes read): PASS
+case 5 (no device, then a device: ROM(absent) mem@7D(absent) ROM mem@7B; 12 bytes read): PASS
+case 6 (random 0: mem@05(bad CRC); 123 bytes read): PASS
+case 7 (random 1: ROM mem@4E; 57 bytes read): PASS
+case 8 (random 2: mem@67; 25 bytes read): PASS
+case 9 (random 3: ROM; 7 bytes read): PASS
+case 10 (random 4: ROM(absent) mem@75(absent); 0 bytes read): PASS
+case 11 (random 5: ROM mem@7A ROM(bad CRC) ROM; 27 bytes read): PASS
+case 12 (random 6: mem@71(bad CRC); 15 bytes read): PASS
+case 13 (random 7: ROM(absent) mem@2D(bad CRC) ROM mem@63(bad CRC); 119 bytes read): PASS
+RATE bytes=119 cycles=853920
+ACCEPT PASS
+== seed 2
+case 0 (the task sheet's example: ROM mem@7C; 11 bytes read): PASS
+case 1 (one read of the last byte: mem@7F; 1 bytes read): PASS
+case 2 (the whole memory, the device at its fastest: ROM mem@00; 135 bytes read): PASS
+case 3 (ones and zeros, the device at its slowest: ROM mem@70 mem@60; 55 bytes read): PASS
+case 4 (every CRC damaged: ROM(bad CRC) mem@78(bad CRC) mem@7A(bad CRC) mem@75(bad CRC) ROM; 39 bytes read): PASS
+case 5 (no device, then a device: ROM(absent) mem@7D(absent) ROM mem@7B; 12 bytes read): PASS
+case 6 (random 0: mem@3B; 69 bytes read): PASS
+case 7 (random 1: mem@6B mem@54(bad CRC) mem@77(bad CRC); 74 bytes read): PASS
+case 8 (random 2: ROM ROM(bad CRC); 14 bytes read): PASS
+case 9 (random 3: mem@7D(bad CRC) ROM ROM(bad CRC); 17 bytes read): PASS
+case 10 (random 4: mem@6B(bad CRC) ROM; 28 bytes read): PASS
+case 11 (random 5: mem@2E; 82 bytes read): PASS
+case 12 (random 6: ROM(bad CRC) ROM; 14 bytes read): PASS
+case 13 (random 7: mem@1B ROM; 108 bytes read): PASS
+RATE bytes=108 cycles=726560
+ACCEPT PASS
+== seed 3
+case 0 (the task sheet's example: ROM mem@7C; 11 bytes read): PASS
+case 1 (one read of the last byte: mem@7F; 1 bytes read): PASS
+case 2 (the whole memory, the device at its fastest: ROM mem@00; 135 bytes read): PASS
+case 3 (ones and zeros, the device at its slowest: ROM mem@70 mem@60; 55 bytes read): PASS
+case 4 (every CRC damaged: ROM(bad CRC) mem@78(bad CRC) mem@7A(bad CRC) mem@75(bad CRC) ROM; 39 bytes read): PASS
+case 5 (no device, then a device: ROM(absent) mem@7D(absent) ROM mem@7B; 12 bytes read): PASS
+case 6 (random 0: mem@66; 26 bytes read): PASS
+case 7 (random 1: mem@67 mem@79(bad CRC); 32 bytes read): PASS
+case 8 (random 2: mem@74(bad CRC); 12 bytes read): PASS
+case 9 (random 3: ROM ROM mem@38(bad CRC) mem@73; 99 bytes read): PASS
+case 10 (random 4: mem@7A mem@08(bad CRC); 126 bytes read): PASS
+case 11 (random 5: mem@74(bad CRC) ROM(bad CRC); 19 bytes read): PASS
+case 12 (random 6: ROM(absent); 0 bytes read): PASS
+case 13 (random 7: mem@71(bad CRC) mem@6E ROM mem@69(bad CRC); 63 bytes read): PASS
+RATE bytes=63 cycles=549920
+ACCEPT PASS
+== seed 4
+case 0 (the task sheet's example: ROM mem@7C; 11 bytes read): PASS
+case 1 (one read of the last byte: mem@7F; 1 bytes read): PASS
+case 2 (the whole memory, the device at its fastest: ROM mem@00; 135 bytes read): PASS
+case 3 (ones and zeros, the device at its slowest: ROM mem@70 mem@60; 55 bytes read): PASS
+case 4 (every CRC damaged: ROM(bad CRC) mem@78(bad CRC) mem@7A(bad CRC) mem@75(bad CRC) ROM; 39 bytes read): PASS
+case 5 (no device, then a device: ROM(absent) mem@7D(absent) ROM mem@7B; 12 bytes read): PASS
+case 6 (random 0: mem@6D(bad CRC); 19 bytes read): PASS
+case 7 (random 1: mem@75(absent) mem@19; 103 bytes read): PASS
+case 8 (random 2: mem@04(bad CRC); 124 bytes read): PASS
+case 9 (random 3: ROM ROM; 14 bytes read): PASS
+case 10 (random 4: mem@77 ROM(absent); 9 bytes read): PASS
+case 11 (random 5: ROM mem@29 ROM; 101 bytes read): PASS
+case 12 (random 6: mem@6D(absent); 0 bytes read): PASS
+case 13 (random 7: ROM mem@79 ROM; 21 bytes read): PASS
+RATE bytes=21 cycles=221760
+ACCEPT PASS
+== seed 5
+case 0 (the task sheet's example: ROM mem@7C; 11 bytes read): PASS
+case 1 (one read of the last byte: mem@7F; 1 bytes read): PASS
+case 2 (the whole memory, the device at its fastest: ROM mem@00; 135 bytes read): PASS
+case 3 (ones and zeros, the device at its slowest: ROM mem@70 mem@60; 55 bytes read): PASS
+case 4 (every CRC damaged: ROM(bad CRC) mem@78(bad CRC) mem@7A(bad CRC) mem@75(bad CRC) ROM; 39 bytes read): PASS
+case 5 (no device, then a device: ROM(absent) mem@7D(absent) ROM mem@7B; 12 bytes read): PASS
+case 6 (random 0: ROM ROM(absent); 7 bytes read): PASS
+case 7 (random 1: mem@79 ROM mem@1B(absent); 14 bytes read): PASS
+case 8 (random 2: ROM(bad CRC) mem@67; 32 bytes read): PASS
+case 9 (random 3: mem@07(absent) mem@6C(bad CRC); 20 bytes read): PASS
+case 10 (random 4: ROM; 7 bytes read): PASS
+case 11 (random 5: mem@68(bad CRC) mem@09(absent) ROM; 31 bytes read): PASS
+case 12 (random 6: ROM(absent); 0 bytes read): PASS
+case 13 (random 7: mem@20 mem@7A mem@7E(bad CRC) ROM(bad CRC); 111 bytes read): PASS
+RATE bytes=111 cycles=841760
+ACCEPT PASS

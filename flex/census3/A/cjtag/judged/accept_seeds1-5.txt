@@ -1,0 +1,80 @@
+== seed 1
+case 0 (the task sheet's example: 2 scans, 36 bits): PASS
+case 1 (one-bit scans: 3 scans, 3 bits): PASS
+case 2 (all ones in, all zeros out, and the reverse: 4 scans, 80 bits): PASS
+case 3 (word boundaries: 5 scans, 95 bits): PASS
+case 4 (eight scans: 8 scans, 81 bits): PASS
+case 5 (random 0: 1 scan, 2 bits): PASS
+case 6 (random 1: 7 scans, 132 bits): PASS
+case 7 (random 2: 3 scans, 60 bits): PASS
+case 8 (random 3: 6 scans, 130 bits): PASS
+case 9 (random 4: 1 scan, 4 bits): PASS
+case 10 (random 5: 6 scans, 146 bits): PASS
+case 11 (random 6: 2 scans, 22 bits): PASS
+case 12 (random 7: 4 scans, 92 bits): PASS
+RATE bytes=12 cycles=20125
+ACCEPT PASS
+== seed 2
+case 0 (the task sheet's example: 2 scans, 36 bits): PASS
+case 1 (one-bit scans: 3 scans, 3 bits): PASS
+case 2 (all ones in, all zeros out, and the reverse: 4 scans, 80 bits): PASS
+case 3 (word boundaries: 5 scans, 95 bits): PASS
+case 4 (eight scans: 8 scans, 81 bits): PASS
+case 5 (random 0: 1 scan, 16 bits): PASS
+case 6 (random 1: 5 scans, 87 bits): PASS
+case 7 (random 2: 3 scans, 23 bits): PASS
+case 8 (random 3: 6 scans, 128 bits): PASS
+case 9 (random 4: 2 scans, 55 bits): PASS
+case 10 (random 5: 2 scans, 31 bits): PASS
+case 11 (random 6: 3 scans, 28 bits): PASS
+case 12 (random 7: 3 scans, 28 bits): PASS
+RATE bytes=4 cycles=9625
+ACCEPT PASS
+== seed 3
+case 0 (the task sheet's example: 2 scans, 36 bits): PASS
+case 1 (one-bit scans: 3 scans, 3 bits): PASS
+case 2 (all ones in, all zeros out, and the reverse: 4 scans, 80 bits): PASS
+case 3 (word boundaries: 5 scans, 95 bits): PASS
+case 4 (eight scans: 8 scans, 81 bits): PASS
+case 5 (random 0: 1 scan, 24 bits): PASS
+case 6 (random 1: 8 scans, 174 bits): PASS
+case 7 (random 2: 1 scan, 32 bits): PASS
+case 8 (random 3: 4 scans, 33 bits): PASS
+case 9 (random 4: 1 scan, 15 bits): PASS
+case 10 (random 5: 4 scans, 70 bits): PASS
+case 11 (random 6: 2 scans, 12 bits): PASS
+case 12 (random 7: 6 scans, 85 bits): PASS
+RATE bytes=11 cycles=21025
+ACCEPT PASS
+== seed 4
+case 0 (the task sheet's example: 2 scans, 36 bits): PASS
+case 1 (one-bit scans: 3 scans, 3 bits): PASS
+case 2 (all ones in, all zeros out, and the reverse: 4 scans, 80 bits): PASS
+case 3 (word boundaries: 5 scans, 95 bits): PASS
+case 4 (eight scans: 8 scans, 81 bits): PASS
+case 5 (random 0: 1 scan, 7 bits): PASS
+case 6 (random 1: 1 scan, 16 bits): PASS
+case 7 (random 2: 2 scans, 11 bits): PASS
+case 8 (random 3: 6 scans, 84 bits): PASS
+case 9 (random 4: 1 scan, 3 bits): PASS
+case 10 (random 5: 6 scans, 80 bits): PASS
+case 11 (random 6: 2 scans, 43 bits): PASS
+case 12 (random 7: 4 scans, 53 bits): PASS
+RATE bytes=7 cycles=14575
+ACCEPT PASS
+== seed 5
+case 0 (the task sheet's example: 2 scans, 36 bits): PASS
+case 1 (one-bit scans: 3 scans, 3 bits): PASS
+case 2 (all ones in, all zeros out, and the reverse: 4 scans, 80 bits): PASS
+case 3 (word boundaries: 5 scans, 95 bits): PASS
+case 4 (eight scans: 8 scans, 81 bits): PASS
+case 5 (random 0: 3 scans, 32 bits): PASS
+case 6 (random 1: 7 scans, 64 bits): PASS
+case 7 (random 2: 1 scan, 2 bits): PASS
+case 8 (random 3: 7 scans, 149 bits): PASS
+case 9 (random 4: 3 scans, 35 bits): PASS
+case 10 (random 5: 3 scans, 40 bits): PASS
+case 11 (random 6: 2 scans, 11 bits): PASS
+case 12 (random 7: 6 scans, 47 bits): PASS
+RATE bytes=6 cycles=15475
+ACCEPT PASS
