@@ -27,8 +27,10 @@ else
 
 # Gate level simulation:
 ifneq ($(SDF),)
-SIM_BUILD				= sim_build/gl_sdf
 SDF_MTM				?= TYPICAL
+# One build per corner: the corner's delays are fixed when Icarus compiles
+# (-Tmin/-Ttyp/-Tmax), so a shared build would rerun the first corner.
+SIM_BUILD				= sim_build/gl_sdf_$(SDF_MTM)
 SDF_TFLAG			:= $(if $(filter MAXIMUM,$(SDF_MTM)),-Tmax,$(if $(filter MINIMUM,$(SDF_MTM)),-Tmin,-Ttyp))
 COMPILE_ARGS    += -gspecify $(SDF_TFLAG) -DSDF_FILE=\"$(SDF)\" -DSDF_MTM=\"$(SDF_MTM)\"
 else
