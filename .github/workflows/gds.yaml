@@ -73,25 +73,72 @@ jobs:
         uses: TinyTapeout/tt-gds-action/precheck@df73a1e7b52e940423ff55f9354b2b8140d38cb7 # ttihp27a before the Dec 3 LibreLane bump
 
   gl_test:
+    # The whole cocotb suite on the gate netlist, split four ways: on the
+    # four-thread netlist one job took over GitHub's 6-hour limit. Shard k
+    # runs every fourth test of test/test.py in file order, starting at k,
+    # so together the four run each test exactly once.
     needs: gds
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - name: checkout repo
         uses: actions/checkout@v6
         with:
           submodules: recursive
 
-      - name: sigrok, so its decoders judge the gate netlist's pins too (test/sigrok.py)
+      - name: Download the gate netlist
+        uses: actions/download-artifact@v7
+        with:
+          name: tt_submission
+          path: gl
+
+      - name: Cell Verilog models from the PDK revision the layout used
+        run: |
+          rev=$(jq -r .PDK_VERSION gl/tt_submission/pdk.json)
+          git init -q pdk && cd pdk
+          git remote add origin https://github.com/IHP-GmbH/IHP-Open-PDK.git
+          git sparse-checkout set --no-cone \
+            ihp-sg13cmos5l/libs.ref/sg13cmos5l_io/verilog/sg13cmos5l_io.v \
+            ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l_udp.v \
+            ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l_stdcell.v
+          git fetch -q --depth 1 --filter=blob:none origin "$rev"
+          git checkout -q FETCH_HEAD
+          echo "PDK_ROOT=$PWD" >> "$GITHUB_ENV"
+
+      - name: Install iverilog and sigrok-cli
         # glib's and Python's headers: extra_decoders.sh builds the IRMP library with them
-        run: sudo apt-get update && sudo apt-get install -y sigrok-cli libglib2.0-dev python3-dev
-        continue-on-error: true  # without it those checks are skipped, as locally
+        run: sudo apt-get update && sudo apt-get install -y iverilog sigrok-cli libglib2.0-dev python3-dev
+
+      - name: Setup python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Install Python packages
+        run: pip install -r test/requirements.txt
 
       - name: The sigrok decoders the package does not ship (test/extra_decoders.sh)
         run: bash test/extra_decoders.sh
-        continue-on-error: true  # without them those checks are skipped, as locally
 
-      - name: GL test
-        uses: TinyTapeout/tt-gds-action/gl_test@df73a1e7b52e940423ff55f9354b2b8140d38cb7 # ttihp27a before the Dec 3 LibreLane bump
+      - name: GL test, shard ${{ matrix.shard }} of 4
+        env:
+          REQUIRE_SIGROK: 1
+        run: |
+          tests=$(python3 - ${{ matrix.shard }} <<'PY'
+          import re, sys
+          k = int(sys.argv[1])
+          src = open("test/test.py").read()
+          names = re.findall(r"^@cocotb\.test\([^)]*\)\s*\nasync def (test_\w+)", src, re.M)
+          print(",".join(names[k::4]))
+          PY
+          )
+          echo "Shard ${{ matrix.shard }}: $(echo "$tests" | tr ',' '\n' | wc -l) tests"
+          echo "$tests" | tr ',' '\n'
+          cp gl/tt_submission/tt_um_tavelarocque_protocol_emulator.v test/gate_level_netlist.v
+          cd test && make clean && COCOTB_TESTCASE="$tests" make GATES=yes && python -m cocotb_tools.check_results results.xml
 
   gl_sdf:
     # Timing-annotated gate-level simulation with post-PnR SDF delays across
