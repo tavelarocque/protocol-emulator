@@ -365,3 +365,50 @@ next; 50 MHz is what static timing analysis says this layout can do, not
 something a test has shown. The reports list 85 pins that drive more than
 the flow's target of eight loads (83 on v2.3), all of them the last
 buffers of the clock tree; no signoff check is made on it.
+
+## v2.5: the four-thread layout's signoff warnings
+
+The first four-thread layout at a 25 ns target (commit e272808, built
+again unchanged as 3e1bfb6) left three warnings: sram3's data output
+`A_DOUT[8]` driving 69.4 fF against the macro's 64 fF limit at every
+corner, and, at the slow corner only, both ends of one ordinary net over
+the 2.51 ns slew limit (2.73 ns at `_32707_/Y`, 2.74 ns at `wire130/A`).
+The repair after global routing already ran, with v2.3's margins of 60%
+and 75%. Both leftovers are long wires, where the repair's estimate,
+which counts a wire's capacitance to ground and not to its neighbours,
+falls furthest short.
+
+The layout now also has that repair buffer any wire longer than 400 um
+(`GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH`, tried first on branch
+`repair-wirelen`). On the same RTL, from CI runs 49026499200 and
+49062169551:
+
+| | Without the limit (3e1bfb6) | With it (56e1868) |
+|---|---|---|
+| Setup slack, slow / typical / fast | +3.74 / +5.81 / +6.34 ns | +4.62 / +5.85 / +6.37 ns |
+| Hold slack, fast / typical / slow | +0.106 / +0.303 / +0.648 ns | +0.094 / +0.270 / +0.573 ns |
+| Slew warnings, slow corner | 2 pins, one net | 0 |
+| `sram3/A_DOUT[8]`, against 64 fF | 69.4 fF | 74.4 to 74.8 fF |
+| Utilisation (standard cells) | 46.0% (35.8%) | 46.5% (36.4%) |
+| Buffers added to repair timing | 6,143 | 6,629 |
+| LVS, antenna and routing DRC | clean | clean |
+| Tiny Tapeout precheck, `gl_equiv` | pass | pass |
+| `gl_sdf`, 11 tests at each corner | 33 of 33 | 33 of 33 |
+| `gl_test` | 136 of 136 | 140 of 140 (the four tests added since) |
+| Reported power | 6.36 mW | 6.37 mW |
+| The gds job | 65 minutes | 85 minutes |
+
+The slew warning is gone and the slow corner gained 0.88 ns; hold slack
+at the fast corner fell by 0.013 ns, to +0.094 ns. The capacitance
+warning stayed, and grew, to 16 to 17% over. In both layouts that pin
+drives a single cell, a buffer the repair step inserted to split the
+wire, and the wire between the pin and that buffer is nearly the whole
+load (66.5 fF extracted without the limit, 71.8 fF with it). The step
+puts that buffer where it judges best, not beside the pin, and no length
+or margin setting moves it. 64 fF is the last load in the macro's timing
+tables, so beyond it the tools extrapolate the output's delay rather than
+read it; setup and hold are met at every corner with that extrapolated
+delay. v2.3 cleared every SRAM pin with a buffer placed by hand beside
+each (`sram-eco`, above) and did not keep it, because the wide margins
+cleared them too; on the four-thread layout this is the one pin they no
+longer reach.
