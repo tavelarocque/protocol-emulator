@@ -117,9 +117,19 @@ stands, that slack within about a nanosecond moves from one layout run to
 the next, so 62.5 MHz is not claimed. 50 MHz is what static timing
 analysis says the layout can do, not something a test has shown: the
 simulations then had no gate delays in them, whatever clock they ran.
-Since v2.3, `gl_sdf` runs 11 tests on the netlist with each cell's delay
-from the layout, at all three corners, but without the wires' delays or
-setup and hold checks, which static timing analysis covers.
+`gl_sdf` runs 11 tests on the netlist with each cell's delay from the
+layout, at all three corners, but without the wires' delays or setup and
+hold checks, which static timing analysis covers.
+
+**A correction.** Until 3e1bfb6 (2026-12-12), `gl_sdf` ran the fast
+corner three times. From its first run (8c9c0b3, 2026-11-28) the three
+corners shared one Icarus Verilog build, and Icarus fixes the corner when
+it compiles, so the slow and typical runs reused the fast corner's build
+and its SDF file. Every "33 of 33" published before then, v2.4's
+included, was 11 of 11 at the fast corner. Each corner now builds on its
+own, and the job fails unless its log shows that corner's SDF file and
+its own `-Tmin`, `-Ttyp` or `-Tmax`. The first run that did, on the v2.5
+layout, passed 11 of 11 at each corner.
 
 **Signoff warnings on v2.0.** They were explained and repaired on v2.3:
 see "v2.3 laid out again" below. As first written: the checker reports
@@ -346,7 +356,7 @@ jobs) and the layout's `metrics.csv`:
 | Tiny Tapeout precheck | passes |
 | Netlist proven equal to the RTL (`gl_equiv`) | 1,569 signals: every output, all 1,137 flip-flops and every pin of the three memories |
 | cocotb suite on the gate-level netlist (`gl_test`) | 134 of 134 |
-| Netlist with the layout's cell delays (`gl_sdf`) | 11 tests at each of 3 corners, 33 of 33; 14,233 cells and 32,391 delay paths per corner |
+| Netlist with the layout's cell delays (`gl_sdf`) | 11 of 11 at the fast corner only (the job ran that corner three times; see the correction above); 14,233 cells and 32,391 delay paths |
 | The gds job | about 44 minutes |
 
 Setup slack fell from v2.3's 1.24 ns to 0.50 ns. As the sections above

@@ -640,7 +640,9 @@ tests, can one misreading pass every layer? Four rules answer it.
   slack of about a nanosecond moves from one layout run to the next, so
   nothing above 50 MHz is claimed. In CI, `gl_sdf` annotates 11 core
   protocol and host-driver tests with extracted post-layout cell `IOPATH`
-  delays across the fast, slow and typical SDF corners (33/33 runs);
+  delays across the fast, slow and typical SDF corners, each compiled for
+  its own delays (33/33 runs; until 3e1bfb6 the job ran the fast corner
+  three times, [`metrics.md`](metrics.md));
   wire delays (`INTERCONNECT`) and setup/hold checks (`TIMINGCHECK`) are
   not simulated in Icarus Verilog SDF and rest on static timing analysis
   (OpenSTA) alone. The maximum-slew and maximum-capacitance warnings that arrived with the SRAM macros were
