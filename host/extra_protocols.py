@@ -155,6 +155,28 @@ class Bitstream:
             pass
 
 
+class OregonV3(Bitstream):
+    """Oregon Scientific's version 3 weather-sensor frames, as a THGN800
+    sends them to its 433 MHz transmitter: Manchester at 1024 bit/s, half a
+    bit a cell, a 1 the carrier on and then off and a 0 the other way
+    round. A frame is 24 ones, the sync nibble 0xA, then the nibbles, each
+    least significant bit first, and a checksum byte, the sum of the
+    nibbles before it, low nibble first. The CRC byte that the THGN800
+    sends after the checksum is left out."""
+
+    def __init__(self, chip, image, clock_hz=10_000_000):
+        super().__init__(chip, image, 2048, clock_hz)
+
+    @staticmethod
+    def cells(nibbles):
+        """A frame for [nibbles], with eight cells off before it and twelve
+        after."""
+        total = sum(nibbles) & 0xFF
+        nibbles = list(nibbles) + [total & 15, total >> 4]
+        bits = [1] * 24 + [0, 1, 0, 1] + [(n >> k) & 1 for n in nibbles for k in range(4)]
+        return [0] * 8 + [c for b in bits for c in (b, 1 - b)] + [0] * 12
+
+
 class Qi(Bitstream):
     """Qi packets as a power receiver sends them to a charger: the signal
     that switches its modulation load, 2 kbit/s."""

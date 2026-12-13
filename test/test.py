@@ -3460,7 +3460,56 @@ async def test_max7219(dut):
         a, b, _ = found[-1]
         wrong = texts(trace.forced("mosi", a - 20, b, 1).decode(decoder, "max7219"))
         assert wrong[:-1] == want[:-1] and wrong[-1] != want[-1], wrong
+    if sigrok.extra_available():
+        # sigrok's newer MAX72xx decoder, which replaced this one, must
+        # read the same writes.
+        newer = trace.decode("spi:clk=sck:mosi=mosi:cs=cs,max72xx", "max72xx", extra=True)
+        assert texts(newer) == want, texts(newer)
 
+
+
+@cocotb.test(timeout_time=60, timeout_unit="ms")
+async def test_a7105_radio(dut):
+    """An AMICCOM A7105 2.4 GHz transceiver started over the SPI controller
+    from its data sheet's registers and strobes: a reset (0 written to the
+    mode register), the 4-byte ID, the mode control, FIFO end, clock and
+    channel registers, a strobe to standby, a FIFO write pointer reset,
+    four bytes into the TX FIFO and a strobe to transmit. DreamSourceLab's
+    A7105 decoder, on sigrok's SPI decoder, must name every command and
+    register. Under sigrok-cli it prints each value as DSView's "{$}"
+    placeholder, so sigrok's SPI decoder judges the bytes."""
+    await reset(dut)
+    trace = pin_trace(dut, sck=0, mosi=1, cs=3)
+    chip = pe.Chip(sim_port(dut))
+    transfers = [[0x00, 0x00], [0x06, 0x54, 0x75, 0xC5, 0x2A], [0x01, 0x42], [0x03, 0x03],
+                 [0x0D, 0x05], [0x0F, 0x0A], [0xA0], [0xE0], [0x05, 0x55, 0x01, 0x02, 0x03],
+                 [0xD0]]
+
+    @bridge
+    def play():
+        spi = pe.SpiController(chip, firmware("spi_fast"))
+        for t in transfers:
+            spi.transfer(t)
+
+    await play()
+    await ClockCycles(dut.clk, 500)
+    trace.stop()
+    if sigrok.extra_available():
+        spi_bytes = trace.decode("spi:clk=sck:mosi=mosi:cs=cs", "spi=mosi-data", extra=True)
+        assert texts(spi_bytes) == [f"{b:02X}" for t in transfers for b in t], texts(spi_bytes)
+        decoder = "spi:clk=sck:mosi=mosi:cs=cs,a7105"
+        want = ['Cmd W_REGISTER: MODE = "{$}"', "Cmd W_ID", 'W ID = "{$}"',
+                'Cmd W_REGISTER: MODE_CTRL = "{$}"', 'Cmd W_REGISTER: FIFO_I = "{$}"',
+                'Cmd W_REGISTER: CLOCK = "{$}"', 'Cmd W_REGISTER: PLL_I = "{$}"',
+                "Cmd STANDBY_MODE", "Cmd FIFO_WRITE_PTR_RESET", "Cmd W_TX_FIFO",
+                'TX FIFO = "{$}"', "Cmd TX_MODE"]
+        found = trace.decode(decoder, "a7105", extra=True)
+        assert texts(found) == want, texts(found)
+        # The data line held high for the last strobe: 0xFF, a reset of the
+        # FIFO read pointer, not the strobe to transmit.
+        a, b, _ = found[-1]
+        wrong = texts(trace.forced("mosi", a - 20, b, 1).decode(decoder, "a7105", extra=True))
+        assert wrong == want[:-1] + ["Cmd FIFO_READ_PTR_RESET"], wrong
 
 
 async def mdio_phy(dut, registers, driving, address=5, delay=3):
@@ -5925,6 +5974,73 @@ async def test_pan1321_bluetooth(dut):
         assert wrong[2] == "Device sent an unknown reply: NK" and wrong[4:] == want[4:], wrong
 
 
+def ufcs_crc8(data):
+    """UFCS's CRC-8 as DSView's decoder checks it: x^8 + x^5 + x^3 + 1,
+    from 0, most significant bit first."""
+    crc = 0
+    for b in data:
+        crc ^= b
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x29) & 0xFF if crc & 0x80 else (crc << 1) & 0xFF
+    return crc
+
+
+def ufcs_packet(message_id, command, data=None):
+    """A UFCS message from a sink, its fields where DSView's decoder of
+    T/TAF 083-2021 reads them: the start byte 0xAA, a 2-byte header (the
+    role 2, a sink, the message ID, the protocol revision, the type: 0
+    control, 1 data), the command, for a data message its length and data,
+    and the CRC of the bytes after the start."""
+    header = (2 << 13) | (message_id << 9) | (2 << 3) | (0 if data is None else 1)
+    body = [header >> 8, header & 0xFF, command] + ([] if data is None else [len(data)] + data)
+    return [0xAA] + body + [ufcs_crc8(body)]
+
+
+@cocotb.test(timeout_time=60, timeout_unit="ms")
+async def test_ufcs(dut):
+    """A phone negotiating fast charging with UFCS (T/TAF 083-2021), the
+    phone's side as a UART sends it at 114,943 baud (115,200 within 0.3%):
+    it asks for the charger's output capabilities, requests output 1 at
+    9 V and 2 A, and reports its own state, 9 V, 1.98 A, the battery at
+    31 C and the port at 35 C. DreamSourceLab's UFCS decoder, on sigrok's
+    UART decoder, must read each message and find every CRC right."""
+    await reset(dut)
+    trace = pin_trace(dut, tx=0)
+    chip = pe.Chip(sim_port(dut))
+    word = lambda v: [(v >> (8 * k)) & 0xFF for k in range(7, -1, -1)]
+    request = word((1 << 60) | (900 << 16) | 200)  # output 1; 10 mV and 10 mA units
+    state = word(((31 + 50) << 40) | ((35 + 50) << 32) | (900 << 16) | 198)  # temperatures + 50
+    sent = ufcs_packet(0, 0x06) + ufcs_packet(1, 0x02, request) + ufcs_packet(2, 0x04, state)
+    assert 0xAA not in sent[1:5] + sent[6:19] + sent[20:]  # 0xAA starts a message
+
+    @bridge
+    def send():
+        pe.UartTx(chip, firmware("uart_tx"), baud=115_200).write(sent)
+
+    await send()
+    await ClockCycles(dut.clk, (FIFO_DEPTH + 2) * 870)
+    trace.stop()
+    if sigrok.extra_available():
+        on_wire = uart_bytes(trace, "tx", 114943)
+        assert [b for _, b in on_wire] == sent, on_wire
+        decoder = "uart:rx=tx:baudrate=114943,ufcs"
+        want = ["SOP:0xaa", "HEAD:4010", "(r2) SNK[0]: GET OUTPUT CAP", "CMD:06",
+                f"CRC:{sent[4]:02x}",
+                "SOP:0xaa", "HEAD:4211", "(r2) SNK[1]: REQUEST", "CMD:02", "LEN:08",
+                "H:10000000038400c8", "(PDO #1) 9V 2A", f"CRC:{sent[18]:02x}",
+                "SOP:0xaa", "HEAD:4411", "(r2) SNK[2]: SINK INFO", "CMD:04", "LEN:08",
+                "H:5155038400c6",
+                "(SNK info: 9V 1.98A ,battery temp 31C ,usb port temp 35C)",
+                f"CRC:{sent[-1]:02x}"]
+        found = texts(trace.decode(decoder, "ufcs", extra=True))
+        assert found == want, found
+        # The lowest bit of the requested voltage's low byte held high: 9.01 V,
+        # and the CRC no longer matches.
+        a = on_wire[sent.index(0x84)][0]
+        wrong = texts(trace.forced("tx", a, a + 87, 1).decode(decoder, "ufcs", extra=True))
+        assert "(PDO #1) 9.01V 2A" in wrong and any(t.startswith("Bad CRC") for t in wrong), wrong
+
+
 async def amulet_display(sink, source):
     """An Amulet LCD controller's serial side, from Amulet's ASCII protocol:
     each command to set a variable in the display's internal RAM is answered
@@ -6126,6 +6242,53 @@ async def test_arm_tpiu(dut):
         a = on_wire[4 + 16 + 15][0]
         wrong = texts(trace.forced("swo", a, a + 87, 0).decode(itm_decoder, "arm_itm"))
         assert wrong[1] == "Enter: PendSV" and "Enter: SysTick" not in wrong, wrong
+
+
+@cocotb.test(timeout_time=60, timeout_unit="ms")
+async def test_arm_etm(dut):
+    """ARM ETMv3 instruction trace through the TPIU's formatter, as source
+    2, on SWO at 114,943 baud: an A-sync, an I-sync as tracing starts at a
+    Thumb address, then atoms of executed instructions, a branch, and a
+    branch into the SysTick handler that carries the exception, each packet
+    built from the ETMv3 architecture specification. sigrok's TPIU decoder
+    must hand source 2's bytes to sigrok's ETMv3 decoder, which must read
+    every packet."""
+    await reset(dut)
+    trace = pin_trace(dut, swo=0)
+    chip = pe.Chip(sim_port(dut))
+    etm = ([0x00] * 5 + [0x80]                       # A-sync
+           + [0x08, 0x20, 0x35, 0x01, 0x00, 0x08]   # I-sync: tracing enabled, 0x08000134, Thumb
+           + [0x8C]                                 # 3 instructions executed
+           + [0x81, 0x04]                           # branch to 0x...0200
+           + [0x88]                                 # 2 executed
+           + [0xC1, 0x43, 0x1E]                     # branch to 0x...01C0, exception 15
+           + [0x8C])
+    frames = tpiu_frames([(2, b) for b in etm])
+    sent = [0xFF, 0xFF, 0xFF, 0x7F] + [b for f in frames for b in f]
+
+    @bridge
+    def send():
+        pe.UartTx(chip, firmware("uart_tx"), baud=115_200).write(sent)
+
+    await send()
+    await ClockCycles(dut.clk, (FIFO_DEPTH + 2) * 870)
+    trace.stop()
+    if sigrok.extra_available():
+        on_wire = uart_bytes(trace, "swo", 114943)
+        assert [b for _, b in on_wire] == sent, on_wire
+        decoder = "uart:rx=swo:baudrate=114943,arm_tpiu:stream=2,arm_etmv3"
+        rows = "arm_etmv3=trace:branch:exception:execution"
+        want = ["Synchronization", "I-Sync: Tracing enabled, PC 0x08000134, thumb state",
+                "3 instructions executed", "Branch to 0x08000200", "2 instructions executed",
+                "Branch to 0x080001c0, exception SysTick", "3 instructions executed"]
+        found = texts(trace.decode(decoder, rows, extra=True))
+        assert found == want, found
+        # Bit 1 of the branch's second byte held high: 0x06, a branch to
+        # 0x08000300.
+        k = 4 + sent[4:].index(0x04)
+        a = on_wire[k][0]
+        wrong = texts(trace.forced("swo", a + 87, a + 2 * 87, 1).decode(decoder, rows, extra=True))
+        assert wrong == want[:3] + ["Branch to 0x08000300"] + want[4:], wrong
 
 
 async def nes_pad_model(dut, state):
@@ -7522,6 +7685,49 @@ async def test_morse(dut):
         assert level[6][1] == 1 and level[7][0] - start == 15_000
         wrong = texts(trace.forced("data", start + 5000, start + 15_000, 0).decode(decoder, "morse=word"))
         assert wrong and wrong[0] != "sos", wrong
+
+
+@cocotb.test(timeout_time=300, timeout_unit="ms")
+async def test_oregon_sensor(dut):
+    """An Oregon Scientific THGN800 temperature and humidity sensor's
+    version 3 frame on the level stream sender, as its 433 MHz transmitter
+    is keyed: channel 1, rolling code 0x3A, battery good, -4.7 C and 63%,
+    and the checksum. sigrok's OOK decoder, set as for Oregon's own
+    captures, and sigrok's Oregon decoder stacked on it must name the
+    sensor and read every field and the checksum."""
+    await reset(dut)
+    trace = pin_trace(dut, data=0)
+    chip = pe.Chip(sim_port(dut))
+    #          sensor ID   ch roll   flags temperature sign humidity
+    nibbles = [0xF, 8, 2, 4, 1, 3, 0xA, 0, 7, 4, 0, 8, 3, 6, 0]
+
+    @bridge
+    def play():
+        sensor = extra.OregonV3(chip, firmware("bitstream"))
+        sensor.send_cells(extra.OregonV3.cells(nibbles))
+        sensor.flush()
+
+    await play()
+    await ClockCycles(dut.clk, 200_000)
+    trace.stop()
+    cell = 2 * 2441  # 2048 cells a second
+    level = trace.level("data")[2:]  # [0], [1]: before the pin drives, and its first low
+    assert all((b[0] - a[0]) % cell == 0 for a, b in zip(level, level[1:])), level
+    if sigrok.extra_available():
+        decoder = "ook:data=data,ook_oregon"
+        rows = "ook_oregon=field:l2"
+        want = ["Oregon v3 Preamble", "Sync", "SensorID: f824", "Ch: 1", "RollingCode: 3a",
+                "Flags1: 0", "7", "4", "0", "8", "3", "6", "0", "7", "4",
+                "THGN800,THGN801,THGR810 - Temp_Hum", "Ch 1", "Batt OK", "-4.7\u2103",
+                "Hum 63%", "Checksum OK Calc 47 Rx 47"]
+        found = texts(trace.decode(decoder, rows, extra=True))
+        assert found == want, found
+        # The first bit of the temperature's units digit sent as a 1: 5, not
+        # 4, so -5.7 C and a checksum that no longer matches.
+        t = level[0][0] + (24 + 4 + 4 * 9) * 2 * cell
+        wrong = trace.forced("data", t, t + cell, 1).forced("data", t + cell, t + 2 * cell, 0)
+        wrong = texts(wrong.decode(decoder, rows, extra=True))
+        assert "-5.7\u2103" in wrong and "Checksum BAD Calc 48 Rx 47" in wrong, wrong
 
 
 def sbus_receive(changes, bit):
