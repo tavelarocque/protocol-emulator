@@ -45,7 +45,10 @@
   "//": "Insert the Project.ExtendPowerStripes step (librelane_plugin_sram_pdn.py) after the PDN generator.",
   "meta": {
     "flow": "Classic",
-    "substituting_steps": { "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes" }
+    "substituting_steps": {
+      "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes",
+      "-OpenROAD.DetailedRouting": "Odb.InsertECOBuffers"
+    }
   },
 
   "//": "All five along the bottom, flipped (FS) so their pins face up towards the logic: threads 0 and 1,",
@@ -128,6 +131,16 @@
   "//": "and one net (_32707_/Y to wire130/A) at 2.73 ns against 2.51 at the slow corner. Both are long",
   "//": "wires, whose coupling the repair step does not count. Buffer every wire over 400 um after routing.",
   "GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH": 400,
+
+  "//": "Trial (branch repair-eco): with the limit above, sram3/A_DOUT[8] still drives 74.4 to 74.8 fF",
+  "//": "against the macro's 64, nearly all of it the wire to the one buffer the repair put on that net.",
+  "//": "LibreLane's step for a buffer at a named pin (above, just before detailed routing, so no later",
+  "//": "repair moves it) puts a buf_8 beside it, as v2.3's sram-eco branch did for every SRAM pin: x is",
+  "//": "the pin's own (sram3 at 1082.40 plus the pin's 147.37 from the LEF), y the first row clear of",
+  "//": "the macro's halo. The pin should then drive about 15 um of wire and one buffer input.",
+  "INSERT_ECO_BUFFERS": [
+    { "target": "u_protocol_emulator.sram3/A_DOUT[8]", "buffer": "sg13cmos5l_buf_8", "placement": [1229.77, 136.08] }
+  ],
 
   "//": "Configuration docs: https://librelane.readthedocs.io/en/latest/reference/configuration.html",
 
