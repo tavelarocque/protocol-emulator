@@ -82,7 +82,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: [0, 1, 2, 3, 4]
     steps:
       - name: checkout repo
         uses: actions/checkout@v6
@@ -123,7 +123,7 @@ jobs:
       - name: The sigrok decoders the package does not ship (test/extra_decoders.sh)
         run: bash test/extra_decoders.sh
 
-      - name: GL test, shard ${{ matrix.shard }} of 4
+      - name: GL test, shard ${{ matrix.shard }} of 5
         env:
           REQUIRE_SIGROK: 1
         run: |
@@ -132,7 +132,18 @@ jobs:
           k = int(sys.argv[1])
           src = open("test/test.py").read()
           names = re.findall(r"^@cocotb\.test\([^)]*\)\s*\nasync def (test_\w+)", src, re.M)
-          print(",".join(names[k::4]))
+          # Longest first onto the least-loaded shard, by each test's last measured time
+          # (test/gl_test_seconds.json); every shard computes the same split.
+          import json
+          secs = json.load(open("test/gl_test_seconds.json"))["seconds"]
+          load, mine = [0] * 5, []
+          for i, n in sorted(enumerate(names), key=lambda p: (-secs.get(p[1], 3600), p[0])):
+              s = load.index(min(load))
+              load[s] += secs.get(n, 3600)
+              if s == k:
+                  mine.append(n)
+          print(f"Shard {k}: about {load[k] / 3600:.1f} h by the measured times", file=sys.stderr)
+          print(",".join(mine))
           PY
           )
           echo "Shard ${{ matrix.shard }}: $(echo "$tests" | tr ',' '\n' | wc -l) tests"
