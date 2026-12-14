@@ -1,0 +1,77 @@
+name: sta48
+
+# Static timing analysis of an existing v2.5 layout at another clock, with
+# no new layout: the GDS_logs artifact of gds run 49309858352 (v2.5,
+# 4a6b0d9), run in LibreLane 3.1.0.dev4's own container with its own
+# recorded environment, SDC (base.sdc), libraries, netlist and parasitics,
+# all read from the layout's STA log. Only CLOCK_PERIOD changes: 25 ns
+# first, which must reproduce the layout's own slacks, then 20.833 ns
+# (48 MHz). Input and output delays are IO_DELAY_CONSTRAINT percent of
+# the period, so they scale with it, as they would in a layout at 48 MHz.
+
+on:
+  push:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  sta:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: The layout's logs, from gds run 49309858352
+        uses: actions/download-artifact@v7
+        with:
+          name: GDS_logs
+          path: ${{ github.workspace }}
+          run-id: 49309858352
+          repository: tavelarocque/protocol-emulator
+          github-token: ${{ github.token }}
+
+      - name: The PDK revision the layout used
+        run: |
+          pip install ciel
+          ciel enable --pdk-family ihp-sg13 89d42ee6d2fd9b50b86a1aada6fee6673c3e6008
+
+      - name: STA at 25 ns and at 20.833 ns, three corners
+        run: |
+          W=$GITHUB_WORKSPACE
+          cat > $W/sta_at.tcl <<'TCL'
+          set corner $::env(CORNER)
+          set period $::env(PERIOD)
+          source $::env(ENV_FILE)
+          set ::env(CLOCK_PERIOD) $period
+          foreach lib $::env(LIBS) { read_liberty $lib }
+          read_verilog $::env(NETLIST)
+          link_design $::env(DESIGN_NAME)
+          read_sdc $::env(SDC)
+          read_spef $::env(SPEF)
+          puts "RESULT corner=$corner period=$period setup_ws=[format %.4f [sta::worst_slack -max]] hold_ws=[format %.4f [sta::worst_slack -min]]"
+          report_checks -path_delay max -group_path_count 1 -digits 4
+          report_checks -path_delay min -group_path_count 1 -digits 4
+          TCL
+          for period in 25.0 20.833; do
+            for c in nom_slow_1p08V_125C nom_typ_1p20V_25C nom_fast_1p32V_m40C; do
+              d=$W/runs/wokwi/58-openroad-stapostpnr/$c
+              log=$d/sta.log
+              libs=$(grep -oP "Reading cell library for the '$c' corner at '\K[^']+" $log | tr '\n' ' ')
+              nl=$(grep -oP "Reading top-level netlist at '\K[^']+" $log | head -1)
+              sdc=$(grep -oP "Reading design constraints file at '\K[^']+" $log | head -1)
+              spef=$(grep -oP "Reading top-level design parasitics for the '$c' corner at '\K[^']+" $log | head -1)
+              env_file=$(ls $d/_env*.tcl)
+              echo "== $c at $period ns: libs: $libs; netlist $nl; sdc $sdc; spef $spef"
+              docker run --rm -v /home/runner:/home/runner -w $W \
+                -e CORNER=$c -e PERIOD=$period -e ENV_FILE=$env_file -e LIBS="$libs" \
+                -e NETLIST=$nl -e SDC=$sdc -e SPEF=$spef \
+                ghcr.io/librelane/librelane:3.1.0.dev4 \
+                sta -no_splash -exit $W/sta_at.tcl 2>&1 | tee $W/sta_${c}_${period}.log | grep -E "RESULT|slack|Error|error" | head -8
+            done
+          done
+          echo "== Summary"; grep -h RESULT $W/sta_*.log
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sta48
+          path: sta_*.log
