@@ -649,11 +649,9 @@ tests, can one misreading pass every layer? Four rules answer it.
   on the macros' pins, because the repair step does not count the
   capacitance between wires. v2.3 cleared them with wider repair
   margins, for half a nanosecond of slack at the slow corner. The v2.5
-  layout also buffers every wire over 400 um after global routing, which
-  cleared its one slew warning, and keeps one capacitance warning:
-  sram3's `A_DOUT[8]` drives 74.4 to 74.8 fF against the macro's 64 fF
-  limit, through a wire the repair step does not shorten
-  ([`metrics.md`](metrics.md)).
+  layout also buffers every wire over 400 um after global routing and
+  places one buffer by hand beside sram3's `A_DOUT[8]`, and has none at
+  any corner ([`metrics.md`](metrics.md)).
 - **Pads, reset and power** are Tiny Tapeout's and are not modelled beyond
   the gate-level simulation.
 - **Hardware.** Nothing has run on an FPGA or on silicon. The host driver
