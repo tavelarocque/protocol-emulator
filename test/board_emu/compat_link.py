@@ -88,3 +88,40 @@ for _bad in [lambda: Adb.command(16, "talk"), lambda: Adb.command(2, "talk", 4),
     except ValueError as e:
         print("adb error:", e)
 _show("adb", _chip)
+
+# HDQ: a read answered and one not, a 16-bit read whose high byte changed
+# between its reads, writes, the gauge's driver replying and storing, and
+# what is refused.
+class _HdqRecorder(_Recorder):
+    def __init__(self, host, gauge, **kw):
+        _Recorder.__init__(self, **kw)
+        self.rx = {0: list(host), 1: list(gauge)}
+
+    def status(self, thread=0):
+        return {"pc": 0, "tx_level": 0}
+
+    def push(self, value, thread=0):
+        self.log.append(("push", thread, value))
+
+    def try_pop(self, thread=0):
+        return self.rx[thread].pop(0) if self.rx[thread] else None
+
+
+_regs = [0] * 128
+_regs[0x0B] = 0x55
+_chip = _HdqRecorder([0x55, 0xFFFF, 0x0F, 0x68, 0x10, 0x00], [0x0B, 0x7E, 0x2C82, 0x09])
+_h = Hdq(_chip, _image, _image, registers=_regs)
+Hdq(_chip, host_image=_image, clock_hz=1_000_000)
+Hdq(_chip, gauge_image=_image, clock_hz=40_000_000)
+print("hdq read", _h.read(0x0B), _h.read(0x0C), hex(_h.read_word(0x08)))
+_h.write(0x02, 0x2C)
+_h.serve()
+print("hdq gauge", _h.writes, _h.registers[2], Hdq.command(0x7F), hex(Hdq.command(0x03, 0x01)))
+for _bad in [lambda: Hdq.command(0x80), lambda: Hdq.command(1, 256), lambda: Hdq(_chip),
+             lambda: Hdq(_chip, _image, clock_hz=1_100_000), lambda: Hdq(_chip, _image, registers=[0] * 127),
+             lambda: Hdq(_chip, gauge_image=_image).read(0)]:
+    try:
+        _bad()
+    except ValueError as e:
+        print("hdq error:", e)
+_show("hdq", _chip)

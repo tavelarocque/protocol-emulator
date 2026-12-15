@@ -9579,6 +9579,240 @@ let bissc_slave_words ~bits ~position ~error ~warning =
     (if shift >= 0 then v lsr shift else v lsl -shift) land 0xFFFF)
 ;;
 
+(* TI's HDQ, the single wire of battery fuel gauges such as the bq27000
+   (the HDQ part of the bq27000/bq27200 pair), from TI's data sheet
+   (SLUS556D, "Communicating With the bq27000" and the HDQ timing table)
+   and application report SLUA408A ("HDQ Communication Basics"). The chip
+   can be both ends at once: the host ([hdq_host], thread 0, P0) and a
+   gauge ([hdq_gauge], thread 1, P1), both open-drain on a wire pulled up,
+   idle high. On a board P0 and P1 are the same wire, or each goes to a
+   bus of its own.
+
+   Every exchange is the host's. It holds the line low for a break (190 us
+   or more) and lets it go for the break recovery (40 us or more), which
+   puts the gauge's HDQ engine back to the start of a command; TI advises
+   a break before every command. Then the command byte, least significant
+   bit first: a 7-bit register address and in bit 7 the R/W bit, 1 for a
+   write. Each bit is a cell that begins with the line pulled low: a 1 is
+   let go within 50 us, a 0 held 86 to 145 us, and the next cell begins
+   190 us or more after this one began. After a write command the host
+   sends the data byte the same way. After a read command the gauge
+   answers with the register's byte in the same code, its first fall 190
+   to 320 us after the fall of the R/W bit (SLUA408A: measured from that
+   fall, so it includes the R/W bit's own cell): the gauge's 1 is 32 to
+   50 us low, its 0 80 to 145 us, its cells 190 to 250 us.
+
+   A tick is 5 us (CLKDIV 200 at 40 MHz, 50 at 10 MHz, 5 at 1 MHz). The
+   host's times are whole ticks well inside those windows: the break 250
+   us (50 ticks) and its recovery 60 (12), a 1 40 us low (8), a 0 115 (23),
+   every cell 210 (42); the gauge sends with the same 1, 0 and cell. Both
+   read a bit 13 ticks (65 us) after its fall, when any 1 (50 us at most)
+   has ended and no 0 (80 us at least) has.
+
+   The host, [hdq_host]. It sends the break, the command and a write's
+   data; for a read it reads the gauge's byte, waiting up to 255 us
+   ([timeout] 50 ticks) for each of its falls, and leaves the line quiet
+   200 us after the byte, so that the gauge's last cell (250 us at most)
+   is over before the next break. A gauge that does not answer is timed
+   out: the host is then given 0xFFFF and, as TI says a host should, its
+   next command begins with a break.
+
+   Pins: P0 = HDQ, open-drain. Config: [hdq_host_config]: out_base 0,
+   set_base 0, in_base 0; threshold 16; least significant bit first both
+   ways; timeout 50 ticks (255 us) to [hdq_host_none].
+
+   Host protocol ([hdq_host_words]):
+     TX : one word a command: bits 7-0 the command byte (the address in
+          bits 6-0, bit 7 set for a write), bits 15-8 a write's data.
+     RX : for each read, the byte read, or 0xFFFF if the gauge did not
+          answer. A write gives nothing. *)
+let hdq_host =
+  {|
+next:   pull                    ; a command
+        set pins, 0             ; 0: the break, 250 us low
+        mov x, null [1]         ; 1..2: X 0 until the R/W bit
+        set y, 22               ; 3
+bl:     jmp y-- bl [1]          ; 4..49
+        set pins, 1 [9]         ; 50..59: the break recovery, 60 us
+        set y, 6                ; 60: seven address bits
+        jmp bit                 ; 61
+rw:     set pins, 0 [6]         ; 0..6: the R/W bit
+        out x, 1                ; 7: bit 7 of the command, 1 for a write
+        mov pins, x [14]        ; 8..22: a 1 lets go at 40 us
+        set pins, 1 [14]        ; 23..37: a 0 at 115 us
+        set y, 7                ; 38: eight bits of data, either way
+        jmp !x read [2]         ; 39..41: a read: the gauge answers
+bit:    set pins, 0 [7]         ; 0..7: every bit begins with the line low
+        out pins, 1 [14]        ; 8..22: a 1 lets go at 40 us; a 0 holds on
+        set pins, 1 [15]        ; 23..38: and lets go at 115 us
+        jmp !y last             ; 39
+        jmp y-- bit [1]         ; 40..41: cells of 210 us
+last:   jmp !x rw [1]           ; 40..41: the address has gone: the R/W bit
+        jmp next                ; a write's data has gone
+read:   mov isr, null
+rb:     wait 0 pin 0 timeout    ; the gauge's bit; none within 255 us: [none]
+        nop [10]
+        in pins, 1              ; 65 us after its fall: high for a 1
+        wait 1 pin 0 timeout    ; its end
+        jmp y-- rb
+        push                    ; the byte
+idle:   set y, 19
+il:     jmp y-- il [1]          ; 200 us quiet: the gauge's last cell (250 us at most) is over
+        jmp next
+none:   mov x, null             ; the timeout vector: no answer
+        not x
+        in x, 16
+        push                    ; 0xFFFF
+        jmp idle
+|}
+;;
+
+let hdq_host_none = Asm.label hdq_host "none"
+
+(* A tick of 5 us: [clkdiv] is the clock over 200 kHz. *)
+let hdq_host_config ~clkdiv =
+  { Isa.Thread_config.default with
+    out_base = 0
+  ; set_base = 0
+  ; in_base = 0
+  ; threshold = 16
+  ; timeout = 50
+  ; timeout_vector = hdq_host_none
+  ; clkdiv
+  }
+;;
+
+(* The host's TX word for one command: a read of [address], or a write
+   of [data] there. *)
+let hdq_host_words ?data address =
+  assert (address >= 0 && address < 128);
+  match data with
+  | None -> address
+  | Some d ->
+    assert (d >= 0 && d < 256);
+    (d lsl 8) lor 0x80 lor address
+;;
+
+(* A fuel gauge on HDQ ([hdq_host] describes the wire), [hdq_gauge],
+   thread 1, P1, open-drain. Its registers (128 bytes, addresses 0x00 to
+   0x7F) are kept by its driver, not on the chip: a thread holds four
+   16-bit registers, and HDQ gives a gauge 320 us to answer, which a
+   driver can meet with a word ready in its FIFO. So the gauge asks early:
+   once a command's seven address bits are in, and while its R/W bit is
+   still to come, it gives the driver the address, and the driver gives
+   back that register, the address in bits 7-0 as a tag and the value in
+   bits 15-8. If the R/W bit says read, the gauge answers 300 us after
+   that bit's fall with the value, if the reply has come by 250 us and
+   its tag is this command's; otherwise it does not answer at all, which
+   a host takes as a timeout. For a write it reads the data byte and gives
+   the driver the command byte and the data, and the driver stores it.
+
+   A thread cannot wait on its TX FIFO with a timeout, but with autopull
+   an OUT that empties the OSR takes a word only if one is there: so
+   [mov osr, null] then [out null, 16] then [jmp !osre] looks for the
+   reply without stopping. Every reply that does not reach a read (the
+   reply to a write's address, or one that came too late) is thrown away
+   after the next break or write, two at most, the same way.
+
+   It reads each bit 65 us after its fall, as the host does, and a line
+   held low 170 us after a fall is a break, whatever came before:
+   [wait 1 pin 1 timeout] goes to [hdq_gauge_brk]. It answers only TI's
+   HDQ8 commands (an address byte, one byte of data), and it does not
+   look at the line while it answers. Times in the comments, s+n, are n
+   ticks after the tick it saw the fall in, which is a tick after the
+   host made it.
+
+   Pins: P1 = HDQ, open-drain, read on P1. Config: [hdq_gauge_config]:
+   out_base 1, set_base 1, in_base 1; threshold 16; least significant bit
+   first both ways; autopull; timeout 15 ticks to [hdq_gauge_brk]; CLKDIV
+   as the host's.
+
+   Gauge protocol ([hdq_gauge_reply]):
+     RX : the address of every command, bits 6-0, as soon as it is in;
+          and for each write, the command byte in bits 7-0 (bit 7 set)
+          and the data in bits 15-8.
+     TX : for each address, the reply: the address in bits 7-0, the
+          register in bits 15-8, within about 300 us. *)
+let hdq_gauge =
+  {|
+brk:    set y, 1                ; the timeout vector, a break: two replies
+dr:     mov osr, null           ; that came too late, if any, thrown away
+        out null, 16            ; (the OSR emptied takes a word if one waits)
+        jmp y-- dr
+        wait 1 pin 1            ; the end of the break
+cmd:    mov isr, null
+        set y, 6                ; seven address bits
+ab:     wait 0 pin 1            ; s: each bit's fall
+        nop [10]                ; s+1..s+11
+        in pins, 1              ; s+12: 65 us after it: high for a 1
+        nop [3]                 ; s+13..s+16
+        wait 1 pin 1 timeout    ; s+17: still low at s+32 (170 us): a break
+        jmp y-- ab
+        in null, 9              ; the address, in bits 6-0
+        mov y, isr              ; Y: the address, the reply's tag
+        push                    ; to the driver, which replies with the register
+        in y, 7                 ; the command byte again, from the address
+        wait 0 pin 1            ; s: the R/W bit
+        nop [10]                ; s+1..s+11
+        in pins, 1              ; s+12
+        mov x, pins             ; s+13
+        mov osr, y              ; s+14: the tag kept aside
+        set y, 2                ; s+15
+        and x, y                ; s+16: P1
+        mov y, osr              ; s+17
+        jmp !x read             ; s+18: low: a read
+        set x, 7                ; a write: eight bits of data
+db:     wait 0 pin 1            ; s
+        nop [10]
+        in pins, 1              ; s+12
+        nop [3]
+        wait 1 pin 1 timeout    ; s+17
+        jmp x-- db
+        push                    ; the data in bits 15-8, the command in 7-0
+        jmp brk                 ; and the reply to its address thrown away
+read:   nop [9]                 ; s+19..s+28
+        wait 1 pin 1 timeout    ; s+29: the R/W bit is over; still low: a break
+        set x, 3                ; s+30: four looks
+poll:   mov osr, null           ; s+31+5i
+        out null, 16            ; s+32+5i: autopull takes the reply if it is there
+        jmp !osre got           ; s+33+5i
+        jmp x-- poll [1]
+        jmp cmd                 ; no reply by 250 us: no answer
+got:    mov isr, x              ; s+34+5i: the count kept
+        out x, 8                ; the reply's tag
+        jmp x!=y cmd            ; another command's: no answer
+        mov x, isr
+wt:     jmp x-- wt [4]          ; s+38+5i..s+57: the looks not taken
+        set y, 7                ; s+58
+sb:     set pins, 0 [7]         ; s+59: 300 us after the R/W bit's fall
+        out pins, 1 [14]        ; 8..22: a 1 lets go at 40 us
+        set pins, 1 [15]        ; 23..38: a 0 at 115 us
+        jmp y-- sb [2]          ; 39..41: cells of 210 us
+        jmp cmd
+|}
+;;
+
+let hdq_gauge_brk = Asm.label hdq_gauge "brk"
+
+let hdq_gauge_config ~clkdiv =
+  { Isa.Thread_config.default with
+    out_base = 1
+  ; set_base = 1
+  ; in_base = 1
+  ; threshold = 16
+  ; autopull = true
+  ; timeout = 15
+  ; timeout_vector = hdq_gauge_brk
+  ; clkdiv
+  }
+;;
+
+(* The gauge driver's reply to an address: the register's value. *)
+let hdq_gauge_reply ~address value =
+  assert (address >= 0 && address < 128 && value >= 0 && value < 256);
+  (value lsl 8) lor address
+;;
+
 (* FrSky PXX1: two chained threads, zero host CRC work.
    Thread 0 (pxx1_crc, clkdiv=0, out_msb_first=false, in_msb_first=true,
    threshold=16, crc_poly=0x8408, crc_init=0, CHAIN=1) forwards each payload
@@ -9772,6 +10006,8 @@ let all =
   ; "mfm_write", mfm_write
   ; "bissc_master", bissc_master
   ; "bissc_slave", bissc_slave
+  ; "hdq_host", hdq_host
+  ; "hdq_gauge", hdq_gauge
   ; "rc6_tx", rc6_tx
   ; "em4100_tx", em4100_tx
   ; "qi_tx", qi_tx

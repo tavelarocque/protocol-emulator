@@ -40,6 +40,8 @@
 #                    the repository (MajenkoProjects) has no licence file, the
 #                    decoder's header says GPL-2.0 or later; fetched, never copied
 #   timsens_biss_c   BiSS-C position encoders, single slave, by gb16001
+#   hdq              TI's HDQ (battery fuel gauges), by JJTech and Nicolas
+#                    Alvarez (nicolas17), a GitHub gist (GPL-2.0-or-later)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$HERE/extra_decoders"
@@ -85,6 +87,7 @@ fetch gcdec https://github.com/kipcode66/gcdecoder af239a056e7d43c0b665c7d428294
 fetch fdxb https://github.com/swdee/fdx-b-decoder 536b2f0eb3795074ccc8a30ec372b04112e36962
 fetch mfm https://github.com/MajenkoProjects/sigrok-mfm 4b4c4e6f9ba9c9f2d3f6aae21b520ff3137348c8
 fetch biss_gb16001 https://github.com/gb16001/pulseview-biss-c bdb4ef30208e7637f8c791a2eacbc2b93e845aa6
+fetch hdq https://gist.github.com/16e7b51ae861cce6000aa5904826168d.git c8ead52192a9820347ea60ee7df3acd82563907f
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
@@ -131,6 +134,7 @@ copy_py gamecube "$SRC/gcdec/gamecube"
 copy_py fdx-b "$SRC/fdxb"
 copy_py mfm "$SRC/mfm/mfm"
 copy_py timsens_biss_c "$SRC/biss_gb16001/decoders/timsens_biss_c"
+copy_py hdq "$SRC/hdq"
 
 # sigrok's IRMP decoder (ir_irmp) hands every sample to IRMP, a C library in
 # the same libsigrokdecode source, which the 0.5.3 package neither builds nor

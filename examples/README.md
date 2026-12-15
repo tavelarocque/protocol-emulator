@@ -77,6 +77,7 @@ them, so they cannot drift.
 | [`fdxb.s`](fdxb.s) | FDX-B animal tag and a reader of it, on three threads | 60 + 34 + 46 |
 | [`mfm_encode.s`](mfm_encode.s), [`mfm_write.s`](mfm_write.s) | MFM floppy disk writing: the cells, marks and CRCs, and the write data line | 58 + 3 |
 | [`bissc_master.s`](bissc_master.s), [`bissc_slave.s`](bissc_slave.s) | BiSS-C master and a position encoder, wired to each other | 57 + 38 |
+| [`hdq_host.s`](hdq_host.s), [`hdq_gauge.s`](hdq_gauge.s) | TI HDQ host and a fuel gauge on the same wire | 36 + 54 |
 | [`rc6_tx.s`](rc6_tx.s) | RC-6 infrared transmitter, the whole frame made on the chip | 118 |
 | [`em4100_tx.s`](em4100_tx.s) | EM4100 tag, parities made on the chip | 119 |
 | [`qi_tx.s`](qi_tx.s) | Qi packets, framing and checksum made on the chip | 105 |

@@ -6260,6 +6260,114 @@ async def test_bissc(dut):
             "CRC FAIL: received 0x01 expected 0x1D", "CRC FAIL - angle withheld"] + want[5:], wrong
 
 
+@cocotb.test(timeout_time=200, timeout_unit="ms")
+async def test_hdq(dut):
+    """TI's HDQ, the wire of battery fuel gauges, with the chip at both
+    ends: the host on thread 0 (pin 0) and a bq27000-like gauge on thread
+    1 (pin 1), both open-drain and joined here as one wire, low when either
+    pulls. The gauge's registers are kept by its driver (link.Hdq), which
+    the gauge asks for each command's register as soon as the address is
+    in. The chip is clocked at 10 MHz with a 5 us tick (CLKDIV 50; 200 at
+    40 MHz). The host reads RSOC (0x0B), VOLT as TI's data sheet says to
+    read a 16-bit value (high byte, low byte, high byte again), ID#2
+    (0x7E), writes the at-rate register (0x02 and 0x03) and reads 0x02
+    back. Every low on the wire is 250 us (a break), 40 us (a 1) or 115 us
+    (a 0), every cell 210 us, every break recovery 60 us, and each answer
+    falls exactly 300 us after its R/W bit (the data sheet allows 190 to
+    320). The HDQ decoder for sigrok by JJTech and Nicolas Alvarez
+    (nicolas17's gist), which this project did not write, reads every
+    break, bit, address, R/W bit and byte. It checks only the length of
+    each low (a break over 190 us, a 0 86 to 145, a 1 17 to 50) and drops
+    any other low without a word, so a pulse out of its windows only shows
+    as a transaction that goes missing or slips; it checks no cell time,
+    no break recovery and no response time, which the test does on the
+    recording. It cannot tell the host's bits from the gauge's: it reads
+    every transaction as 16 bits after a break. Its windows are not quite
+    the data sheet's: a gauge's 0 may be 80 us, which it drops, a host's
+    1 may be 0.5 us, which it drops below 17 us, and a break of exactly
+    190 us, the data sheet's least, is not over 190 and goes. Its decoder
+    metadata says MIT while its header says GPL-2.0-or-later, and it
+    prints INIT, RESET, METADATA, START and DECODE to stdout, which
+    sigrok.py's parser passes over. Then the first answer's first bit (a 1
+    of 0x55) is held low to 115 us on the wire: the decoder must read
+    0x54."""
+    await reset(dut)
+    dut.dev_mode.value = 0
+    dut.uio_in.value = 0xFF
+
+    def pulled(k):
+        return (int(dut.uio_oe.value) >> k) & 1 and not (int(dut.uio_out.value) >> k) & 1
+
+    async def wire():
+        """Pins 0 and 1 joined: the line is low when either pulls it."""
+        while True:
+            await RisingEdge(dut.clk)
+            level = 0 if pulled(0) or pulled(1) else 1
+            dut.uio_in.value = (int(dut.uio_in.value) & ~3) | (3 * level)
+
+    joined = cocotb.start_soon(wire())
+    trace = sigrok.Trace(dut, {"hdq": lambda: int(dut.uio_in.value) & 1, "gauge": lambda: int(not pulled(1))})
+    chip = pe.Chip(sim_port(dut))
+    registers = [0] * 128
+    for address, value in [(0x0B, 0x55), (0x08, 0x68), (0x09, 0x0F), (0x7E, 0xA5)]:
+        registers[address] = value
+
+    @bridge
+    def session():
+        hdq = link.Hdq(chip, firmware("hdq_host"), firmware("hdq_gauge"), registers=registers)
+        got = [hdq.read(0x0B), hdq.read_word(0x08), hdq.read(0x7E)]
+        hdq.write(0x02, 0x2C)
+        hdq.write(0x03, 0x01)
+        got.append(hdq.read(0x02))
+        return got, hdq.writes, hdq.registers[2:4]
+
+    got, writes, at_rate = await session()
+    await ClockCycles(dut.clk, 5_000)
+    trace.stop()
+    joined.cancel()
+    assert got == [0x55, 0x0F68, 0xA5, 0x2C], got
+    assert writes == [(0x02, 0x2C), (0x03, 0x01)] and at_rate == [0x2C, 0x01], (writes, at_rate)
+    # Samples are 0.1 us. Each transaction: a break, 8 command bits, and 8
+    # bits of a write's data or of the gauge's answer.
+    lows = trace.low_pulses("hdq")
+    assert sorted({b - a for a, b in lows}) == [400, 1150, 2500], sorted({b - a for a, b in lows})
+    breaks = [k for k, (a, b) in enumerate(lows) if b - a == 2500]
+    assert breaks == [17 * k for k in range(8)], breaks
+    for k in breaks:
+        assert lows[k + 1][0] - lows[k][1] == 600, lows[k:k + 2]
+        falls = [a for a, _ in lows[k + 1:k + 17]]
+        cells = [b - a for a, b in zip(falls, falls[1:])]
+        write = k // 17 in (5, 6)
+        assert cells == [2100] * 7 + [2100 if write else 3000] + [2100] * 7, (k, cells)
+    # The gauge pulled the line for the six answers' bits and nothing else
+    # (its pin a clock before the wire, which is joined a clock later).
+    gauge = trace.low_pulses("gauge")
+    answers = [lows[k + 9:k + 17] for k in breaks if k // 17 not in (5, 6)]
+    assert gauge == [(a - 1, b - 1) for bits in answers for a, b in bits], gauge
+    if sigrok.extra_available():
+        found = trace.decode("hdq:data=hdq", extra=True)
+
+        def bits(byte):
+            return ["1" if byte >> k & 1 else "0" for k in range(8)]
+
+        def transaction(address, data, write=False):
+            command = bits(address | (0x80 if write else 0))
+            return (["Reset"] + command[:7] + [f"Address: #0x{address:02x}"] + command[7:]
+                    + ["Write" if write else "Read"] + bits(data)
+                    + [f"Data {'to write' if write else 'read'}: 0x{data:x}",
+                       f"{'Write' if write else 'Read'} addr 0x{address:02x} data 0x{data:02x}"])
+
+        want = (transaction(0x0B, 0x55) + transaction(0x09, 0x0F) + transaction(0x08, 0x68)
+                + transaction(0x09, 0x0F) + transaction(0x7E, 0xA5) + transaction(0x02, 0x2C, write=True)
+                + transaction(0x03, 0x01, write=True) + transaction(0x02, 0x2C))
+        assert texts(found) == want, texts(found)
+        # The first answer's bit 0, a 1 (40 us low), held low to 115 us: a 0.
+        a = lows[9][0]
+        wrong = texts(trace.forced("hdq", a + 400, a + 1150, 0).decode("hdq:data=hdq", extra=True))
+        assert wrong == want[:11] + ["0"] + want[12:19] + ["Data read: 0x54", "Read addr 0x0b data 0x54"] \
+            + want[21:], wrong
+
+
 # --- Devices on the engines the chip already had ------------------------------
 #
 # A device's own protocol on top of a bus: no new firmware, only what the

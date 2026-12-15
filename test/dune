@@ -762,3 +762,19 @@
   (with-stdout-to
    bissc_slave.hex
    (run %{dep:../bin/firmware_hex.exe} bissc_slave))))
+
+(rule
+ (targets hdq_host.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   hdq_host.hex
+   (run %{dep:../bin/firmware_hex.exe} hdq_host))))
+
+(rule
+ (targets hdq_gauge.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   hdq_gauge.hex
+   (run %{dep:../bin/firmware_hex.exe} hdq_gauge))))

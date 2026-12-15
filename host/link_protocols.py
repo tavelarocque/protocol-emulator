@@ -315,3 +315,119 @@ class Adb:
             if w is None:
                 return last
             last = (w >> 8, w & 0xFF)
+
+
+class Hdq:
+    """TI's HDQ, the single wire of battery fuel gauges such as the
+    bq27000: the chip as the host (hdq_host.hex, thread 0, pin 0) and as a
+    gauge (hdq_gauge.hex, thread 1, pin 1), or either alone. Both pins are
+    open-drain, on a wire pulled up; joined, the chip's host talks to its
+    own gauge. The host sends a break before every command, then the
+    command byte and a write's data; it reads a read's answer, or gives up
+    if none comes. The gauge's 128 registers are kept here, in
+    [registers] (all 0 unless given): the gauge gives each command's
+    address as soon as it has it, and the reply must be back within about
+    300 us, for the gauge answers a read 300 us after its R/W bit with
+    whatever reply came by 250 us, and otherwise not at all. So serve()
+    must be called often: read() and write() call it while they wait, and
+    a gauge alone, on someone else's wire, needs a loop that does nothing
+    else. A tick is 5 us: the clock must be a multiple of 200 kHz."""
+
+    HOST_NONE = 31          # Firmware.hdq_host_none
+    GAUGE_BREAK = 0         # Firmware.hdq_gauge_brk
+    NO_ANSWER = 0xFFFF
+
+    def __init__(self, chip, host_image=None, gauge_image=None, registers=None,
+                 clock_hz=10_000_000):
+        if clock_hz % 200_000 or not 0 < clock_hz // 200_000 < 65536:
+            raise ValueError("the clock must be a multiple of 200 kHz")
+        if host_image is None and gauge_image is None:
+            raise ValueError("the host, the gauge, or both")
+        registers = [0] * 128 if registers is None else list(registers)
+        if len(registers) != 128 or not all(0 <= v <= 255 for v in registers):
+            raise ValueError("128 registers of a byte each")
+        div = clock_hz // 200_000
+        self.chip = chip
+        self.host = host_image is not None
+        self.gauge = gauge_image is not None
+        self.registers = registers
+        self.writes = []  # (address, value) for every write the gauge took
+        chip.stop()
+        threads, modes = [], {}
+        if self.host:
+            chip.load(host_image, threads=(0,))
+            chip.configure(thread=0, out_base=0, set_base=0, in_base=0, threshold=16, timeout=50,
+                           timeout_vector=self.HOST_NONE, clkdiv=div)
+            threads.append(0)
+            modes[0] = pe.OPEN_DRAIN
+        if self.gauge:
+            chip.load(gauge_image, threads=(1,))
+            chip.configure(thread=1, out_base=1, set_base=1, in_base=1, threshold=16, auto=1,
+                           timeout=15, timeout_vector=self.GAUGE_BREAK, clkdiv=div)  # autopull
+            threads.append(1)
+            modes[1] = pe.OPEN_DRAIN
+        chip.run(threads=tuple(threads))
+        chip.set_pin_modes(modes)
+
+    @staticmethod
+    def command(address, value=None):
+        """The host's TX word: a read of [address] (0 to 0x7F), or a write
+        of [value] there: the command byte in bits 7-0 (bit 7 set for a
+        write), the value in bits 15-8."""
+        if not 0 <= address <= 0x7F:
+            raise ValueError("an address is 0 to 0x7F")
+        if value is None:
+            return address
+        if not 0 <= value <= 255:
+            raise ValueError("a register holds a byte")
+        return (value << 8) | 0x80 | address
+
+    def _send(self, word):
+        if not self.host:
+            raise ValueError("no host on this chip")
+        while self.gauge and self.chip.status(0)["tx_level"] >= pe.FIFO_DEPTH:
+            self.serve()
+        self.chip.push(word)
+
+    def read(self, address):
+        """A register's byte, or None if no gauge answered."""
+        self._send(self.command(address))
+        while True:
+            self.serve()
+            w = self.chip.try_pop(thread=0)
+            if w is not None:
+                return None if w == self.NO_ANSWER else w
+
+    def write(self, address, value):
+        self._send(self.command(address, value))
+
+    def read_word(self, address):
+        """A 16-bit register (its low byte at [address]) read as TI's data
+        sheet says, so that it cannot change between its two bytes: the
+        high byte, the low byte, the high byte again, and the low byte
+        again if the high one changed. None if any read went unanswered."""
+        high = self.read(address + 1)
+        low = self.read(address)
+        again = self.read(address + 1)
+        if again is not None and again != high:
+            high, low = again, self.read(address)
+        if None in (high, low, again):
+            return None
+        return (high << 8) | low
+
+    def serve(self):
+        """The gauge's driver: replies to each address it gave with that
+        register, and stores each write. Returns at once when it has
+        nothing to do."""
+        if not self.gauge:
+            return
+        while True:
+            w = self.chip.try_pop(thread=1)
+            if w is None:
+                return
+            address = w & 0x7F
+            if w & 0x80:
+                self.registers[address] = w >> 8
+                self.writes.append((address, w >> 8))
+            else:
+                self.chip.push((self.registers[address] << 8) | address, thread=1)
