@@ -613,3 +613,19 @@
   (with-stdout-to
    joybus_controller.s
    (run %{dep:../bin/firmware_src.exe} joybus_controller %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets iebus_master.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   iebus_master.s
+   (run %{dep:../bin/firmware_src.exe} iebus_master %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets iebus_slave.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   iebus_slave.s
+   (run %{dep:../bin/firmware_src.exe} iebus_slave %{dep:../model/firmware.ml}))))

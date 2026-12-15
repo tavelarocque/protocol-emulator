@@ -68,6 +68,7 @@ them, so they cannot drift.
 | [`adb_host.s`](adb_host.s) | Apple Desktop Bus host, Talk and Listen | 45 |
 | [`adb_keyboard.s`](adb_keyboard.s) | Apple Desktop Bus keyboard, with the thread that says a reply is waiting | 61 |
 | [`joybus_console.s`](joybus_console.s), [`joybus_controller.s`](joybus_controller.s) | Joybus console and GameCube controller, on one wire | 33 + 87 |
+| [`iebus_master.s`](iebus_master.s), [`iebus_slave.s`](iebus_slave.s) | IEBus master and a unit on the same bus | 57 + 72 |
 | [`rc6_tx.s`](rc6_tx.s) | RC-6 infrared transmitter, the whole frame made on the chip | 118 |
 | [`em4100_tx.s`](em4100_tx.s) | EM4100 tag, parities made on the chip | 119 |
 | [`qi_tx.s`](qi_tx.s) | Qi packets, framing and checksum made on the chip | 105 |

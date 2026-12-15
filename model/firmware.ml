@@ -7460,6 +7460,296 @@ let joybus_controller_words state =
   joybus_pack state
 ;;
 
+(* IEBus (NEC's Inter Equipment Bus, the car audio bus between many head
+   units, changers and amplifiers; Toyota's AVC-LAN is built on it), mode
+   2: the master's side, on
+   thread 0, beside [iebus_slave] on thread 1, so the chip can be both
+   ends of one bus. The bus is differential; its logic level has one
+   dominant state that wins over the other, so it is a wired AND here, low
+   for dominant, and a released line is a logical 1.
+
+   Every bit starts with the line driven: a 1 is 20 us driven, then
+   released; a 0 is 32 us driven; a bit is 39 us (about 26 kbit/s). A
+   frame starts with a start bit, the line driven for 170 us and released
+   for 20, then the broadcast bit (0 for a broadcast), the master address
+   (12 bits and a parity bit), the slave address (12 bits, parity, ACK),
+   the control field (4 bits, parity, ACK), the message length (8 bits,
+   parity, ACK) and that many data bytes (8 bits, parity, ACK each), all
+   most significant bit first. Parity is even: the parity bit makes the
+   field's 1s an even number. In an ACK bit the master sends a 1 and the
+   slave, if it accepts the field, holds the line for a 0.
+
+   The host gives the fields; the firmware makes the start bit, every bit's
+   timing, each parity bit on the CRC register (polynomial 1, so its bit 0
+   is the parity of the bits sent since it was last started), and reads
+   every ACK. The OSR holds the field. X is 0 while the master address
+   goes out (it has no ACK bit), then counts the fields that have gone
+   through, down from 0xFFFF. The ISR's count says whether the frame is a
+   broadcast: empty for one, full otherwise; in a broadcast no one
+   acknowledges, and the ACK bits are not looked at. An ACK is read with
+   [wait 0 pin 0 timeout] at 28 us into its bit: with a timeout of 0, a
+   line that is not held goes straight to [done], and the frame stops
+   there, as an IEBus master stops at a NAK (a real controller may then
+   repeat the frame; here that is the host's choice). The host gets one
+   word per frame and the master leaves whatever the host gave for the
+   rest of a frame cut short: it takes words until the next frame's first.
+
+   It writes: it sends the data bytes whatever the control field says, so
+   the host gives a write's control code (0xA, 0xB, 0xE or 0xF); in an
+   IEBus read the slave would send them, which is not done here. It does
+   not listen before it sends, so it neither waits for a quiet bus nor
+   takes part in IEBus's arbitration: it is the only master here. After
+   each frame the line is quiet for 100 us before the host is given the
+   frame's word, so a host that waits for that word before the next frame
+   keeps the frames apart. After
+   each frame the line is quiet for 100 us or more.
+
+   Pins: P0 = the bus, open-drain (on a board, through an IEBus driver and
+   receiver). Config: [iebus_master_config]: out_base 0, set_base 0,
+   set_count 1; threshold 16; out most significant bit first; crc_poly 1,
+   crc_init 0; timeout_vector [iebus_master_done], timeout 0; a tick of
+   1 us (CLKDIV 40 at 40 MHz, 10 at 10 MHz, 1 at 1 MHz).
+
+   Host protocol on the TX FIFO ([iebus_master_words]):
+     a frame's first word: bits 15 and 14 set, bit 12 the broadcast bit
+       (1 for a frame to one unit), bits 11-0 the master address;
+     then a word per field: its length less one in bits 15-12 (11 for the
+       slave address, 3 for the control field, 7 for the length and each
+       data byte), its bits from bit 11 down, and in the bit after them a
+       1 on the frame's last field. A field's word is taken in its first
+       bit, so the host has the field before's time to give it.
+   RX: one word per frame: the number of fields that went through, from
+   the slave address on: 3 more than the message length if the slave
+   acknowledged every field (and for any broadcast); fewer if it did not,
+   the field it did not acknowledge being the next. *)
+let iebus_master =
+  {|
+next:   pull                    ; a frame's first word
+        out y, 2
+        set x, 3
+        jmp x!=y next           ; not one: what is left of a frame cut short
+        out null, 1
+        out x, 1                ; the broadcast bit
+        mov isr, null           ; ISR empty: a broadcast, which no one acknowledges
+        jmp !x start
+        in null, 16             ; ISR full: to one unit, which must acknowledge
+start:  set pins, 0             ; 0: the start bit
+        set y, 20               ; 1
+sl:     jmp y-- sl [7]          ; 2..169
+        set pins, 1 [15]        ; 170..185: released for 20 us
+        mov crc, null           ; 186: the master address's parity from here
+        set y, 11 [2]           ; 187..189: its 12 bits
+        set pins, 0 [15]        ; 0..15: the broadcast bit
+        nop [3]                 ; 16..19
+        mov pins, x [11]        ; 20..31: a 1 lets go, a 0 holds the line
+        set pins, 1 [3]         ; 32..35
+        mov x, null [1]         ; 36..37: X: 0 for the master address
+        jmp bit                 ; 38: the master address
+mnext:  not x                   ; 38: X counts the fields that go through, down from 0xFFFF
+first:  set pins, 0             ; 0: a field's first bit
+        pull                    ; 1: the field
+        out y, 4                ; 2: its length less one
+        mov crc, null [15]      ; 3..18: its parity from here
+        nop                     ; 19
+        out pins, 1 [11]        ; 20..31: its first bit
+        set pins, 1 [4]         ; 32..36
+        jmp y-- bit [1]         ; 37..38
+bit:    set pins, 0 [15]        ; 0..15: every bit starts with the line driven
+        nop [3]                 ; 16..19
+        out pins, 1 [11]        ; 20..31: the bit: a 1 lets go, a 0 holds
+        set pins, 1 [4]         ; 32..36
+        nop                     ; 37
+        jmp y-- bit             ; 38
+        set pins, 0 [15]        ; 0..15: the parity bit
+        nop [3]                 ; 16..19
+        mov pins, crc [11]      ; 20..31: even: the CRC register's bit 0
+        set pins, 1 [4]         ; 32..36
+        jmp !x mnext            ; 37: after the master address, which has no ACK
+        nop                     ; 38
+        set pins, 0 [15]        ; 0..15: the ACK bit
+        nop [3]                 ; 16..19
+        set pins, 1 [6]         ; 20..26: a 1; a slave that accepts holds the line
+        jmp !isrf bcast         ; 27: a broadcast: no one answers
+        wait 0 pin 0 timeout    ; 28: held: acknowledged; let go: to [done]
+        jmp x-- went            ; 29: one more field through
+went:   out y, 1                ; 30: the bit after the field: 1 after the last
+        jmp !y first [7]        ; 31..38
+done:   not y, x                ; the fields that went through
+        in y, 16
+        set y, 24
+quiet:  jmp y-- quiet [3]       ; 100 us of quiet bus
+        push                    ; then the host is told
+        jmp next
+bcast:  jmp x-- went [1]        ; 28..29
+|}
+;;
+
+let iebus_master_done = Asm.label iebus_master "done"
+
+let iebus_master_config ~clkdiv =
+  { Isa.Thread_config.default with
+    out_base = 0
+  ; set_base = 0
+  ; set_count = 1
+  ; threshold = 16
+  ; out_msb_first = true
+  ; crc_poly = 1
+  ; crc_init = 0
+  ; timeout_vector = iebus_master_done
+  ; timeout = 0
+  ; clkdiv
+  }
+;;
+
+(* A frame's TX words for [iebus_master]: the master address and the
+   broadcast bit, then the slave address, the control field, the message
+   length and the data, each with its length less one in bits 15-12 and
+   its bits from bit 11 down; the last data byte marked. *)
+let iebus_master_words ?(broadcast = false) ~master ~slave ~control data =
+  let n = List.length data in
+  assert (master >= 0 && master < 0x1000 && slave >= 0 && slave < 0x1000);
+  assert (control >= 0 && control < 16 && n >= 1 && n <= 128);
+  let field bits v ~last = ((bits - 1) lsl 12) lor (v lsl (12 - bits)) lor if last then 1 lsl (11 - bits) else 0 in
+  [ 0xC000 lor ((if broadcast then 0 else 1) lsl 12) lor master
+  ; field 12 slave ~last:false
+  ; field 4 control ~last:false
+  ; field 8 n ~last:false
+  ]
+  @ List.mapi data ~f:(fun i b ->
+    assert (b >= 0 && b < 256);
+    field 8 b ~last:(i = n - 1))
+;;
+
+(* IEBus mode 2, a slave unit's side, on thread 1 beside [iebus_master]
+   (see there for the bus and its bits), on a pin of its own wired to the
+   same bus. It answers to one slave address, the host's, in frames to one
+   unit (a broadcast it leaves alone). It reads every bit 27 us after the
+   edge that starts it, as an IEBus receiver does; a line driven for more
+   than 100 us is a start bit, wherever it comes, and the [wait 1 pin 1
+   timeout] that finds one goes to [sstart]. It checks each field's even
+   parity on the CRC register, which follows the bits IN takes, and its
+   ACK holds the line from just after the master's edge to 32 us: for the
+   slave address if the frame is to this unit and the master address and
+   slave address have the right parity, and for the control field, the
+   message length and each data byte if their parity is right. Without an
+   ACK the master stops, and the slave goes back to waiting for a start
+   bit; otherwise it takes data bytes until the next start bit.
+
+   The times in the comments, e+n, are n us after the edge that starts
+   the bit, as at 1 MHz, where the input synchroniser shows an edge 2 us
+   late; at 10 or 40 MHz it is less than a tick late.
+
+   X holds the unit's address. The ISR takes the bits; it is full at 12,
+   and a shorter field is padded with zeros to that. The OSR is where a
+   field waits for its ACK, and while the slave address is read it holds
+   the master address; while the master address is read it is empty.
+
+   Pins: P1 = the bus, open-drain, read on P1. Config:
+   [iebus_slave_config]: set_base 1, set_count 1, in_base 1; threshold 12;
+   in most significant bit first; crc_poly 1, crc_init 0, crc_in;
+   timeout_vector [iebus_slave_start], timeout 100; CLKDIV as thread 0's.
+
+   Host protocol: TX: the unit's address, once. RX, for each frame it
+   acknowledges, a word for each field it acknowledged: 0x1000 with the
+   master address in bits 11-0, then the control field, the message length
+   and each data byte. A frame stopped at a NAK gives fewer. The host
+   driver records them in the packet buffer, so that the host can read
+   them later. *)
+let iebus_slave =
+  {|
+        pull                    ; this unit's address
+        mov x, osr
+look:   wait 0 pin 1            ; a bit, or a start bit
+        wait 1 pin 1 timeout    ; let go within 100 us: a bit; still held: a start bit, to [sstart]
+        jmp look
+sstart: wait 1 pin 1            ; the end of the start bit
+        mov isr, null
+        wait 0 pin 1            ; e+2: the broadcast bit
+        out null, 16 [15]       ; e+3..e+18: the OSR empty: the master address comes first
+        nop [7]                 ; e+19..e+26
+        in pins, 1              ; e+27: every bit is read 27 us in
+        wait 1 pin 1 timeout
+        mov y, isr
+        jmp !y look             ; a broadcast: not taken here
+        jmp addr
+apar:   wait 0 pin 1            ; an address's parity bit
+        mov y, isr [15]         ; the address
+        nop [7]
+        in pins, 1
+        wait 1 pin 1 timeout
+        jmp !osre sa            ; the OSR holds the master address: this was the slave address
+        mov osr, y              ; the master address, kept; the OSR is no longer empty
+        mov y, crc              ; 0 if the parity is right
+        jmp y-- look
+addr:   mov isr, null           ; an address: 12 bits
+        mov crc, null
+abit:   wait 0 pin 1
+        nop [15]
+        nop [7]
+        in pins, 1
+        wait 1 pin 1 timeout    ; let go by 32 us
+        jmp !isrf abit
+        jmp apar
+sa:     wait 0 pin 1            ; e+2: the ACK bit
+        jmp x!=y look           ; e+3: another unit's frame
+        mov y, crc
+        jmp y-- look            ; e+5: a parity error: no ACK
+        set pins, 0             ; e+6: ACK: the line held
+        set y, 1
+        in y, 4
+        mov y, osr
+        in y, 12                ; 0x1000 and the master address
+        push [15]               ; e+11..e+26
+        nop [4]                 ; e+27..e+31
+        set pins, 1             ; e+32: let go
+        mov isr, null           ; the control field: 4 bits, after 8 of padding
+        in null, 4
+        jmp pad
+field:  mov isr, null           ; the message length, then each data byte: 8 bits after 4
+pad:    in null, 4
+        mov crc, null
+fbit:   wait 0 pin 1
+        nop [15]
+        nop [7]
+        in pins, 1
+        wait 1 pin 1 timeout
+        jmp !isrf fbit
+        wait 0 pin 1            ; its parity bit
+        mov osr, isr [15]       ; the field
+        nop [7]
+        in pins, 1
+        wait 1 pin 1 timeout
+        wait 0 pin 1            ; e+2: the ACK bit
+        mov y, crc
+        jmp y-- look            ; e+4: a parity error: no ACK
+        set pins, 0             ; e+5: ACK
+        mov y, osr
+        in y, 16
+        push [15]               ; e+8..e+23
+        nop [7]                 ; e+24..e+31
+        set pins, 1             ; e+32
+        jmp field
+|}
+;;
+
+let iebus_slave_start = Asm.label iebus_slave "sstart"
+
+let iebus_slave_config ~clkdiv =
+  { Isa.Thread_config.default with
+    set_base = 1
+  ; set_count = 1
+  ; in_base = 1
+  ; threshold = 12
+  ; in_msb_first = true
+  ; crc_poly = 1
+  ; crc_init = 0
+  ; crc_in = true
+  ; timeout_vector = iebus_slave_start
+  ; timeout = 100
+  ; clkdiv
+  }
+;;
+
 (* FrSky PXX1: two chained threads, zero host CRC work.
    Thread 0 (pxx1_crc, clkdiv=0, out_msb_first=false, in_msb_first=true,
    threshold=16, crc_poly=0x8408, crc_init=0, CHAIN=1) forwards each payload
@@ -7638,6 +7928,8 @@ let all =
   ; "adb_keyboard", adb_keyboard ~address:2
   ; "joybus_console", joybus_console
   ; "joybus_controller", joybus_controller
+  ; "iebus_master", iebus_master
+  ; "iebus_slave", iebus_slave
   ; "rc6_tx", rc6_tx
   ; "em4100_tx", em4100_tx
   ; "qi_tx", qi_tx

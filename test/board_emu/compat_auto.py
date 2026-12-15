@@ -42,3 +42,28 @@ try:
 except ValueError as e:
     print("j1850 error:", e)
 _show("j1850", _chip)
+
+# IEBus: the master and a unit together and each alone, a frame sent, the
+# frames the unit took, other frames' words, and what is refused.
+_chip = _ready(_Recorder(line=6))
+_b = IeBus(_chip, _image, _image, unit=0x123)
+print("iebus sent", _b.send(0x0A5, 0x123, IeBus.WRITE_DATA, [0x12, 0x34, 0xAB]))
+_chip.reads = {pe.BUF_PTR: [12], pe.BUF_DATA: [0x10A5, 0xF, 3, 0x12, 0x34, 0xAB, 0x17FF, 0xE, 2, 0x1001, 0xB, 1]}
+print("iebus took", _b.received())
+_show("iebus", _chip)
+_chip = _ready(_Recorder())
+IeBus(_chip, master_image=_image, clock_hz=40_000_000)
+IeBus(_chip, slave_image=_image, unit=0xFFF, clock_hz=1_000_000)
+_show("iebus alone", _chip)
+print("iebus words", IeBus.words(0xFFF, 0, IeBus.WRITE_COMMAND_LOCK, [0xFF], broadcast=True),
+      IeBus.words(1, 2, IeBus.WRITE_DATA_LOCK, [0, 1, 2, 3]))
+for _bad in [lambda: IeBus.words(0x1000, 0, 0xF, [1]), lambda: IeBus.words(0, 0, 0x7, [1]),
+             lambda: IeBus.words(0, 0, 0xF, []), lambda: IeBus.words(0, 0, 0xF, [0] * 129),
+             lambda: IeBus.words(0, 0, 0xF, [256]), lambda: IeBus(_chip),
+             lambda: IeBus(_chip, slave_image=_image), lambda: IeBus(_chip, _image, clock_hz=12_500_000),
+             lambda: IeBus(_chip, slave_image=_image, unit=5).send(1, 5, 0xF, [1]),
+             lambda: IeBus(_chip, _image).received()]:
+    try:
+        _bad()
+    except ValueError as e:
+        print("iebus error:", e)

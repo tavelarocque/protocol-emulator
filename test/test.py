@@ -5442,6 +5442,103 @@ async def test_joybus(dut):
         assert wrong2 == found2[:k] + ["Analog X: -64"] + found2[k + 1:], wrong2
 
 
+@cocotb.test(timeout_time=100, timeout_unit="ms")
+async def test_iebus(dut):
+    """IEBus mode 2 (NEC's Inter Equipment Bus, between car audio units)
+    with the chip at both ends of one bus: the master on thread 0 and pin
+    0, a unit at address 0x123 on thread 1 and pin 1, both open-drain, the
+    bus their wired AND (low is the dominant level; on a car the pins go
+    to an IEBus driver and receiver). The chip at 10 MHz with a 1 us tick
+    (CLKDIV 10). Three frames from master 0x0A5: three bytes written to
+    the unit, which acknowledges every field; a byte to 0x456, which
+    nobody is, so the slave address is not acknowledged and the master
+    stops there; and two bytes broadcast, which the unit leaves alone. The
+    chip makes the start bit, the timing of every bit, the parity bits
+    and the ACK bits: as master it reads them, as the unit it sends them.
+    Each start bit must be exactly 170 us low, every bit 39 us from the
+    last, a 1 exactly 20 us low and a 0 exactly 32 us, and each of the
+    unit's ACKs 31.2 us. The IEBus decoder for sigrok from pull request
+    106 (by Maciej Grela) reads all three frames and checks each parity
+    bit. It reads each bit by the level 27 us after its falling edge and
+    checks no timing at all: a start bit is anything low 100 us or more,
+    and a bit of any length is read. That is why the timing is checked
+    here on the recording. It knows mode 2 only, shows ACK bits for
+    unicast frames only, and names control 0xE WRITE_CMD. Its error path
+    for an unknown bus polarity uses a name it never defines (unreachable
+    here: the option is one of its two values). Then the line is held low
+    through the release of a 1 in the first data byte (0x12): the decoder
+    must read 0x02 and find the parity wrong."""
+    await reset(dut)
+    dut.dev_mode.value = 0
+    dut.uio_in.value = 0xFF
+
+    async def bus():
+        """Pins 0 and 1 joined: the line is low when either pulls it."""
+        while True:
+            await RisingEdge(dut.clk)
+            oe, out = int(dut.uio_oe.value), int(dut.uio_out.value)
+            low = oe & ~out & 3
+            level = 0 if low else 1
+            dut.uio_in.value = (int(dut.uio_in.value) & ~3) | (level * 3)
+
+    wired = cocotb.start_soon(bus())
+    trace = sigrok.Trace(dut, {"bus": lambda: int(dut.uio_in.value) & 1})
+    chip = pe.Chip(sim_port(dut))
+    B = auto.IeBus
+    got = []
+
+    @bridge
+    def session():
+        iebus = B(chip, firmware("iebus_master"), firmware("iebus_slave"), unit=0x123)
+        got.append(iebus.send(0x0A5, 0x123, B.WRITE_DATA, [0x12, 0x34, 0xAB]))
+        got.append(iebus.send(0x0A5, 0x456, B.WRITE_COMMAND, [0x01]))
+        got.append(iebus.send(0x7FF, 0x123, B.WRITE_DATA, [0x00, 0xFF], broadcast=True))
+        got.append(iebus.received())
+
+    await session()
+    await ClockCycles(dut.clk, 500)
+    trace.stop()
+    wired.cancel()
+    assert got == [6, 0, 5, [(0x0A5, 0xF, [0x12, 0x34, 0xAB])]], got
+    # Samples are 0.1 us. A frame: the start bit, 170 us low and 20 us
+    # high, then a bit every 39 us until the next frame's start bit.
+    pulses = trace.low_pulses("bus")
+    starts = [k for k, (a, b) in enumerate(pulses) if b - a == 1700]
+    assert len(starts) == 3 and starts[0] == 0, [b - a for a, b in pulses]
+    # Every bit a 1 (20 us low) or a 0 (32 us), but the unit's six ACKs:
+    # 31.2 us, as it counts from the edge it saw through its pin.
+    bits = [b - a for a, b in pulses if b - a != 1700]
+    assert set(bits) == {200, 320, 312} and bits.count(312) == 6, bits
+    for k, s in enumerate(starts):
+        end = starts[k + 1] if k + 1 < len(starts) else len(pulses)
+        falls = [a for a, _ in pulses[s:end]]
+        assert falls == [falls[0] + (1900 + 390 * (j - 1) if j else 0) for j in range(len(falls))], falls
+    # Bits per frame: broadcast bit, master address and parity, slave
+    # address, parity and ACK, then 4, 8 and 8 bits with parity and ACK.
+    lengths = [(starts[k + 1] if k + 1 < len(starts) else len(pulses)) - s - 1 for k, s in enumerate(starts)]
+    assert lengths == [1 + 13 + 14 + 6 + 10 + 3 * 10, 1 + 13 + 14, 1 + 13 + 14 + 6 + 10 + 2 * 10], lengths
+    if sigrok.extra_available():
+        dec = "iebus:bus=bus:bus_polarity=idle-high"
+        rows = "iebus=start-bit:parity:ack:broadcast:maddr:saddr:control:datalen:byte:warning"
+        found = trace.decode(dec, rows, extra=True)
+        want = [
+            "Start bit", "Unicast", "Master: 0x0a5", "Parity", "Slave: 0x123", "Parity", "ACK",
+            "Parity", "ACK", "Control: WRITE_DATA", "Parity", "Data Length: 3", "ACK",
+            "Data: 0x12", "Parity", "ACK", "Data: 0x34", "Parity", "ACK", "Data: 0xab", "Parity", "ACK",
+            "Start bit", "Unicast", "Master: 0x0a5", "Parity", "Slave: 0x456", "Parity", "NAK",
+            "Start bit", "Broadcast", "Master: 0x7ff", "Parity", "Slave: 0x123", "Parity",
+            "Parity", "Control: WRITE_DATA", "Parity", "Data Length: 2",
+            "Data: 0x00", "Parity", "Data: 0xff", "Parity"]
+        assert texts(found) == want, texts(found)
+        # Bit 3 of 0x12 (a 1) held low from 20 us to 32 us after its edge:
+        # read as a 0 at 27 us, the byte 0x02 with the parity of 0x12.
+        a = next(a for a, _, text in found if text == "Data: 0x12")
+        falls = [p for p, _ in pulses]
+        edge = falls[falls.index(a) + 3]
+        wrong = texts(trace.forced("bus", edge + 200, edge + 320, 0).decode(dec, rows, extra=True))
+        assert "Data: 0x02" in wrong and "Data: 0x12" not in wrong and "Parity error" in wrong, wrong
+
+
 # --- Devices on the engines the chip already had ------------------------------
 #
 # A device's own protocol on top of a bus: no new firmware, only what the

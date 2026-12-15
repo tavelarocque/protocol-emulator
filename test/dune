@@ -642,3 +642,19 @@
   (with-stdout-to
    joybus_controller.hex
    (run %{dep:../bin/firmware_hex.exe} joybus_controller))))
+
+(rule
+ (targets iebus_master.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   iebus_master.hex
+   (run %{dep:../bin/firmware_hex.exe} iebus_master))))
+
+(rule
+ (targets iebus_slave.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   iebus_slave.hex
+   (run %{dep:../bin/firmware_hex.exe} iebus_slave))))
