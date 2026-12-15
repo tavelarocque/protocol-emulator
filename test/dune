@@ -746,3 +746,19 @@
   (with-stdout-to
    mfm_write.hex
    (run %{dep:../bin/firmware_hex.exe} mfm_write))))
+
+(rule
+ (targets bissc_master.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   bissc_master.hex
+   (run %{dep:../bin/firmware_hex.exe} bissc_master))))
+
+(rule
+ (targets bissc_slave.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   bissc_slave.hex
+   (run %{dep:../bin/firmware_hex.exe} bissc_slave))))

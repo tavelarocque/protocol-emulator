@@ -717,3 +717,19 @@
   (with-stdout-to
    mfm_write.s
    (run %{dep:../bin/firmware_src.exe} mfm_write %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets bissc_master.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   bissc_master.s
+   (run %{dep:../bin/firmware_src.exe} bissc_master %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets bissc_slave.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   bissc_slave.s
+   (run %{dep:../bin/firmware_src.exe} bissc_slave %{dep:../model/firmware.ml}))))

@@ -76,6 +76,7 @@ them, so they cannot drift.
 | [`rc_mm.s`](rc_mm.s) | RC-MM infrared transmitter, 12, 24 and 32-bit frames | 78 |
 | [`fdxb.s`](fdxb.s) | FDX-B animal tag and a reader of it, on three threads | 60 + 34 + 46 |
 | [`mfm_encode.s`](mfm_encode.s), [`mfm_write.s`](mfm_write.s) | MFM floppy disk writing: the cells, marks and CRCs, and the write data line | 58 + 3 |
+| [`bissc_master.s`](bissc_master.s), [`bissc_slave.s`](bissc_slave.s) | BiSS-C master and a position encoder, wired to each other | 57 + 38 |
 | [`rc6_tx.s`](rc6_tx.s) | RC-6 infrared transmitter, the whole frame made on the chip | 118 |
 | [`em4100_tx.s`](em4100_tx.s) | EM4100 tag, parities made on the chip | 119 |
 | [`qi_tx.s`](qi_tx.s) | Qi packets, framing and checksum made on the chip | 105 |

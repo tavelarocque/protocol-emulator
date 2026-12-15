@@ -83,3 +83,36 @@ try:
 except ValueError as e:
     print("caliper error:", e)
 _show("caliper", _chip)
+
+# BiSS-C: the master and an encoder together and each alone, a frame
+# read, an answer given, the words, a frame parsed, and what is refused.
+_chip = _MotionRecorder(line=0)
+_b = BissC(_chip, _image, _image)
+_b.answer(1234567, warning=True)
+print("biss read", _b.read(), _b.rate_hz, _b.limit)
+_show("biss", _chip)
+_chip = _MotionRecorder()
+_m = BissC(_chip, master_image=_image, bits=12, rate_hz=2_500_000, clock_hz=40_000_000)
+try:
+    _m.read()
+except BissError as e:
+    print("biss error:", e)
+BissC(_chip, slave_image=_image, bits=52, timeout_us=12.5, clock_hz=50_000_000).answer((1 << 52) - 1, True, True)
+print("biss alone", _m.rate_hz, _m.limit)
+_show("biss alone", _chip)
+print("biss words", BissC.answer_words(26, 1234567), BissC.answer_words(30, (4095 << 18) | 1, error=True),
+      BissC.answer_words(1, 1, warning=True), BissC.answer_words(52, 0))
+print("biss parse", BissC.parse(26, [0x04B5, 0x87E0, 0x0004]), BissC.parse(26, [0, 0, 2]),
+      BissC.parse(30, [0xFFF0, 0x0000, 0x0001]))
+for _bad in [lambda: BissC.answer_words(26, 1 << 26), lambda: BissC.answer_words(53, 0),
+             lambda: BissC.answer_words(26, -1), lambda: BissC(_chip),
+             lambda: BissC(_chip, _image, bits=0), lambda: BissC(_chip, slave_image=_image, timeout_us=41),
+             lambda: BissC(_chip, slave_image=_image, timeout_us=12),
+             lambda: BissC(_chip, _image, rate_hz=50_000, clock_hz=50_000_000),
+             lambda: BissC(_chip, _image, rate_hz=20_000_000, clock_hz=200_000_000),
+             lambda: BissC(_chip, master_image=_image).answer(1),
+             lambda: BissC(_chip, slave_image=_image).read()]:
+    try:
+        _bad()
+    except ValueError as e:
+        print("biss error:", e)

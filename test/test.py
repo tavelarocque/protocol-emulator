@@ -6146,6 +6146,120 @@ async def test_mfm(dut):
         assert wrong[:5] == want[:5] and wrong[5].startswith("CRC error") and wrong[6:] == want[6:], wrong
 
 
+@cocotb.test(timeout_time=100, timeout_unit="ms")
+async def test_bissc(dut):
+    """BiSS-C, the open interface of position encoders (iC-Haus), point to
+    point, with the chip at both ends: the master on thread 0 (MA on pin
+    0, SL read on pin 1) and a 26-bit single-turn encoder on thread 1 (MA
+    read on pin 2, SLO on pin 3), wired MA to MA and SLO to SL here, as on
+    a board. The chip at 10 MHz; MA at 625 kHz, the fastest at or below
+    1 MHz it gives (CLKDIV 2, 8 ticks a period). The encoder answers
+    1234567 with no flags, 2^26 - 1 with its warning bit and 2^25 (half a
+    turn) with its error bit; it makes the CRC-6 and sends it inverted, and
+    the master checks it and gives the host each position and flags. Every
+    period of MA is 1.6 us, half low and half high; SLO changes only while
+    MA is high; each frame is 39 rising edges (LAT, ACK, start, CDS, 28
+    bits of data channel, 6 of CRC, the stop bit), after which MA stays
+    high and SLO low for the encoder's timeout (20 us) before SLO goes
+    high. gb16001's BiSS-C decoder for sigrok (a PulseView decoder for
+    Timsens encoders) reads all three frames: the ACK, start and CDS bits,
+    the position, the flags, a good CRC and the angle; read again with its
+    options as 12 bits of turns and 14 of a turn, the same frames give
+    their turns. It is for one slave with CDS 0 and takes the first 0 in a
+    burst of clocks for the ACK, whatever came before it, so it would not
+    notice an ACK at LAT or a frame started while SLO was low; it checks no
+    stop bit, timeout or return of SLO to high, which the test does. Then
+    one bit of the first position is held at 0 on the recorded SLO: the
+    decoder must find the CRC wrong and withhold the angle."""
+    await reset(dut)
+    dut.uio_in.value = 0xFF
+
+    async def wires():
+        """MA (pin 0) to the encoder's pin 2, SLO (pin 3) to the master's pin 1."""
+        while True:
+            await RisingEdge(dut.clk)
+            out = int(dut.uio_out.value)
+            ma, slo = out & 1, (out >> 3) & 1
+            dut.uio_in.value = (int(dut.uio_in.value) & ~6) | (slo << 1) | (ma << 2)
+
+    wired = cocotb.start_soon(wires())
+    trace = sigrok.Trace(dut, {"clk": lambda: int(dut.uio_out.value) & 1,
+                               "data": lambda: (int(dut.uio_out.value) >> 3) & 1})
+    chip = pe.Chip(sim_port(dut))
+    answers = [(1234567, False, False), ((1 << 26) - 1, False, True), (1 << 25, True, False)]
+    got = []
+
+    @bridge
+    def session():
+        biss = motion.BissC(chip, firmware("bissc_master"), firmware("bissc_slave"))
+        got.append(biss.rate_hz)
+        # Each answer is given before the frame before it is read: the
+        # encoder takes the next at the end of its timeout, and until it
+        # has it holds SLO low. The fourth keeps the third frame's timeout
+        # its own.
+        biss.answer(*answers[0])
+        for a in answers[1:] + [(0, False, False)]:
+            biss.answer(*a)
+            got.append(biss.read())
+
+    await session()
+    await ClockCycles(dut.clk, 400)  # the last frame's timeout
+    trace.stop()
+    wired.cancel()
+    assert got == [625_000] + answers, got
+    # Samples are 0.1 us. MA's frames: falls and rises 8 samples apart.
+    ma = trace.level("clk")
+    ma = ma[[v for _, v in ma].index(1) + 1:]  # from the first fall, once the pin drives
+    slo = trace.level("data")
+    frames, cur = [], []
+    for (t, v), nxt in zip(ma, ma[1:] + [(trace.n, None)]):
+        cur.append((t, v))
+        if v == 1 and nxt[0] - t > 100:  # MA at rest: the frame's end
+            frames.append(cur)
+            cur = []
+    assert len(frames) == 3, len(frames)
+    for f in frames:
+        times = [t for t, _ in f]
+        assert [v for _, v in f] == [0, 1] * 39, f
+        assert {b - a for a, b in zip(times, times[1:])} == {8}, times
+        last = times[-1]
+        # SLO changes only while MA is high: between a rise and the next fall.
+        for t, _ in slo:
+            if times[0] <= t <= last:
+                k = max(i for i, x in enumerate(times) if x <= t)
+                assert f[k][1] == 1, (t, f[k])
+        # The stop bit: SLO low from just after the last rise for 20 us.
+        up = next(t for t, v in slo if t > last and v == 1)
+        before = [v for t, v in slo if t < last + 8][-1]
+        assert before == 0 and not [t for t, _ in slo if last + 8 <= t < up], (last, up)
+        assert 200 <= up - last <= 210, (last, up)
+    if sigrok.extra_available():
+        # From when MA is driven: before, the pin is an input and reads 0.
+        start = frames[0][0][0] - 100
+        dec = "timsens_biss_c:clk=clk:data=data"
+        found = texts(trace.decode(dec, start=start, extra=True))
+        want = [
+            "ACK / Start=1 / CDS=0", "Position 1234567 (0x12D687), turns 0", "nE=1 nW=1 (active low)",
+            "CRC OK: received 0x01 expected 0x01", "6.622733474 deg",
+            "ACK / Start=1 / CDS=0", "Position 67108863 (0x3FFFFFF), turns 0", "nE=1 nW=0 (active low)",
+            "CRC OK: received 0x21 expected 0x21", "359.999994636 deg [sensor error/warning]",
+            "ACK / Start=1 / CDS=0", "Position 33554432 (0x2000000), turns 0", "nE=0 nW=1 (active low)",
+            "CRC OK: received 0x2E expected 0x2E", "180.000000000 deg [sensor error/warning]"]
+        assert found == want, found
+        # The same frames read as 12 bits of turns and 14 of a turn.
+        multi = texts(trace.decode(dec + ":position_bits=14:multiturn_bits=12", "timsens_biss_c=position",
+                                   start=start, extra=True))
+        assert multi == ["Position 5767 (0x1687), turns 75", "Position 16383 (0x3FFF), turns 4095",
+                         "Position 0 (0x0), turns 2048"], multi
+        # Bit 20 of 1234567, a 1, held at 0 on SLO through the clock that
+        # reads it: 185991, and a CRC that does not match.
+        fall, rise = frames[0][20][0], frames[0][21][0]
+        wrong = texts(trace.forced("data", fall, rise + 1, 0).decode(dec, start=start, extra=True))
+        assert wrong == [
+            "ACK / Start=1 / CDS=0", "Position 185991 (0x2D687), turns 0 [UNVERIFIED]", "nE=1 nW=1 [UNVERIFIED]",
+            "CRC FAIL: received 0x01 expected 0x1D", "CRC FAIL - angle withheld"] + want[5:], wrong
+
+
 # --- Devices on the engines the chip already had ------------------------------
 #
 # A device's own protocol on top of a bus: no new firmware, only what the

@@ -5,7 +5,8 @@
 # SIGROKDECODE_DIR pointing there; every other test uses the packaged ones.
 # Nothing here is part of the chip, and nothing is copied into this
 # repository: the decoders keep their own licences (GPL-3.0 for sigrok's,
-# the DShot and I3C decoders; MIT for the SENT decoder and loopj's Joybus).
+# the DShot and I3C decoders and gb16001's BiSS-C; MIT for the SENT decoder
+# and loopj's Joybus).
 #
 #   libsigrokdecode  sigrok's own decoder source, newer than the 0.5.3
 #                    package: AD5626, AD79x0, ADXL345, LTC242x, LTC26x7,
@@ -38,6 +39,7 @@
 #   mfm              FM and MFM floppy and hard disk data, by David Wiens;
 #                    the repository (MajenkoProjects) has no licence file, the
 #                    decoder's header says GPL-2.0 or later; fetched, never copied
+#   timsens_biss_c   BiSS-C position encoders, single slave, by gb16001
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$HERE/extra_decoders"
@@ -82,6 +84,7 @@ fetch joybus https://github.com/loopj/sigrok-joybus-decoder ab0549afd8f38e286a60
 fetch gcdec https://github.com/kipcode66/gcdecoder af239a056e7d43c0b665c7d428294127534e0eb5
 fetch fdxb https://github.com/swdee/fdx-b-decoder 536b2f0eb3795074ccc8a30ec372b04112e36962
 fetch mfm https://github.com/MajenkoProjects/sigrok-mfm 4b4c4e6f9ba9c9f2d3f6aae21b520ff3137348c8
+fetch biss_gb16001 https://github.com/gb16001/pulseview-biss-c bdb4ef30208e7637f8c791a2eacbc2b93e845aa6
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
@@ -127,6 +130,7 @@ copy_py joybus "$SRC/joybus/joybus"
 copy_py gamecube "$SRC/gcdec/gamecube"
 copy_py fdx-b "$SRC/fdxb"
 copy_py mfm "$SRC/mfm/mfm"
+copy_py timsens_biss_c "$SRC/biss_gb16001/decoders/timsens_biss_c"
 
 # sigrok's IRMP decoder (ir_irmp) hands every sample to IRMP, a C library in
 # the same libsigrokdecode source, which the 0.5.3 package neither builds nor
