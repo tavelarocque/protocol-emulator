@@ -597,3 +597,19 @@
   (with-stdout-to
    adb_keyboard.s
    (run %{dep:../bin/firmware_src.exe} adb_keyboard %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets joybus_console.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   joybus_console.s
+   (run %{dep:../bin/firmware_src.exe} joybus_console %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets joybus_controller.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   joybus_controller.s
+   (run %{dep:../bin/firmware_src.exe} joybus_controller %{dep:../model/firmware.ml}))))

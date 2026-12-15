@@ -5,7 +5,7 @@
 # SIGROKDECODE_DIR pointing there; every other test uses the packaged ones.
 # Nothing here is part of the chip, and nothing is copied into this
 # repository: the decoders keep their own licences (GPL-3.0 for sigrok's,
-# the DShot and I3C decoders; MIT for the SENT decoder).
+# the DShot and I3C decoders; MIT for the SENT decoder and loopj's Joybus).
 #
 #   libsigrokdecode  sigrok's own decoder source, newer than the 0.5.3
 #                    package: AD5626, AD79x0, ADXL345, LTC242x, LTC26x7,
@@ -29,6 +29,8 @@
 #   pr120            OpenTherm, boiler and thermostat (pull request 120)
 #   adb              Apple Desktop Bus, by Jun Wako (tmk); its repository has
 #                    no licence file, so it is fetched here and never copied
+#   joybus           N64 and GameCube Joybus, by loopj (MIT)
+#   gcdec            GameCube controllers, by kipcode66
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$HERE/extra_decoders"
@@ -68,6 +70,8 @@ fetch pr129 "$L" f3bf32a4a845b73f68ebe25a2d6aa92dd556061e
 fetch dcc_littleyoda https://github.com/littleyoda/sigrok-DCC-Protocoll 7b2b00f1e3fa8e813033cbfdea34777a6da8a54b
 fetch pr120 "$L" b5545f17e6863f8de3f685d8609d2e8c5f4ad579
 fetch adb https://github.com/tmk/decoder-adb 25c6bfa2b9cae4886873c21786848f6da24b9e90
+fetch joybus https://github.com/loopj/sigrok-joybus-decoder ab0549afd8f38e286a60b4311437d2c7334aab3c
+fetch gcdec https://github.com/kipcode66/gcdecoder af239a056e7d43c0b665c7d428294127534e0eb5
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
@@ -109,6 +113,8 @@ sed -i.orig "s/^    id          = 'dcc'$/    id          = 'dcc_littleyoda'/" "$
 rm -f "$OUT/dcc_littleyoda/pd.py.orig"
 grep -q "id          = 'dcc_littleyoda'" "$OUT/dcc_littleyoda/pd.py"
 copy_py adb "$SRC/adb"
+copy_py joybus "$SRC/joybus/joybus"
+copy_py gamecube "$SRC/gcdec/gamecube"
 
 # sigrok's IRMP decoder (ir_irmp) hands every sample to IRMP, a C library in
 # the same libsigrokdecode source, which the 0.5.3 package neither builds nor

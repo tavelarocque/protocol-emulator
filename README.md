@@ -365,6 +365,7 @@ Hardcaml RTL against the reference model.
 | DCC (NMRA S-9.2, model railways) | a command station's track signal, both rails | 63 | two DCC decoders: sigrok's from pull request #129, and littleyoda's |
 | OpenTherm (boilers and room thermostats) | the thermostat and the boiler at once, one program on two threads, each reading the other's line | 137 | sigrok's OpenTherm decoder from pull request #120 |
 | Apple Desktop Bus (ADB) | host and a keyboard at once on one wire, three threads | 45 + 61 | a reader written from Apple's ADB specification; tmk's ADB decoder |
+| Joybus (N64 and GameCube controllers) | a console and a GameCube controller on one wire, one on each thread | 33 + 87 | two Joybus decoders: loopj's, and kipcode66's for the GameCube |
 
 The "checked against" models are other people's wherever one exists. For
 SWD, PS/2 and CAN the device model is written here from the standard, so

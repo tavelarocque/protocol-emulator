@@ -7192,6 +7192,274 @@ let adb_keyboard_words first second =
   (first lsl 8) lor second, 0
 ;;
 
+(* Joybus, the serial bus between a Nintendo 64 or GameCube console and its
+   controllers: both ends, one on each of two threads, on one wire. The
+   wire is open-drain with a pull-up, and a bit is a cell of 4 us that
+   starts with the line pulled low: a 0 is 3 us low then 1 us high, a 1 is
+   1 us low then 3 us high, most significant bit first. Every message ends
+   with a stop bit: the console's is 1 us low, the controller's 2 us. The
+   console sends a command (0x00 identify, 0x01 the N64's buttons, 0x40
+   0x03 0x00 the GameCube's poll, 0x41 the GameCube's origin, 0xFF reset)
+   and the controller answers within a few microseconds; nothing else ever
+   drives the line. A tick is 0.25 us: CLKDIV 10 at 40 MHz, 2 at 8 MHz.
+
+   [joybus_console] (thread 0, P0) sends any command of 1 to 4 bytes and
+   reads an answer of 1 to 16 bytes. It reads each bit 1.75 us after it
+   sees the line fall, and gives up when the line does not fall within 50 us (its
+   [timeout]): before the answer, or in the middle of it.
+
+   [joybus_controller] (thread 1, P1) is a wired GameCube controller. It
+   reads a command's first byte 2 us into each bit, which takes a console's
+   4 us bits and a GameCube's 5 us ones alike, and answers as a controller
+   does, knowing each command's length: 0x00 (identify) and 0xFF (reset)
+   with its identity, 0x09 0x00 0x03 (a standard wired controller), made on
+   the chip; 0x41 (origin) with the 8 bytes of the next state the host gave
+   it and two bytes of 0; and 0x40 (poll), after counting the edges of its
+   two more bytes and the stop bit, with the 8 bytes of the next state
+   (buttons, the two sticks, the two triggers). It does not answer anything
+   else, and waits for the line to be quiet. Each answer starts 22 ticks
+   (5.5 us) after it sees the fall of the console's stop bit, whatever the
+   command: about 5 us after the stop bit ends. X holds 0x40, built in the ISR,
+   to tell the commands apart: the exclusive or with it is 0 for a poll,
+   and 1 for origin; the byte inverted and shifted up a byte is 0 only for
+   0xFF. The first word of the next state is pulled while the line is idle,
+   so a controller the host has not given a state is deaf, never late; an
+   identity answer puts that word aside in X and gives it back. The
+   identity is sent from page 1. Any wait that lasts 6 us ([timeout]) ends
+   at [idle].
+
+   Every bit is timed from its falling edge, each path the same length;
+   the thread lets the line go at the end of each message and waits a
+   microsecond before it listens, for the synchroniser to see it high.
+
+   Pins: P0 = the console's end, P1 = the controller's, both open-drain;
+   on a board they are wired together to the one line, with a pull-up
+   (1 kohm to 3.3 V on a GameCube). Config: [joybus_console_config] and
+   [joybus_controller_config].
+
+   Host protocol, console (thread 0):
+     TX : a header, then the command, two bytes a word, first byte in
+          bits 15-8 ([joybus_console_words]). The header is the command's
+          bits less one in bits 15-11, the answer's bits less one in bits
+          10-4, and in bits 3-0 the zeros that fill the answer's last word.
+     RX : the answer in whole words, two bytes a word, first byte in bits
+          15-8, then a status word: 0 if every bit came, 1 if the
+          controller stopped (or never began), with 0 for every bit after
+          the last one read. Answers over 8 bytes need the host to read
+          while they arrive: the RX FIFO holds four words.
+   Host protocol, controller (thread 1):
+     TX : each state as four words, two bytes a word
+          ([joybus_controller_words]). A state is taken by one poll or
+          origin command, so the host keeps the next one queued; the first
+          word is taken when the last answer is done, the rest during the
+          answer that sends them. *)
+let joybus_console =
+  {|
+next:   pull                    ; the header
+        out y, 5                ; the command's bits, less one
+        out x, 7                ; the answer's bits, less one,
+        mov isr, x              ; kept in the ISR while the command goes out
+        out x, 4                ; X: the zeros that fill the answer's last word
+        pull                    ; the command's first 16 bits
+cbit:   set pins, 0             ; 0: a bit begins: the line pulled low
+        jmp !osre cb [1]        ; 1..2
+        pull                    ; 3: the command's next 16 bits
+cout:   out pins, 1 [7]         ; 4..11: a 1 lets the line go, a 0 holds it
+        set pins, 1             ; 12: let go for the bit's last microsecond
+        jmp y-- cbit [2]        ; 13..15
+        set pins, 0             ; 16: the stop bit, 1 us low
+        mov y, isr              ; 17: the answer's bits, less one
+        mov isr, null [1]       ; 18..19
+        set pins, 1 [3]         ; 20: let go, and wait to see the line high
+rfall:  wait 0 pin 0 timeout    ; a bit of the answer begins, or [fail]
+        nop [5]
+        in pins, 1              ; 1.75 us after the fall is seen: low for a 0
+        jmp y-- rhigh
+        set y, 0 [15]           ; every bit read: past the controller's stop bit,
+        jmp pad [3]             ; and a status of 0
+rhigh:  wait 1 pin 0 timeout
+        jmp rfall
+cb:     jmp cout                ; 3
+fail:   in null, 1              ; the controller stopped: 0 for each bit not read
+        jmp y-- fail
+        set y, 1                ; and a status of 1
+pad:    jmp !x stat             ; zeros to the end of the last word
+        in null, 1
+        jmp x-- pad
+stat:   in y, 16                ; the status
+        jmp next
+|}
+;;
+
+let joybus_controller =
+  {|
+idle:   jmp !osre ready         ; the next state's first word is here,
+        pull                    ; or wait for the host to give one
+ready:  set x, 2
+        mov isr, x
+        in null, 5
+        mov x, isr              ; X: 0x40, to tell the commands apart
+        mov isr, null
+        set y, 7                ; the command's first eight bits
+        wait 0 pin 1            ; 0: a command begins
+        nop                     ; 1
+cbit:   nop [4]                 ; 2..6
+        in pins, 1              ; 7: low for a 0, high for a 1
+        wait 1 pin 1 timeout
+        wait 0 pin 1 timeout    ; 0: the next bit begins, or the stop bit
+        jmp y-- cbit            ; 1
+        mov y, isr              ; 2: the command's first byte
+        jmp !y idn              ; 3: 0x00, identify
+        xor y, x                ; 4
+        jmp !y poll             ; 5: 0x40, poll
+        jmp y-- k1              ; 6: Y is not 0: one less
+k1:     jmp !y orig             ; 7: 0x41, origin
+        mov y, isr              ; 8
+        not y                   ; 9
+        mov isr, y              ; 10
+        in null, 8              ; 11: the byte inverted, shifted up: 0 for 0xFF
+        mov y, isr              ; 12
+        jmp !y rst              ; 13: 0xFF, reset
+skip:   wait 1 pin 1 timeout    ; anything else: to [idle] once the line is quiet
+        wait 0 pin 1 timeout
+        jmp skip
+idn:    set page, 1 [9]         ; 4..13
+rst:    set page, 1             ; 14
+        jmp ident               ; 15
+        .page 0
+orig:   mov isr, null           ; 8: the ISR not full: 16 zero bits follow the state
+        jmp state               ; 9
+poll:   set y, 15               ; 6: the rest of its 16 bits, then the stop bit
+pch:    wait 1 pin 1 timeout
+        wait 0 pin 1 timeout    ; 0: a bit begins, the last the stop bit
+        jmp y-- pch             ; 1
+        in null, 16 [7]         ; 2..9: the ISR full: nothing follows the state
+state:  set x, 3                ; 10: three more words from the host
+        set y, 15               ; 11
+        nop [9]                 ; 12..21
+sbit:   set pins, 0 [3]         ; 22, then 0..3: a bit begins: low for 1 us
+        out pins, 1             ; 4: a 1 lets the line go, a 0 holds it
+        jmp y-- smid            ; 5
+        jmp x-- sword           ; 6: the word is sent: another from the host?
+        jmp !isrf szero         ; 7: or the zeros of an origin answer?
+        nop [3]                 ; 8..11
+        set pins, 1 [3]         ; 12..15
+stop:   set pins, 0 [7]         ; 0..7: the stop bit, 2 us low
+        set pins, 1 [3]         ; let go, and wait to see the line high
+        jmp idle
+sword:  pull [2]                ; 7..9: the next word
+        set y, 15               ; 10
+        jmp shigh               ; 11
+szero:  mov osr, null           ; 8: 16 zero bits,
+        in null, 16             ; 9: then nothing more
+        set y, 15               ; 10
+        set x, 0                ; 11
+shigh:  set pins, 1 [2]         ; 12..14
+        jmp sbit                ; 15
+smid:   nop [4]                 ; 6..10
+        jmp shigh               ; 11
+        .align
+ident:  mov x, osr              ; 16: the host's word, put aside
+        set y, 9
+        mov osr, y
+        out null, 8             ; 0x0900: the identity's first two bytes
+        mov isr, null           ; the ISR not full: the third byte to follow
+        set y, 15               ; 21
+ibit:   set pins, 0 [3]         ; 22, then 0..3: a bit begins: low for 1 us
+        out pins, 1             ; 4: a 1 lets the line go, a 0 holds it
+        jmp y-- imid            ; 5
+        jmp !isrf iword         ; 6: the third byte still to send?
+        mov osr, x [4]          ; 7..11: the host's word back
+        set pins, 1 [1]         ; 12..13
+        set page, 0             ; 14
+        jmp stop                ; 15
+        .page 1
+imid:   nop [4]                 ; 6..10
+        jmp ihigh               ; 11
+iword:  set y, 3                ; 7
+        mov osr, y
+        out null, 8             ; 9: 0x0300: the third byte
+        in null, 16             ; 10: the ISR full: nothing after it
+        set y, 7                ; 11
+ihigh:  set pins, 1 [2]         ; 12..14
+        jmp ibit                ; 15
+|}
+;;
+
+(* Where each thread goes when its wait times out; the host needs both, and
+   sim/test_joybus.ml checks them against the programs' labels. *)
+let joybus_console_fail = 25
+let joybus_controller_idle = 0
+
+let joybus_console_config ~clkdiv =
+  { Isa.Thread_config.default with
+    set_base = 0
+  ; set_count = 1
+  ; out_base = 0
+  ; out_count = 1
+  ; in_base = 0
+  ; threshold = 16
+  ; out_msb_first = true
+  ; in_msb_first = true
+  ; autopush = true
+  ; timeout = 200
+  ; timeout_vector = joybus_console_fail
+  ; clkdiv
+  }
+;;
+
+let joybus_controller_config ~clkdiv =
+  { Isa.Thread_config.default with
+    set_base = 1
+  ; set_count = 1
+  ; out_base = 1
+  ; out_count = 1
+  ; in_base = 1
+  ; threshold = 16
+  ; out_msb_first = true
+  ; in_msb_first = true
+  ; timeout = 24
+  ; timeout_vector = joybus_controller_idle
+  ; clkdiv
+  }
+;;
+
+(* Bytes two to a word, the first in bits 15-8. *)
+let joybus_pack bytes =
+  List.map (List.chunks_of bytes ~length:2) ~f:(function
+    | [ a; b ] -> (a lsl 8) lor b
+    | [ a ] -> a lsl 8
+    | _ -> assert false)
+;;
+
+(* The console's TX words for [command] (1 to 4 bytes) with an answer of
+   [answer] bytes (1 to 16). *)
+let joybus_console_words ~command ~answer =
+  let c = 8 * List.length command
+  and a = 8 * answer in
+  assert (c >= 8 && c <= 32 && a >= 8 && a <= 128);
+  List.iter command ~f:(fun b -> assert (b >= 0 && b < 256));
+  (((c - 1) lsl 11) lor ((a - 1) lsl 4) lor ((16 - (a % 16)) % 16)) :: joybus_pack command
+;;
+
+(* The answer's bytes from the console's RX words, and whether every bit
+   came. *)
+let joybus_console_answer ~answer words =
+  let n = (answer + 1) / 2 in
+  let data = List.take words n in
+  let bytes = List.concat_map data ~f:(fun w -> [ w lsr 8; w land 0xFF ]) in
+  List.take bytes answer, [%equal: int option] (List.nth words n) (Some 0)
+;;
+
+(* A state's four TX words for the controller: buttons (two bytes), the
+   main stick's X and Y, the C stick's X and Y, the left and right
+   triggers. *)
+let joybus_controller_words state =
+  assert (List.length state = 8);
+  List.iter state ~f:(fun b -> assert (b >= 0 && b < 256));
+  joybus_pack state
+;;
+
 (* FrSky PXX1: two chained threads, zero host CRC work.
    Thread 0 (pxx1_crc, clkdiv=0, out_msb_first=false, in_msb_first=true,
    threshold=16, crc_poly=0x8408, crc_init=0, CHAIN=1) forwards each payload
@@ -7368,6 +7636,8 @@ let all =
   ; "opentherm", opentherm
   ; "adb_host", adb_host
   ; "adb_keyboard", adb_keyboard ~address:2
+  ; "joybus_console", joybus_console
+  ; "joybus_controller", joybus_controller
   ; "rc6_tx", rc6_tx
   ; "em4100_tx", em4100_tx
   ; "qi_tx", qi_tx

@@ -626,3 +626,19 @@
   (with-stdout-to
    adb_keyboard.hex
    (run %{dep:../bin/firmware_hex.exe} adb_keyboard))))
+
+(rule
+ (targets joybus_console.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   joybus_console.hex
+   (run %{dep:../bin/firmware_hex.exe} joybus_console))))
+
+(rule
+ (targets joybus_controller.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   joybus_controller.hex
+   (run %{dep:../bin/firmware_hex.exe} joybus_controller))))

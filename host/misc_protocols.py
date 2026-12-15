@@ -237,3 +237,108 @@ class Ws2812Tx:
     def write(self, words):
         for w in words:
             self.chip.push(w)
+
+
+class Joybus:
+    """Joybus, the N64 and GameCube controller bus, both ends on one wire:
+    the console on thread 0 (joybus_console.hex, P0) and a wired GameCube
+    controller on thread 1 (joybus_controller.hex, P1), both open-drain. On
+    a board P0 and P1 are joined to the one line, which has a pull-up
+    (1 kohm to 3.3 V on a GameCube); use only the end you need to talk to a
+    real controller or a real console. A bit is 4 us: a 0 is 3 us low, a 1
+    is 1 us low. The tick is 0.25 us, so the clock must be a multiple of
+    4 MHz (CLKDIV 10 at 40 MHz).
+
+    The console sends any command of 1 to 4 bytes and reads an answer of 1
+    to 16 bytes, giving up after 50 us of quiet. The controller answers
+    identify (0x00) and reset (0xFF) with 09 00 03, origin (0x41) with the
+    next state and two bytes of 0, and poll (0x40 0x03 0x0r) with the next
+    state; nothing else. A poll or an origin takes one state, and the
+    controller listens only while it holds the next one: give() it a state
+    before each."""
+
+    CONSOLE_FAIL = 25  # Firmware.joybus_console_fail
+    CONTROLLER_IDLE = 0  # Firmware.joybus_controller_idle
+    AUTOPUSH = 2
+    IDENTITY = [0x09, 0x00, 0x03]  # a standard wired GameCube controller
+
+    def __init__(self, chip, console_image, controller_image, clock_hz=40_000_000):
+        if clock_hz % 4_000_000 or not 0 < clock_hz // 4_000_000 < 65536:
+            raise ValueError("Joybus needs a clock that is a multiple of 4 MHz")
+        clkdiv = clock_hz // 4_000_000
+        self.chip = chip
+        chip.stop()
+        chip.load(console_image, threads=(0,))
+        chip.load(controller_image, threads=(1,))
+        chip.configure(thread=0, set_base=0, out_base=0, in_base=0, threshold=16,
+                       out_msb_first=True, in_msb_first=True, auto=self.AUTOPUSH,
+                       timeout_vector=self.CONSOLE_FAIL, timeout=200, clkdiv=clkdiv)
+        chip.configure(thread=1, set_base=1, out_base=1, in_base=1, threshold=16,
+                       out_msb_first=True, in_msb_first=True,
+                       timeout_vector=self.CONTROLLER_IDLE, timeout=24, clkdiv=clkdiv)
+        chip.run(threads=(0, 1))
+        chip.set_pin_modes({0: pe.OPEN_DRAIN, 1: pe.OPEN_DRAIN})
+
+    @staticmethod
+    def _pack(data):
+        data = list(data)
+        if len(data) % 2:
+            data.append(0)
+        return [(data[i] << 8) | data[i + 1] for i in range(0, len(data), 2)]
+
+    @classmethod
+    def words(cls, command, answer):
+        """The console's TX words: a header (the command's bits less one in
+        bits 15-11, the answer's less one in 10-4, the zeros that fill the
+        answer's last word in 3-0), then the command two bytes a word."""
+        command = list(command)
+        if not 1 <= len(command) <= 4 or not 1 <= answer <= 16:
+            raise ValueError("a command is 1 to 4 bytes, an answer 1 to 16")
+        if not all(0 <= b <= 255 for b in command):
+            raise ValueError("a byte is 0 to 255")
+        a = 8 * answer
+        return [((8 * len(command) - 1) << 11) | ((a - 1) << 4) | (-a % 16)] + cls._pack(command)
+
+    def transfer(self, command, answer):
+        """Send [command] and read an answer of [answer] bytes: the bytes,
+        or None if the controller did not answer them all. The words go
+        back to back, as the command's second word is needed 64 us after
+        its first bit."""
+        self.chip.write_many([(pe.TX_FIFO, w) for w in self.words(command, answer)])
+        got = [self.chip.pop(thread=0) for _ in range((answer + 1) // 2)]
+        if self.chip.pop(thread=0):
+            return None
+        return [b for w in got for b in (w >> 8, w & 0xFF)][:answer]
+
+    def identify(self):
+        return self.transfer([0x00], 3)
+
+    def reset(self):
+        return self.transfer([0xFF], 3)
+
+    def origin(self):
+        return self.transfer([0x41], 10)
+
+    def poll(self, rumble=False):
+        return self.transfer([0x40, 0x03, int(bool(rumble))], 8)
+
+    @staticmethod
+    def state(buttons=0x0080, stick=(0x80, 0x80), c_stick=(0x80, 0x80), triggers=(0, 0)):
+        """A GameCube controller's 8 bytes: the buttons (16 bits, the
+        first byte A, B, X, Y and Start in bits 0-4, the second D-pad, Z,
+        R, L and bit 7 always set), the main stick's X and Y, the C stick's,
+        and the analog triggers, L then R."""
+        state = [buttons >> 8, buttons & 0xFF, stick[0], stick[1], c_stick[0], c_stick[1],
+                 triggers[0], triggers[1]]
+        if not 0 <= buttons <= 0xFFFF or not all(0 <= b <= 255 for b in state):
+            raise ValueError("buttons are 16 bits, every axis and trigger 0 to 255")
+        return state
+
+    def give(self, state):
+        """Queue the controller's next state (8 bytes): the answer to the
+        next poll or origin."""
+        state = list(state)
+        if len(state) != 8 or not all(0 <= b <= 255 for b in state):
+            raise ValueError("a state is 8 bytes")
+        for w in self._pack(state):
+            self.chip.push(w, thread=1)

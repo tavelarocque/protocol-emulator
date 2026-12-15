@@ -69,3 +69,23 @@ try:
 except ValueError as e:
     print("bq2022a error:", e)
 _show("bq2022a", _chip)
+
+# Joybus: both ends set up, a state given, an identify, a poll, a poll the
+# controller did not answer, the words, and what is refused.
+_chip = _answers(_Recorder(), [0x0900, 0x0300, 0, 0x0180, 0xC080, 0x8080, 0x0000, 0,
+                               0, 0, 0, 0, 1])
+_j = Joybus(_chip, _image, _image)
+Joybus(_chip, _image, _image, clock_hz=8_000_000)
+_j.give(Joybus.state(0x0180, stick=(0xC0, 0x80)))
+print("joybus", _j.identify(), _j.poll(), _j.poll(rumble=True))
+print("joybus words", Joybus.words([0x40, 0x03, 0x01], 8), Joybus.words([0x00], 3),
+      Joybus.words([0x41], 10), Joybus.state(triggers=(0x40, 0xFF)))
+for _bad in [lambda: Joybus.words([], 3), lambda: Joybus.words([0, 0, 0, 0, 0], 3),
+             lambda: Joybus.words([0x00], 17), lambda: Joybus.words([0x100], 3),
+             lambda: Joybus.state(stick=(0x100, 0)), lambda: _j.give([0] * 7),
+             lambda: Joybus(_chip, _image, _image, clock_hz=10_000_000)]:
+    try:
+        _bad()
+    except ValueError as e:
+        print("joybus error:", e)
+_show("joybus", _chip)

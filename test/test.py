@@ -5345,6 +5345,103 @@ async def test_adb(dut):
         assert wrong == want[:5] + ["00"] + want[6:], wrong
 
 
+@cocotb.test(timeout_time=60, timeout_unit="ms")
+async def test_joybus(dut):
+    """Joybus, the N64 and GameCube controller bus, with both ends on the
+    chip: a console on thread 0 (P0) and a wired GameCube controller on
+    thread 1 (P1), open-drain, joined here to the one line with its
+    pull-up. The console sends what a GameCube sends as it starts, in an
+    N64's 4 us bits: identify, origin, two polls (the second with the
+    rumble motor on), a reset; then an N64 button read, which a GameCube
+    controller does not answer. The test clocks the chip at 8 MHz, for a
+    0.25 us tick (CLKDIV 2; 10 at 40 MHz, the clock the chip is designed
+    for). Every low on the line must be 1 us (a 1, or the console's stop
+    bit), 3 us (a 0) or 2 us (the controller's stop bit), and every answer
+    must begin the same time after the console's stop bit. The host must
+    get each answer.
+
+    Two Joybus decoders this project did not write read the line. loopj's
+    (joybus) names each command from its table of lengths and reads every
+    byte of the command and the answer; for the N64 read it waits for the
+    4 bytes its table says and reports the timeout. kipcode66's (gamecube)
+    knows only the GameCube's commands and reads the buttons, sticks and
+    triggers from each poll and origin. It forgets a message when the line
+    is quiet for 10 us, so an answer must begin within 10 us of the
+    console's stop bit (5 us here). It calls a 0x41 answer's last two
+    bytes Origin X and Y, and does not name 0x01. Then the first bit of
+    the main stick's X in the first poll's answer (0xC0) is held low for
+    3 us, a 0: both must read 0x40, and nothing else may change."""
+    await reset(dut, period_ps=125_000)
+    dut.uio_in.value = 0xFF
+
+    async def line():  # low while either end pulls it: the wired AND
+        while True:
+            await RisingEdge(dut.clk)
+            low = int(dut.uio_oe.value) & ~int(dut.uio_out.value) & 3
+            dut.uio_in.value = (int(dut.uio_in.value) & ~3) | (0 if low else 3)
+
+    wire = cocotb.start_soon(line())
+    trace = sigrok.Trace(dut, {"si": lambda: int(dut.uio_in.value) & 1}, clock_hz=8_000_000)
+    chip = pe.Chip(sim_port(dut))
+    J = misc.Joybus
+    states = [J.state(), J.state(0x0180, stick=(0xC0, 0x80)),  # at rest; A, the stick right
+              J.state(0x1290, stick=(0x80, 0x20), triggers=(0x40, 0))]  # B, Start, Z, stick down, L
+
+    @bridge
+    def session():
+        j = J(chip, firmware("joybus_console"), firmware("joybus_controller"), clock_hz=8_000_000)
+        got = []
+        j.give(states[0])
+        got += [j.identify(), j.origin()]
+        j.give(states[1])
+        got.append(j.poll())
+        j.give(states[2])
+        got.append(j.poll(rumble=True))
+        j.give(J.state())  # the controller listens only with a state to give
+        got += [j.reset(), j.transfer([0x01], 4)]
+        return got
+
+    got = await session()
+    await ClockCycles(dut.clk, 400)
+    trace.stop()
+    wire.cancel()
+    assert got == [J.IDENTITY, states[0] + [0, 0], states[1], states[2], J.IDENTITY, None], got
+    pulses = trace.low_pulses("si")
+    assert {b - a for a, b in pulses} == {8, 16, 24}, sorted({b - a for a, b in pulses})
+    gaps = [b[0] - a[1] for a, b in zip(pulses, pulses[1:])]
+    assert len([g for g in gaps if 24 < g < 400]) == 5 and {g for g in gaps if 24 < g < 400} == {40}, gaps
+    if sigrok.extra_available():
+        loopj, rows = "joybus:si=si", "joybus=command:command_data_byte:response_data_byte:error"
+        found = texts(trace.decode(loopj, rows, extra=True))
+        data = lambda bs: ["Data: 0x%02X" % b for b in bs]  # noqa: E731
+        want = (["Command: Info"] + data(J.IDENTITY) + ["Command: Read Origin"] + data(states[0] + [0, 0])
+                + ["Command: Short Poll"] + data([0x03, 0x00] + states[1])
+                + ["Command: Short Poll"] + data([0x03, 0x01] + states[2])
+                + ["Command: Reset"] + data(J.IDENTITY) + ["Command: Controller State", "Response timeout"])
+        assert found == want, found
+        gc, gc_rows = "gamecube:data=si", "gamecube=cmd:resp:warning"
+        found2 = texts(trace.decode(gc, gc_rows, extra=True))
+        probe = ["Standard Wired GC Controller with Rumble", "Rumble mode:OFF;Poll mode:3"]
+        want2 = (["PROBE"] + probe
+                 + ["ORIGIN", "Buttons:", "Analog X: 0", "Analog Y: 0", "C-Stick X: 0", "C-Stick Y: 0",
+                    "L:0", "R:0", "Origin X: 0", "Origin Y: 0"]
+                 + ["STATUS", "Mode: 0x03", "Rumble: OFF", "Buttons: A", "Analog X: 64", "Analog Y: 0",
+                    "C-Stick X: 0", "C-Stick Y: 0", "L:0", "R:0"]
+                 + ["STATUS", "Mode: 0x03", "Rumble: ON", "Buttons: BSZ", "Analog X: 0", "Analog Y: -96",
+                    "C-Stick X: 0", "C-Stick Y: 0", "L:64", "R:0"]
+                 + ["RESET"] + probe)
+        assert found2 == want2, found2
+        # The stick's 0xC0: its first bit, a 1, held low for 3 us, a 0.
+        a = next(a for a, _, text in trace.decode(loopj, rows, extra=True) if text == "Data: 0xC0")
+        flipped = trace.forced("si", a, a + 24, 0)
+        wrong = texts(flipped.decode(loopj, rows, extra=True))
+        k = found.index("Data: 0xC0")
+        assert wrong == found[:k] + ["Data: 0x40"] + found[k + 1:], wrong
+        wrong2 = texts(flipped.decode(gc, gc_rows, extra=True))
+        k = found2.index("Analog X: 64")
+        assert wrong2 == found2[:k] + ["Analog X: -64"] + found2[k + 1:], wrong2
+
+
 # --- Devices on the engines the chip already had ------------------------------
 #
 # A device's own protocol on top of a bus: no new firmware, only what the
