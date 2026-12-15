@@ -132,3 +132,18 @@ for _bad in [lambda: LegoPfTx.word(16, 0, 0), lambda: _l.send(0, 1, 0), lambda: 
     except ValueError as e:
         print("lego_pf error:", e)
 _show("lego_pf", _chip)
+
+# RC-MM: a frame of each length, one sent twice, and what is refused.
+_chip = _Recorder()
+_m = RcMmTx(_chip, _image)
+RcMmTx(_chip, _image, clock_hz=40_000_000)
+_m.send(0x9A5)
+_m.send(0x0E0123, bits=24, repeat=2)
+_m.send(0x8E0A1234, bits=32)
+print("rc_mm", RcMmTx.words(0xFFF), RcMmTx.words(0, bits=24), RcMmTx.words(0xFFFFFFFF, bits=32))
+for _bad in [(0, 16), (0x1000, 12), (1 << 24, 24), (-1, 32)]:
+    try:
+        RcMmTx.words(*_bad)
+    except ValueError as e:
+        print("rc_mm error:", _bad, e)
+_show("rc_mm", _chip)

@@ -5888,6 +5888,79 @@ async def test_lego_pf(dut):
         assert [t for t, _, _ in wrong] == [t for t, _, _ in found][1:], wrong
 
 
+@cocotb.test(timeout_time=2000, timeout_unit="ms")
+async def test_rc_mm(dut):
+    """RC-MM (Philips' remote protocol for multimedia remotes, keyboards
+    and mice) from the chip as the remote (rc_mm): a 12-bit keyboard code,
+    a 24-bit OEM code and a 32-bit code. The host gives each frame's length
+    and bits; the chip makes the 36 kHz carrier, lit a quarter of each
+    period, the header, each pair's mark and space, the last mark and the
+    frame period. On a 10 MHz clock (CLKDIV 69, 36.23 kHz; 278 at 40 MHz
+    gives 35.97 kHz). From the published description: the header 15
+    periods lit and 10 dark, each pair 6 lit and 10, 16, 22 or 28 dark, a
+    last mark of 6. IRMP is given the LED as a receiver module would report
+    it and must name RCMM12, RCMM24 and RCMM32 with their addresses and
+    commands. IRMP's RC-MM times (500 us for the header's mark, 230 us for
+    a pair's, 5% either way) were measured from a remote through a
+    receiver module, which lengthens each mark; the receiver here does the
+    same, holding its output for 3 periods after the carrier stops (a
+    mark 2.25 periods, 63 us, longer than sent: IRMP's 230 us for 167 us).
+    With the 1.5 periods of the other infrared tests IRMP misses the 24-bit
+    frame here: whether a mark is long enough for it then depends on where
+    its 50 us samples fall. Then a pair's mark in the 32-bit frame is
+    blanked out, and IRMP must no longer read that frame."""
+    await reset(dut)
+    trace = sigrok.Trace(dut, {"ir": ir_receiver(dut, 0, 828)})  # 3 carrier periods
+    led = pin_trace(dut, led=0)
+    chip = pe.Chip(sim_port(dut))
+
+    @bridge
+    def play():
+        tx = misc.RcMmTx(chip, firmware("rc_mm"))
+        tx.send(0x9A5)
+        tx.send(0x0E0123, bits=24)
+        tx.send(0x8E0A1234, bits=32)
+
+    await play()
+    await ClockCycles(dut.clk, 720_000)
+    trace.stop()
+    led.stop()
+    marks = ir_marks(led, "led", 276)  # 276 cycles: a period of 36.23 kHz
+    # Each frame: the header, a mark of 15 periods and 10 dark; each pair a
+    # mark of 6 and 10, 16, 22 or 28 dark; a last mark of 6. Every space is
+    # whole periods: one frame's marks start whole periods apart.
+    heads = [k for k, (_, n) in enumerate(marks) if n == 15]
+    assert len(heads) == 3, marks
+    values = []
+    for h, end in zip(heads, heads[1:] + [len(marks)]):
+        frame = marks[h:end]
+        assert all(n == 6 for _, n in frame[1:]), frame
+        dark = [(b[0] - a[0]) // 276 - a[1] for a, b in zip(frame, frame[1:])]
+        assert all((b[0] - a[0]) % 276 == 0 for a, b in zip(frame, frame[1:])), frame
+        assert dark[0] == 10 and all(d in (10, 16, 22, 28) for d in dark[1:]), dark
+        values.append((2 * len(dark[1:]), sum(((d - 10) // 6) << (2 * k) for k, d in enumerate(reversed(dark[1:])))))
+    assert values == [(12, 0x9A5), (24, 0x0E0123), (32, 0x8E0A1234)], values
+    # One length's frames start 1000 periods apart; a frame with more
+    # pairs than the one before starts 34 periods sooner for each.
+    firsts = [marks[h][0] for h in heads]
+    assert [b - a for a, b in zip(firsts, firsts[1:])] == [(1000 - 34 * 6) * 276, (1000 - 34 * 4) * 276], firsts
+    if sigrok.irmp_available():
+        decoder = "ir_irmp:polarity=active-high"
+        found = texts(trace.decode(decoder, extra=True))
+        # IRMP's 12-bit frame: a 4-bit address and 8 bits of command; its
+        # 24 and 32-bit frames: a 16-bit address, then a bit it leaves out
+        # (it takes it for a toggle bit) and the rest as the command.
+        want = ["Protocol: RCMM12 (38), Address 0x0009, Command: 0x00a5, Flags: -",
+                "Protocol: RCMM24 (37), Address 0x0e01, Command: 0x0023, Flags: -",
+                "Protocol: RCMM32 (36), Address 0x8e0a, Command: 0x1234, Flags: -"]
+        assert found == want, found
+        # The 32-bit frame's third pair's mark blanked out: that frame is
+        # not read; the others are.
+        a = marks[heads[2] + 3][0]
+        wrong = texts(trace.forced("ir", a, a + 6 * 276 + 828, 0).decode(decoder, extra=True))
+        assert wrong[:2] == want[:2] and want[2] not in wrong, wrong
+
+
 # --- Devices on the engines the chip already had ------------------------------
 #
 # A device's own protocol on top of a bus: no new firmware, only what the

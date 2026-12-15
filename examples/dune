@@ -685,3 +685,11 @@
   (with-stdout-to
    lego_pf.s
    (run %{dep:../bin/firmware_src.exe} lego_pf %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets rc_mm.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   rc_mm.s
+   (run %{dep:../bin/firmware_src.exe} rc_mm %{dep:../model/firmware.ml}))))

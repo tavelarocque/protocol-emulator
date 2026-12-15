@@ -468,3 +468,41 @@ class LegoPfTx:
         if address not in (0, 1):
             raise ValueError("the address bit is 0 or 1")
         self._send(address, 1, channel, b, a)
+
+
+class RcMmTx:
+    """RC-MM infrared transmitter (rc_mm.hex), with its 36 kHz carrier lit a
+    quarter of each period: an IR LED on pin 0, lit when high. The firmware
+    makes the header, each pair's mark and space, the last mark, and the
+    frame period: frames of one length start 27.778 ms apart."""
+
+    FILL = 6  # Firmware.rc_mm_fill: the timeout vector
+    TIMEOUT = 131
+
+    def __init__(self, chip, image, clock_hz=10_000_000, carrier_hz=36_000):
+        self.chip = chip
+        clkdiv = (clock_hz + 2 * carrier_hz) // (4 * carrier_hz)  # a quarter of a period
+        chip.stop()
+        chip.load(image)
+        chip.configure(sideset_base=0, sideset_count=1, threshold=16, out_msb_first=True,
+                       timeout_vector=self.FILL, timeout=self.TIMEOUT, clkdiv=clkdiv)
+        chip.run()
+        chip.set_pin_modes({0: pe.PUSH_PULL})
+
+    @staticmethod
+    def words(value, bits=12):
+        """The TX words for one frame of [bits] (12, 24 or 32): the number of
+        bits, then the bits from the top of a word down."""
+        if bits not in (12, 24, 32):
+            raise ValueError("an RC-MM frame is 12, 24 or 32 bits")
+        if not 0 <= value < 1 << bits:
+            raise ValueError("the value does not fit its bits")
+        v = value << (32 - bits)
+        return [bits, v >> 16] + ([v & 0xFFFF] if bits > 16 else [])
+
+    def send(self, value, bits=12, repeat=1):
+        """Send the frame [repeat] times, 27.778 ms apart."""
+        w = self.words(value, bits)
+        for _ in range(repeat):
+            for v in w:
+                self.chip.push(v)

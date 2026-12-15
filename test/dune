@@ -714,3 +714,11 @@
   (with-stdout-to
    lego_pf.hex
    (run %{dep:../bin/firmware_hex.exe} lego_pf))))
+
+(rule
+ (targets rc_mm.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   rc_mm.hex
+   (run %{dep:../bin/firmware_hex.exe} rc_mm))))
