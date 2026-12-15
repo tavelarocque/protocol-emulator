@@ -387,6 +387,7 @@ Hardcaml RTL against the reference model.
 | TI HDQ (bq27000 battery fuel gauges) | the host and a gauge at once on one wire, the gauge's registers kept by its driver | 36 + 54 | a reader written from TI's bq27000 data sheet and HDQ application report; nicolas17's HDQ decoder |
 | SVI2 (serial VID interface 2.0, used by AMD processors) | the processor and its voltage regulator at once, commands one way and telemetry the other, four threads | 53 + 52 + 58 + 36 | a reader written from a published regulator datasheet; himko9's SVI2 decoder |
 | WCH RVSWD (the two-wire debug interface of CH32V RISC-V microcontrollers) | the debug probe and the chip's debug module at once, reads and writes of its registers both ways on one data wire, four threads | 61 + 31 + 61 + 50 | a reader written from ch32fun's bit-banged probe (minichlink), as no specification is published; perigoso's RVSWD decoder |
+| KeeLoq (code hopping, as the Microchip HCS300 and HCS301 encoders send it) | the encoder: the KeeLoq cipher computed on the chip, 528 rounds with the key in a thread of its own, and the 66-bit code word sent as pulse-width modulation, four threads | 93 + 38 + 35 + 41 | KeeLoq and a reader written from the HCS301 data sheet; two KeeLoq decoders: sigrok's from pull request #116, and RoganDawes's, which decrypts each hopping code |
 
 The "checked against" models are other people's wherever one exists. For
 SWD, PS/2 and CAN the device model is written here from the standard, so

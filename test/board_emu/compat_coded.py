@@ -90,3 +90,28 @@ for _bad in [lambda: Fdxb.words(1024, 0), lambda: Fdxb.words(0, 1 << 38), lambda
         _bad()
     except ValueError as e:
         print("fdxb error:", e)
+
+# KeeLoq: the four threads set up with a key, three code words, the cipher
+# against the published test vector both ways, a key by normal learning, a
+# code word's words, and what is refused.
+_chip = _FdxbRecorder()
+_kl = KeeLoq(_chip, _image, _image, _image, _image, 0x5CEC6701B79FD949)
+_kl.send(0x5A1C2E5, 0b0010, 5)
+_kl.send(0x5A1C2E5, 0b0010, 6, rpt=True)
+_kl.send(0x0000001, 0b1111, 0xFFFF, disc=0x3FF, ovr=3, vlow=True)
+_kl.flush()
+KeeLoq(_chip, _image, _image, _image, _image, (1 << 64) - 1, clock_hz=10_000_000, te_us=200)
+_show("keeloq", _chip)
+print("keeloq vector", hex(KeeLoq.encrypt(0xF741E2DB, 0x5CEC6701B79FD949)),
+      hex(KeeLoq.decrypt(0xE44F4CDF, 0x5CEC6701B79FD949)))
+print("keeloq normal key", hex(KeeLoq.normal_key(0x5A1C2E5, 0x0123456789ABCDEF)))
+print("keeloq words", KeeLoq.words(0xFFFFFFF, 0b1001, 0x1234, vlow=True, rpt=True),
+      hex(KeeLoq.plaintext(0b0101, 0xBEEF, 0x2A5, ovr=1)))
+for _bad in [lambda: KeeLoq.words(1 << 28, 0, 0), lambda: KeeLoq.plaintext(16, 0, 0),
+             lambda: KeeLoq.plaintext(0, 0x10000, 0), lambda: KeeLoq.plaintext(0, 0, 1024),
+             lambda: KeeLoq(_chip, _image, _image, _image, _image, 1 << 64),
+             lambda: KeeLoq(_chip, _image, _image, _image, _image, 0, clock_hz=1_000, te_us=400)]:
+    try:
+        _bad()
+    except ValueError as e:
+        print("keeloq error:", e)

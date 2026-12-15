@@ -293,3 +293,132 @@ class Fdxb:
                 self.bad += 1
             self._cur = []
         return out
+
+
+class KeeLoq:
+    """KeeLoq code hopping as the Microchip HCS300 and HCS301 encoders send
+    it (data sheet DS21143), with the cipher computed on the chip, on four
+    threads: keeloq_cipher.hex (thread 0) and keeloq_low.hex (thread 3)
+    hold the cipher's state and keeloq_key.hex (thread 2) the 64-bit key,
+    and keeloq_tx.hex (thread 1, chained to thread 0) sends each code word
+    on pin 6 for an RF or IR transmitter: a preamble of 12 pulses, a header
+    of 10 TE low, 66 bits bit 0 first (the 32-bit hopping code, the 28-bit
+    serial number, the buttons S3 S0 S1 S2, VLOW and RPT; a 1 is 1 TE high
+    and 2 low, a 0 2 high and 1 low) and a guard time of 39 TE. TE is
+    [te_us] (400 us, the encoder's BSL 00; 200 and 100 are the others), a
+    tick of TE / 16. The host gives the key once and, for each code word,
+    the synchronisation counter and the buttons; the chip encrypts (528
+    rounds in 0.48 ms at 40 MHz) and sends, code words following each
+    other with exactly the guard time between while the host keeps up.
+    Pins 0 to 5 carry the cipher's state between the threads, the key's
+    bits on pin 0 among them: connect nothing to them, and treat the chip
+    as an emulator of an encoder's signal, not a safe place for a key."""
+
+    START, DONE, KEY_DONE = 64, 66, 25  # Firmware.keeloq_cipher_start, _cipher_done, keeloq_key_done
+    NLF = 0x3A5C742E
+
+    def __init__(self, chip, cipher_image, tx_image, key_image, low_image, key,
+                 clock_hz=40_000_000, te_us=400):
+        clkdiv = (clock_hz * te_us + 8_000_000) // 16_000_000
+        if not 1 <= clkdiv <= 65535 or abs(clock_hz * te_us - 16_000_000 * clkdiv) * 100 > clock_hz * te_us:
+            raise ValueError("no clock divider gives a TE of %d us within 1%% at %d Hz" % (te_us, clock_hz))
+        if not 0 <= key < 1 << 64:
+            raise ValueError("a key is 64 bits")
+        self.chip = chip
+        chip.stop()
+        for thread, image in ((0, cipher_image), (1, tx_image), (2, key_image), (3, low_image)):
+            chip.load(image, threads=(thread,))
+        chip.configure(thread=0, start=self.START, out_base=5, out_count=1, set_base=5, in_base=1,
+                       threshold=16, timeout_vector=self.DONE)
+        _thread_crc(chip, 0, 1, 0)  # a parity bit
+        chip.configure(thread=1, set_base=6, threshold=16, clkdiv=clkdiv)
+        chip.configure(thread=2, threshold=16, timeout_vector=self.KEY_DONE)
+        _thread_crc(chip, 2, 0x80000000, 0)  # it only shifts: 16 bits collected
+        chip.configure(thread=3, out_base=1, out_count=2, set_base=3, set_count=2, in_base=5,
+                       threshold=16)
+        # The threads read each other's pins back: those must drive before
+        # they start. RF drives once thread 1 has put it low.
+        inner = {pin: pe.PUSH_PULL for pin in range(6)}
+        chip.set_pin_modes(inner)
+        chip.run(threads=(0, 1, 2, 3), chain=True)
+        while chip.status(thread=1)["pc"] == 0:
+            pass
+        inner[6] = pe.PUSH_PULL
+        chip.set_pin_modes(inner)
+        for w in self.key_words(key):
+            chip.push(w, thread=2)
+
+    @classmethod
+    def encrypt(cls, plaintext, key):
+        """KeeLoq: 528 rounds of a 32-bit nonlinear feedback shift
+        register, the key's bit n mod 64 added in round n."""
+        x = plaintext
+        for n in range(528):
+            f = (cls.NLF >> (((x >> 1) & 1) | ((x >> 8) & 2) | ((x >> 18) & 4) | ((x >> 23) & 8)
+                             | ((x >> 27) & 16))) & 1
+            x = (x >> 1) | ((f ^ (x >> 16) ^ x ^ (key >> (n & 63))) & 1) << 31
+        return x
+
+    @classmethod
+    def decrypt(cls, ciphertext, key):
+        x = ciphertext
+        for n in range(527, -1, -1):
+            f = (cls.NLF >> ((x & 1) | ((x >> 7) & 2) | ((x >> 17) & 4) | ((x >> 22) & 8)
+                             | ((x >> 26) & 16))) & 1
+            x = ((x << 1) & 0xFFFFFFFF) | ((f ^ (x >> 31) ^ (x >> 15) ^ (key >> (n & 63))) & 1)
+        return x
+
+    @classmethod
+    def normal_key(cls, serial, manufacturer_key):
+        """An encoder's key by normal learning, as receivers work it out:
+        the serial number with 0010 in its top four bits, then with 0110,
+        decrypted with the manufacturer's key, give the low and high
+        halves."""
+        serial &= 0xFFFFFFF
+        return (cls.decrypt(serial | 0x60000000, manufacturer_key) << 32
+                | cls.decrypt(serial | 0x20000000, manufacturer_key))
+
+    @staticmethod
+    def key_words(key):
+        """The key's four TX words for thread 2: bits 31-16, 47-32, 63-48,
+        then 15-0."""
+        return [(key >> (16 * k)) & 0xFFFF for k in (1, 2, 3, 0)]
+
+    @staticmethod
+    def plaintext(buttons, counter, disc, ovr=0):
+        """The hopping code before encryption: S2 S1 S0 S3 in bits 31-28,
+        the overflow bits, the 10-bit discrimination value and the 16-bit
+        synchronisation counter. [buttons] has S0 in bit 0 to S3 in bit 3."""
+        if not 0 <= buttons < 16 or not 0 <= counter < 0x10000 or not 0 <= disc < 1024 or not 0 <= ovr < 4:
+            raise ValueError("buttons are 4 bits, the counter 16, the discrimination value 10, OVR 2")
+        s = [(buttons >> k) & 1 for k in range(4)]
+        return ((s[2] << 31) | (s[1] << 30) | (s[0] << 29) | (s[3] << 28) | (ovr << 26) | (disc << 16)
+                | counter)
+
+    @classmethod
+    def words(cls, serial, buttons, counter, disc=None, ovr=0, vlow=False, rpt=False):
+        """A code word's TX words: four for thread 0 (the plaintext's bits
+        31-16, the serial number's bits 15-0, its bits 27-16 with S3 S0 S1
+        S2 in bits 12-15, VLOW and RPT) and one for thread 3 (the
+        plaintext's bits 15-0). The discrimination value is the serial
+        number's low 10 bits unless given, as the data sheet suggests."""
+        if not 0 <= serial < 1 << 28:
+            raise ValueError("a serial number is 28 bits")
+        p = cls.plaintext(buttons, counter, serial & 0x3FF if disc is None else disc, ovr)
+        s = [(buttons >> k) & 1 for k in range(4)]
+        fixed = (serial >> 16) | (s[3] << 12) | (s[0] << 13) | (s[1] << 14) | (s[2] << 15)
+        return [p >> 16, serial & 0xFFFF, fixed, int(vlow) | (int(rpt) << 1)], [p & 0xFFFF]
+
+    def send(self, serial, buttons, counter, disc=None, ovr=0, vlow=False, rpt=False):
+        """One code word. Thread 0's four words go before thread 3's one,
+        so the cipher thread has them all when the code word is ready."""
+        first, last = self.words(serial, buttons, counter, disc, ovr, vlow, rpt)
+        for w in first:
+            self.chip.push(w)
+        for w in last:
+            self.chip.push(w, thread=3)
+
+    def flush(self):
+        """Return once the chip has taken every code word to send."""
+        while self.chip.status(thread=0)["tx_level"] or self.chip.status(thread=3)["tx_level"]:
+            pass

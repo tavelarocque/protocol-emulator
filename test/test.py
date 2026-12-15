@@ -6666,6 +6666,124 @@ async def test_rvswd(dut):
         assert want[62 + 1 + 52 + 4] == "DATA TARGET 0x004c0382", want[62:125]
         assert wrong == [swap.get(i, t) for i, t in enumerate(want)], wrong
 
+@cocotb.test(timeout_time=1500, timeout_unit="ms")
+async def test_keeloq(dut):
+    """KeeLoq code hopping as the Microchip HCS301 encoder sends it (data
+    sheet DS21143), with the cipher computed on the chip, on four threads:
+    the high half of the cipher's state and each round's new bit (thread
+    0), the low half and the count of rounds (thread 3) and the 64-bit key
+    (thread 2), which show each other the state on pins 0 to 5, 36 cycles a
+    round; and the code word sender (thread 1, chained to thread 0) on pin
+    6. The chip is clocked at 1 MHz: the cipher threads at CLKDIV 1 (528
+    rounds in 19 ms; 0.48 ms at 40 MHz) and the sender with a 25 us tick
+    (CLKDIV 25; 1000 at 40 MHz), so TE is 400 us, BSL 00. The host gives
+    the key once, an encoder's key made by normal learning from a
+    manufacturer's key and the serial number, and four code words: the
+    synchronisation counter 5, 6, 7 and 8 with other buttons, VLOW once and
+    RPT once. The pin must be exactly the code words the host's own KeeLoq
+    gives, to the sample: 12 preamble pulses of 1 TE, a header of 10 TE,
+    each bit 1 TE high and 2 low or 2 high and 1 low, and 39 TE of guard
+    time between code words. The host's KeeLoq is checked against the
+    published test vector first.
+
+    Two KeeLoq decoders this project did not write read the pin. The one
+    from sigrok pull request 116 (by Andrea Orazi) gives each code word's
+    hopping code, serial number, each button bit, VLOW and RPT.
+    RoganDawes's gives the same and, given the manufacturer's key, works
+    out the encoder's key by normal learning and decrypts each hopping
+    code with a KeeLoq of its own: it must find the plaintext the host gave,
+    counter, discrimination value and buttons. It reports a code word at
+    the rising edge after it, so the fourth code word is there to close the
+    third. Then one bit of the second hopping code, a 1, is held high 1 TE
+    longer, which makes it a 0: both decoders must read that hopping code
+    with the bit cleared, and it no longer decrypts to the plaintext."""
+    K = coded.KeeLoq
+    assert K.encrypt(0xF741E2DB, 0x5CEC6701B79FD949) == 0xE44F4CDF
+    assert K.decrypt(0xE44F4CDF, 0x5CEC6701B79FD949) == 0xF741E2DB
+    await reset(dut, period_ps=1_000_000)
+    trace = sigrok.Trace(dut, {"rf": lambda: (int(dut.uio_out.value) & int(dut.uio_oe.value)) >> 6 & 1},
+                         clock_hz=1_000_000)
+    chip = pe.Chip(sim_port(dut))
+    mkey, serial = 0x5CEC6701B79FD949, 0x5A1C2E5
+    key = K.normal_key(serial, mkey)
+    words = [(0b0010, 5, False, False), (0b0010, 6, False, True), (0b1001, 7, True, False),
+             (0b0100, 8, False, False)]  # S3-S0, counter, VLOW, RPT
+    plains = [K.plaintext(b, c, serial & 0x3FF) for b, c, _, _ in words]
+    hops = [K.encrypt(p, key) for p in plains]
+
+    @bridge
+    def session():
+        kl = K(chip, firmware("keeloq_cipher"), firmware("keeloq_tx"), firmware("keeloq_key"),
+               firmware("keeloq_low"), key, clock_hz=1_000_000)
+        for b, c, vlow, rpt in words:
+            kl.send(serial, b, c, vlow=vlow, rpt=rpt)
+
+    await session()
+    # 12 + 66 rising edges a code word, then the last one's guard time.
+    while sum(v for _, v in trace.level("rf")) < 78 * len(words):
+        await ClockCycles(dut.clk, 10_000)
+    await ClockCycles(dut.clk, 20_000)
+    trace.stop()
+
+    def bits(hop, buttons, vlow, rpt):
+        s = [(buttons >> k) & 1 for k in range(4)]
+        return ([(hop >> i) & 1 for i in range(32)] + [(serial >> i) & 1 for i in range(28)]
+                + [s[3], s[0], s[1], s[2], int(vlow), int(rpt)])
+
+    te = 400  # samples of 1 us
+    want = []
+    for hop, (b, _, vlow, rpt) in zip(hops, words):
+        if want:
+            want[-1] += 39 * te  # the guard time
+        want += [te] * 23 + [10 * te]
+        for bit in bits(hop, b, vlow, rpt):
+            want += [te, 2 * te] if bit else [2 * te, te]
+    level = trace.level("rf")
+    changes = [t for t, v in level][next(i for i, (_, v) in enumerate(level) if v):]
+    got = [b - a for a, b in zip(changes, changes[1:])]
+    assert got == want[:-1], next((i, g, w) for i, (g, w) in enumerate(zip(got, want)) if g != w)
+    if sigrok.extra_available():
+        orazi, orazi_rows = "keyloq:pwm=rf", "keyloq=encryp_data:fixed_data"
+        rogan, rogan_rows = "keeloq:data=rf:mkey=%016x" % mkey, "keeloq=fields:decrypted"
+
+        def orazi_want(hops):
+            out = []
+            for hop, (b, _, vlow, rpt) in zip(hops, words):
+                s = [(b >> k) & 1 for k in range(4)]
+                out += ["0x%07X" % hop, "0x%07X" % serial, "S3 = %d" % s[3], "S0 = %d" % s[0],
+                        "S1 = %d" % s[1], "S2 = %d" % s[2], "Battery Low" if vlow else "Battery High",
+                        "Yes" if rpt else "No"]
+            return out
+
+        def rogan_want(hops, decrypted):
+            out = []
+            for hop, plain, (b, _, vlow, rpt) in list(zip(hops, decrypted, words))[:-1]:
+                s = [(b >> k) & 1 for k in range(4)]
+                out += ["Hop: 0x%08x" % hop, "Serial: %07x" % serial,
+                        "Buttons %x" % (s[3] | (s[0] << 1) | (s[1] << 2) | (s[2] << 3)),
+                        "Vlow: %d" % vlow, "Repeat: %d" % rpt, "Decrypted: 0x%08x" % plain]
+            return out
+
+        found = texts(trace.decode(orazi, orazi_rows, extra=True))
+        assert found == orazi_want(hops), found
+        found = texts(trace.decode(rogan, rogan_rows, extra=True))
+        assert found == rogan_want(hops, plains), found
+        # The second hopping code's lowest 1 held high from 1 TE to 2.
+        i = (hops[1] & -hops[1]).bit_length() - 1
+        rises = [t for t, v in level if v]
+        fall = rises[78 + 12 + i] + te
+        wrong = trace.forced("rf", fall, fall + te, 1)
+        bad = list(hops)
+        bad[1] &= ~(1 << i)
+        decrypted = list(plains)
+        decrypted[1] = K.decrypt(bad[1], key)
+        assert decrypted[1] != plains[1]
+        found = texts(wrong.decode(orazi, orazi_rows, extra=True))
+        assert found == orazi_want(bad), found
+        found = texts(wrong.decode(rogan, rogan_rows, extra=True))
+        assert found == rogan_want(bad, decrypted), found
+
+
 # --- Devices on the engines the chip already had ------------------------------
 #
 # A device's own protocol on top of a bus: no new firmware, only what the

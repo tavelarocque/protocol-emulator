@@ -842,3 +842,35 @@
   (with-stdout-to
    rvswd_dm_reply.hex
    (run %{dep:../bin/firmware_hex.exe} rvswd_dm_reply))))
+
+(rule
+ (targets keeloq_cipher.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   keeloq_cipher.hex
+   (run %{dep:../bin/firmware_hex.exe} keeloq_cipher))))
+
+(rule
+ (targets keeloq_tx.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   keeloq_tx.hex
+   (run %{dep:../bin/firmware_hex.exe} keeloq_tx))))
+
+(rule
+ (targets keeloq_key.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   keeloq_key.hex
+   (run %{dep:../bin/firmware_hex.exe} keeloq_key))))
+
+(rule
+ (targets keeloq_low.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   keeloq_low.hex
+   (run %{dep:../bin/firmware_hex.exe} keeloq_low))))

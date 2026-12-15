@@ -813,3 +813,35 @@
   (with-stdout-to
    rvswd_dm_reply.s
    (run %{dep:../bin/firmware_src.exe} rvswd_dm_reply %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets keeloq_cipher.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   keeloq_cipher.s
+   (run %{dep:../bin/firmware_src.exe} keeloq_cipher %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets keeloq_tx.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   keeloq_tx.s
+   (run %{dep:../bin/firmware_src.exe} keeloq_tx %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets keeloq_key.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   keeloq_key.s
+   (run %{dep:../bin/firmware_src.exe} keeloq_key %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets keeloq_low.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   keeloq_low.s
+   (run %{dep:../bin/firmware_src.exe} keeloq_low %{dep:../model/firmware.ml}))))

@@ -10641,6 +10641,406 @@ let rvswd_header address ~write =
   (a lsl 1) lor (Int.popcount a land 1)
 ;;
 
+(* KeeLoq code hopping, as the Microchip HCS300 and HCS301 encoders send
+   it (data sheet DS21143): the chip computes the KeeLoq cipher itself and
+   sends each code word on one pin, as pulse-width modulation for an RF or
+   IR transmitter. Four threads: [keeloq_cipher] (thread 0) holds the high
+   half of the cipher's state and computes each round, [keeloq_tx] (thread
+   1, chained to thread 0) sends code words, [keeloq_key] (thread 2) holds
+   the 64-bit key and gives one bit of it a round, and [keeloq_low]
+   (thread 3) holds the low half of the state, counts the rounds and starts
+   and stops the other two.
+
+   The cipher. KeeLoq is a 32-bit nonlinear feedback shift register: with
+   the state's bits t(n) .. t(n+31) at round n, the bit shifted in at the
+   top is t(n+32) = NLF(t(n+31), t(n+26), t(n+20), t(n+9), t(n+1)) xor
+   t(n+16) xor t(n) xor k(n mod 64), where NLF(a, b, c, d, e) is bit
+   16a+8b+4c+2d+e of 0x3A5C742E and k the key, bit 0 first. The plaintext
+   is t(0) .. t(31) and after 528 rounds the state t(528) .. t(559) is
+   the ciphertext.
+
+   A code word is 66 bits, sent bit 0 first: the 32-bit hopping code (the
+   ciphertext), the 28-bit serial number, the four button bits S3, S0, S1,
+   S2, VLOW (battery low) and RPT (a repeated transmission). The hopping
+   code's plaintext is, from bit 31 down, S2 S1 S0 S3, two overflow bits,
+   10 discrimination bits and the 16-bit synchronisation counter. On the
+   wire, with TE the basic pulse element: a preamble of 12 high pulses of
+   1 TE with 1 TE low between (23 TE), a header of 10 TE low, the 66 bits,
+   each 3 TE starting with a rising edge (1 TE high and 2 TE low for a 1, 2
+   TE high and 1 TE low for a 0), and a guard time of 39 TE low: 270 TE in
+   all. TE is 400 us with BSL set to 00 (833 bits a second), the time used
+   here; 200 and 100 us are the other settings.
+
+   Each round the threads show each other the state on pins, all in step at
+   the same CLKDIV, 36 cycles a round. [keeloq_low] puts t(n) on P1, t(n+1)
+   on P2 and t(n+9) on P3; [keeloq_key] puts k(n) on P0; [keeloq_cipher]
+   puts t(n+16) on P5, reads the four pins, finds t(n+20), t(n+26) and
+   t(n+31) in its own half with a tree of branches that leaves the 4 bits
+   of the NLF table for them, shifts those by t(n+1) and t(n+9), and adds
+   up the bit, t(n+16), k(n) and t(n) in its CRC register, set up as a
+   parity bit (polynomial 1). The new bit goes in at the top of its half;
+   [keeloq_low] takes t(n+16) from P5 in at the top of its own. The key
+   thread keeps the key in its OSR, X, Y and ISR, sends 16 bits out of the
+   OSR, collects them in its CRC register (polynomial 0x80000000, which
+   only shifts) and turns the four words round, so the key is the same
+   after every code word. [keeloq_low] raises RUN (P4) to start the 528
+   rounds, when the other two show they are ready (P5 and P0 high), and
+   lowers it after; the other two leave the round at once by the TIMEOUT 0
+   [wait] on it. Then [keeloq_low] sends the low half of the ciphertext a
+   bit at a time on P1, and [keeloq_cipher] gives the 66 bits to
+   [keeloq_tx] through the chain: the hopping code (two words), the two
+   words of serial number and buttons from the host, and VLOW and RPT
+   moved to bits 14 and 15. 528 rounds take 19 008 cycles, 0.48 ms at 40
+   MHz, while a code word takes 108 ms: the next one is ready long before,
+   and code words follow each other with exactly the guard time between.
+   P0 shows the key while the cipher runs: the chip emulates an encoder's
+   signal, and is not a secure place for a key.
+
+   [keeloq_tx] has a tick of TE / 16: 25 us (CLKDIV 1000 at 40 MHz) for TE
+   400 us. Between code words RF (P6) is low.
+
+   Pins: P0 the key's bit, P1 to P3 t(n), t(n+1), t(n+9), P4 RUN, P5 t(n+16)
+   (all push-pull, between the threads only), P6 RF out (push-pull).
+   Config: [keeloq_cipher_config], [keeloq_tx_config], [keeloq_key_config],
+   [keeloq_low_config]; threads 0, 2 and 3 at the same CLKDIV and started
+   together, CHAIN on.
+
+   Host protocol: thread 2: TX the key, once, as four words
+   ([keeloq_key_words]). For each code word ([keeloq_words]): thread 0, TX
+   the plaintext's bits 31-16, then the serial number's bits 15-0, then
+   its bits 27-16 with S3, S0, S1, S2 in bits 12-15, then VLOW (bit 0) and
+   RPT (bit 1); then thread 3, TX the plaintext's bits 15-0. The four words
+   to thread 0 must all be given before the one to thread 3. *)
+let keeloq_cipher =
+  {|
+round:  wait 1 pin 4 timeout    ; 0: RUN low: the 528 rounds are done
+        mov pins, isr           ; 1: t(n+16) to P5
+        mov osr, isr            ; 2
+        out null, 4             ; 3
+        out y, 1                ; 4: c = t(n+20)
+        jmp !y c0               ; 5
+        out null, 5             ; 6
+        out y, 1                ; 7: b = t(n+26)
+        jmp !y c1b0             ; 8
+        out null, 4             ; 9
+        out y, 1                ; 10: a = t(n+31)
+        jmp !y c1b1a0           ; 11
+        set y, 3                ; 12: the NLF table's bits for a b c = 1 1 1
+        jmp nlf                 ; 13
+c1b1a0: set y, 7                ; 12: 0 1 1
+        jmp nlf                 ; 13
+c1b0:   out null, 4             ; 9
+        out y, 1                ; 10
+        jmp !y c1b0a0           ; 11
+        set y, 5                ; 12: 1 0 1
+        jmp nlf                 ; 13
+c1b0a0: set y, 2                ; 12: 0 0 1
+        jmp nlf                 ; 13
+c0:     out null, 5             ; 6
+        out y, 1                ; 7
+        jmp !y c0b0             ; 8
+        out null, 4             ; 9
+        out y, 1                ; 10
+        jmp !y c0b1a0           ; 11
+        set y, 10               ; 12: 1 1 0
+        jmp nlf                 ; 13
+c0b1a0: set y, 4                ; 12: 0 1 0
+        jmp nlf                 ; 13
+c0b0:   out null, 4             ; 9
+        out y, 1                ; 10
+        jmp !y c0b0a0           ; 11
+        set y, 12               ; 12: 1 0 0
+        jmp nlf                 ; 13
+c0b0a0: set y, 14 [1]           ; 12, 13: 0 0 0
+nlf:    mov osr, y              ; 14
+        mov x, pins             ; 15: k(n), t(n), t(n+1), t(n+9) on P0-P3
+        set y, 4                ; 16
+        and y, x                ; 17
+        jmp !y e0               ; 18: e = t(n+1)
+        out null, 1             ; 19
+        jmp e1                  ; 20
+e0:     nop [1]                 ; 19, 20
+e1:     set y, 8                ; 21
+        and y, x                ; 22
+        jmp !y d0               ; 23: d = t(n+9)
+        out null, 2             ; 24
+        jmp d1                  ; 25
+d0:     nop [1]                 ; 24, 25
+d1:     mov crc, null           ; 26: the parity of what follows
+        out null, 1             ; 27: the NLF bit
+        mov osr, isr
+        out null, 1             ; 29: t(n+16)
+        mov osr, x
+        out null, 1             ; 31: k(n)
+        out null, 1             ; 32: t(n)
+        mov y, crc              ; 33
+        in y, 1                 ; 34: t(n+32), in at the top
+        jmp round               ; 35
+        .align
+start:  set pins, 0             ; not ready
+        jmp next
+done:   set page, 1             ; the timeout vector: PAGE is 0
+        set pins, 0             ; not ready
+        mov y, isr              ; the hopping code's bits 31-16
+        mov isr, null
+low:    in pins, 1 [1]          ; its bits 15-0, from [keeloq_low] on P1
+        jmp !isrf low
+        push
+        in y, 16
+        push
+        pull                    ; the serial number's bits 15-0
+        mov x, osr
+        in x, 16
+        push
+        pull                    ; its bits 27-16 and the buttons
+        mov x, osr
+        in x, 16
+        push
+        pull                    ; VLOW and RPT
+        out x, 2
+        in null, 14
+        in x, 2
+        push                    ; in bits 14 and 15
+next:   pull                    ; the next plaintext's bits 31-16
+        mov isr, osr
+        set pins, 1             ; ready
+        set page, 0
+        wait 1 pin 4
+        jmp round
+|}
+;;
+
+(* Where [keeloq_cipher] starts, in its second page, and its timeout
+   vector. *)
+let keeloq_cipher_start = Asm.label keeloq_cipher "start"
+let keeloq_cipher_done = Asm.label keeloq_cipher "done"
+
+let keeloq_cipher_config ~clkdiv =
+  { Isa.Thread_config.default with
+    start = keeloq_cipher_start
+  ; out_base = 5
+  ; out_count = 1
+  ; set_base = 5
+  ; set_count = 1
+  ; in_base = 1
+  ; threshold = 16
+  ; timeout_vector = keeloq_cipher_done
+  ; timeout = 0
+  ; crc_poly = 1
+  ; crc_init = 0
+  ; clkdiv
+  }
+;;
+
+(* The code word sender: see [keeloq_cipher]. A tick is TE / 16. X holds
+   the bit being sent, Y counts the words still to come. *)
+let keeloq_tx =
+  {|
+        set pins, 0             ; RF off
+next:   pull                    ; the hopping code's bits 15-0: waits between code words
+        set y, 4                ; four words to follow
+        set x, 11
+pre:    set pins, 1 [15]        ; the preamble: 12 pulses of 1 TE high...
+        set pins, 0 [14]
+        jmp x-- pre             ; ...and 1 TE low
+        set x, 7                ; the header: 10 TE low in all
+hdr:    nop [15]
+        jmp x-- hdr
+        out x, 1                ; bit 0
+        nop [5]
+bit:    set pins, 1 [14]        ; 0: a bit starts by rising
+        jmp !x zero             ; 15
+        set pins, 0 [15]        ; 16: a 1: 1 TE high, 2 TE low
+        jmp low                 ; 32
+zero:   nop [15]                ; 16
+        set pins, 0             ; 32: a 0: 2 TE high, 1 TE low
+low:    jmp !osre have          ; 33
+        jmp y-- more            ; 34
+        set x, 18               ; 35: the 66 bits sent: the guard time
+guard:  nop [15]
+        nop [15]
+        jmp x-- guard
+        nop [4]
+        jmp next                ; 39 TE low before the next preamble
+more:   pull                    ; 35: the next word
+        jmp !y last             ; 36
+        out x, 1                ; 37
+        nop [8]
+        jmp bit                 ; 47
+last:   out null, 14            ; 37: VLOW and RPT are in bits 14 and 15
+        out x, 1                ; 38
+        nop [7]
+        jmp bit                 ; 47
+have:   out x, 1                ; 34
+        nop [11]
+        jmp bit                 ; 47
+|}
+;;
+
+let keeloq_tx_config ~clkdiv =
+  { Isa.Thread_config.default with set_base = 6; set_count = 1; threshold = 16; clkdiv }
+;;
+
+(* The key ring: see [keeloq_cipher]. The OSR holds the key word being
+   sent, X, Y and the ISR the next three. *)
+let keeloq_key =
+  {|
+        set pins, 0             ; not ready
+        pull                    ; key bits 31-16
+        mov x, osr
+        pull                    ; 47-32
+        mov y, osr
+        pull                    ; 63-48
+        mov isr, osr
+        pull                    ; 15-0
+ready:  mov crc, null
+        set pins, 1             ; ready
+        wait 1 pin 4
+round:  wait 1 pin 4 timeout    ; RUN low: the 528 rounds are done
+        out pins, 1             ; k(n)
+        jmp !osre hold
+        mov osr, x              ; 16 bits sent: the next word...
+        mov x, y
+        mov y, isr
+        mov isr, crc
+        mov isr, crc            ; ...and the word sent, collected, to the back
+        mov crc, null
+        jmp pad
+hold:   nop [6]
+pad:    nop [15]
+        nop [8]
+        jmp round
+done:   set pins, 0             ; the timeout vector: not ready
+        mov crc, null
+back:   out null, 1             ; 528 is 16 more than 8 times 64: turn the
+        jmp !osre back          ; words one back
+        mov osr, isr
+        mov isr, y
+        mov y, x
+        mov x, crc
+        mov x, crc
+        jmp ready
+|}
+;;
+
+let keeloq_key_done = Asm.label keeloq_key "done"
+
+let keeloq_key_config ~clkdiv =
+  { Isa.Thread_config.default with
+    out_base = 0
+  ; set_base = 0
+  ; set_count = 1
+  ; threshold = 16
+  ; timeout_vector = keeloq_key_done
+  ; timeout = 0
+  ; crc_poly = 0x80000000
+  ; crc_init = 0
+  ; clkdiv
+  }
+;;
+
+(* The low half of the state, and the rounds: see [keeloq_cipher]. Y
+   counts groups of 16 rounds, the ISR's count the rounds in a group. *)
+let keeloq_low =
+  {|
+        set pins, 0             ; RUN low
+next:   mov isr, null
+        set y, 1
+        in y, 1
+        in null, 10
+        mov y, isr              ; 32: 33 groups of 16 rounds
+        pull                    ; the plaintext's bits 15-0
+        mov isr, osr
+        mov pins, isr           ; t(0), t(1)
+        mov osr, isr
+        out null, 9
+        out x, 1                ; t(9)
+        wait 1 pin 5            ; the cipher thread ready
+        wait 1 pin 0            ; the key thread ready
+        jmp !x go0
+        set pins, 3             ; RUN, and t(9)
+        jmp go
+go0:    set pins, 2 [1]
+go:     nop [15]
+        nop [3]
+round:  in pins, 1              ; t(n+16), from P5
+        mov pins, isr           ; t(n+1), t(n+2)
+        mov osr, isr
+        out null, 9
+        out x, 1
+        jmp !x zero
+        set pins, 3             ; t(n+10)
+        jmp count
+zero:   set pins, 2 [1]
+count:  jmp !isrf pad
+        mov isr, isr
+        jmp y-- pad2
+        set pins, 0 [8]         ; 528 rounds: RUN low
+send:   mov pins, isr           ; the ciphertext's bits 15-0, to P1
+        in null, 1
+        jmp !isrf send
+        jmp next
+pad:    nop [1]
+pad2:   nop [15]
+        nop [7]
+        jmp round
+|}
+;;
+
+let keeloq_low_config ~clkdiv =
+  { Isa.Thread_config.default with
+    out_base = 1
+  ; out_count = 2
+  ; set_base = 3
+  ; set_count = 2
+  ; in_base = 5
+  ; threshold = 16
+  ; clkdiv
+  }
+;;
+
+(* The key's TX words for [keeloq_key], key bit 0 first on the air:
+   bits 31-16, 47-32, 63-48, then 15-0. *)
+let keeloq_key_words (key : Int64.t) =
+  let w k = Int64.(to_int_exn (shift_right_logical key Int.(16 * k) land 0xFFFFL)) in
+  [ w 1; w 2; w 3; w 0 ]
+;;
+
+(* The plaintext of a hopping code: buttons S2 S1 S0 S3 in bits 31-28,
+   the overflow bits in 27-26, the discrimination value in 25-16 and the
+   synchronisation counter in 15-0. [buttons] is S3 S2 S1 S0 from bit 3 down
+   (S0 is bit 0). *)
+let keeloq_plaintext ?(ovr = 0) ~buttons ~disc counter =
+  assert (buttons >= 0 && buttons < 16 && ovr >= 0 && ovr < 4);
+  assert (disc >= 0 && disc < 1024 && counter >= 0 && counter < 0x10000);
+  let s k = (buttons lsr k) land 1 in
+  (s 2 lsl 31)
+  lor (s 1 lsl 30)
+  lor (s 0 lsl 29)
+  lor (s 3 lsl 28)
+  lor (ovr lsl 26)
+  lor (disc lsl 16)
+  lor counter
+;;
+
+(* A code word's TX words: four for thread 0, then one for thread 3. *)
+let keeloq_words ?(vlow = false) ?(rpt = false) ~serial ~buttons plaintext =
+  assert (serial >= 0 && serial < 1 lsl 28 && buttons >= 0 && buttons < 16);
+  assert (plaintext >= 0 && plaintext < 1 lsl 32);
+  let s k = (buttons lsr k) land 1 in
+  let b = Bool.to_int in
+  ( [ plaintext lsr 16
+    ; serial land 0xFFFF
+    ; (serial lsr 16)
+      lor (s 3 lsl 12)
+      lor (s 0 lsl 13)
+      lor (s 1 lsl 14)
+      lor (s 2 lsl 15)
+    ; b vlow lor (b rpt lsl 1)
+    ]
+  , [ plaintext land 0xFFFF ] )
+;;
+
 (* FrSky PXX1: two chained threads, zero host CRC work.
    Thread 0 (pxx1_crc, clkdiv=0, out_msb_first=false, in_msb_first=true,
    threshold=16, crc_poly=0x8408, crc_init=0, CHAIN=1) forwards each payload
@@ -10844,6 +11244,10 @@ let all =
   ; "rvswd_probe_rx", rvswd_probe_rx
   ; "rvswd_dm", rvswd_dm
   ; "rvswd_dm_reply", rvswd_dm_reply
+  ; "keeloq_cipher", keeloq_cipher
+  ; "keeloq_tx", keeloq_tx
+  ; "keeloq_key", keeloq_key
+  ; "keeloq_low", keeloq_low
   ; "rc6_tx", rc6_tx
   ; "em4100_tx", em4100_tx
   ; "qi_tx", qi_tx

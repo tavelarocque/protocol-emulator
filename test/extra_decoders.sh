@@ -46,6 +46,11 @@
 #   rvswd            WCH RVSWD, the CH32V debug wires, by Rafael Silva
 #                    (perigoso): its repository's licence is BSD-3-Clause, its
 #                    pd.py says GPL-2.0 or later; fetched, never copied
+#   pr116            KeeLoq code words of the HCS300 and HCS301 (pull request
+#                    116, Andrea Orazi; GPL-2.0 or later)
+#   keeloq_rogan     KeeLoq code words, RoganDawes's keeloq-pd; no licence
+#                    file, the decoder's header says GPL-2.0 or later and its
+#                    cipher's WTFPL; fetched, never copied
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$HERE/extra_decoders"
@@ -94,6 +99,8 @@ fetch biss_gb16001 https://github.com/gb16001/pulseview-biss-c bdb4ef30208e7637f
 fetch hdq https://gist.github.com/16e7b51ae861cce6000aa5904826168d.git c8ead52192a9820347ea60ee7df3acd82563907f
 fetch svi2 https://github.com/himko9/libsigrokdecode 8a4af177cca205365c23e1da7e8b0418255e1f48
 fetch rvswd https://github.com/perigoso/sigrok-rvswd 5d2e1d5ba1e10e70fdef293bdcf3b7d6c976f8af
+fetch pr116 "$L" 8c5fccf584b7d54bbc00620adcacb538b89dd91a
+fetch keeloq_rogan https://github.com/RoganDawes/keeloq-pd 4820daeda672a0008a5dd6daca9a1a853dedd94f
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
@@ -143,6 +150,13 @@ copy_py timsens_biss_c "$SRC/biss_gb16001/decoders/timsens_biss_c"
 copy_py hdq "$SRC/hdq"
 copy_py svi2 "$SRC/svi2/decoders/svi2"
 copy_py rvswd "$SRC/rvswd"
+# Pull request 116's KeeLoq decoder is in a folder named keeloq but calls
+# itself keyloq, so it goes in a folder of that name; RoganDawes's calls
+# itself keeloq. Nothing in either is changed.
+copy_py keyloq "$SRC/pr116/decoders/keeloq"
+grep -q "id = 'keyloq'" "$OUT/keyloq/pd.py"
+copy_py keeloq "$SRC/keeloq_rogan"
+grep -q "id = 'keeloq'" "$OUT/keeloq/pd.py"
 
 # sigrok's IRMP decoder (ir_irmp) hands every sample to IRMP, a C library in
 # the same libsigrokdecode source, which the 0.5.3 package neither builds nor
