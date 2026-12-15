@@ -552,7 +552,7 @@ hold met at every corner with +4.45 ns slow setup slack and +0.094 ns fast
 hold slack, 6.37 mW typical power, 0 slew, capacitance, DRC, LVS and
 antenna violations, and the Tiny Tapeout precheck passing, laid out in
 about 80 to 105 minutes. Most
-chip-level tests clock the chip at 10 MHz; USB runs at 12 MHz, LFAST at
+chip-level tests clock the chip at 10 MHz; USB at 12 MHz, LFAST at
 25, Ethernet, ADAT, SWire and TM1637 at 40 and MVB at 48; KNX, SMPTE
 timecode, DCC, OpenTherm, ADB, Joybus, RailCom, Kaseikyo, Denon and
 Sharp, LEGO Power Functions, FDX-B, MFM, KeeLoq and Onkyo RI run below

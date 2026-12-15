@@ -693,7 +693,7 @@ tests, can one misreading pass every layer? Four rules answer it.
   SCL low for 7 core clocks; the SPI device with 8 clocks per SCK phase
   (625 kHz at 10 MHz).
 - **USB is a host engine, at 12 MHz, through a transceiver.** Low-speed
-  USB needs 8 clocks per bit, so the chip runs at 12 MHz for it (about 60 ns
+  USB needs 8 clocks per bit, so its test clocks the chip at 12 MHz (about 60 ns
   of slack). Firmware cannot release a push-pull pin, so it drives a USB 1.1
   transceiver rather than the wires. The chip cannot be a USB device a PC
   enumerates: the board's bit-banged host port is far too slow to answer

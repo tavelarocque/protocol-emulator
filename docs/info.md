@@ -2,7 +2,7 @@
 
 A protocol emulator: a small CPU whose instructions read pins, write pins
 and count cycles, so hardware protocols (UART, SPI, I2C and others) are
-implemented in firmware loaded after fabrication, instead of in fixed logic.
+implemented in firmware loaded at run time, instead of in fixed logic.
 The instruction set is PIO-style (one instruction per clock, a delay field
 on every instruction, shift registers feeding host FIFOs) with wait
 timeouts and native open-drain pins added. The full specification is in
