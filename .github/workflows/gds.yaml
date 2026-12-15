@@ -110,7 +110,11 @@ jobs:
 
       - name: Install iverilog and sigrok-cli
         # glib's and Python's headers: extra_decoders.sh builds the IRMP library with them
-        run: sudo apt-get update && sudo apt-get install -y iverilog sigrok-cli libglib2.0-dev python3-dev
+        # The runner image lists Microsoft's package source, which nothing here installs from;
+        # when it answered 403, apt-get update failed and took a gl_test shard with it (run 49309858352).
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
+          sudo apt-get update && sudo apt-get install -y iverilog sigrok-cli libglib2.0-dev python3-dev
 
       - name: Setup python
         uses: actions/setup-python@v6
@@ -196,7 +200,9 @@ jobs:
           echo "PDK_ROOT=$PWD" >> "$GITHUB_ENV"
 
       - name: Install iverilog and sigrok-cli
-        run: sudo apt-get update && sudo apt-get install -y iverilog sigrok-cli
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*  # see the gl_test job
+          sudo apt-get update && sudo apt-get install -y iverilog sigrok-cli
 
       - name: Setup python
         uses: actions/setup-python@v6

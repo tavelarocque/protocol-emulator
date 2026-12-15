@@ -2,9 +2,15 @@
 
 From the GDS build reports. Timing is checked at each build's target clock
 at the worst (slow, hot) corner: 50 MHz (20 ns) for the 6x4 builds, 40 MHz
-(25 ns) for v1.4 on the ttihp27a flow, and 50 MHz again from v2.0 on. The
-tests in this repository run the chip at 10 MHz for most protocols, 12 MHz
-for USB, 40 MHz for Ethernet, 48 MHz for MVB and 50 MHz for LFAST.
+(25 ns) for v1.4 on the ttihp27a flow, 50 MHz again from v2.0 to v2.4,
+and 40 MHz (25 ns) for v2.5's four threads. The tests in this repository
+run the chip at 10 MHz for most protocols, 12 MHz for USB, 25 MHz for
+LFAST, 40 MHz for Ethernet and 48 MHz for MVB. MVB's clock is above v2.5's
+target; static timing analysis of the v2.5 layout at 48 MHz meets it at
+every corner, with +0.29 ns of setup slack at the slow one (below).
+
+**Retired:** "timing closes at 50 MHz", claimed for v2.0 to v2.4. From
+v2.5 the claim is 40 MHz.
 
 | Design | Std cells | Utilisation (6x4; last seven rows 8x4) | Setup slack | Hold slack |
 |--------|-----------|-------------------|-------------|------------|
@@ -21,16 +27,18 @@ for USB, 40 MHz for Ethernet, 48 MHz for MVB and 50 MHz for LFAST.
 | Full chip v2.3 (adds the sampler's prescaler, pin shift and stuff-bit removal), 8x4, 20 ns target, first layout | 14,837, and 3 macros | 23.8% | +1.71 ns | +0.10 ns |
 | Full chip v2.3, laid out again with wider repair margins | 15,065, and 3 macros | 23.8% | +1.24 ns | +0.10 ns |
 | **Full chip v2.4** (adds 1-cycle bitwise ALU and mode-3 50 MHz RLE capture), 8x4, 20 ns target | 15,588, and 3 macros | 27.7% (18.5% stdcells) | +0.50 ns | +0.12 ns |
+| **Full chip v2.5** (four threads, each with its own program memory), 8x4, 25 ns target | 29,589, and 5 macros | 46.5% (36.4% stdcells) | +4.45 ns | +0.094 ns |
 
 The first v1.4 build missed 50 MHz by 0.14 ns on one path, at the slow
 corner only (1.08 V, 125 °C). The current build, the same logic with its
 registers named for the formal proofs, meets 50 MHz at every corner with
 1.19 ns to spare at the slow one. A 1.3 ns swing with no logic change is
 placement varying from one layout run to the next, so a margin of a
-nanosecond or so is thin, and v2.4's +0.50 ns is thinner. The chip declares
-10 MHz to Tiny Tapeout (`info.yaml`; 100 ns, about 80 ns of slack in every
-build); "timing closes at 50 MHz" means only what static timing analysis
-reports for the current layout. The 20 ns target was left as it was rather than relaxed to make the
+nanosecond or so is thin, and v2.4's +0.50 ns is thinner. Until v2.5 the
+chip declared 10 MHz to Tiny Tapeout (`info.yaml`; 100 ns, about 80 ns of
+slack in every build), and "timing closes at 50 MHz" meant only what static
+timing analysis reported for the layout; v2.5 declares the 40 MHz its
+layout targets. The 20 ns target was left as it was rather than relaxed to make the
 report clean, until the move to Tiny Tapeout's ttihp27a flow, the one the
 IHP shuttle uses. That flow's LibreLane (3.1.0.dev4) changed its default
 synthesis strategy from AREA 0 to DELAY 4, which buffers and duplicates
@@ -366,7 +374,51 @@ something a test has shown. The reports list 85 pins that drive more than
 the flow's target of eight loads (83 on v2.3), all of them the last
 buffers of the clock tree; no signoff check is made on it.
 
-## v2.5: the four-thread layout's signoff warnings
+## v2.5: four threads, at 25 ns
+
+v2.5 doubles the threads to four, each with its own 256-word program
+memory, so the chip holds five SRAM macros. v2.4's two-thread layout
+met 50 MHz with 0.50 ns to spare; the four-thread layout targets 25 ns
+(40 MHz), and `info.yaml` declares 40 MHz. From the CI run of commit 4081b16 (the
+`gds`, `precheck`, `gl_equiv`, `gl_test` and `gl_sdf` jobs, run
+49188340567) and the layout's `metrics.json`:
+
+| | v2.5 |
+|---|---|
+| Standard cells | 29,589, and 5 SRAM macros |
+| Flip-flops | 2,033 |
+| Utilisation | 46.5% (36.4% standard cells) |
+| Wire | 1.51 m |
+| Setup slack at a 25 ns target, slow / typical / fast | +4.45 / +5.85 / +6.36 ns |
+| Hold slack, fast / typical / slow | +0.094 / +0.270 / +0.574 ns |
+| Reported power | 6.37 mW |
+| Slew, capacitance and antenna violations; LVS and routing DRC errors | 0 |
+| Tiny Tapeout precheck | passes |
+| Netlist proven equal to the RTL (`gl_equiv`) | 2,713 signals: every output, every flip-flop and every input of the five memories |
+| cocotb suite on the gate-level netlist (`gl_test`) | 140 of 140 |
+| Netlist with the layout's cell delays (`gl_sdf`) | 11 of 11 at each of the three corners, each compiled for its own delays; 27,201 cells and 60,832 delay paths |
+| The gds job | about 80 minutes (105 on `repair-eco`) |
+
+**MVB's 48 MHz, checked on this layout.** The MVB test runs the chip at
+48 MHz, above the 40 MHz target. Static timing analysis of the same layout
+was run again at 20.833 ns with nothing else changed: the layout's own
+netlist, parasitics, libraries and SDC, in LibreLane 3.1.0.dev4's own
+container (workflow `sta48` on its own branch, run 49422804916, reading
+gds run 49309858352's logs). The SDC's input and output delays are 20% of
+the period, so they shrink with it. Run first at 25 ns, it gives the
+layout's own figures to the last digit.
+
+| Corner | Setup slack, 25 ns | Setup slack, 20.833 ns | Hold slack (both) |
+|---|---|---|---|
+| Slow (1.08 V, 125 C) | +4.4536 ns | +0.2866 ns | +0.5737 ns |
+| Typical (1.20 V, 25 C) | +5.8497 ns | +4.5996 ns | +0.2699 ns |
+| Fast (1.32 V, -40 C) | +6.3632 ns | +5.1131 ns | +0.0936 ns |
+
+48 MHz is met at every corner, by 0.29 ns at the slow one. That is a check
+of this layout, not a clock claimed: slack moves by about a nanosecond from
+one layout run to the next, so the claim stays 40 MHz.
+
+### The signoff warnings, and how they were cleared
 
 The first four-thread layout at a 25 ns target (commit e272808, built
 again unchanged as 3e1bfb6) left three warnings: sram3's data output
