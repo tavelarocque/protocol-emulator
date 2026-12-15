@@ -8310,6 +8310,265 @@ let railcom_decoder_word address =
   if address < 128 then address else ((0xC0 lor (address lsr 8)) lsl 8) lor (address land 0xFF)
 ;;
 
+(* Kaseikyo infrared transmitter (the Japanese 48-bit format of Panasonic,
+   Denon, JVC and others, also called the AEHA format), the carrier
+   included, so the pin drives an IR LED. The program makes the whole
+   frame from the fields: the leader, every bit, the parity nibble, the
+   check byte, the stop bit and the silence after it.
+
+   The format, as DecodeIR gives it for Panasonic,
+   {37k,432}<1,-1|1,-3>(8,-4,2:8,32:8,D:8,S:8,F:8,(D^S^F):8,1,-173)+, with
+   any maker code in place of 2 and 32 and the low nibble of the third
+   byte the parity nibble of DecodeIR's Kaseikyo entry. A unit is 432 us,
+   16 periods of the 37 kHz carrier (36.7 kHz in other descriptions). The
+   leader is 8 units lit and 4 dark; then 48 bits, least significant first, each a unit lit
+   and a unit dark for a 0 or three for a 1; then a unit lit (the stop
+   bit) and 173 units dark. The 48 bits are six bytes: the maker code (16
+   bits: 0x2002 is Panasonic's, sent as 0x02 then 0x20); the parity
+   nibble X, the exclusive-or of the maker code's four nibbles; the device
+   D (4 bits); the subdevice S and the function F (8 bits each); and the
+   check byte C, the exclusive-or of the three bytes before it (X and D
+   together, S, and F). A remote held down sends the frame again, each
+   173 units after the last one's stop bit.
+
+   Timing: a tick is half a carrier period, a unit 32 ticks, and every
+   burst and silence is a whole number of units: the frame is exact in
+   carrier periods. A burst alternates the LED every tick, starting lit.
+   The work between words (the next word, X, C) is done in the dark unit
+   at the end of a word's last bit, every path through it the same
+   length, and X during the leader's dark.
+
+   The chip works out X and C: X during the leader, from the maker code,
+   with [xor] on the code shifted down 8 and then 4 through the ISR, which
+   keeps it until the second word; C from the second word (X and D, S)
+   folded to a byte the same way and kept in the ISR's high byte, then
+   with F. Which word is being sent is the page: the maker code's bits in
+   page 0, the rest in page 1, the loops the same but for what they do at
+   the end of a word.
+
+   Pins: P0 = the LED, push-pull, high = lit (side-set). Config:
+   [kaseikyo_tx_config]: sideset_base 0, sideset_count 1; threshold 16;
+   shifts least significant bit first; CLKDIV makes a tick half a carrier
+   period: 135 for 37.04 kHz at 10 MHz (a unit then exactly 432 us), 27 at
+   2 MHz, 541 at 40 MHz (36.97 kHz).
+
+   Host protocol, three TX words a frame ([kaseikyo_tx_words]):
+     word 0 : the maker code, 16 bits
+     word 1 : the device in bits 7:4 and the subdevice in bits 15:8,
+              bits 3:0 zero (the chip puts X there)
+     word 2 : the function in bits 7:0, bits 15:8 zero (the chip puts C
+              there)
+   Word 0 is taken as the leader starts, word 1 and 2 at the end of the
+   word before, so all three should be in the FIFO before the frame
+   begins. *)
+let kaseikyo_tx =
+  {|
+        .side_set 1
+start:  pull                side 0        ; word 0: the maker code
+        set x, 31           side 0
+hm:     nop                 side 1        ; the leader: 8 units lit, 32 x 8 ticks
+        nop                 side 0
+        nop                 side 1
+        nop                 side 0
+        nop                 side 1
+        nop                 side 0
+        nop                 side 1
+        jmp x-- hm          side 0
+        mov x, osr          side 0        ; then 4 units dark, 128 ticks: t1
+        mov isr, x          side 0        ; t2: X, the exclusive-or of the
+        in null, 8          side 0        ; t3   maker code's nibbles: the
+        mov y, isr          side 0        ; t4   code shifted down 8
+        xor x, y            side 0        ; t5   (in the ISR), then 4
+        mov isr, x          side 0        ; t6
+        in null, 4          side 0        ; t7
+        mov y, isr          side 0        ; t8
+        xor x, y            side 0        ; t9
+        set y, 15           side 0        ; t10
+        and x, y            side 0        ; t11
+        mov isr, x          side 0        ; t12: X, kept in the ISR
+        set y, 27           side 0        ; t13
+hs:     jmp y-- hs          side 0 [3]    ; t14..t125
+        jmp b0              side 0 [2]    ; t126..t128
+b0:     out x, 1            side 1        ; a bit: a unit lit, t1
+        set y, 13           side 0        ; t2
+bm0:    nop                 side 1        ; t3..t30
+        jmp y-- bm0         side 0
+        nop                 side 1        ; t31
+        jmp !x z0           side 0        ; t32
+        set y, 30           side 0        ; a 1: two units more dark, s1
+o0:     jmp y-- o0          side 0 [1]    ; s2..s63
+        nop                 side 0        ; s64
+z0:     jmp !osre n0        side 0        ; the last unit dark: t1; bits left?
+        pull                side 0        ; t2: word 1, device and subdevice
+        mov y, osr          side 0        ; t3
+        mov x, isr          side 0        ; t4: X
+        or x, y             side 0        ; t5: bytes 2 and 3
+        mov osr, x          side 0        ; t6
+        mov isr, x          side 0        ; t7: the two folded into one
+        in null, 8          side 0        ; t8
+        mov y, isr          side 0        ; t9
+        xor y, x            side 0        ; t10: byte 2 ^ byte 3 in bits 7:0
+        mov isr, null       side 0        ; t11
+        in y, 8             side 0 [7]    ; t12..t19: kept in bits 15:8
+        set page, 1         side 0 [7]    ; t20..t27
+        jmp b1              side 0 [4]    ; t28..t32
+.page 0
+n0:     set y, 28           side 0        ; t2
+l0:     jmp y-- l0          side 0        ; t3..t31
+        jmp b0              side 0        ; t32
+
+.align
+b1:     out x, 1            side 1        ; page 1: the same bit, t1
+        set y, 13           side 0
+bm1:    nop                 side 1
+        jmp y-- bm1         side 0
+        nop                 side 1
+        jmp !x z1           side 0
+        set y, 30           side 0
+o1:     jmp y-- o1          side 0 [1]
+        nop                 side 0
+z1:     jmp !osre n1        side 0        ; t1
+        pull                side 0        ; t2: word 2, the function
+        mov y, osr          side 0        ; t3: F
+        mov x, isr          side 0        ; t4: (byte 2 ^ byte 3) << 8
+        mov isr, null       side 0        ; t5
+        in y, 8             side 0        ; t6
+        mov y, isr          side 0        ; t7: F << 8
+        xor x, y            side 0        ; t8: C, in bits 15:8
+        mov y, osr          side 0        ; t9
+        or x, y             side 0        ; t10: F, then C
+        mov osr, x          side 0 [7]    ; t11..t18
+        nop                 side 0 [5]    ; t19..t24
+        jmp b2              side 0 [7]    ; t25..t32
+n1:     set y, 28           side 0        ; t2
+l1:     jmp y-- l1          side 0        ; t3..t31
+        jmp b1              side 0        ; t32
+b2:     out x, 1            side 1        ; the last word's bits, t1
+        set y, 13           side 0
+bm2:    nop                 side 1
+        jmp y-- bm2         side 0
+        nop                 side 1
+        jmp !x z2           side 0
+        set y, 30           side 0
+o2:     jmp y-- o2          side 0 [1]
+        nop                 side 0
+z2:     set y, 29           side 0        ; t1
+l2:     jmp y-- l2          side 0        ; t2..t31
+        jmp !osre b2        side 0        ; t32: bits left?
+        set y, 13           side 1        ; the stop bit, a unit lit: t1
+        nop                 side 0        ; t2
+sm:     nop                 side 1        ; t3..t30
+        jmp y-- sm          side 0
+        nop                 side 1        ; t31
+        set y, 30           side 0        ; t32
+lo:     set x, 21           side 0        ; then 173 units dark, 5536 ticks to
+li:     jmp x-- li          side 0 [7]    ;   the next leader: 31 x 178 here,
+        jmp y-- lo          side 0        ;   8 + 8 below, and 2 at start
+        set page, 0         side 0 [7]
+        jmp start           side 0 [7]
+|}
+;;
+
+let kaseikyo_tx_config ~clkdiv =
+  { Isa.Thread_config.default with sideset_base = 0; sideset_count = 1; threshold = 16; clkdiv }
+;;
+
+(* A frame's TX words: the maker code (16 bits), the device (4 bits), the
+   subdevice and the function (8 bits each). The parity nibble and the
+   check byte are the chip's. *)
+let kaseikyo_tx_words ~maker ~device ~subdevice ~function_ =
+  assert (maker >= 0 && maker < 0x10000 && device >= 0 && device < 16);
+  assert (subdevice >= 0 && subdevice < 256 && function_ >= 0 && function_ < 256);
+  [ maker; (device lsl 4) lor (subdevice lsl 8); function_ ]
+;;
+
+(* Denon and Sharp infrared transmitter (one format, the two makers'
+   remotes differing in two bits), the carrier included, so the pin drives
+   an IR LED. The program makes both frames of a key press from one word:
+   every bit, the stop bits, the second frame with the command and extra
+   bits inverted, and the silences.
+
+   The format, as DecodeIR gives it: Denon
+   {38k,264}<1,-3|1,-7>(D:5,F:8,0:2,1,-165,D:5,~F:8,3:2,1,-165)+ and Sharp
+   the same with 1:2 and 2:2 for the extra bits. A unit is 264 us, 10
+   periods of the 38 kHz carrier. A frame is 15 bits, least significant
+   first, each a unit lit and three dark for a 0 or seven for a 1: the
+   address (5 bits), the command (8) and two extra bits (Denon 0, Sharp 1,
+   with the expansion bit first: the second, Sharp's check bit, is 0 in
+   the first frame and 1 in the second); then a unit lit (the stop bit)
+   and 165 units (43.6 ms) dark. Then the same again with the command and
+   the extra bits inverted, the address as it was. A frame takes 16 to
+   32 ms by its bits, so the second starts 60 to 75 ms after the first.
+   Either frame alone carries the key; a receiver checks one against the
+   other. A remote held down sends both again.
+
+   Timing: a tick is half a carrier period, a unit 20 ticks, and every
+   burst and silence is a whole number of units, exact in carrier periods.
+   The second frame is made on the chip: the word with bits 15:5
+   exclusive-ored (0xFFE0, from [not] of 31), kept in the ISR while the
+   first is sent; bit 15 is never sent. Which frame has ended is the
+   ISR's count: 0 after [mov isr] as a press starts, 16 after [in null,
+   16] as the second frame starts.
+
+   Pins: P0 = the LED, push-pull, high = lit (side-set). Config:
+   [denon_tx_config]: sideset_base 0, sideset_count 1; threshold 15 (a
+   frame's bits); shifts least significant bit first; CLKDIV makes a tick
+   half a carrier period: 132 for 37.88 kHz at 10 MHz (a unit then exactly
+   264 us), 33 at 2.5 MHz, 526 at 40 MHz (38.02 kHz).
+
+   Host protocol, one TX word a key press ([denon_tx_words]): the address
+   in bits 4:0, the command in bits 12:5, the extra bits in 14:13 (0 for
+   Denon, 1 for Sharp). It is taken as the first frame starts. *)
+let denon_tx =
+  {|
+        .side_set 1
+next:   pull                side 0        ; a key press: address, command, extra bits
+        mov x, osr          side 0
+        set y, 31           side 0
+        not y               side 0        ; 0xFFE0
+        xor x, y            side 0        ; the second frame: command and extra bits inverted
+        mov isr, x          side 0        ; kept; the ISR's count 0: the first frame
+bit:    out x, 1            side 1        ; a bit: a unit lit, t1
+        set y, 7            side 0        ; t2
+bm:     nop                 side 1        ; t3..t18
+        jmp y-- bm          side 0
+        nop                 side 1        ; t19
+        jmp !x zero         side 0        ; t20
+        set y, 18           side 0 [3]    ; a 1: four units more dark, s1..s4
+one:    jmp y-- one         side 0 [3]    ; s5..s80
+zero:   set y, 27           side 0 [1]    ; three units dark: t1, t2
+zl:     jmp y-- zl          side 0 [1]    ; t3..t58
+        nop                 side 0        ; t59
+        jmp !osre bit       side 0        ; t60: bits left?
+        set y, 7            side 1        ; the stop bit, a unit lit: t1
+        nop                 side 0        ; t2
+sm:     nop                 side 1        ; t3..t18
+        jmp y-- sm          side 0
+        nop                 side 1        ; t19
+        set y, 18           side 0        ; t20
+lo:     set x, 20           side 0 [3]    ; then 165 units dark, 3300 ticks to
+li:     jmp x-- li          side 0 [7]    ;   the next frame's first bit:
+        jmp y-- lo          side 0        ;   19 x 173 here, and 13 below
+        jmp !isrf again     side 0 [5]    ; the first frame?
+        jmp next            side 0        ; no: the next key press
+again:  mov osr, isr        side 0        ; yes: the second frame
+        in null, 16         side 0 [4]    ; the ISR full: the second frame
+        jmp bit             side 0
+|}
+;;
+
+let denon_tx_config ~clkdiv =
+  { Isa.Thread_config.default with sideset_base = 0; sideset_count = 1; threshold = 15; clkdiv }
+;;
+
+(* A key press's TX word: the address (5 bits), the command (8 bits) and
+   the extra bits (2 bits: 0 for Denon, 1 for Sharp). The second frame is
+   the chip's. *)
+let denon_tx_words ~address ~command ~extra =
+  assert (address >= 0 && address < 32 && command >= 0 && command < 256 && extra >= 0 && extra < 4);
+  [ address lor (command lsl 5) lor (extra lsl 13) ]
+;;
+
 (* FrSky PXX1: two chained threads, zero host CRC work.
    Thread 0 (pxx1_crc, clkdiv=0, out_msb_first=false, in_msb_first=true,
    threshold=16, crc_poly=0x8408, crc_init=0, CHAIN=1) forwards each payload
@@ -8494,6 +8753,8 @@ let all =
   ; "railcom_decoder", railcom_decoder
   ; "railcom_sender", railcom_sender
   ; "railcom_detector", railcom_detector
+  ; "kaseikyo_tx", kaseikyo_tx
+  ; "denon_tx", denon_tx
   ; "rc6_tx", rc6_tx
   ; "em4100_tx", em4100_tx
   ; "qi_tx", qi_tx

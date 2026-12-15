@@ -368,6 +368,8 @@ Hardcaml RTL against the reference model.
 | Joybus (N64 and GameCube controllers) | a console and a GameCube controller on one wire, one on each thread | 33 + 87 | two Joybus decoders: loopj's, and kipcode66's for the GameCube |
 | IEBus mode 2 (NEC, car audio) | a master and a unit on one bus, the unit's ACKs read by the master | 57 + 72 | a reader written from the IEBus rules; sigrok's IEBus decoder from pull request #106 |
 | RailCom (RCN-217, DCC's way back) | the whole system on four threads: a command station that makes the cutout, a locomotive decoder that answers in it, a detector that reads the answers | 77 + 246 + 106 + 142 | a reader written from RCN-210, RCN-211 and RCN-217; sigrok's DCC decoder from pull request #129, which reads RailCom too, and littleyoda's for the track |
+| Kaseikyo infrared (Panasonic's 48-bit format) | transmitter, 37 kHz carrier included: leader, parity nibble, check byte and every bit made on the chip | 112 | a receiver written from the published format; sigrok's IRMP decoder |
+| Denon and Sharp infrared | transmitter, 38 kHz carrier included: both frames of a key press, the second inverted, made on the chip from one word | 32 | a receiver written from the published format; sigrok's IRMP decoder |
 
 The "checked against" models are other people's wherever one exists. For
 SWD, PS/2 and CAN the device model is written here from the standard, so

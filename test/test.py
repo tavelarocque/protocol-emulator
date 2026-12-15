@@ -5671,6 +5671,151 @@ async def test_railcom(dut):
         assert "Invalid Byte" in wrong and "CV=145" not in wrong and wrong.count(ok) == 10, wrong
 
 
+def ir_bursts(trace, name, period):
+    """The bursts on the LED: (first rise, carrier periods), rises one
+    [period] apart belonging to one burst."""
+    rises = [t for t, v in trace.level(name) if v == 1][1:]  # [0]: before the pin drives
+    bursts = []
+    for a, b in zip([None] + rises, rises):
+        if a is not None and b - a == period:
+            bursts[-1][1] += 1
+        else:
+            bursts.append([b, 1])
+    return [tuple(x) for x in bursts]
+
+
+@cocotb.test(timeout_time=600, timeout_unit="ms")
+async def test_kaseikyo(dut):
+    """Kaseikyo, the 48-bit Japanese infrared format, with its 37 kHz
+    carrier as the LED is driven: a Panasonic TV's power key (maker code
+    0x2002, device 8, subdevice 0, function 0x3D), held for two frames.
+    The chip makes the leader, the parity nibble, the check byte (0xBD),
+    every bit and the 173 units dark after the stop bit; the host gives the
+    four fields. The chip is clocked at 2 MHz with a tick of half a
+    carrier period (CLKDIV 27: 37.04 kHz, a unit exactly 432 us; 135 at
+    10 MHz, 541 at 40 MHz). Every burst must be a whole number of units of
+    16 carrier periods and start where the published layout puts it. IRMP
+    (sigrok's ir_irmp) is given the LED as a receiver module would report
+    it, and must name KASEIKYO, the maker code as its address, and the
+    second frame as a repeat. IRMP's command is the device in bits 15:12
+    and the frame's bits 28 to 39 below it (the subdevice's high nibble,
+    then the function): 0x83D0. It keeps the subdevice's low nibble in
+    flag bits the decoder does not show, and it checks both the parity
+    nibble and the check byte. Then one burst of the function in the
+    first frame is blanked out: IRMP must find only the second frame, and
+    no longer as a repeat."""
+    clock_hz, period = 2_000_000, 54
+    await reset(dut, period_ps=500_000)
+    trace = sigrok.Trace(dut, {"ir": ir_receiver(dut, 0, 81)}, clock_hz=clock_hz)  # 1.5 carrier periods
+    led = pin_trace(dut, led=0)
+    chip = pe.Chip(sim_port(dut))
+    tx = misc.KaseikyoTx
+
+    @bridge
+    def play():
+        tx(chip, firmware("kaseikyo_tx"), clock_hz=clock_hz).send(tx.PANASONIC, 8, 0x00, 0x3D, repeat=2)
+
+    await play()
+    await ClockCycles(dut.clk, 380_000)
+    trace.stop()
+    led.stop()
+    # From the published layout: a leader of 8 units lit and 4 dark, then
+    # the bytes 02 20 80 00 3D BD least significant bit first, each bit a
+    # unit lit and one dark (0) or three (1), a stop bit, 173 units dark.
+    unit = 16 * period
+    frame, at = [(0, 8)], 12
+    for byte in (0x02, 0x20, 0x80, 0x00, 0x3D, 0xBD):
+        for k in range(8):
+            frame.append((at, 1))
+            at += 2 + 2 * ((byte >> k) & 1)
+    frame.append((at, 1))
+    length = at + 1 + 173
+    want = [(s, 16 * n) for s, n in frame] + [(s + length, 16 * n) for s, n in frame]
+    bursts = ir_bursts(led, "led", period)
+    t0 = bursts[0][0]
+    got = [((t - t0) // unit if (t - t0) % unit == 0 else (t - t0) / unit, n) for t, n in bursts]
+    assert got == want, got
+    if sigrok.irmp_available():
+        decoder = "ir_irmp:polarity=active-high"
+        found = texts(trace.decode(decoder, extra=True))
+        want = ["Protocol: KASEIKYO (5), Address 0x2002, Command: 0x83d0, Flags: -",
+                "Protocol: KASEIKYO (5), Address 0x2002, Command: 0x83d0, Flags: repeat"]
+        assert found == want, found
+        # The first frame's bit 32, the function's bit 0, a 1: its burst
+        # blanked out, as a receiver would see it.
+        start = t0 + frame[1 + 32][0] * unit
+        wrong = texts(trace.forced("ir", start, start + 2 * unit, 0).decode(decoder, extra=True))
+        assert wrong == want[:1], wrong
+
+
+@cocotb.test(timeout_time=800, timeout_unit="ms")
+async def test_denon_sharp(dut):
+    """Denon and Sharp infrared, 15-bit frames with their 38 kHz carrier as
+    the LED is driven: a Denon key (address 2, command 0xE1, extra bits 0)
+    held for two presses, then a Sharp key (address 1, command 0x11, extra
+    bits 1). The host gives one word a press; the chip sends each press as
+    two frames, the second with the command and the extra bits inverted,
+    each followed by 165 units dark, and makes every bit. The chip is
+    clocked at 2.5 MHz with a tick of half a carrier period (CLKDIV 33:
+    37.88 kHz, a unit of 10 periods exactly 264 us; 132 at 10 MHz, 526 at
+    40 MHz). Every burst must be a unit of 10 carrier periods and start
+    where the published layout puts it. IRMP (sigrok's ir_irmp) is given
+    the LED as a receiver module would report it and must find each press
+    once, the second as a repeat. IRMP reads this format most significant
+    bit first, against the published order: its address is the 5 bits
+    reversed (2 is 0x08, 1 is 0x10) and its command the command and the
+    extra bits reversed as 10 bits (0xE1 with 0 is 0x21C, 0x11 with 1 is
+    0x222). It calls both makers' frames DENON, and reports a press only
+    when the second frame is the first's inverse. Then one burst of the
+    first press's second frame is blanked out: IRMP must no longer find
+    that press."""
+    clock_hz, period = 2_500_000, 66
+    await reset(dut, period_ps=400_000)
+    trace = sigrok.Trace(dut, {"ir": ir_receiver(dut, 0, 99)}, clock_hz=clock_hz)  # 1.5 carrier periods
+    led = pin_trace(dut, led=0)
+    chip = pe.Chip(sim_port(dut))
+    presses = [(2, 0xE1, 0), (2, 0xE1, 0), (1, 0x11, 1)]
+
+    @bridge
+    def play():
+        tx = misc.DenonTx(chip, firmware("denon_tx"), clock_hz=clock_hz)
+        for address, command, extra in presses:
+            tx.send(address, command, extra)
+
+    await play()
+    # From the published layout: 15 bits least significant first, each a
+    # unit lit and three dark (0) or seven (1), a stop bit, 165 units dark;
+    # then the address again, the command and the extra bits inverted.
+    unit = 10 * period
+    frames = []
+    for address, command, extra in presses:
+        for word in (address | command << 5 | extra << 13, address | (~command & 0xFF) << 5 | (~extra & 3) << 13):
+            frames.append([4 + 4 * ((word >> k) & 1) for k in range(15)] + [1 + 165])
+    await ClockCycles(dut.clk, (sum(map(sum, frames)) - 160) * unit)
+    trace.stop()
+    led.stop()
+    want, at = [], 0
+    for f in frames:
+        for step in f:
+            want.append((at, 10))
+            at += step
+    bursts = ir_bursts(led, "led", period)
+    t0 = bursts[0][0]
+    got = [((t - t0) // unit if (t - t0) % unit == 0 else (t - t0) / unit, n) for t, n in bursts]
+    assert got == want, got
+    if sigrok.irmp_available():
+        decoder = "ir_irmp:polarity=active-high"
+        found = texts(trace.decode(decoder, extra=True))
+        want = ["Protocol: DENON (8), Address 0x0008, Command: 0x021c, Flags: -",
+                "Protocol: DENON (8), Address 0x0008, Command: 0x021c, Flags: repeat",
+                "Protocol: DENON (8), Address 0x0010, Command: 0x0222, Flags: -"]
+        assert found == want, found
+        # The first press's second frame: its third bit's burst blanked out.
+        start = t0 + sum(frames[0]) * unit + sum(frames[1][:2]) * unit
+        wrong = texts(trace.forced("ir", start, start + unit, 0).decode(decoder, extra=True))
+        assert wrong == [want[0], want[2]], wrong
+
+
 # --- Devices on the engines the chip already had ------------------------------
 #
 # A device's own protocol on top of a bus: no new firmware, only what the

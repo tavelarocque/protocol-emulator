@@ -661,3 +661,19 @@
   (with-stdout-to
    railcom_detector.s
    (run %{dep:../bin/firmware_src.exe} railcom_detector %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets kaseikyo_tx.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   kaseikyo_tx.s
+   (run %{dep:../bin/firmware_src.exe} kaseikyo_tx %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets denon_tx.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   denon_tx.s
+   (run %{dep:../bin/firmware_src.exe} denon_tx %{dep:../model/firmware.ml}))))

@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: © 2026 Tave La Rocque
 # SPDX-License-Identifier: Apache-2.0
 #
-# Drivers for Sony SIRC infrared remotes, SLE 4442 memory cards and TI's
-# BQ2022A (an SDQ part, on the 1-Wire engine). Each takes a Chip from
+# Drivers for Sony SIRC, Kaseikyo and Denon/Sharp infrared remotes, SLE
+# 4442 memory cards and TI's BQ2022A (an SDQ part, on the 1-Wire engine). Each takes a Chip from
 # protocol_emulator.py and a firmware image, as the drivers there do.
 #
 # A module of its own for the reason extra_protocols.py is one: the Pico's
@@ -342,3 +342,77 @@ class Joybus:
             raise ValueError("a state is 8 bytes")
         for w in self._pack(state):
             self.chip.push(w, thread=1)
+
+
+class KaseikyoTx:
+    """Kaseikyo infrared transmitter with carrier (kaseikyo_tx.hex), the
+    48-bit Japanese format of Panasonic, Denon, JVC and others: an IR LED
+    on pin 0, lit when high. The host gives the maker code, the device,
+    the subdevice and the function; the chip makes the leader, the parity
+    nibble, the check byte, every bit at 432 us a unit (16 carrier
+    periods) and the 173 units of silence after the frame."""
+
+    PANASONIC = 0x2002
+    DENON = 0x3254
+
+    def __init__(self, chip, image, clock_hz=10_000_000, carrier_hz=37_000):
+        self.chip = chip
+        clkdiv = (clock_hz + carrier_hz) // (2 * carrier_hz)  # half a carrier period
+        chip.stop()
+        chip.load(image)
+        chip.configure(sideset_base=0, sideset_count=1, threshold=16, clkdiv=clkdiv)
+        chip.run()  # pins reset high: the firmware turns the LED off before the pin drives it
+        chip.set_pin_modes({0: pe.PUSH_PULL})
+
+    @staticmethod
+    def words(maker, device, subdevice, function):
+        """The TX words for one frame: the 16-bit maker code, a 4-bit
+        device, an 8-bit subdevice and an 8-bit function."""
+        if not (0 <= maker <= 0xFFFF and 0 <= device < 16 and 0 <= subdevice < 256
+                and 0 <= function < 256):
+            raise ValueError("a field does not fit its bits")
+        return [maker, (device << 4) | (subdevice << 8), function]
+
+    def send(self, maker, device, subdevice, function, repeat=1):
+        """Send the frame [repeat] times, as a remote does while its key
+        is held; the three words of each go to the FIFO together."""
+        w = self.words(maker, device, subdevice, function)
+        for _ in range(repeat):
+            for v in w:
+                self.chip.push(v)
+
+
+class DenonTx:
+    """Denon and Sharp infrared transmitter with carrier (denon_tx.hex): an
+    IR LED on pin 0, lit when high. A key press is two 15-bit frames, the
+    second with the command and the extra bits inverted, each followed by
+    165 units (43.6 ms) dark, a unit being 264 us (10 carrier periods);
+    the host gives one word a press and the chip makes both frames."""
+
+    DENON, SHARP = 0, 1  # the extra bits
+
+    def __init__(self, chip, image, clock_hz=10_000_000, carrier_hz=38_000):
+        self.chip = chip
+        clkdiv = (clock_hz + carrier_hz) // (2 * carrier_hz)  # half a carrier period
+        chip.stop()
+        chip.load(image)
+        chip.configure(sideset_base=0, sideset_count=1, threshold=15, clkdiv=clkdiv)
+        chip.run()  # pins reset high: the firmware turns the LED off before the pin drives it
+        chip.set_pin_modes({0: pe.PUSH_PULL})
+
+    @staticmethod
+    def words(address, command, extra=0):
+        """The TX word for one key press: a 5-bit address, an 8-bit
+        command, and the extra bits (DENON 0 or SHARP 1; the second bit,
+        Sharp's check bit, must be 0: it marks the inverted frame)."""
+        if not (0 <= address < 32 and 0 <= command < 256 and extra in (0, 1)):
+            raise ValueError("a field does not fit its bits")
+        return [address | (command << 5) | (extra << 13)]
+
+    def send(self, address, command, extra=0, repeat=1):
+        """Send the key press [repeat] times, as a remote does while the
+        key is held."""
+        w = self.words(address, command, extra)
+        for _ in range(repeat):
+            for v in w:
+                self.chip.push(v)

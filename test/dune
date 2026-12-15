@@ -690,3 +690,19 @@
   (with-stdout-to
    railcom_detector.hex
    (run %{dep:../bin/firmware_hex.exe} railcom_detector))))
+
+(rule
+ (targets kaseikyo_tx.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   kaseikyo_tx.hex
+   (run %{dep:../bin/firmware_hex.exe} kaseikyo_tx))))
+
+(rule
+ (targets denon_tx.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   denon_tx.hex
+   (run %{dep:../bin/firmware_hex.exe} denon_tx))))

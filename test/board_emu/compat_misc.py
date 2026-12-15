@@ -89,3 +89,28 @@ for _bad in [lambda: Joybus.words([], 3), lambda: Joybus.words([0, 0, 0, 0, 0], 
     except ValueError as e:
         print("joybus error:", e)
 _show("joybus", _chip)
+
+# Kaseikyo and Denon/Sharp: a frame each, held for two, and what is refused.
+_chip = _Recorder()
+_k = KaseikyoTx(_chip, _image)
+KaseikyoTx(_chip, _image, clock_hz=40_000_000, carrier_hz=36_700)
+_k.send(KaseikyoTx.PANASONIC, 8, 0x00, 0x3D, repeat=2)
+print("kaseikyo", KaseikyoTx.words(KaseikyoTx.DENON, 1, 0xFF, 0x80), KaseikyoTx.words(0xFFFF, 15, 255, 255))
+for _bad in [(0x10000, 0, 0, 0), (0, 16, 0, 0), (0, 0, 256, 0), (0, 0, 0, -1)]:
+    try:
+        KaseikyoTx.words(*_bad)
+    except ValueError as e:
+        print("kaseikyo error:", _bad, e)
+_show("kaseikyo", _chip)
+_chip = _Recorder()
+_d = DenonTx(_chip, _image)
+DenonTx(_chip, _image, clock_hz=40_000_000)
+_d.send(2, 0xE1)
+_d.send(1, 0x11, DenonTx.SHARP, repeat=2)
+print("denon", DenonTx.words(31, 255, 1), DenonTx.words(0, 0))
+for _bad in [(32, 0, 0), (0, 256, 0), (0, 0, 2)]:
+    try:
+        DenonTx.words(*_bad)
+    except ValueError as e:
+        print("denon error:", _bad, e)
+_show("denon", _chip)
