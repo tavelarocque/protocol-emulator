@@ -115,3 +115,23 @@ for _bad in [lambda: KeeLoq.words(1 << 28, 0, 0), lambda: KeeLoq.plaintext(16, 0
         _bad()
     except ValueError as e:
         print("keeloq error:", e)
+
+# ADAT: two frames pushed in two calls (the nibbles short of a word kept),
+# a play, the rates, and what is refused.
+_chip = _Recorder()
+_chip.run = lambda threads=(0,), chain=False: _chip.log.append(("run", list(threads), chain))
+_x = AdatTx(_chip, _image, _image)
+AdatTx(_chip, _image, _image, rate=6_250)
+AdatTx(_chip, _image, _image, rate=1_000, clock_hz=10_240_000)
+_x.send([(1, [0, 0x7FFFFF, 0x800000, -1, 0x123456, 0xABCDEF, 1, 0x555555])])
+_x.send([(0xA, [0x111111 * (i + 1) for i in range(8)])])
+print("adat left", _x.left, AdatTx.nibbles(15, [-0x800000] * 8)[:8], len(AdatTx.words([(0, [0] * 8)] * 4)))
+_x.play([(3, [i << 16 for i in range(8)])] * 2)
+for _bad in [lambda: AdatTx.nibbles(16, [0] * 8), lambda: AdatTx.nibbles(0, [0] * 7),
+             lambda: AdatTx.nibbles(0, [0x1000000] + [0] * 7), lambda: _x.play([(0, [0] * 8)] * 84),
+             lambda: AdatTx(_chip, _image, _image, rate=48_000)]:
+    try:
+        _bad()
+    except ValueError as e:
+        print("adat error:", e)
+_show("adat", _chip)

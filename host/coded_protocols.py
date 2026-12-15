@@ -7,7 +7,9 @@
 # bytes, a letter's dots and dashes); the firmware adds the leaders,
 # parities, checksums and timing. The same codes can also be sent as
 # levels the host works out, on the burst and level senders
-# (more_protocols.IrTx, extra_protocols.Bitstream). Each takes a Chip from
+# (more_protocols.IrTx, extra_protocols.Bitstream). ADAT audio is here
+# too: the host gives the samples and the user bits, the firmware the
+# sync, the 1s between nibbles and the NRZI line. Each takes a Chip from
 # protocol_emulator.py and a firmware image, as the drivers there do.
 #
 # A module of its own for the reason more_protocols.py is one: the Pico's
@@ -422,3 +424,97 @@ class KeeLoq:
         """Return once the chip has taken every code word to send."""
         while self.chip.status(thread=0)["tx_level"] or self.chip.status(thread=3)["tx_level"]:
             pass
+
+
+class AdatTx:
+    """ADAT, the Alesis eight-channel digital audio interface (the
+    lightpipe bit stream), as its transmitter, on two chained threads:
+    adat_frame.hex on thread 0 builds each 256-bit frame (the sync, the
+    1s before the user bits and every nibble), adat_line.hex on thread 1
+    puts it on P0, NRZI coded, for an optical transmitter's input (a
+    TOTX177, say). A frame is eight 24-bit samples and four user bits.
+
+    A bit is 5 ticks, so the frame rate is the clock over 1280 x CLKDIV:
+    at 40 MHz, 31,250 Hz (CLKDIV 1), 15,625 Hz (2) or 6,250 Hz (5). Not
+    48 kHz: standard ADAT is 12.288 Mbit/s, which needs a clock of
+    61.44 MHz here, more than the chip is designed for. [rate] must be
+    one the clock gives exactly. A receiver that follows the stream's own
+    rate reads it; one that locks only to 48 kHz does not.
+
+    The host gives 49 nibbles a frame, four to a word: at 31,250 Hz
+    faster than the host port can push them, so play() puts up to 83
+    frames in the packet buffer. send() pushes them as they go, and the
+    host must keep up (77,000 words a second at 6,250 Hz). If the words
+    stop, the line stops inside a frame."""
+
+    MAX_PLAY = 83  # frames of 49 nibbles in the buffer's 1024 words
+
+    def __init__(self, chip, frame_image, line_image, rate=31_250, clock_hz=40_000_000):
+        bit = 1280 * rate
+        if rate <= 0 or clock_hz % bit or not 0 < clock_hz // bit < 65536:
+            raise ValueError("the clock must be a whole number of times 1280 x the frame rate")
+        clkdiv = clock_hz // bit
+        self.chip = chip
+        self.rate = rate
+        self.left = []  # nibbles short of a word, sent with the next frames
+        chip.stop()
+        chip.load(frame_image, threads=(0,))
+        chip.load(line_image, threads=(1,))
+        chip.configure(thread=0, threshold=16, out_msb_first=True, in_msb_first=True, auto=3)
+        chip.configure(thread=1, out_base=0, out_count=1, threshold=16, out_msb_first=True, auto=1,
+                       clkdiv=0 if clkdiv == 1 else clkdiv)
+        chip.run(threads=(0, 1), chain=True)
+        chip.set_pin_modes({0: pe.PUSH_PULL})  # after the run: the line starts low
+
+    @staticmethod
+    def nibbles(user, samples):
+        """A frame's 49 nibbles: the user bits (0 to 15), then each of the
+        eight samples (0 to 0xFFFFFF, or -0x800000 to -1 for a negative
+        two's complement sample), most significant nibble first."""
+        if not 0 <= user <= 15 or len(samples) != 8:
+            raise ValueError("a frame is four user bits and eight samples")
+        out = [user]
+        for s in samples:
+            if not -0x800000 <= s <= 0xFFFFFF:
+                raise ValueError("a sample is 24 bits")
+            s &= 0xFFFFFF
+            out += [(s >> (20 - 4 * k)) & 15 for k in range(6)]
+        return out
+
+    @staticmethod
+    def pack(nibbles):
+        """Nibbles four to a word, the first in bits 15-12."""
+        words = []
+        for i in range(0, len(nibbles), 4):
+            q = (list(nibbles[i:i + 4]) + [0, 0, 0])[:4]
+            words.append((q[0] << 12) | (q[1] << 8) | (q[2] << 4) | q[3])
+        return words
+
+    @classmethod
+    def words(cls, frames):
+        """The TX words for [frames], each (user bits, eight samples), the
+        last word filled out with 0s."""
+        return cls.pack([n for user, samples in frames for n in cls.nibbles(user, samples)])
+
+    def send(self, frames):
+        """Push [frames], each (user bits, eight samples), keeping any
+        nibbles short of a word for the next call."""
+        nib = self.left + [n for user, samples in frames for n in self.nibbles(user, samples)]
+        whole = len(nib) - len(nib) % 4
+        self.left = nib[whole:]
+        for w in self.pack(nib[:whole]):
+            self.chip.push(w)
+
+    def play(self, frames):
+        """Play up to 83 frames from the packet buffer into thread 0, so no
+        host has to keep up; returns at once. A play under way is cut
+        short."""
+        if not 0 < len(frames) <= self.MAX_PLAY:
+            raise ValueError("the buffer holds 1 to %d frames" % self.MAX_PLAY)
+        words = self.words(frames)
+        self.chip.write(pe.BUF_CTRL, 0)
+        self.chip.write(pe.BUF_PTR, 0)
+        self.chip.write_many([(pe.BUF_DATA, w) for w in words])
+        self.chip.write(pe.BUF_PTR, 0)
+        self.chip.write(pe.BUF_END, len(words) % pe.BUF_WORDS)
+        self.chip.write(pe.BUF_CTRL, 1)  # play into thread 0

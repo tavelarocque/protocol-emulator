@@ -845,3 +845,19 @@
   (with-stdout-to
    keeloq_low.s
    (run %{dep:../bin/firmware_src.exe} keeloq_low %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets adat_frame.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   adat_frame.s
+   (run %{dep:../bin/firmware_src.exe} adat_frame %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets adat_line.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   adat_line.s
+   (run %{dep:../bin/firmware_src.exe} adat_line %{dep:../model/firmware.ml}))))

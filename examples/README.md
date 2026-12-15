@@ -81,6 +81,7 @@ them, so they cannot drift.
 | [`svi2_cpu.s`](svi2_cpu.s), [`svi2_cpu_svt.s`](svi2_cpu_svt.s), [`svi2_vr.s`](svi2_vr.s), [`svi2_vr_svt.s`](svi2_vr_svt.s) | SVI2 processor (commands out, telemetry in) and voltage regulator (commands in, telemetry out), on one chip | 53 + 52 + 58 + 36 |
 | [`rvswd_probe.s`](rvswd_probe.s), [`rvswd_probe_rx.s`](rvswd_probe_rx.s), [`rvswd_dm.s`](rvswd_dm.s), [`rvswd_dm_reply.s`](rvswd_dm_reply.s) | WCH RVSWD debug probe (frames out, answers in) and a CH32V debug module (writes taken, reads answered), on one chip | 61 + 31 + 61 + 50 |
 | [`keeloq_cipher.s`](keeloq_cipher.s), [`keeloq_tx.s`](keeloq_tx.s), [`keeloq_key.s`](keeloq_key.s), [`keeloq_low.s`](keeloq_low.s) | KeeLoq code hopping encoder (HCS300, HCS301): the cipher computed on the chip and the code word sent | 93 + 38 + 35 + 41 |
+| [`adat_frame.s`](adat_frame.s), [`adat_line.s`](adat_line.s) | ADAT transmitter: the frames built on one thread, NRZI on the line on another | 63 + 5 |
 | [`rc6_tx.s`](rc6_tx.s) | RC-6 infrared transmitter, the whole frame made on the chip | 118 |
 | [`em4100_tx.s`](em4100_tx.s) | EM4100 tag, parities made on the chip | 119 |
 | [`qi_tx.s`](qi_tx.s) | Qi packets, framing and checksum made on the chip | 105 |

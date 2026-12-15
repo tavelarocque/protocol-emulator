@@ -51,6 +51,8 @@
 #   keeloq_rogan     KeeLoq code words, RoganDawes's keeloq-pd; no licence
 #                    file, the decoder's header says GPL-2.0 or later and its
 #                    cipher's WTFPL; fetched, never copied
+#   pr68             ADAT, the Alesis lightpipe bit stream (pull request 68,
+#                    Hans Baier; GPL-2.0-or-later)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$HERE/extra_decoders"
@@ -101,6 +103,7 @@ fetch svi2 https://github.com/himko9/libsigrokdecode 8a4af177cca205365c23e1da7e8
 fetch rvswd https://github.com/perigoso/sigrok-rvswd 5d2e1d5ba1e10e70fdef293bdcf3b7d6c976f8af
 fetch pr116 "$L" 8c5fccf584b7d54bbc00620adcacb538b89dd91a
 fetch keeloq_rogan https://github.com/RoganDawes/keeloq-pd 4820daeda672a0008a5dd6daca9a1a853dedd94f
+fetch pr68 "$L" 43e71773c441b6c9c920145075b9dbf243503d4c
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
@@ -157,6 +160,7 @@ copy_py keyloq "$SRC/pr116/decoders/keeloq"
 grep -q "id = 'keyloq'" "$OUT/keyloq/pd.py"
 copy_py keeloq "$SRC/keeloq_rogan"
 grep -q "id = 'keeloq'" "$OUT/keeloq/pd.py"
+copy_py adat "$SRC/pr68/decoders/adat"
 
 # sigrok's IRMP decoder (ir_irmp) hands every sample to IRMP, a C library in
 # the same libsigrokdecode source, which the 0.5.3 package neither builds nor

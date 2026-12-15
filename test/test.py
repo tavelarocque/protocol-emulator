@@ -6784,6 +6784,97 @@ async def test_keeloq(dut):
         assert found == rogan_want(bad, decrypted), found
 
 
+@cocotb.test(timeout_time=400, timeout_unit="ms")
+async def test_adat(dut):
+    """ADAT, the Alesis eight-channel digital audio interface (the
+    lightpipe bit stream), from the chip as its transmitter on two chained
+    threads: adat_frame (thread 0) builds each 256-bit frame from the
+    host's nibbles, with the sync's ten 0s and the 1 before the user bits
+    and before every nibble; adat_line (thread 1) puts it on P0, NRZI
+    coded, 5 ticks a bit. The chip is clocked at 40 MHz with CLKDIV 1: 8
+    Mbit/s and 31.25 kHz frames, not 48 kHz ADAT (12.288 Mbit/s, which is
+    not a whole number of 40 MHz clocks a bit; see AdatTx). The host plays
+    the frames from the packet buffer: three frames of known samples and
+    user bits (the extremes of a 24-bit sample, every nibble value, runs
+    of four 0s, every user bit), then one of silence: four frames are 49
+    words exactly, and where they end the line stops, after the silent
+    frame's last nibble and before the 1 that would end it.
+
+    On the recording every edge from the first is a whole number of bits
+    after it, 5 samples a bit, and 1 to 5 bits after the one before, or 11
+    at a sync. Hans Baier's ADAT decoder (sigrok pull request 68; GPL-2.0
+    or later), told the frame rate, reads the line and gives exactly the
+    annotations expected: for each of the three frames its sync, user
+    bits, and the eight samples in hex, then the samples as signed
+    decimals and the user bits again; for the silent frame its sync, user
+    bits and channels 0 to 6, since it reads a nibble only at an edge
+    after it and the last has none. Its limits, none of which this test
+    leans on: it checks no timing beyond rounding each interval to whole
+    bits, which the test does; it takes at most one nibble at each edge,
+    so nothing at the end of a recording is read without edges after it;
+    it starts by counting bits from the recording's start, so the
+    recording is given to it from just before the first edge; and it
+    needs a sample rate of at least 2.5 samples a bit. Then the line is
+    held at the other level for one bit time, the first bit of the third
+    nibble of the first frame's channel 4 (0x123456): the two edges this
+    makes turn its 0 0 1 1 into 1 1 1 1, and the decoder must read
+    0x12f456 there (+1242198), and nothing else differently."""
+    await reset(dut, period_ps=25_000)
+    trace = sigrok.Trace(dut, {"line": lambda: (int(dut.uio_out.value) | ~int(dut.uio_oe.value)) & 1},
+                         clock_hz=40_000_000)
+    chip = pe.Chip(sim_port(dut))
+    frames = [(0b0001, [0x000000, 0x7FFFFF, 0x800000, 0xFFFFFF, 0x123456, 0xABCDEF, 0x000001, 0x555555]),
+              (0b1010, [0x111111 * (i + 1) for i in range(8)]),
+              (0b1111, [0xF00000, 0x0F0000, 0x00F000, 0x000F00, 0x0000F0, 0x00000F, 0xFEDCBA, 0x010203]),
+              (0, [0] * 8)]
+
+    @bridge
+    def session():
+        coded.AdatTx(chip, firmware("adat_frame"), firmware("adat_line"), rate=31_250,
+                     clock_hz=40_000_000).play(frames)
+
+    await session()
+    # The line still for 100 bits after its last edge.
+    level = trace.level("line")
+    while len(level) < 3 or trace.n - level[-1][0] < 500:
+        await ClockCycles(dut.clk, 500)
+        level = trace.level("line")
+    trace.stop()
+    # The pin made an output (low: thread 1 set it so first), then the
+    # frames from the first rise on.
+    rises = [t for t, v in level if v == 1]
+    first = rises[1] if level[0][1] == 1 else rises[0]
+    edges = [t for t, _ in level if t >= first]
+    assert all((t - first) % 5 == 0 for t in edges), "an edge between bits"
+    gaps = [(b - a) // 5 for a, b in zip(edges, edges[1:])]
+    assert set(gaps) <= {1, 2, 3, 4, 5, 11} and gaps.count(11) == 4, sorted(set(gaps))
+    # Up to the 1 before the silent frame's last nibble: 3 frames and 251 bits.
+    assert (edges[-1] - first) // 5 == 3 * 256 + 251, (edges[-1] - first) // 5
+    if sigrok.extra_available():
+        dec = "adat:adat=line:samplerate=31250"
+        rows = "adat=fields:user-data:" + ":".join("channel%d" % k for k in range(8))
+        found = trace.decode(dec, rows, start=first - 1, extra=True)
+
+        def signed(v):
+            return "%+d" % (v - (1 << 24) if v & 0x800000 else v)
+
+        want = []
+        for user, samples in frames[:3]:
+            want += (["SYNC", "USER DATA: 0b{:04b}".format(user)]
+                     + ["Channel %d: 0x%06x" % (k, v) for k, v in enumerate(samples)]
+                     + [signed(v) for v in samples] + [bin(user)])
+        want += ["SYNC", "USER DATA: 0b0000"] + ["Channel %d: 0x000000" % k for k in range(7)]
+        assert texts(found) == want, texts(found)
+        # The first bit of channel 4's third nibble in frame 0: bit 16 + 5
+        # x (4 x 6 + 2) + 1 of the frame, counted from the 1 before its
+        # sync, held at the other level for one bit.
+        a = first + 5 * (16 + 5 * 26 + 1)
+        lv = [v for t, v in level if t <= a][-1]
+        wrong = texts(trace.forced("line", a, a + 5, 1 - lv).decode(dec, rows, start=first - 1, extra=True))
+        swap = {"Channel 4: 0x123456": "Channel 4: 0x12f456", "+1193046": "+1242198"}
+        assert wrong == [swap.get(t, t) for t in want], wrong
+
+
 # --- Devices on the engines the chip already had ------------------------------
 #
 # A device's own protocol on top of a bus: no new firmware, only what the

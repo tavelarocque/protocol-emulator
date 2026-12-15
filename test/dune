@@ -874,3 +874,19 @@
   (with-stdout-to
    keeloq_low.hex
    (run %{dep:../bin/firmware_hex.exe} keeloq_low))))
+
+(rule
+ (targets adat_frame.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   adat_frame.hex
+   (run %{dep:../bin/firmware_hex.exe} adat_frame))))
+
+(rule
+ (targets adat_line.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   adat_line.hex
+   (run %{dep:../bin/firmware_hex.exe} adat_line))))
