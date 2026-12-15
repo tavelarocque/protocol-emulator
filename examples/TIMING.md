@@ -23,7 +23,7 @@ A comment `; @period EXPR` on a label's line declares that loop's time, and
 `pe_sim asm` then refuses the program if any path disagrees. The checker is
 tested against the reference model on 300 random programs (timing.ml).
 
-100 programs, 435 loops: 83 fixed, 23 varying, 71 not fixed, and 258 counted loops.
+113 programs, 460 loops: 90 fixed, 25 varying, 75 not fixed, and 270 counted loops.
 
 ## uart_tx
 
@@ -515,6 +515,74 @@ tested against the reference model on 300 random programs (timing.ml).
 |---|---|
 | `idle` | not fixed: contains a loop it cannot count |
 | `wl` | fixed: 16 ticks |
+
+## keeloq_cipher
+
+| Loop | One turn |
+|---|---|
+| `low` | not fixed: waits for a pin |
+
+## keeloq_tx
+
+| Loop | One turn |
+|---|---|
+| `bit` | fixed: 48 ticks |
+
+## keeloq_key
+
+| Loop | One turn |
+|---|---|
+| `back` | not fixed: waits for a pin |
+
+## keeloq_low
+
+| Loop | One turn |
+|---|---|
+| `round` | fixed: 36 ticks |
+| `send` | fixed: 3 ticks |
+
+## adat_frame
+
+| Loop | One turn |
+|---|---|
+| `block` | fixed: 56 ticks |
+
+## adat_line
+
+| Loop | One turn |
+|---|---|
+| `bit` | fixed: 5 ticks |
+
+## swire_master
+
+| Loop | One turn |
+|---|---|
+| `next` | not fixed: waits for a pin |
+
+## tm1637_bus
+
+| Loop | One turn |
+|---|---|
+| `fresh` | fixed: 3 ticks |
+
+## tm1637_regs
+
+| Loop | One turn |
+|---|---|
+| `next` | varies: 8, 11, 15, 19, 22, 23, 25, 28 ticks |
+
+## tm1637_ctl
+
+| Loop | One turn |
+|---|---|
+| `idle` | not fixed: contains a loop it cannot count |
+
+## onkyo_ri_tx
+
+| Loop | One turn |
+|---|---|
+| `gap` | fixed: 79 ticks |
+| `pulse` | varies: 40, 60 ticks |
 
 ## rc6_tx
 
