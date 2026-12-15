@@ -1,85 +1,131 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 500" width="880" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="13">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 616" width="880" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="13">
+<title>Block diagram of the chip: an SPI host port and registers, four threads each with its own program memory and FIFOs, the packet buffer, the bit sampler and 8 protocol pins</title>
 <defs>
 <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#57606a"/></marker>
+<marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#cf222e"/></marker>
 </defs>
 <rect width="100%" height="100%" fill="#ffffff"/>
 <g fill="none" stroke="#57606a" stroke-width="1.3">
 <!-- host -->
-<rect x="16" y="150" width="112" height="150" rx="6" fill="#f6f8fa"/>
+<rect x="16" y="170" width="108" height="140" rx="6" fill="#f6f8fa"/>
 <!-- port + registers -->
-<rect x="176" y="150" width="130" height="150" rx="6" fill="#ddf4ff" stroke="#0969da"/>
-<!-- program memory -->
-<rect x="360" y="24" width="300" height="52" rx="6" fill="#fff8c5" stroke="#9a6700"/>
-<!-- threads -->
-<rect x="360" y="108" width="300" height="140" rx="6" fill="#dafbe1" stroke="#1a7f37"/>
-<rect x="360" y="282" width="300" height="140" rx="6" fill="#dafbe1" stroke="#1a7f37"/>
-<!-- pins -->
-<rect x="716" y="108" width="148" height="344" rx="6" fill="#fbefff" stroke="#8250df"/>
+<rect x="158" y="120" width="148" height="236" rx="6" fill="#ddf4ff" stroke="#0969da"/>
 <!-- packet buffer -->
-<rect x="176" y="330" width="130" height="92" rx="6" fill="#fff8c5" stroke="#9a6700"/>
-<!-- fifos -->
-<rect x="376" y="196" width="118" height="38" rx="4" fill="#ffffff"/>
-<rect x="526" y="196" width="118" height="38" rx="4" fill="#ffffff"/>
-<rect x="376" y="296" width="118" height="38" rx="4" fill="#ffffff"/>
-<rect x="526" y="296" width="118" height="38" rx="4" fill="#ffffff"/>
+<rect x="158" y="380" width="148" height="132" rx="6" fill="#fff8c5" stroke="#9a6700"/>
+<!-- the four threads -->
+<rect x="330" y="40" width="380" height="450" rx="6" fill="#f6f8fa"/>
+<rect x="340" y="76" width="160" height="190" rx="6" fill="#dafbe1" stroke="#1a7f37"/>
+<rect x="350" y="108" width="140" height="40" rx="4" fill="#fff8c5" stroke="#9a6700"/>
+<rect x="350" y="216" width="66" height="38" rx="4" fill="#ffffff"/>
+<rect x="424" y="216" width="66" height="38" rx="4" fill="#ffffff"/>
+<rect x="540" y="76" width="160" height="190" rx="6" fill="#dafbe1" stroke="#1a7f37"/>
+<rect x="550" y="108" width="140" height="40" rx="4" fill="#fff8c5" stroke="#9a6700"/>
+<rect x="550" y="216" width="66" height="38" rx="4" fill="#ffffff"/>
+<rect x="624" y="216" width="66" height="38" rx="4" fill="#ffffff"/>
+<rect x="340" y="286" width="160" height="190" rx="6" fill="#dafbe1" stroke="#1a7f37"/>
+<rect x="350" y="318" width="140" height="40" rx="4" fill="#fff8c5" stroke="#9a6700"/>
+<rect x="350" y="426" width="66" height="38" rx="4" fill="#ffffff"/>
+<rect x="424" y="426" width="66" height="38" rx="4" fill="#ffffff"/>
+<rect x="540" y="286" width="160" height="190" rx="6" fill="#dafbe1" stroke="#1a7f37"/>
+<rect x="550" y="318" width="140" height="40" rx="4" fill="#fff8c5" stroke="#9a6700"/>
+<rect x="550" y="426" width="66" height="38" rx="4" fill="#ffffff"/>
+<rect x="624" y="426" width="66" height="38" rx="4" fill="#ffffff"/>
+<!-- pins -->
+<rect x="728" y="76" width="136" height="400" rx="6" fill="#fbefff" stroke="#8250df"/>
 <!-- arrows -->
-<path d="M128 225H174" marker-end="url(#a)" marker-start="url(#a)"/>
-<path d="M306 170H334V50H358" marker-end="url(#a)"/>
-<path d="M306 215H374" marker-end="url(#a)" marker-start="url(#a)"/>
-<path d="M306 262H334V315H374" marker-end="url(#a)" marker-start="url(#a)"/>
-<path d="M440 76V106" marker-end="url(#a)"/>
-<path d="M600 76V92H684V266H600V280" marker-end="url(#a)"/>
-<path d="M660 160H714" marker-end="url(#a)" marker-start="url(#a)"/>
-<path d="M660 380H714" marker-end="url(#a)" marker-start="url(#a)"/>
-<path d="M306 376H358" marker-end="url(#a)" marker-start="url(#a)"/>
-<path d="M585 234V265H435V294" stroke="#cf222e" stroke-dasharray="5 4" marker-end="url(#a)"/>
-<path d="M864 150H876M864 185H876M864 220H876M864 255H876M864 290H876M864 325H876M864 360H876M864 395H876"/>
+<path d="M124 240H156" marker-end="url(#a)" marker-start="url(#a)"/>
+<path d="M306 240H328" marker-end="url(#a)" marker-start="url(#a)"/>
+<path d="M306 446H328" marker-end="url(#a)" marker-start="url(#a)"/>
+<path d="M710 180H726" marker-end="url(#a)" marker-start="url(#a)"/>
+<path d="M710 390H726" marker-end="url(#a)" marker-start="url(#a)"/>
+<path d="M490 235H548" stroke="#cf222e" stroke-dasharray="5 4" marker-end="url(#c)"/>
+<path d="M864 110H876M864 160H876M864 210H876M864 260H876M864 310H876M864 360H876M864 410H876M864 460H876"/>
 </g>
 <g fill="#1b1f24">
-<text x="72" y="206" text-anchor="middle" font-weight="600">Host</text>
-<text x="72" y="226" text-anchor="middle" font-size="12">RP2350 on the</text>
-<text x="72" y="242" text-anchor="middle" font-size="12">demo board,</text>
-<text x="72" y="258" text-anchor="middle" font-size="12">or any SPI host</text>
-<text x="151" y="218" text-anchor="middle" font-size="11" fill="#57606a">SPI</text>
-<text x="241" y="178" text-anchor="middle" font-weight="600">SPI port</text>
-<text x="241" y="198" text-anchor="middle" font-size="12">24-bit transfers</text>
-<text x="241" y="226" text-anchor="middle" font-weight="600">Registers</text>
-<text x="241" y="246" text-anchor="middle" font-size="12">per-thread config,</text>
-<text x="241" y="262" text-anchor="middle" font-size="12">pin modes, CTRL,</text>
-<text x="241" y="278" text-anchor="middle" font-size="12">FIFO access</text>
-<text x="510" y="46" text-anchor="middle" font-weight="600">Program memory: 256 words per thread</text>
-<text x="510" y="64" text-anchor="middle" font-size="12">two SRAM macros, one for each thread</text>
-<text x="376" y="130" font-weight="600">Thread 0</text>
-<text x="376" y="150" font-size="12">PC, X, Y, OSR, ISR, delay and timeout counters,</text>
-<text x="376" y="166" font-size="12">clock divider, CRC. One instruction per clock.</text>
-<text x="435" y="220" text-anchor="middle" font-size="12">TX FIFO, 4 deep</text>
-<text x="585" y="220" text-anchor="middle" font-size="12">RX FIFO, 4 deep</text>
-<text x="376" y="364" font-weight="600">Thread 1</text>
-<text x="376" y="384" font-size="12">the same again; when both write a pin in one</text>
-<text x="376" y="400" font-size="12">clock, thread 1 wins</text>
-<text x="435" y="320" text-anchor="middle" font-size="12">TX FIFO, 4 deep</text>
-<text x="585" y="320" text-anchor="middle" font-size="12">RX FIFO, 4 deep</text>
-<text x="492" y="260" font-size="11" fill="#cf222e">CHAIN (optional)</text>
-<text x="790" y="132" text-anchor="middle" font-weight="600">8 protocol pins</text>
-<text x="790" y="158" text-anchor="middle" font-size="12">each input,</text>
-<text x="790" y="174" text-anchor="middle" font-size="12">push-pull or</text>
-<text x="790" y="190" text-anchor="middle" font-size="12">open-drain</text>
-<text x="790" y="226" text-anchor="middle" font-size="12">one shared</text>
-<text x="790" y="242" text-anchor="middle" font-size="12">output register</text>
-<text x="790" y="278" text-anchor="middle" font-size="12">two-flop input</text>
-<text x="790" y="294" text-anchor="middle" font-size="12">synchroniser,</text>
-<text x="790" y="310" text-anchor="middle" font-size="12">bypass per pin</text>
-<text x="790" y="346" text-anchor="middle" font-size="12">a thread reads</text>
-<text x="790" y="362" text-anchor="middle" font-size="12">the other's output</text>
-<text x="790" y="378" text-anchor="middle" font-size="12">with no delay</text>
-<text x="790" y="414" text-anchor="middle" font-size="12">bit sampler:</text>
-<text x="790" y="430" text-anchor="middle" font-size="12">clock recovery</text>
-<text x="790" y="446" text-anchor="middle" font-size="12">for one pin</text>
-<text x="241" y="352" text-anchor="middle" font-weight="600">Packet buffer</text>
-<text x="241" y="372" text-anchor="middle" font-size="12">1024 words in a</text>
-<text x="241" y="388" text-anchor="middle" font-size="12">third SRAM; plays</text>
-<text x="241" y="404" text-anchor="middle" font-size="12">into a FIFO or</text>
-<text x="241" y="420" text-anchor="middle" font-size="12">records from one</text>
-<text x="16" y="484" font-size="12" fill="#57606a">A protocol is a program in the memory. Nothing in the hardware is specific to any protocol.</text>
+<text x="70" y="226" text-anchor="middle" font-weight="600">Host</text>
+<text x="70" y="246" text-anchor="middle" font-size="12">RP2350 on the</text>
+<text x="70" y="262" text-anchor="middle" font-size="12">demo board,</text>
+<text x="70" y="278" text-anchor="middle" font-size="12">or any SPI host</text>
+<text x="140" y="232" text-anchor="middle" font-size="11" fill="#57606a">SPI</text>
+<text x="232" y="144" text-anchor="middle" font-weight="600">SPI port</text>
+<text x="232" y="162" text-anchor="middle" font-size="12">24-bit transfers</text>
+<text x="232" y="196" text-anchor="middle" font-weight="600">Registers</text>
+<text x="232" y="214" text-anchor="middle" font-size="12">per-thread settings</text>
+<text x="232" y="230" text-anchor="middle" font-size="12">in two banks; PAIR</text>
+<text x="232" y="246" text-anchor="middle" font-size="12">points them at</text>
+<text x="232" y="262" text-anchor="middle" font-size="12">threads 0 and 1</text>
+<text x="232" y="278" text-anchor="middle" font-size="12">or 2 and 3</text>
+<text x="232" y="310" text-anchor="middle" font-size="12">pin modes, CTRL,</text>
+<text x="232" y="326" text-anchor="middle" font-size="12">FIFO access, status</text>
+<text x="232" y="402" text-anchor="middle" font-weight="600">Packet buffer</text>
+<text x="232" y="420" text-anchor="middle" font-size="12">1024 words in a</text>
+<text x="232" y="436" text-anchor="middle" font-size="12">fifth SRAM macro;</text>
+<text x="232" y="452" text-anchor="middle" font-size="12">plays into a thread's</text>
+<text x="232" y="468" text-anchor="middle" font-size="12">TX FIFO, records its</text>
+<text x="232" y="484" text-anchor="middle" font-size="12">RX FIFO, or records</text>
+<text x="232" y="500" text-anchor="middle" font-size="12">the pins</text>
+<text x="346" y="62" font-weight="600">Four threads, all running every cycle</text>
+<text x="352" y="98" font-weight="600">Thread 0</text>
+<text x="420" y="125" text-anchor="middle" font-size="12">Program memory</text>
+<text x="420" y="141" text-anchor="middle" font-size="12">256 words, own SRAM</text>
+<text x="352" y="168" font-size="12">PC, PAGE, X, Y,</text>
+<text x="352" y="184" font-size="12">ISR, OSR, CRC register,</text>
+<text x="352" y="200" font-size="12">delay, timeout, divider</text>
+<text x="383" y="232" text-anchor="middle" font-size="12">TX FIFO</text>
+<text x="383" y="247" text-anchor="middle" font-size="12">4 deep</text>
+<text x="457" y="232" text-anchor="middle" font-size="12">RX FIFO</text>
+<text x="457" y="247" text-anchor="middle" font-size="12">4 deep</text>
+<text x="552" y="98" font-weight="600">Thread 1</text>
+<text x="620" y="125" text-anchor="middle" font-size="12">Program memory</text>
+<text x="620" y="141" text-anchor="middle" font-size="12">256 words, own SRAM</text>
+<text x="552" y="168" font-size="12">PC, PAGE, X, Y,</text>
+<text x="552" y="184" font-size="12">ISR, OSR, CRC register,</text>
+<text x="552" y="200" font-size="12">delay, timeout, divider</text>
+<text x="583" y="232" text-anchor="middle" font-size="12">TX FIFO</text>
+<text x="583" y="247" text-anchor="middle" font-size="12">4 deep</text>
+<text x="657" y="232" text-anchor="middle" font-size="12">RX FIFO</text>
+<text x="657" y="247" text-anchor="middle" font-size="12">4 deep</text>
+<text x="352" y="308" font-weight="600">Thread 2</text>
+<text x="420" y="335" text-anchor="middle" font-size="12">Program memory</text>
+<text x="420" y="351" text-anchor="middle" font-size="12">256 words, own SRAM</text>
+<text x="352" y="378" font-size="12">PC, PAGE, X, Y,</text>
+<text x="352" y="394" font-size="12">ISR, OSR, CRC register,</text>
+<text x="352" y="410" font-size="12">delay, timeout, divider</text>
+<text x="383" y="442" text-anchor="middle" font-size="12">TX FIFO</text>
+<text x="383" y="457" text-anchor="middle" font-size="12">4 deep</text>
+<text x="457" y="442" text-anchor="middle" font-size="12">RX FIFO</text>
+<text x="457" y="457" text-anchor="middle" font-size="12">4 deep</text>
+<text x="552" y="308" font-weight="600">Thread 3</text>
+<text x="620" y="335" text-anchor="middle" font-size="12">Program memory</text>
+<text x="620" y="351" text-anchor="middle" font-size="12">256 words, own SRAM</text>
+<text x="552" y="378" font-size="12">PC, PAGE, X, Y,</text>
+<text x="552" y="394" font-size="12">ISR, OSR, CRC register,</text>
+<text x="552" y="410" font-size="12">delay, timeout, divider</text>
+<text x="583" y="442" text-anchor="middle" font-size="12">TX FIFO</text>
+<text x="583" y="457" text-anchor="middle" font-size="12">4 deep</text>
+<text x="657" y="442" text-anchor="middle" font-size="12">RX FIFO</text>
+<text x="657" y="457" text-anchor="middle" font-size="12">4 deep</text>
+<text x="520" y="228" text-anchor="middle" font-size="11" fill="#cf222e">CHAIN</text>
+<text x="796" y="100" text-anchor="middle" font-weight="600">8 protocol pins</text>
+<text x="796" y="118" text-anchor="middle" font-size="12">uio[0] to uio[7]</text>
+<text x="796" y="146" text-anchor="middle" font-size="12">each input,</text>
+<text x="796" y="162" text-anchor="middle" font-size="12">push-pull or</text>
+<text x="796" y="178" text-anchor="middle" font-size="12">open-drain</text>
+<text x="796" y="206" text-anchor="middle" font-size="12">one shared</text>
+<text x="796" y="222" text-anchor="middle" font-size="12">output register;</text>
+<text x="796" y="238" text-anchor="middle" font-size="12">when threads write</text>
+<text x="796" y="254" text-anchor="middle" font-size="12">one pin in one</text>
+<text x="796" y="270" text-anchor="middle" font-size="12">cycle, the highest-</text>
+<text x="796" y="286" text-anchor="middle" font-size="12">numbered wins</text>
+<text x="796" y="314" text-anchor="middle" font-size="12">two-flop input</text>
+<text x="796" y="330" text-anchor="middle" font-size="12">synchroniser,</text>
+<text x="796" y="346" text-anchor="middle" font-size="12">bypass per pin</text>
+<text x="796" y="374" text-anchor="middle" font-size="12">bit sampler:</text>
+<text x="796" y="390" text-anchor="middle" font-size="12">clock recovery</text>
+<text x="796" y="406" text-anchor="middle" font-size="12">for one pin</text>
+<text x="16" y="536" font-size="12" fill="#57606a">Host port: SCK, CS_N and MOSI on ui_in[0] to ui_in[2], MISO on uo_out[0]. Status: uo_out[1] to uo_out[3] say thread 0 is</text>
+<text x="16" y="554" font-size="12" fill="#57606a">running, has RX data waiting and has a full TX FIFO; uo_out[4] to uo_out[6] the same for thread 1; uo_out[7] capture done.</text>
+<text x="16" y="572" font-size="12" fill="#57606a">Threads 2 and 3 have no status pins: the host reads their STATUS register. CHAIN (optional) feeds thread 0's RX FIFO to thread 1's TX FIFO.</text>
+<text x="16" y="590" font-size="12" fill="#57606a">A protocol is a program in the memory. Nothing in the hardware is specific to any protocol.</text>
 </g>
 </svg>

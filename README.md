@@ -19,6 +19,8 @@ slow one ([`docs/metrics.md`](docs/metrics.md)).
 the catalogue's own decoder; 34 of them have been written blind, in fresh
 sessions that had never seen this repository.
 
+**A tour in one page:** [`docs/tour.html`](docs/tour.html) ([open it here](https://tavelarocque.github.io/protocol-emulator/tour.html)).
+
 **Judges: start with [`docs/submission.md`](docs/submission.md)**, a
 five-minute summary in the order the competition weighs things, with
 every claim linked to its evidence.
@@ -207,12 +209,13 @@ in the page, also one file with no network access
 
 ## Architecture
 
-![Block diagram: host, SPI port and registers, program memory, packet buffer, two threads with FIFOs, and the pins with the bit sampler](docs/img/architecture.svg)
+![Block diagram: host, SPI port and registers, four threads each with its own program memory in SRAM and its own FIFOs, the packet buffer in a fifth SRAM, and the 8 protocol pins with the bit sampler](docs/img/architecture.svg)
 
 [`docs/chip.html`](docs/chip.html) is a laid-out chip in 3D: every one of
 the 90,657 cells of the v2.4 layout where the tools placed it (15,588
-standard cells of logic and the three SRAM macros; the rest are the fill
-and decoupling cells that pack the empty rows), coloured by its block,
+standard cells of logic and v2.4's three SRAM macros, two program memories
+and the packet buffer; the rest are the fill and decoupling cells that
+pack the empty rows; v2.5's four threads have five macros), coloured by its block,
 with the reference model running real firmware in the page and lighting
 the flip-flops that hold a 1. It is one self-contained file
 with no network access: download it and open it in a browser, or
@@ -468,6 +471,9 @@ bin/     pe_sim: assemble a .s file, or run it on the reference model and print
          demo_traces: records and checks the runs shown in docs/demo.html
 demo/    the demo page's template and bench drawing; vendor/ holds three.js (MIT)
          and the IBM Plex fonts (SIL OFL 1.1), both built into the page
+playground/ the playground's template, the reference model compiled to JavaScript
+         (pe_js.ml) and exact.js, which checks it against pe_sim
+tour/    the tour page's template (docs/tour.html, made by bin/tour_page.ml)
 examples/ one assembly file per protocol, generated from model/firmware.ml;
          ws2812/: the blind firmware test, task, notes and hidden test
 timing/  the timing checker: how long each loop of a program takes, from the
@@ -496,6 +502,7 @@ docs/    submission.md (the summary for judges), design-and-verification.md (the
          figures.py and img/ (diagrams drawn from the reference model),
          chip.html (the layout in 3D, one self-contained page),
          demo.html (firmware running on recorded pins, one self-contained page),
+         tour.html (the chip, its evidence and where each proof is, on one page),
          isa.md (instruction set), firmware.md (every engine),
          verification-layers.md, bug-ledger.md, metrics.md,
          info.md (datasheet), coverage-closure.md, related-work.md

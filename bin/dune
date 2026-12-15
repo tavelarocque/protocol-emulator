@@ -7,6 +7,7 @@
   memory_verilog
   demo_traces
   playground_page
+  tour_page
   firmware_timing)
  (libraries
   core

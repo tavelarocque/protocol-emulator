@@ -19,7 +19,7 @@ moves by about a nanosecond from one layout run to the next
 ([`metrics.md`](metrics.md)). v2.4 claimed 50 MHz with two threads; four
 threads are laid out at 25 ns instead.
 
-![The chip: an SPI host port, two threads with their own program memory and FIFOs, the packet buffer, the bit sampler and 8 protocol pins](img/architecture.svg)
+![The chip: an SPI host port, four threads each with its own program memory and FIFOs, the packet buffer, the bit sampler and 8 protocol pins](img/architecture.svg)
 
 This page takes five minutes. Every claim links to its evidence, and the
 full argument is in [`design-and-verification.md`](design-and-verification.md).
@@ -136,7 +136,7 @@ adds.
    clock of the whole chip's RTL equals one clock of an independent
    specification written from the instruction-set document (a SAT proof,
    from every state). After every layout, Yosys proves the post-layout
-   netlist equal to the RTL (1,569 signal pairs), and the SRAM models used
+   netlist equal to the RTL (2,713 signal pairs), and the SRAM models used
    in the proofs equal IHP's.
 4. **Timing read off the listing, and bugs planted everywhere.** An
    instruction takes one tick plus its delay unless it waits, so a checker
