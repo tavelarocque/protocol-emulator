@@ -5961,6 +5961,97 @@ async def test_rc_mm(dut):
         assert wrong[:2] == want[:2] and want[2] not in wrong, wrong
 
 
+@cocotb.test(timeout_time=1000, timeout_unit="ms")
+async def test_fdxb(dut):
+    """FDX-B (ISO 11784/11785), the animal identification transponder,
+    with the chip as the tag and as a reader of it at once: the tag on
+    thread 2 drives P0, the reader on threads 0 and 1 (chained) reads it
+    back. The chip is clocked at 2.5498 MHz with CLKDIV 16, so that a bit
+    is 608 clocks, 238.45 us, 4194 bit/s, as at 40 MHz with CLKDIV 251. The
+    host gives each telegram's code and trailer; the chip makes the header,
+    every control bit, the CRC and every edge. Four telegrams back to back:
+    a cat in France twice, a dog in the United Kingdom, and a
+    manufacturer's tag (985) with the data block flag, reserved bits and a
+    trailer. Every edge must come 304 or 608 clocks after the one before,
+    and the reader must hand over all four, with nothing it found wrong.
+
+    swdee's FDX-B decoder for sigrok, which this project did not write,
+    reads the recording. It needs a 1 before a header, which in a stream of
+    telegrams is the last control bit of the one before, so it reads the
+    last three: the tag numbers, the data block flag and each CRC. It
+    checks none of the control bits (it only uses their places) and treats
+    an edge 180 to 324 us after a bit's first as a 1, so the times are
+    checked here on the recording. Some of its field labels use the wrong
+    annotation class (the national code is drawn as application data, the
+    country as the national code); only the values row is compared. It
+    looks for the fields that end at the last bit at every edge, the first
+    of a 0's two included, so a field followed by a 0 is drawn twice: here
+    the data block flag, where the first reserved bit is 0. Its "Invalid
+    Checksum: Got A, wanted B" gives as A the CRC it works out and as B
+    the one sent. Then
+    the middle edge of the first bit of the second telegram's national
+    code, a 0, is held back 12 ticks: the decoder must read that bit as a
+    1, the number one higher and the CRC wrong."""
+    clock_hz = 2_549_800  # 38 ticks of 16 clocks at 4193.75 bit/s
+    await reset(dut, period_ps=392_188)
+    # P0 as a reader sees it: high (pulled up) until the chip drives it.
+    trace = sigrok.Trace(dut, {"data": lambda: int(dut.uio_out.value) & 1 if int(dut.uio_oe.value) & 1 else 1},
+                         clock_hz=clock_hz)
+    chip = pe.Chip(sim_port(dut))
+    F = coded.Fdxb
+    cat, dog = (250, 269_500_001_234), (826, 98_100_000_123)
+    maker = dict(data_block=True, reserved=0x2A5, trailer=0x123456)
+    fdxb, got = [], []
+
+    @bridge
+    def session():
+        f = F(chip, firmware("fdxb"), clock_hz=clock_hz)
+        f.send(*cat, repeats=2)
+        f.send(*dog)
+        f.send(985, 1, **maker)
+        f.flush()
+        fdxb.append(f)
+
+    await session()
+    # The last telegram's last block and control bit, then quiet.
+    await ClockCycles(dut.clk, 12 * 608)
+
+    @bridge
+    def collect():
+        got.extend(fdxb[0].received())
+
+    await collect()
+    trace.stop()
+    assert got == [(250, 269_500_001_234, True, False, 0, 0)] * 2 + [
+        (826, 98_100_000_123, True, False, 0, 0), (985, 1, True, True, 0x2A5, 0x123456)], got
+    assert fdxb[0].bad == 0
+    # The line low from the tag's first instruction, then 4 x 128 bits:
+    # every edge 304 or 608 clocks after the one before.
+    edges = [t for t, _ in trace.level("data")][1:]
+    gaps = [b - a for a, b in zip(edges, edges[1:])]
+    assert set(gaps[1:]) == {304, 608}, sorted(set(gaps))
+    assert sum(gaps[1:]) + 608 == 4 * 128 * 608, sum(gaps[1:])
+    if sigrok.extra_available():
+        dec = "fdx-b:data=data"
+        rows = "fdx-b=id:extra-data-true:extra-data-false:valid-checksum:invalid-checksum"
+        found = trace.decode(dec, rows, extra=True)
+        # The data block flag is drawn twice where the bit after it is a 0.
+        assert texts(found) == [
+            "Tag ID: 250269500001234", "No Extra Data", "No Extra Data", "Valid Checksum: 0x4d7f",
+            "Tag ID: 826098100000123", "No Extra Data", "No Extra Data", "Valid Checksum: 0x26ca",
+            "Tag ID: 985000000000001", "Contains Extra Data", "Valid Checksum: 0xbc8e"], texts(found)
+        assert texts(trace.decode(dec, "fdx-b=header", extra=True)) == ["Header"] * 3
+        # The cat's first national code bit (0xD2: a 0) starts the Tag ID;
+        # its middle edge is held back from tick 19 to tick 31.
+        a = next(a for a, _, text in found if text.startswith("Tag ID"))
+        assert a in edges and edges[edges.index(a) + 1] == a + 304
+        level = [v for t, v in trace.level("data") if t <= a][-1]
+        wrong = texts(trace.forced("data", a + 304, a + 496, level).decode(dec, rows, extra=True))
+        assert wrong[:4] == ["Tag ID: 250269500001235", "No Extra Data", "No Extra Data",
+                             "Invalid Checksum: Got 0xccc0, wanted 0x4d7f"], wrong
+        assert wrong[4:] == texts(found)[4:], wrong
+
+
 # --- Devices on the engines the chip already had ------------------------------
 #
 # A device's own protocol on top of a bus: no new firmware, only what the

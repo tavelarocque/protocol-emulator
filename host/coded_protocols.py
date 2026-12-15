@@ -165,3 +165,131 @@ class MorseKey:
         """Return once the firmware has taken every word."""
         while self.chip.status()["tx_level"]:
             pass
+
+
+def _thread_crc(chip, thread, poly, init):
+    """Any thread's CRC register: polynomial, low power first, and start."""
+    bank = chip.bank(thread)
+    chip.write(pe.CRC_POLY + bank, poly & 0xFFFF)
+    chip.write(pe.CRC_POLY + bank + 1, poly >> 16)
+    chip.write(pe.CRC_INIT + bank, init & 0xFFFF)
+    chip.write(pe.CRC_INIT + bank + 1, init >> 16)
+
+
+class Fdxb:
+    """FDX-B (ISO 11784/11785), the animal identification transponder
+    (fdxb.hex), on three threads. The tag, on thread 2, sends its telegram
+    on P0, the signal that switches its load: 128 bits at 4194 bit/s in
+    differential bi-phase, the header, every control bit and the CRC made
+    on the chip, from the code and trailer the host gives; telegrams follow
+    each other with no gap while the host keeps up. The reader, on threads
+    0 and 1 (chained), reads P0, checks every control bit and the CRC, and
+    hands each good telegram over; its words are recorded in the packet
+    buffer as they come. On one chip the reader reads the tag; with
+    tag=False P0 is an input from a reader's demodulator, with
+    reader=False only the tag runs. A tick is 1/38 of a bit, so the clock
+    divider is the clock over 38 x 4193.75 Hz, rounded (251 at 40 MHz), and
+    must give the bit rate within 1%."""
+
+    TAG, LINE, LOST, FRAME = 0, 64, 71, 128  # Firmware.fdxb_tag, _line, _lost, _frame
+    GOOD, BAD = 0xFFFF, 0xFFFE  # the reader's marks after a telegram, and after what was not one
+
+    def __init__(self, chip, image, tag=True, reader=True, clock_hz=40_000_000):
+        # 4193.75 bit/s is 16775 / 4: a tick is 4 / (38 * 16775) s
+        clkdiv = (4 * clock_hz + 637_450 // 2) // 637_450
+        if not 1 <= clkdiv <= 65535 or abs(4 * clock_hz - 637_450 * clkdiv) * 100 > 4 * clock_hz:
+            raise ValueError("no clock divider gives 4194 bit/s within 1%% at %d Hz" % clock_hz)
+        if not (tag or reader):
+            raise ValueError("a tag, a reader, or both")
+        self.chip, self.tag, self.reader = chip, tag, reader
+        self.bad = 0  # what the reader found was not a telegram, since the start
+        self._cur = []  # the bytes since the reader's last mark
+        threads = ((0, 1) if reader else ()) + ((2,) if tag else ())
+        chip.stop()
+        chip.load(image, threads=threads)
+        if reader:
+            chip.configure(thread=0, start=self.LINE, timeout=38, timeout_vector=self.LOST,
+                           clkdiv=clkdiv)
+            chip.configure(thread=1, start=self.FRAME, threshold=8, auto=CRC_IN)
+            _thread_crc(chip, 1, 0x8408, 0)  # CRC-CCITT, shifted least significant first
+            self._record()
+        if tag:
+            chip.configure(thread=2, start=self.TAG, out_base=0, out_count=1, threshold=8,
+                           clkdiv=clkdiv)
+            _thread_crc(chip, 2, 0x8408, 0)
+        chip.run(threads=threads, chain=reader)
+        if tag:
+            while chip.status(thread=2)["pc"] == self.TAG:
+                pass
+            chip.set_pin_modes({0: pe.PUSH_PULL})  # once the tag holds the line low
+
+    def _record(self):
+        """The reader's words go to the packet buffer as they come."""
+        self.chip.write(pe.BUF_CTRL, 0)
+        self.chip.write(pe.BUF_PTR, 0)
+        self.chip.write(pe.BUF_END, pe.BUF_WORDS - 2)
+        self.chip.write(pe.BUF_CTRL, 2 | (1 << 2))  # record thread 1's RX FIFO
+
+    @staticmethod
+    def words(country, national_id, animal=True, data_block=False, reserved=0, trailer=0):
+        """A telegram's eleven TX words for the tag: the 64-bit code's
+        bytes (the national code in bits 0-37, the country in 38-47, the
+        data block flag, 14 reserved bits, the animal flag in bit 63), then
+        the trailer's three, each least significant first."""
+        if not 0 <= national_id < 1 << 38 or not 0 <= country < 1024:
+            raise ValueError("a national code is 38 bits and a country 10")
+        if not 0 <= reserved < 1 << 14 or not 0 <= trailer < 1 << 24:
+            raise ValueError("the reserved bits are 14 and the trailer 24")
+        code = (national_id | (country << 38) | (int(data_block) << 48) | (reserved << 49)
+                | (int(animal) << 63))
+        return [(code >> (8 * k)) & 0xFF for k in range(8)] + [(trailer >> (8 * k)) & 0xFF for k in range(3)]
+
+    @staticmethod
+    def decode(data):
+        """A telegram's eleven bytes from the reader as (country, national
+        code, animal, data block, reserved, trailer)."""
+        code = 0
+        for k in range(8):
+            code |= data[k] << (8 * k)
+        trailer = data[8] | (data[9] << 8) | (data[10] << 16)
+        return ((code >> 38) & 0x3FF, code & ((1 << 38) - 1), bool(code >> 63),
+                bool((code >> 48) & 1), (code >> 49) & 0x3FFF, trailer)
+
+    def send(self, country, national_id, repeats=1, **flags):
+        """The tag's telegram [repeats] times over, back to back."""
+        if not self.tag:
+            raise ValueError("no tag")
+        words = self.words(country, national_id, **flags)
+        for _ in range(repeats):
+            for w in words:
+                self.chip.push(w, thread=2)
+
+    def flush(self):
+        """Return once the tag has taken every word."""
+        while self.chip.status(thread=2)["tx_level"]:
+            pass
+
+    def received(self):
+        """The telegrams the reader read whole since the last call, oldest
+        first, each as decode() gives it; self.bad counts what was not a
+        telegram. Recording stops while the buffer is read, and the reader
+        can wait meanwhile with four words at most: call it while no tag is
+        in the field."""
+        if not self.reader:
+            raise ValueError("no reader")
+        n = self.chip.read(pe.BUF_PTR)
+        self.chip.write(pe.BUF_CTRL, 0)
+        self.chip.write(pe.BUF_PTR, 0)
+        raw = [self.chip.read(pe.BUF_DATA) for _ in range(n)]
+        self._record()
+        out = []
+        for w in raw:
+            if w < 0x100:
+                self._cur.append(w)
+                continue
+            if w == self.GOOD and len(self._cur) == 11:
+                out.append(self.decode(self._cur))
+            else:
+                self.bad += 1
+            self._cur = []
+        return out

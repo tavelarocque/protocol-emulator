@@ -32,6 +32,9 @@
 #   joybus           N64 and GameCube Joybus, by loopj (MIT)
 #   gcdec            GameCube controllers, by kipcode66
 #   pr106            IEBus, the car audio bus (pull request 106, Maciej Grela)
+#   fdxb             FDX-B (ISO 11784/11785) animal tags, by swdee; its
+#                    repository has no licence file (the source says
+#                    GPL-3.0 or later), so it is fetched here and never copied
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$HERE/extra_decoders"
@@ -74,6 +77,7 @@ fetch pr106 "$L" 07610d2864e9b2e7260a1c54df47e8303d5f9731
 fetch adb https://github.com/tmk/decoder-adb 25c6bfa2b9cae4886873c21786848f6da24b9e90
 fetch joybus https://github.com/loopj/sigrok-joybus-decoder ab0549afd8f38e286a60b4311437d2c7334aab3c
 fetch gcdec https://github.com/kipcode66/gcdecoder af239a056e7d43c0b665c7d428294127534e0eb5
+fetch fdxb https://github.com/swdee/fdx-b-decoder 536b2f0eb3795074ccc8a30ec372b04112e36962
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
@@ -117,6 +121,7 @@ grep -q "id          = 'dcc_littleyoda'" "$OUT/dcc_littleyoda/pd.py"
 copy_py adb "$SRC/adb"
 copy_py joybus "$SRC/joybus/joybus"
 copy_py gamecube "$SRC/gcdec/gamecube"
+copy_py fdx-b "$SRC/fdxb"
 
 # sigrok's IRMP decoder (ir_irmp) hands every sample to IRMP, a C library in
 # the same libsigrokdecode source, which the 0.5.3 package neither builds nor

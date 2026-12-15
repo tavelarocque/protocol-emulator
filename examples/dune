@@ -693,3 +693,11 @@
   (with-stdout-to
    rc_mm.s
    (run %{dep:../bin/firmware_src.exe} rc_mm %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets fdxb.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   fdxb.s
+   (run %{dep:../bin/firmware_src.exe} fdxb %{dep:../model/firmware.ml}))))

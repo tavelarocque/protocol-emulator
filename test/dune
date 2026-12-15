@@ -722,3 +722,11 @@
   (with-stdout-to
    rc_mm.hex
    (run %{dep:../bin/firmware_hex.exe} rc_mm))))
+
+(rule
+ (targets fdxb.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   fdxb.hex
+   (run %{dep:../bin/firmware_hex.exe} fdxb))))
