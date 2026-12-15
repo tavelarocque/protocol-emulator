@@ -135,7 +135,7 @@ let%expect_test "four packets, 1 us ticks at 1 MHz and at 10 MHz" =
      (((preamble 17) (bytes (255 0 255)) (good true))
       ((preamble 17) (bytes (3 127 124)) (good true))
       ((preamble 17) (bytes (3 145 146)) (good true))
-      ((preamble 17) (bytes (196 210 63 229 220)) (good true))))
+      ((preamble 17) (bytes (196 210 63 229 204)) (good true))))
     |}]
 ;;
 
