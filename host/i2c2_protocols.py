@@ -1,10 +1,11 @@
 # SPDX-FileCopyrightText: © 2026 Tave La Rocque
 # SPDX-License-Identifier: Apache-2.0
 #
-# Drivers for Futaba SBUS, the serial bus of radio control receivers, and
-# for SVI2, the serial VID interface between a processor and its voltage
-# regulator. Each takes a Chip from protocol_emulator.py and firmware
-# images, as the drivers there do.
+# Drivers for Futaba SBUS, the serial bus of radio control receivers, for
+# SVI2, the serial VID interface between a processor and its voltage
+# regulator, and for the TM1637 LED display driver's two-wire bus. Each
+# takes a Chip from protocol_emulator.py and firmware images, as the
+# drivers there do.
 #
 # A module of its own for the same reason more_protocols.py and
 # extra_protocols.py are: the Pico's memory. Copy the files you use to the
@@ -254,3 +255,172 @@ class Svi2:
                 out.append(("voltages", high, low))
             else:
                 out.append(("vdd2" if kind else "vdd1", high, low & 0xFF))
+
+
+class Tm1637:
+    """The TM1637 LED display driver and the microcontroller that drives
+    it, on its two-wire bus (CLK; DIO, open-drain), with the chip as either
+    end or both: the TM1637 (tm1637_bus.hex on thread 0, its serial
+    interface, and tm1637_regs.hex on thread 1, its command decoder, joined
+    by CHAIN) on pins 0 (CLK in) and 1 (DIO), and the controller
+    (tm1637_ctl.hex on thread 2) on pins 2 (CLK out) and 3 (DIO). On a board
+    pins 2 and 0 are joined and 1 and 3 are one wire with a pull-up. Leave
+    out an end's images (None) to be only the other: a TM1637 to a real
+    controller, or the controller of a real TM1637 module. CLK is 8 ticks a
+    period, [clk_hz] or the fastest below it the clock gives, at most the
+    data sheet's 500 kHz; key reads want it under 250 kHz. With both ends
+    on one chip a tick is at least 4 clocks (the TM1637 needs about 25
+    clocks between the 8th and 9th clocks of a command), and a real
+    controller's CLK must stay low and high at least 4 clocks each.
+
+    The controller sends what it is given and reads DIO on every bit:
+    transaction() returns, for each byte, what DIO carried and whether it
+    was acknowledged. The TM1637 acknowledges every byte, answers a key
+    read with the newest key image key() gave it (no key until then), and
+    hands over each display register written and each display control:
+    call updates() often, as it stops the bus while 8 are waiting."""
+
+    DISPLAY = 0x800  # an update that is display control, not a register
+    BUS_REST = 10  # tm1637_bus's [rest], its timeout vector
+    NO_KEY = 0xFF
+    # The pulse widths of display control's B2-B0, in sixteenths.
+    PULSE = (1, 2, 4, 10, 11, 12, 13, 14)
+    # Segments a to g in bits 0 to 6, the decimal point bit 7.
+    FONT = {"0": 0x3F, "1": 0x06, "2": 0x5B, "3": 0x4F, "4": 0x66, "5": 0x6D,
+            "6": 0x7D, "7": 0x07, "8": 0x7F, "9": 0x6F, "A": 0x77, "B": 0x7C,
+            "C": 0x39, "D": 0x5E, "E": 0x79, "F": 0x71, "-": 0x40, " ": 0x00}
+
+    def __init__(self, chip, bus_image=None, regs_image=None, ctl_image=None,
+                 clock_hz=10_000_000, clk_hz=100_000):
+        if bus_image is None and ctl_image is None:
+            raise ValueError("the controller, the TM1637, or both")
+        if (bus_image is None) != (regs_image is None):
+            raise ValueError("the TM1637 is two images, its bus and its registers")
+        if clk_hz > 500_000:
+            raise ValueError("CLK is at most 500 kHz")
+        self.chip = chip
+        self.tm1637 = bus_image is not None
+        self.ctl = ctl_image is not None
+        self.registers = [0] * 6
+        self.on, self.pulse = False, 0
+        chip.stop()
+        threads, modes = [], {}
+        if self.tm1637:
+            chip.load(bus_image, threads=(0,))
+            chip.configure(thread=0, out_base=1, set_base=1, in_base=1, threshold=8,
+                           timeout=0, timeout_vector=self.BUS_REST, auto=1)  # autopull
+            chip.load(regs_image, threads=(1,))
+            chip.configure(thread=1, threshold=16)
+            threads += [0, 1]
+            modes[1] = pe.OPEN_DRAIN
+        if self.ctl:
+            div = pe.clkdiv_for(clock_hz, clk_hz, 8, least=4)
+            chip.load(ctl_image, threads=(2,))
+            chip.configure(thread=2, out_base=3, set_base=3, in_base=3, sideset_base=2,
+                           sideset_count=1, threshold=16, clkdiv=div)
+            threads.append(2)
+            modes[2], modes[3] = pe.PUSH_PULL, pe.OPEN_DRAIN
+        # Push-pull pins are high from reset, CLK's idle level.
+        chip.set_pin_modes(modes)
+        chip.run(threads=tuple(threads), chain=self.tm1637)
+
+    @staticmethod
+    def words(data):
+        """A transaction's TX words for the controller: each byte, 0xFF for
+        one to read, and bit 8 on the last, for STOP after it."""
+        if not data or any(not 0 <= b <= 255 for b in data):
+            raise ValueError("a transaction is one or more bytes")
+        return [b | (0x100 if i == len(data) - 1 else 0) for i, b in enumerate(data)]
+
+    @classmethod
+    def segments(cls, text):
+        """The digits' bytes for [text]: 0-9, A-F, '-' and ' ', each
+        followed by an optional '.' for its decimal point."""
+        out = []
+        for c in text.upper():
+            if c == "." and out and not out[-1] & 0x80:
+                out[-1] |= 0x80
+            elif c in cls.FONT:
+                out.append(cls.FONT[c])
+            else:
+                raise ValueError("no segments for %r" % c)
+        return out
+
+    @staticmethod
+    def key_code(k2, sg):
+        """The byte a key read gives while the key on line K1 (k2 False) or
+        K2 and segment line SG1 to SG8 is down."""
+        if not 1 <= sg <= 8:
+            raise ValueError("SG1 to SG8")
+        return 0xE0 | (0x08 if k2 else 0x10) | (8 - sg)
+
+    def transaction(self, data):
+        """START, [data], STOP from the controller. Returns, for each byte,
+        (what DIO carried, True if acknowledged)."""
+        if not self.ctl:
+            raise ValueError("no controller")
+        out = []
+        for w in self.words(data):
+            self.chip.push(w, thread=2)
+            r = self.chip.pop(thread=2)
+            out.append((r & 0xFF, not r & 0x100))
+        return out
+
+    def display(self, digits, address=0, pulse=None, fixed=False):
+        """Write [digits] (bytes, as segments() gives) from register
+        [address]: the data command (fixed: each byte to the same register),
+        the address command and the digits, and display control on at
+        [pulse] (0-7) unless None. Returns True if every byte was
+        acknowledged."""
+        if not 0 <= address <= 5 or not digits or address + len(digits) > 6 and not fixed:
+            raise ValueError("the digits go in registers 0 to 5")
+        acks = self.transaction([0x44 if fixed else 0x40])
+        acks += self.transaction([0xC0 | address] + list(digits))
+        if pulse is not None:
+            acks += self.transaction([self._control(True, pulse)])
+        return all(a for _, a in acks)
+
+    def brightness(self, pulse, on=True):
+        """Display control: on or off, at pulse width [pulse] (0-7, 1/16 to
+        14/16). Returns True if acknowledged."""
+        return self.transaction([self._control(on, pulse)])[0][1]
+
+    @staticmethod
+    def _control(on, pulse):
+        if not 0 <= pulse <= 7:
+            raise ValueError("a pulse width is 0 to 7")
+        return 0x80 | (int(bool(on)) << 3) | pulse
+
+    def read_keys(self):
+        """A key read: the data command 0x42 and the byte the TM1637
+        answers. Returns that byte (0xFF: no key), or None if the command
+        was not acknowledged."""
+        (_, ack), (key, _) = self.transaction([0x42, 0xFF])
+        return key if ack else None
+
+    def key(self, code):
+        """The TM1637's key image, a byte as key_code() gives (NO_KEY when
+        none is down): its next key reads answer with it."""
+        if not self.tm1637:
+            raise ValueError("no TM1637")
+        if not 0 <= code <= 255:
+            raise ValueError("a key image is a byte")
+        self.chip.push(code, thread=0)
+
+    def updates(self):
+        """What the TM1637 took since the last call, oldest first:
+        ("digit", register, byte) or ("display", on, pulse). registers, on
+        and pulse keep the state they leave."""
+        if not self.tm1637:
+            raise ValueError("no TM1637")
+        out = []
+        while True:
+            w = self.chip.try_pop(thread=1)
+            if w is None:
+                return out
+            if w & self.DISPLAY:
+                self.on, self.pulse = bool(w & 8), w & 7
+                out.append(("display", self.on, self.pulse))
+            else:
+                self.registers[w >> 8] = w & 0xFF
+                out.append(("digit", w >> 8, w & 0xFF))

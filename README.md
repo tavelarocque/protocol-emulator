@@ -390,6 +390,7 @@ Hardcaml RTL against the reference model.
 | KeeLoq (code hopping, as the Microchip HCS300 and HCS301 encoders send it) | the encoder: the KeeLoq cipher computed on the chip, 528 rounds with the key in a thread of its own, and the 66-bit code word sent as pulse-width modulation, four threads | 93 + 38 + 35 + 41 | KeeLoq and a reader written from the HCS301 data sheet; two KeeLoq decoders: sigrok's from pull request #116, and RoganDawes's, which decrypts each hopping code |
 | ADAT (Alesis eight-channel optical audio, the lightpipe bit stream) | the transmitter: the 256-bit frames, sync, user bits and the 1 before every nibble built on one thread, NRZI on the line on a second, 5 ticks a bit (31.25 kHz frames at 40 MHz, not the standard 48 kHz) | 63 + 5 | a reader written from published descriptions of the format; Hans Baier's ADAT decoder |
 | Telink SWire (the debug and programming wire of Telink's TLSR chips) | the master (a programmer) and a slave at once on one wire, the slave's memory kept by its driver | 41 + 71 | a reader written from Telink's SWire description and TlsrComProg's frames; hacst's SWire decoder |
+| TM1637 (LED display driver, two-wire bus) | a microcontroller and the display driver at once: digits, brightness and key reads, three threads | 62 + 64 + 20 | a reader written from the TM1637 data sheet; mrkalePythonApp's TM1637 decoder, on his tmc bus decoder |
 
 The "checked against" models are other people's wherever one exists. For
 SWD, PS/2 and CAN the device model is written here from the standard, so

@@ -83,6 +83,7 @@ them, so they cannot drift.
 | [`keeloq_cipher.s`](keeloq_cipher.s), [`keeloq_tx.s`](keeloq_tx.s), [`keeloq_key.s`](keeloq_key.s), [`keeloq_low.s`](keeloq_low.s) | KeeLoq code hopping encoder (HCS300, HCS301): the cipher computed on the chip and the code word sent | 93 + 38 + 35 + 41 |
 | [`adat_frame.s`](adat_frame.s), [`adat_line.s`](adat_line.s) | ADAT transmitter: the frames built on one thread, NRZI on the line on another | 63 + 5 |
 | [`swire_master.s`](swire_master.s), [`swire_slave.s`](swire_slave.s) | Telink SWire master (a programmer) and slave on the same wire | 41 + 71 |
+| [`tm1637_bus.s`](tm1637_bus.s), [`tm1637_regs.s`](tm1637_regs.s), [`tm1637_ctl.s`](tm1637_ctl.s) | TM1637 LED display driver (its two-wire interface and its command decoder) and the microcontroller that drives it, on one chip | 62 + 64 + 20 |
 | [`rc6_tx.s`](rc6_tx.s) | RC-6 infrared transmitter, the whole frame made on the chip | 118 |
 | [`em4100_tx.s`](em4100_tx.s) | EM4100 tag, parities made on the chip | 119 |
 | [`qi_tx.s`](qi_tx.s) | Qi packets, framing and checksum made on the chip | 105 |

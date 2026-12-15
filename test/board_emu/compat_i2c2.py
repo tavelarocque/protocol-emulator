@@ -78,3 +78,51 @@ for _bad in [lambda: Svi2.words(256), lambda: Svi2.words(0, load_line=8),
         _bad()
     except ValueError as e:
         print("svi2 error:", e)
+
+# TM1637: both ends and each alone, a display written, its brightness, a
+# key read, the key image given, the updates taken, the words and the font,
+# and what is refused.
+def _tm1637_chip(popped=(), words=()):
+    chip = _Recorder(words=words)
+    left = list(popped)
+    chip.pop = lambda thread=0: left.pop(0)
+    chip.run = lambda threads=(0,), chain=False: chip.log.append(("run", list(threads), chain))
+    return chip
+
+
+_chip = _tm1637_chip([0x40, 0xC0, 0x06, 0xDB, 0x4F, 0x66, 0x8A, 0x42, 0xF5, 0x188, 0x142, 0xFF],
+                     [0x006, 0x1DB, 0x24F, 0x366, 0x88A, 0x507])
+_t = Tm1637(_chip, _image, _image, _image, clock_hz=40_000_000, clk_hz=125_000)
+print("tm1637 display", _t.display(Tm1637.segments("12.34"), pulse=2))
+print("tm1637 read", _t.read_keys())
+print("tm1637 brightness", _t.brightness(0, on=False))
+print("tm1637 not acknowledged", _t.read_keys())
+_t.key(Tm1637.key_code(False, 3))
+_t.key(Tm1637.NO_KEY)
+print("tm1637 took", [_u for _ in range(18) for _u in _t.updates()])  # a word at every third look
+print("tm1637 state", _t.registers, _t.on, _t.pulse)
+_show("tm1637", _chip)
+_chip = _tm1637_chip([0x44, 0xC5, 0x3F])
+_t = Tm1637(_chip, ctl_image=_image, clk_hz=500_000)
+print("tm1637 fixed", _t.display([0x3F], address=5, fixed=True))
+Tm1637(_chip, _image, _image)
+_show("tm1637 alone", _chip)
+print("tm1637 words", Tm1637.words([0x40]), Tm1637.words([0xC0, 1, 2]),
+      Tm1637.segments("-0.1 F."), [Tm1637.key_code(k, s) for k in (False, True) for s in (1, 8)])
+for _bad in [lambda: Tm1637(_chip), lambda: Tm1637(_chip, bus_image=_image),
+             lambda: Tm1637(_chip, regs_image=_image, ctl_image=_image),
+             lambda: Tm1637(_chip, ctl_image=_image, clk_hz=1_000_000),
+             lambda: Tm1637(_chip, ctl_image=_image, clock_hz=40_000_000, clk_hz=50),
+             lambda: Tm1637.words([]), lambda: Tm1637.words([256]),
+             lambda: Tm1637.segments("1.."), lambda: Tm1637.segments("G"),
+             lambda: Tm1637.key_code(False, 0),
+             lambda: Tm1637(_chip, _image, _image).transaction([0x40]),
+             lambda: Tm1637(_chip, ctl_image=_image).key(0xFF),
+             lambda: Tm1637(_chip, ctl_image=_image).updates(),
+             lambda: Tm1637(_chip, _image, _image).key(256),
+             lambda: Tm1637(_chip, ctl_image=_image).display([0] * 3, address=4),
+             lambda: Tm1637(_chip, ctl_image=_image).brightness(8)]:
+    try:
+        _bad()
+    except ValueError as e:
+        print("tm1637 error:", e)

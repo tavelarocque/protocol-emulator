@@ -906,3 +906,27 @@
   (with-stdout-to
    swire_slave.hex
    (run %{dep:../bin/firmware_hex.exe} swire_slave))))
+
+(rule
+ (targets tm1637_bus.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   tm1637_bus.hex
+   (run %{dep:../bin/firmware_hex.exe} tm1637_bus))))
+
+(rule
+ (targets tm1637_regs.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   tm1637_regs.hex
+   (run %{dep:../bin/firmware_hex.exe} tm1637_regs))))
+
+(rule
+ (targets tm1637_ctl.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   tm1637_ctl.hex
+   (run %{dep:../bin/firmware_hex.exe} tm1637_ctl))))

@@ -56,6 +56,11 @@
 #   swire            Telink SWire, by Stefan Hacker (hacst); the repository
 #                    has no licence file, the decoder's header says
 #                    GPL-2.0 or later; fetched, never copied
+#   tm1637           the TM1637 LED driver, by Libor Gabaj (mrkalePythonApp;
+#                    GPL-2.0 or later); it stacks on his tmc, the two-wire
+#                    bus, whose repository has no licence file (the source
+#                    says GPL-2.0 or later); both need three helpers from his
+#                    srdhelper, likewise; all fetched here, never copied
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$HERE/extra_decoders"
@@ -108,6 +113,9 @@ fetch pr116 "$L" 8c5fccf584b7d54bbc00620adcacb538b89dd91a
 fetch keeloq_rogan https://github.com/RoganDawes/keeloq-pd 4820daeda672a0008a5dd6daca9a1a853dedd94f
 fetch pr68 "$L" 43e71773c441b6c9c920145075b9dbf243503d4c
 fetch swire https://github.com/hacst/swire 0a2a0cc9df16b49960173747d098099e51e5dab4
+fetch tm1637 https://github.com/mrkalePythonApp/tm1637 47c085324abea805ab626f2f4f45eea449d3bfd3
+fetch tmc https://github.com/mrkalePythonApp/tmc 937b1e515f143d7d12a9e2b6c0972e3c04dcea85
+fetch srdhelper https://github.com/mrkalePythonApp/srdhelper 0a9c743c455f325fead02277e6a46e294dbc7c51
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
@@ -166,6 +174,14 @@ copy_py keeloq "$SRC/keeloq_rogan"
 grep -q "id = 'keeloq'" "$OUT/keeloq/pd.py"
 copy_py adat "$SRC/pr68/decoders/adat"
 copy_py swire "$SRC/swire/swire"
+copy_py tmc "$SRC/tmc"
+copy_py tm1637 "$SRC/tm1637"
+# Both import create_annots, compose_annot and format_data from their
+# author's common.srdhelper, which sigrok's lacks. His module goes in beside
+# sigrok's, and sigrok's package takes those three from it; sigrok's own
+# helpers are untouched.
+cp "$SRC/srdhelper/mod.py" "$OUT/common/srdhelper/mrkale.py"
+echo "from .mrkale import create_annots, compose_annot, format_data" >> "$OUT/common/srdhelper/__init__.py"
 
 # sigrok's IRMP decoder (ir_irmp) hands every sample to IRMP, a C library in
 # the same libsigrokdecode source, which the 0.5.3 package neither builds nor

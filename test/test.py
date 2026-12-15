@@ -7018,6 +7018,179 @@ async def test_swire(dut):
         assert wrong == want[:k] + frame(0xB2) + ["0xB2"] + want[k + 11:], wrong
 
 
+@cocotb.test(timeout_time=100, timeout_unit="ms")
+async def test_tm1637(dut):
+    """The TM1637 LED display driver and the microcontroller that drives it,
+    on one chip: the controller (thread 2) on pins 2 (CLK) and 3 (DIO,
+    open-drain), the TM1637's serial interface (thread 0) on pins 0 (CLK in)
+    and 1 (DIO, open-drain) and its command decoder (thread 1), fed by
+    CHAIN. The test joins them as a board would: 2 to 0, and 1 and 3 as one
+    wired-AND line with a pull-up. The chip is clocked at 40 MHz (the clock
+    it is designed for) with CLKDIV 40: CLK is 8 ticks of 1 us, 125 kHz,
+    under the data sheet's 250 kHz for key reads. Eight transactions: three
+    write "12.34" to registers 0 to 3 (the data command 0x40, the address
+    command 0xC0 and four digits) and turn the display on at 4/16 (0x8A); a
+    key read (0x42) answers with K1 and SG3 down, the image the host gave
+    the TM1637 (0xF5); the fixed mode (0x44) writes "0" then "1" to register
+    5 (0xC5); display control turns the display off at 1/16 (0x80); and a
+    last key read, after the host gives no key, answers 0xFF. Every byte is
+    acknowledged, and the TM1637's host gets each register write and display
+    control in order. CLK is 4 us high (longer only around a START or STOP)
+    and at least 4 us low (the data sheet asks for 400 ns); DIO never
+    changes in the same sample as CLK, and changes while CLK is high only
+    for the 8 STARTs and 8 STOPs.
+
+    mrkalePythonApp's TM1637 decoder, stacked on his tmc decoder for the
+    bus, reads CLK and DIO and gives exactly the annotations expected: each
+    START, STOP, command and data byte with its ACK (tmc), and each
+    command's fields, the segments of each digit and the digits shown
+    ("Tubes", at STOP) (tm1637). Both use three helpers from his own
+    srdhelper module, which extra_decoders.sh sets beside sigrok's. Its
+    limits: it checks no timing (a bit is DIO as CLK rises, the ACK DIO
+    at the ninth clock); it numbers the registers from 1 ("Digit: 1" is
+    C0H); and it has no key scanning, so the byte a key read returns is
+    taken for display data: its set bits shown as segments, and 0xF5
+    shown as "?" and 0xFF as "8." in Tubes. The test asserts that as it
+    is. Then two faults are planted on the recording, each held only while
+    CLK is low or through one rising edge: the decimal point of the "2" (bit
+    7 of 0xDB) held low, which the decoder must read as 0x5B, with no dp
+    and "Tubes: 1234"; and DIO held high through the ACK of 0x8A, which
+    it must report as NACK. Nothing else may change."""
+    clock_hz = 40_000_000
+    await reset(dut, period_ps=25_000)
+    dut.dev_mode.value = 0
+    dut.uio_in.value = 0xFF
+
+    async def board():
+        """Pins 2 and 0 joined (CLK), 1 and 3 (DIO, low when either pulls
+        it)."""
+        while True:
+            await RisingEdge(dut.clk)
+            oe, out = int(dut.uio_oe.value), int(dut.uio_out.value)
+            clk = (out >> 2) & 1 if oe & 4 else 1
+            dio = 0 if oe & ~out & 0x0A else 1
+            dut.uio_in.value = 0xF0 | clk | (dio << 1) | (clk << 2) | (dio << 3)
+
+    wired = cocotb.start_soon(board())
+    trace = sigrok.Trace(dut, {name: (lambda k=k: (int(dut.uio_in.value) >> k) & 1)
+                               for name, k in (("clk", 0), ("dio", 1))}, clock_hz=clock_hz)
+    chip = pe.Chip(sim_port(dut))
+    got = {}
+
+    @bridge
+    def session():
+        t = i2c2.Tm1637(chip, firmware("tm1637_bus"), firmware("tm1637_regs"),
+                        firmware("tm1637_ctl"), clock_hz=clock_hz, clk_hz=125_000)
+        # The TM1637's host takes the updates as they come: 8 fill the FIFOs.
+        acks, keys, took = [], [], []
+        acks.append(t.display(i2c2.Tm1637.segments("12.34"), pulse=2))
+        took += t.updates()
+        t.key(i2c2.Tm1637.key_code(False, 3))
+        keys.append(t.read_keys())
+        acks.append(t.display(i2c2.Tm1637.segments("01"), address=5, fixed=True))
+        took += t.updates()
+        acks.append(t.brightness(0, on=False))
+        t.key(i2c2.Tm1637.NO_KEY)
+        keys.append(t.read_keys())
+        while len(took) < 8:
+            took += t.updates()
+        got.update(acks=acks, keys=keys, took=took, state=(t.registers, t.on, t.pulse))
+
+    await session()
+    await ClockCycles(dut.clk, 400)
+    trace.stop()
+    wired.cancel()
+    assert got["acks"] == [True] * 3, got
+    assert got["keys"] == [0xF5, 0xFF], got
+    assert got["took"] == [("digit", 0, 0x06), ("digit", 1, 0xDB), ("digit", 2, 0x4F),
+                           ("digit", 3, 0x66), ("display", True, 2), ("digit", 5, 0x3F),
+                           ("digit", 5, 0x06), ("display", False, 0)], got
+    assert got["state"] == ([0x06, 0xDB, 0x4F, 0x66, 0, 0x06], False, 0), got
+    # Samples are 25 ns: CLK 4 us high, and low 4 us or more (it waits low
+    # for the host's next byte).
+    # Every time CLK is high and DIO stays still (no START or STOP in it)
+    # is one clock's.
+    clk = trace.level("clk")
+    moves = [t for t, _ in trace.level("dio")[1:]]
+    spans = [(a, b, v) for (a, v), (b, _) in zip(clk, clk[1:]) if a > 0]
+    highs = [b - a for a, b, v in spans if v == 1 and not any(a < t < b for t in moves)]
+    lows = [b - a for a, b, v in spans if v == 0]
+    stops = 8
+    assert highs and set(highs) == {160}, sorted(set(highs))
+    assert lows and min(lows) == 160, sorted(set(lows))
+    level = {name: dict(trace.level(name)) for name in ("clk", "dio")}
+
+    def at(name, t):
+        return max((u, v) for u, v in level[name].items() if u <= t)[1]
+
+    starts = ends = 0
+    for t, v in trace.level("dio")[1:]:
+        assert t not in level["clk"], ("DIO changed with CLK", t)
+        if at("clk", t):
+            starts += v == 0
+            ends += v == 1
+    assert (starts, ends) == (stops, stops), (starts, ends)
+    if sigrok.extra_available():
+        dec, ann = "tmc:clk=clk:dio=dio,tm1637", "tmc=data,tm1637"
+        found = trace.decode(dec, ann, extra=True)
+        seg = "abcdefg" + "p"
+
+        def data(b, ack="ACK"):
+            return ([("dp" if i == 7 else seg[i]) for i in range(8) if b >> i & 1]
+                    + ["Data: 0x%02x" % b, ack])
+
+        def data_command(b):
+            return (["Data command", "Reserved", "Reserved", ("Normal", "Test")[b >> 3 & 1],
+                     ("AutoAddr", "FixedAddr")[b >> 2 & 1], ("Write", "Read")[b >> 1 & 1],
+                     "Reserved", "Command: 0x%02x" % b, "ACK"])
+
+        def address(b):
+            return (["Address command", "Reserved", "Reserved", "Reserved",
+                     "Digit: %d" % ((b & 7) + 1), "Command: 0x%02x" % b, "ACK"])
+
+        def control(b, ack="ACK"):
+            return (["Display command", "Reserved", "Reserved", ("OFF", "ON")[b >> 3 & 1],
+                     "Contrast: %d/16" % (1, 2, 4, 10, 11, 12, 13, 14)[b & 7],
+                     "Command: 0x%02x" % b, ack])
+
+        want = (["Start"] + data_command(0x40) + ["Stop"]
+                + ["Start"] + address(0xC0) + data(0x06) + data(0xDB) + data(0x4F) + data(0x66)
+                + ["Tubes: 12.34", "Stop"]
+                + ["Start"] + control(0x8A) + ["Stop"]
+                + ["Start"] + data_command(0x42) + data(0xF5) + ["Tubes: ?", "Stop"]
+                + ["Start"] + data_command(0x44) + ["Stop"]
+                + ["Start"] + address(0xC5) + data(0x3F) + data(0x06) + ["Tubes: 01", "Stop"]
+                + ["Start"] + control(0x80) + ["Stop"]
+                + ["Start"] + data_command(0x42) + data(0xFF) + ["Tubes: 8.", "Stop"])
+        assert texts(found) == want, texts(found)
+        rises = [t for t, v in clk if v == 1]
+        tick = 40
+
+        def nth_rise(text, k):
+            """The k-th rising edge of CLK from the start of [text]'s byte."""
+            a = next(a for a, _, x in found if x == text)
+            return rises[rises.index(a) + k]
+
+        # Bit 7 of 0xDB, its decimal point: held low from the middle of the
+        # low half before its rising edge to just after the next falling
+        # edge, before the TM1637 pulls DIO low for the ACK anyway.
+        r = nth_rise("Data: 0xdb", 7)
+        held = trace.forced("dio", r - 2 * tick, r + 4 * tick + 20, 0)
+        wrong = texts(held.decode(dec, ann, extra=True))
+        at_db = want.index("Data: 0xdb")
+        swap = want[:at_db - 6] + data(0x5B) + want[at_db + 2:]
+        swap[swap.index("Tubes: 12.34")] = "Tubes: 1234"
+        assert wrong == swap, wrong
+        # The ACK of 0x8A: DIO held high through the ninth clock, from the
+        # middle of its low half to just after it falls, where the TM1637
+        # lets go.
+        r = nth_rise("Command: 0x8a", 8)
+        held = trace.forced("dio", r - 2 * tick, r + 4 * tick + 20, 1)
+        wrong = texts(held.decode(dec, ann, extra=True))
+        at_8a = want.index("Command: 0x8a")
+        assert wrong == want[:at_8a + 1] + ["NACK"] + want[at_8a + 2:], wrong
+
+
 # --- Devices on the engines the chip already had ------------------------------
 #
 # A device's own protocol on top of a bus: no new firmware, only what the

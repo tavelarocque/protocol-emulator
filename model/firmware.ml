@@ -11493,6 +11493,307 @@ let swire_slave_words ~addr_bytes bytes =
   addr_bytes :: List.map bytes ~f:(fun b -> b lsl 8)
 ;;
 
+(* TM1637, the LED display driver of Titan Micro Electronics found on most
+   4-digit 7-segment modules, and the two-wire bus a microcontroller drives
+   it with: CLK, always from the controller, and DIO, open-drain, which both
+   ends pull low. The chip can be both ends at once, on three threads:
+   [tm1637_ctl] (thread 2) is the controller, and the TM1637 is
+   [tm1637_bus] (thread 0), its serial interface, and [tm1637_regs]
+   (thread 1), its command decoder, fed by CHAIN. Each end has pins of its
+   own, so a chip can also be one end only; on one chip the two ends are
+   joined outside.
+
+   The bus, from the TM1637 data sheet (V2.4): DIO changes only while CLK
+   is low, except that DIO falling while CLK is high is a START and DIO
+   rising while CLK is high a STOP. Each byte is 8 bits, least significant
+   first, read as CLK rises, and a ninth clock: the TM1637 pulls DIO low
+   from the falling edge of the 8th clock and lets it go at the end of the
+   9th, its ACK. There is no device address. The first byte after START is
+   a command, told by B7 and B6:
+     01  data command: B1 B0 00 write the display, 10 read the keys; B2 0
+         the address goes up after each byte, 1 it stays (fixed); B3 test
+         mode.
+     11  address command: B2-B0 the display register, C0H to C5H, the
+         bytes that follow written from there; at C6H and above they are
+         ignored until a good address comes.
+     10  display control: B3 display on, B2-B0 the pulse width, 1/16, 2/16,
+         4/16, 10/16 to 14/16.
+   A display is written as three transactions, each START, bytes, STOP:
+   the data command, the address command and the digits, the display
+   control. To read the keys the controller sends the data command 0x42,
+   and the TM1637 answers with one byte, least significant bit first, each
+   bit put on DIO after a falling edge of CLK, then its ACK: S0-S2 the
+   segment line (SG1 is 111, SG8 000), K1 and K2 low for the key line of a
+   key that is down, the other bits 1; 0xFF is no key. The data sheet asks
+   for CLK under 250 kHz for that, and at most 500 kHz otherwise.
+
+   [tm1637_ctl] makes CLK from side-set, 8 ticks a clock, low for 4 and
+   high for 4 (ticks 0-3 and 4-7 in the comments), and puts each bit on
+   DIO at tick 1. START is DIO falling 4 ticks before CLK first falls,
+   STOP DIO rising 4 ticks after CLK rises, after a clock with DIO low.
+   It sends every byte the same way, so a byte it reads is one it sends as
+   0xFF, every bit letting DIO go; it reads DIO at tick 6 of every clock,
+   the ACK at tick 4 of the ninth, and gives the host what it read. While
+   the host has not given the next byte, CLK stays low; while the RX FIFO
+   is full, high. A tick of 1 us (CLKDIV 40 at 40 MHz) is CLK at 125 kHz,
+   which reads the keys within the data sheet's limit.
+
+   [tm1637_bus] finds START (DIO falling with CLK high), reads each bit as
+   CLK rises and pulls DIO low from the 8th falling edge of CLK to the 9th:
+   it acknowledges every byte. It hands thread 1 each byte, the first after
+   START marked as a command. A key read is a command of the form 01xx
+   xx1x: it then takes the newest key image the host has given, puts its
+   8 bits on DIO one after each falling edge and acknowledges them too. It
+   looks for STOP only where it may come, as CLK rises for what would be the
+   first bit of a byte: then a polling loop watches DIO and CLK together,
+   DIO first, so that DIO moving just after CLK falls is not taken for a
+   STOP. It reads CLK through the input synchroniser: it answers 3 or 4
+   clocks after an edge, so a controller's CLK must stay low or high at
+   least that long, and it needs about 25 clocks between the 8th and the
+   9th falling edges of a command to decide whether to read the keys. A
+   STOP or START in the middle of a byte is not seen (the data sheet has
+   none), and nor is a START with no STOP before it.
+
+   [tm1637_regs] keeps the TM1637's state: the address mode, the address,
+   and whether the bytes of this transaction are display data, which they
+   are only after an address command. It hands the host each write of a
+   display register (C0H to C5H) and each display control: the host keeps
+   the six registers. The address goes up after each byte unless the mode
+   is fixed, and stops at C6H, where writes are ignored.
+
+   Pins: the TM1637: P0 = CLK (input), P1 = DIO (open-drain). The
+   controller: P2 = CLK (push-pull), P3 = DIO (open-drain). Joined: P2 to
+   P0, P1 and P3 as one wire, with a pull-up (TM1637 modules have one).
+   Config: [tm1637_bus_config], [tm1637_regs_config] (both every cycle),
+   [tm1637_ctl_config ~clkdiv], CHAIN on; the TM1637's threads started
+   before or with the controller.
+
+   Host protocol: thread 2: TX one word a byte ([tm1637_ctl_words]): the
+   byte, 0xFF to read one, and bit 8 set on the last of a transaction, which
+   then ends with STOP; RX one word a byte: what DIO carried, the byte sent
+   or the byte read, and bit 8 set if it was not acknowledged. Thread 0: TX
+   the key image, one byte ([tm1637_key]); the newest given counts at each
+   key read, and the image stays until the host gives another (0xFF, no
+   key, until then). Thread 1: RX one word an update: (address << 8) | byte
+   for a write of C0H + address, or 0x800 | the command for display
+   control. Thread 1 waits while its RX FIFO is full, and thread 0 while
+   CHAIN cannot take a byte, which leaves the bus: the host must take the
+   updates as they come (8 fit between the two FIFOs). *)
+let tm1637_bus =
+  {|
+        not x                   ; X is 0 when the thread starts: 0xFFFF
+        mov osr, x              ; the key image: no key down
+idle:   wait 1 pin 1            ; DIO high
+        wait 0 pin 1            ; DIO falls...
+        mov x, pins
+        set y, 1                ; (Y = 1: the first byte is a command)
+        and x, y
+        jmp !x idle             ; ...while CLK (P0) is high: START
+        mov isr, null
+        wait 0 pin 0            ; CLK falls
+rest:   wait 1 pin 0            ; CLK rises: a bit, least significant first
+        in pins, 1
+        wait 0 pin 0
+        jmp !isrf rest          ; eight of them
+        set pins, 0             ; the 8th falling edge: DIO held low, the ACK
+        mov x, isr              ; the byte, in bits 15-8
+        in y, 1                 ; bit 8: 1 for a command (Y = 1), 0 for data (Y = 2)
+        push                    ; to thread 1, by CHAIN
+        jmp y-- first
+first:  jmp !y cmd
+        jmp ack                 ; data: nothing more here
+cmd:    mov isr, x              ; a command: is it 01xx xx1x, read the keys?
+        in null, 9              ; B1 in bit 0
+        mov y, isr
+        set x, 1
+        and x, y
+        jmp !x ack
+        in null, 5              ; B7 B6 in bits 1 and 0
+        mov y, isr
+        jmp x!=y ack            ; X is 1: B7 B6 must be 01
+fresh:  mov x, osr              ; the key image
+        out null, 8             ; emptied: autopull takes the host's next one, if any
+        jmp !osre fresh         ; one came: look for a newer one
+        mov osr, x              ; the newest, the OSR full again
+        set y, 7
+        wait 1 pin 0            ; the ninth clock...
+        wait 0 pin 0            ; ...ends:
+key:    out pins, 1             ; a key bit just after CLK falls, least significant first
+        wait 1 pin 0            ; read as CLK rises
+        wait 0 pin 0
+        jmp y-- key
+        set pins, 0             ; the 8th falling edge: ACK
+        jmp !osre ack           ; a new image came with the 8th bit's OUT: keep it
+        mov osr, x              ; or keep the one sent
+ack:    mov isr, null
+        wait 1 pin 0            ; the ninth clock, DIO held low through it
+        wait 0 pin 0
+        set pins, 1             ; let go as it ends
+next:   set y, 2                ; DIO's mask; bit 0 clear: a data byte
+        wait 1 pin 0            ; CLK rises: the first bit of a byte, or a STOP coming
+        in pins, 1
+        mov x, isr
+        jmp !x low
+high:   wait 1 pin 0 timeout    ; CLK low: on to the other bits ([rest], the timeout vector)
+        jmp high
+low:    mov x, pins             ; DIO first...
+        and x, y
+        jmp !x same
+        wait 1 pin 0 timeout    ; DIO rose: CLK low by now, it was the next bit
+        jmp idle                ; CLK still high: STOP
+same:   wait 1 pin 0 timeout    ; ...then CLK
+        jmp low
+|}
+;;
+
+let tm1637_bus_rest = Asm.label tm1637_bus "rest"
+
+let tm1637_bus_config =
+  { Isa.Thread_config.default with
+    out_base = 1
+  ; set_base = 1
+  ; set_count = 1
+  ; in_base = 1
+  ; threshold = 8
+  ; autopull = true
+  ; timeout = 0
+  ; timeout_vector = tm1637_bus_rest
+  }
+;;
+
+(* The TM1637's command decoder: see [tm1637_bus]. Y is its state: the
+   address in bits 2-0, 1 in bit 3 for fixed addresses, 1 in bit 4 while the
+   bytes are display data. The ISR keeps the byte while the OSR takes it
+   apart; X is scratch. *)
+let tm1637_regs =
+  {|
+next:   pull                    ; from thread 0: a byte, bit 8 set for a command
+        mov isr, osr            ; kept
+        out null, 8
+        out x, 1
+        jmp !x data
+        set x, 15               ; a command: no more display data...
+        and y, x                ; ...unless it is an address command
+        mov osr, isr
+        out null, 6
+        out x, 2                ; X = B7 B6
+        jmp !x next             ; 00: no such command
+        jmp x-- one
+one:    jmp !x mode             ; 01: data command
+        jmp x-- two
+two:    jmp !x show             ; 10: display control
+        set x, 8                ; 11: address command; the mode stays
+        and y, x
+        mov osr, isr
+        out x, 3                ; B2-B0: the address
+        or y, x
+        set x, 16               ; the bytes that follow are display data
+        or y, x
+        jmp next
+mode:   set x, 7                ; the address stays; the mode is B2
+        and y, x
+        mov osr, isr
+        out null, 2
+        out x, 1
+        jmp !x next             ; 0: the address goes up after each byte
+        set x, 8                ; 1: it stays
+        or y, x
+        jmp next
+show:   mov x, isr              ; display control: 0x800 | the command
+        mov isr, null
+        in x, 8
+        set x, 8
+        in x, 4
+        push
+        jmp next
+data:   set x, 16
+        and x, y
+        jmp !x next             ; not after an address command: ignored
+        set x, 4
+        and x, y
+        jmp !x ok
+        set x, 2
+        and x, y
+        jmp !x ok
+        jmp next                ; C6H or C7H: ignored
+ok:     mov x, isr              ; the byte
+        mov isr, null
+        in x, 8
+        set x, 7
+        and x, y                ; its address
+        in x, 3
+        push                    ; (address << 8) | byte, to the host
+        set x, 8
+        and x, y
+        jmp !x up
+        jmp next                ; fixed: the address stays
+up:     not y                   ; Y + 1: the next address
+        jmp y-- inc
+inc:    not y
+        jmp next
+|}
+;;
+
+let tm1637_regs_config = { Isa.Thread_config.default with threshold = 16 }
+
+(* The controller: see [tm1637_bus]. Y counts bits; X takes the STOP flag. *)
+let tm1637_ctl =
+  {|
+        .side_set 1
+idle:   pull            side 1          ; a transaction's first byte; CLK high, DIO let go
+        set y, 7        side 1
+        set pins, 0     side 1 [3]      ; START: DIO falls while CLK is high
+        jmp bits        side 0          ; 0: CLK falls
+next:   pull            side 0          ; 0: CLK falls; the next byte (CLK low until it comes)
+bits:   out pins, 1     side 0 [2]      ; 1..3: the bit, least significant first; a 1 lets DIO go
+        nop             side 1 [1]      ; 4..5: CLK rises: the TM1637 takes the bit
+        in pins, 1      side 1 [1]      ; 6..7: DIO as it is: the bit, or the TM1637's
+        jmp y-- bits    side 0          ; 0: CLK falls
+        set pins, 1     side 0          ; 1: DIO let go: the TM1637 holds it low, its ACK
+        set y, 7        side 0 [1]      ; 2..3
+        in pins, 1      side 1          ; 4: CLK rises: the ACK, 0 if DIO is held
+        push            side 1          ; 5: what DIO carried, and the ACK, to the host
+        out x, 1        side 1          ; 6: X = STOP after this byte
+        jmp !x next     side 1          ; 7
+        nop             side 0          ; 0: CLK falls; the TM1637 lets DIO go
+        set pins, 0     side 0 [2]      ; 1..3: DIO low
+        nop             side 1 [3]      ; 4..7: CLK high
+        set pins, 1     side 1 [7]      ; STOP: DIO rises while CLK is high
+        jmp idle        side 1
+|}
+;;
+
+let tm1637_ctl_config ~clkdiv =
+  { Isa.Thread_config.default with
+    out_base = 3
+  ; set_base = 3
+  ; set_count = 1
+  ; in_base = 3
+  ; sideset_base = 2
+  ; sideset_count = 1
+  ; threshold = 16
+  ; clkdiv
+  }
+;;
+
+(* One transaction's TX words for [tm1637_ctl]: its bytes, 0xFF for each
+   to read, STOP after the last. *)
+let tm1637_ctl_words bytes =
+  assert ((not (List.is_empty bytes)) && List.for_all bytes ~f:(fun b -> b >= 0 && b < 256));
+  let n = List.length bytes in
+  List.mapi bytes ~f:(fun i b -> b lor (Bool.to_int (i = n - 1) lsl 8))
+;;
+
+(* The byte a key read gives while the key at segment line [sg] (1 to 8)
+   and key line K1 or K2 ([k2]) is down, from the data sheet's table: SG1
+   with K1 is 0xF7. *)
+let tm1637_key ~k2 ~sg =
+  assert (sg >= 1 && sg <= 8);
+  0xE0 lor (if k2 then 0x08 else 0x10) lor (8 - sg)
+;;
+
+let tm1637_no_key = 0xFF
+
 (* FrSky PXX1: two chained threads, zero host CRC work.
    Thread 0 (pxx1_crc, clkdiv=0, out_msb_first=false, in_msb_first=true,
    threshold=16, crc_poly=0x8408, crc_init=0, CHAIN=1) forwards each payload
@@ -11704,6 +12005,9 @@ let all =
   ; "adat_line", adat_line
   ; "swire_master", swire_master
   ; "swire_slave", swire_slave
+  ; "tm1637_bus", tm1637_bus
+  ; "tm1637_regs", tm1637_regs
+  ; "tm1637_ctl", tm1637_ctl
   ; "rc6_tx", rc6_tx
   ; "em4100_tx", em4100_tx
   ; "qi_tx", qi_tx

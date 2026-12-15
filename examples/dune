@@ -877,3 +877,27 @@
   (with-stdout-to
    swire_slave.s
    (run %{dep:../bin/firmware_src.exe} swire_slave %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets tm1637_bus.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   tm1637_bus.s
+   (run %{dep:../bin/firmware_src.exe} tm1637_bus %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets tm1637_regs.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   tm1637_regs.s
+   (run %{dep:../bin/firmware_src.exe} tm1637_regs %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets tm1637_ctl.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   tm1637_ctl.s
+   (run %{dep:../bin/firmware_src.exe} tm1637_ctl %{dep:../model/firmware.ml}))))
