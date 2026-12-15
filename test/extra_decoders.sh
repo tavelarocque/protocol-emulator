@@ -27,6 +27,8 @@
 #   pr129            DCC, the model railway track signal (pull request 129)
 #   dcc_littleyoda   DCC, by littleyoda
 #   pr120            OpenTherm, boiler and thermostat (pull request 120)
+#   adb              Apple Desktop Bus, by Jun Wako (tmk); its repository has
+#                    no licence file, so it is fetched here and never copied
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$HERE/extra_decoders"
@@ -65,6 +67,7 @@ fetch dsview https://github.com/DreamSourceLab/DSView 2e9e2c8e726df4ef5687d39b83
 fetch pr129 "$L" f3bf32a4a845b73f68ebe25a2d6aa92dd556061e
 fetch dcc_littleyoda https://github.com/littleyoda/sigrok-DCC-Protocoll 7b2b00f1e3fa8e813033cbfdea34777a6da8a54b
 fetch pr120 "$L" b5545f17e6863f8de3f685d8609d2e8c5f4ad579
+fetch adb https://github.com/tmk/decoder-adb 25c6bfa2b9cae4886873c21786848f6da24b9e90
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
@@ -105,6 +108,7 @@ copy_py dcc_littleyoda "$SRC/dcc_littleyoda/dcc"
 sed -i.orig "s/^    id          = 'dcc'$/    id          = 'dcc_littleyoda'/" "$OUT/dcc_littleyoda/pd.py"
 rm -f "$OUT/dcc_littleyoda/pd.py.orig"
 grep -q "id          = 'dcc_littleyoda'" "$OUT/dcc_littleyoda/pd.py"
+copy_py adb "$SRC/adb"
 
 # sigrok's IRMP decoder (ir_irmp) hands every sample to IRMP, a C library in
 # the same libsigrokdecode source, which the 0.5.3 package neither builds nor

@@ -581,3 +581,19 @@
   (with-stdout-to
    opentherm.s
    (run %{dep:../bin/firmware_src.exe} opentherm %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets adb_host.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   adb_host.s
+   (run %{dep:../bin/firmware_src.exe} adb_host %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets adb_keyboard.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   adb_keyboard.s
+   (run %{dep:../bin/firmware_src.exe} adb_keyboard %{dep:../model/firmware.ml}))))

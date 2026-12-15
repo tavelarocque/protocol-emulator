@@ -6926,6 +6926,272 @@ let opentherm_words ~msg_type ~id ~value =
   [ (msg_type lsl 12) lor id; value ]
 ;;
 
+(* Apple Desktop Bus (ADB), the keyboard and mouse bus of the Apple IIGS
+   and of Macintoshes until USB took its place, from Apple's ADB
+   specification (Guide to the Macintosh Family Hardware, chapter on the
+   Apple Desktop Bus): one wire, open collector, pulled up, idle high.
+   The chip can be both ends of it at once: the host ([adb_host], thread
+   0, P0) and a keyboard ([adb_keyboard], threads 1 and 2, P1 and P2). On
+   a board P0 and P1 are the same wire, or each goes to a bus of its own.
+
+   Every exchange is the host's. It holds the line low for an attention
+   (800 us), lets it go for a sync (65 us), and sends a command byte and a
+   stop bit. The byte is an address (bits 7-4), a command (bits 3-2:
+   Talk 11, Listen 10; 0001 Flush, 0000 SendReset) and a register (bits
+   1-0). Each bit is a cell of 100 us that begins with the line low: a 0
+   is 65 us low and 35 high, a 1 35 low and 65 high; the stop bit is a 0.
+   Then, after a stop-to-start time (Tlt) of 140 to 260 us, a data packet
+   may follow: a start bit (a 1), 2 to 8 bytes, most significant bit
+   first, and a stop bit. After a Talk the device addressed sends it, or
+   nothing if it has nothing new; after a Listen the host does. The host
+   keeps its timing to 3%, a device to 30%.
+
+   A tick is 5 us (CLKDIV 200 at 40 MHz, 50 at 10 MHz, 5 at 1 MHz), and
+   every time above is a whole number of ticks: the attention is 160, the
+   sync 13, a cell 20, a 1's low 7 and a 0's 13. Both programs send a bit
+   the same way: each cell is timed from its first edge, its two halves
+   set by the bit in X, and the next bit is taken in its high half, so
+   every path through a cell is 20 ticks. Both read a bit the same way:
+   from its fall, seen up to a tick late, they look at the line 9 ticks
+   later, 45 to 50 us into the cell, when a 1 (35 us low) has ended and a
+   0 (65 us) has not.
+
+   Neither takes part in a service request (a device holding the stop bit
+   low for 300 us to ask to be polled), and the keyboard keeps the address
+   it was built for: it does not answer Talk register 3 or move on Listen
+   register 3, so a Macintosh would not find it at start-up as it is.
+
+   The host, [adb_host]. Pins: P0 = the bus, open-drain. Config:
+   [adb_host_config]: set_base 0; in_base 0; threshold 8; out and in most
+   significant bit first; autopull and autopush; timeout 60 ticks (300 us)
+   to [adb_host_tmo].
+
+   Host protocol, every byte in bits 15-8 of its word ([adb_host_words]):
+     TX : the command byte; a control byte, 0x80 for a Talk (whose reply
+          is read), the Listen data's bit count (8 a byte, 16 to 64) for
+          a Listen, 0 otherwise; then a Listen's data bytes. The words are
+          taken as the bits go, so the next must be there in time (a byte
+          lasts 800 us); a late one stretches a bit.
+     RX : after a Talk, the reply's bytes, one a word, and then the end
+          word, 0xFFFF less the number of bit cells read after the
+          command: 0xFFFF if nothing answered within 300 us of the stop
+          bit, 0xFFFD - 8n for a reply of n bytes (its start bit and stop
+          bit counted). A reply has ended when the line has been high
+          300 us.
+   After an exchange with no reply the host leaves the bus idle 300 us
+   before the next attention, as it does after a reply. *)
+let adb_host =
+  {|
+cmd:    mov isr, null           ; (after a Listen it holds 1)
+        out x, 1                ; the command's first bit; waits for a command
+        set pins, 0 [8]         ; 0..8: the attention, 800 us low
+        set y, 14               ; 9
+att:    jmp y-- att [9]         ; 10..159
+        set pins, 1 [10]        ; 160..170: the sync, 65 us high
+        set y, 7 [1]            ; 171..172: seven bits after this one
+bit:    set pins, 0 [5]         ; 0..5: every cell begins low
+        jmp !x zero             ; 6
+        set pins, 1 [5]         ; 7..12: a 1, 35 us low
+        jmp more                ; 13
+zero:   nop [5]                 ; 7..12
+        set pins, 1             ; 13: a 0, 65 us low
+more:   jmp !y done             ; 14: was that the last bit?
+        out x, 1 [2]            ; 15..17: no: the next
+        jmp y-- bit [1]         ; 18..19
+done:   nop [4]                 ; 15..19
+        set pins, 0 [12]        ; 0..12: the stop bit, a 0
+        set pins, 1             ; 13: the line up at 14
+        mov x, isr              ; 14: 1 if that ended a Listen's data
+        jmp !x ctrl             ; 15
+idle:   set y, 29               ; the bus idle 300 us before the next command
+il:     jmp y-- il [1]
+        jmp cmd
+ctrl:   out x, 1                ; 16: the control byte: 1 for a Talk
+        jmp !x lsn              ; 17
+        out null, 7             ; 18: the rest of it
+        set y, 0                ; 19: Y counts the reply's cells down from 0
+        wait 0 pin 0 timeout    ; the reply's start bit, within 300 us
+        jmp y-- rs
+rs:     wait 1 pin 0 timeout
+rb:     wait 0 pin 0 timeout    ; each bit's fall; none in 300 us: the end
+        jmp y-- rd [7]
+rd:     in pins, 1              ; 45 to 50 us after it: high for a 1
+        wait 1 pin 0 timeout
+        jmp rb
+lsn:    out y, 7                ; 18: a Listen's data bits, 8 a byte; 0: none
+        jmp !y idle             ; 19
+        set x, 1                ; 20: the start bit, a 1
+        mov isr, x              ; 21: after the data, the next command
+        nop [15]                ; 22..37
+        jmp bit [14]            ; 38..52: it falls 200 us after the stop bit
+tmo:    jmp y-- fin             ; the timeout vector: Y = 0xFFFF less the cells
+fin:    in y, 16                ; pushed at once, after the reply's bytes
+        jmp cmd
+|}
+;;
+
+let adb_host_tmo = Asm.label adb_host "tmo"
+
+(* A tick of 5 us: [clkdiv] is the clock over 200 kHz. *)
+let adb_host_config ~clkdiv =
+  { Isa.Thread_config.default with
+    set_base = 0
+  ; in_base = 0
+  ; threshold = 8
+  ; out_msb_first = true
+  ; in_msb_first = true
+  ; autopull = true
+  ; autopush = true
+  ; timeout = 60
+  ; timeout_vector = adb_host_tmo
+  ; clkdiv
+  }
+;;
+
+(* The host's TX words for one command: the command byte, the control
+   byte and a Listen's data, each in bits 15-8. *)
+let adb_host_words ?(data = []) command =
+  assert (command >= 0 && command < 256);
+  let listen = command land 0x0C = 0x08 in
+  let talk = command land 0x0C = 0x0C in
+  let n = List.length data in
+  assert (if listen then n >= 2 && n <= 8 else n = 0);
+  List.map ((command :: (if talk then 0x80 else 8 * n) :: data)) ~f:(fun b ->
+    assert (b >= 0 && b < 256);
+    b lsl 8)
+;;
+
+(* A keyboard on the Apple Desktop Bus ([adb_host] describes the bus),
+   [adb_keyboard ~address] (test/adb_keyboard.hex: address 2, a
+   keyboard's own). Thread 1 watches the bus, P1, open-drain: a low
+   of more than 500 us is an attention, and it then reads the command.
+   To Talk register 0 at its address it answers with the two bytes its
+   driver gave it, 200 us after the stop bit, or does not answer if it has
+   none, as a keyboard with nothing new must not. Listen register 2 at
+   its address (the lights: Num Lock in bit 0, Caps Lock in bit 1, Scroll
+   Lock in bit 2, 0 for lit) it reads, two bytes, and gives to its driver.
+   Anything else it leaves alone.
+
+   A keyboard cannot wait for its driver: it must answer within 260 us or
+   not at all. A thread cannot ask whether its TX FIFO holds a word
+   without stopping until one comes, so a second thread does that for it:
+   thread 2 (the five words at [mbox], the start of the same image) waits
+   on its own TX FIFO, and holds P2 high while a reply is waiting. The
+   driver gives a reply's two bytes to thread 1 first, then any word to
+   thread 2. Thread 1 looks at P2, and if it is high takes the bytes and
+   sets P2 low (its out pin), and thread 2 then waits for the next word.
+
+   Config: [adb_keyboard_config]: start [adb_keyboard_start]; set_base 1;
+   out_base 2, out_count 1; in_base 1; threshold 16; out and in most
+   significant bit first; timeout 100 ticks (500 us) to [adb_keyboard_attn].
+   [adb_mailbox_config]: start 0; set_base 2. Pins: P1 open-drain, P2
+   push-pull (driven; leave it unconnected, or use it as a light).
+
+   Keyboard protocol ([adb_keyboard_words]):
+     TX (thread 1): a reply, its first byte in bits 15-8 and its second
+          in bits 7-0. An ADB keyboard's register 0 is two key
+          transitions: bit 7 set when the key goes up, the key's code in
+          bits 6-0, 0xFF for no second key.
+     TX (thread 2): one word, any value, after each reply.
+     RX (thread 1): each Listen register 2, its two bytes, the first in
+          bits 15-8. *)
+let adb_keyboard ~address =
+  assert (address >= 0 && address < 16);
+  sprintf
+    {|
+mbox:   set pins, 0             ; thread 2: P2 low, no reply waiting
+mb:     pull                    ; a word from the driver: a reply is waiting
+        set pins, 1             ; P2 high
+        wait 0 pin 2            ; until thread 1 takes the reply
+        jmp mb
+start:  wait 0 pin 1            ; thread 1: a fall on the bus
+        wait 1 pin 1 timeout    ; up again within 500 us: not an attention
+        jmp start
+attn:   wait 1 pin 1            ; the timeout vector: an attention; now the sync
+        mov isr, null
+        set y, 7
+cb:     wait 0 pin 1            ; each bit of the command
+        nop [8]
+        in pins, 1              ; 45 to 50 us after its fall: high for a 1
+        wait 1 pin 1
+        jmp y-- cb
+        wait 0 pin 1            ; the stop bit
+        wait 1 pin 1            ; 0: its end
+        mov x, isr              ; 1: the command
+        mov isr, null           ; 2
+        set y, %d               ; 3: this keyboard's address
+        in y, 4                 ; 4
+        set y, 12               ; 5: Talk, register 0
+        in y, 4                 ; 6
+        mov y, isr              ; 7
+        jmp x!=y other          ; 8
+        mov x, pins             ; 9: Talk 0: is a reply waiting (P2 high)?
+        set y, 4                ; 10
+        and x, y                ; 11
+        jmp !x start            ; 12: no: no answer
+        pull                    ; 13: the reply's two bytes
+        mov pins, null          ; 14: P2 low: taken
+        set y, 16               ; 15: 16 bits after the start bit
+        set x, 1 [15]           ; 16..31: the start bit, a 1
+        jmp bit [6]             ; 32..38: it falls 200 us after the stop bit
+bit:    set pins, 0 [5]         ; 0..5: every cell begins low
+        jmp !x zero             ; 6
+        set pins, 1 [5]         ; 7..12: a 1, 35 us low
+        jmp more                ; 13
+zero:   nop [5]                 ; 7..12
+        set pins, 1             ; 13: a 0, 65 us low
+more:   jmp !y done             ; 14
+        out x, 1 [2]            ; 15..17: the next bit
+        jmp y-- bit [1]         ; 18..19
+done:   nop [4]                 ; 15..19
+        set pins, 0 [12]        ; 0..12: the stop bit, a 0
+        set pins, 1             ; 13
+        jmp start
+other:  xor y, x                ; the command against Talk 0
+        set x, 6                ; Listen 2 differs in 0xA against 0xC
+        jmp x!=y start          ; anything else is not for this keyboard
+        set y, 15               ; 16 bits after the start bit
+        wait 0 pin 1            ; the start bit
+        wait 1 pin 1
+lb:     wait 0 pin 1            ; each bit, as the command's
+        nop [8]
+        in pins, 1
+        wait 1 pin 1
+        jmp y-- lb
+        push                    ; the two bytes, the first in bits 15-8
+        jmp start
+|}
+    address
+;;
+
+let adb_keyboard_start = Asm.label (adb_keyboard ~address:2) "start"
+let adb_keyboard_attn = Asm.label (adb_keyboard ~address:2) "attn"
+
+let adb_keyboard_config ~clkdiv =
+  { Isa.Thread_config.default with
+    start = adb_keyboard_start
+  ; set_base = 1
+  ; out_base = 2
+  ; out_count = 1
+  ; in_base = 1
+  ; threshold = 16
+  ; out_msb_first = true
+  ; in_msb_first = true
+  ; timeout = 100
+  ; timeout_vector = adb_keyboard_attn
+  ; clkdiv
+  }
+;;
+
+let adb_mailbox_config ~clkdiv =
+  { Isa.Thread_config.default with set_base = 2; clkdiv }
+
+(* A reply for the keyboard: the word for thread 1, then thread 2's. *)
+let adb_keyboard_words first second =
+  assert (first >= 0 && first < 256 && second >= 0 && second < 256);
+  (first lsl 8) lor second, 0
+;;
+
 (* FrSky PXX1: two chained threads, zero host CRC work.
    Thread 0 (pxx1_crc, clkdiv=0, out_msb_first=false, in_msb_first=true,
    threshold=16, crc_poly=0x8408, crc_init=0, CHAIN=1) forwards each payload
@@ -7100,6 +7366,8 @@ let all =
   ; "ltc", ltc
   ; "dcc", dcc
   ; "opentherm", opentherm
+  ; "adb_host", adb_host
+  ; "adb_keyboard", adb_keyboard ~address:2
   ; "rc6_tx", rc6_tx
   ; "em4100_tx", em4100_tx
   ; "qi_tx", qi_tx

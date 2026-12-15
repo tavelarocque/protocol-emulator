@@ -52,3 +52,39 @@ try:
 except ValueError as e:
     print("lfast error:", e)
 _show("lfast", _chip)
+
+# ADB: the host's words, a reply of two bytes, none at all, the keyboard's
+# words and the lights it took, and what is refused.
+class _AdbRecorder(_Recorder):
+    def __init__(self, replies, **kw):
+        _Recorder.__init__(self, **kw)
+        self.replies = list(replies)
+
+    def pop(self):
+        return self.replies.pop(0)
+
+
+_chip = _AdbRecorder([0x04, 0x22, 0xFFED, 0xFFFF, 0x01, 0x02, 0x03, 0xFFE4], words=[0xFFFD, 0xFFFB])
+_a = Adb(_chip, _image, _image)
+Adb(_chip, host_image=_image, clock_hz=1_000_000)
+Adb(_chip, keyboard_image=_image, clock_hz=40_000_000)
+print("adb talk", _a.talk(2), _a.talk(3, 0))
+try:
+    _a.talk(4, 1)  # three bytes, and an end word that does not fit them
+except AdbError as e:
+    print("adb error:", e)
+_a.listen(2, 2, [0xFF, 0xFD])
+_a.flush(2)
+_a.keys(0x04, 0x22)
+_a.keys(0x38)
+print("adb lights", _a.lights(), _a.lights(), _a.lights(), _a.lights(), _a.lights())
+print("adb words", Adb.words(Adb.command(15, "listen", 3), [1, 2, 3, 4, 5, 6, 7, 8]),
+      Adb.command(0, "reset"), Adb.command(2, "talk", 3))
+for _bad in [lambda: Adb.command(16, "talk"), lambda: Adb.command(2, "talk", 4), lambda: Adb.command(2, "poll"),
+             lambda: Adb.words(0x2A, [1]), lambda: Adb.words(0x2C, [1, 2]), lambda: Adb(_chip),
+             lambda: Adb(_chip, _image, clock_hz=1_100_000)]:
+    try:
+        _bad()
+    except ValueError as e:
+        print("adb error:", e)
+_show("adb", _chip)

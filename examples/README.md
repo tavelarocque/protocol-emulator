@@ -65,6 +65,8 @@ them, so they cannot drift.
 | [`ltc.s`](ltc.s) | SMPTE linear timecode | 78 |
 | [`dcc.s`](dcc.s) | DCC model railway command station, both rails | 63 |
 | [`opentherm.s`](opentherm.s) | OpenTherm room thermostat and boiler, both ends on two threads | 137 |
+| [`adb_host.s`](adb_host.s) | Apple Desktop Bus host, Talk and Listen | 45 |
+| [`adb_keyboard.s`](adb_keyboard.s) | Apple Desktop Bus keyboard, with the thread that says a reply is waiting | 61 |
 | [`rc6_tx.s`](rc6_tx.s) | RC-6 infrared transmitter, the whole frame made on the chip | 118 |
 | [`em4100_tx.s`](em4100_tx.s) | EM4100 tag, parities made on the chip | 119 |
 | [`qi_tx.s`](qi_tx.s) | Qi packets, framing and checksum made on the chip | 105 |

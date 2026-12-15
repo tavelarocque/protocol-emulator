@@ -5254,6 +5254,97 @@ async def test_opentherm(dut):
         assert ("Frame M2S READ-DATA(0) 25/0x19 0/0x0" not in wrong
                 and "Frame M2S READ-DATA(0) 24/0x18 0/0x0" in wrong and "ParityError" in wrong), wrong
 
+@cocotb.test(timeout_time=200, timeout_unit="ms")
+async def test_adb(dut):
+    """Apple Desktop Bus with the chip at both ends: the host on thread 0
+    (pin 0) and a keyboard at address 2 on threads 1 and 2 (pin 1, and pin
+    2 high while it holds a reply), both pins open-drain and joined here
+    as one wire, low when either pulls. The chip is clocked at 1 MHz with a 5 us
+    tick (CLKDIV 5; 50 at 10 MHz, 200 at 40 MHz). The keyboard is given H
+    and I going down, then both going up, then later Shift going down; the
+    host asks it four times for register 0 (the fourth time it has nothing
+    new and must not answer), asks address 3, where nothing is, lights the
+    keyboard's Caps Lock with Listen register 2, and ends with a Flush.
+    Every low on the wire is 800 us (an attention), 35 us (a 1) or 65 us (a
+    0), and each reply starts 200 us after its command's stop bit (140 to
+    260 allowed). tmk's ADB decoder for sigrok, which this project did not
+    write, reads the wire: every command, every attention, and each data
+    packet's bytes. It names the sync after an attention "Start(1)", marks
+    a stop bit only when the line next falls (so the last one is not
+    marked), and does not check the stop-to-start time or the timing
+    tolerances; it cannot tell the host's bits from a device's. Then one
+    bit of the first reply is held low 30 us longer on the wire, a 1 made
+    a 0, and the decoder must read that byte differently."""
+    await reset(dut, period_ps=1_000_000)
+    dut.dev_mode.value = 0
+    dut.uio_in.value = 0xFF
+
+    def pulled(k):
+        return (int(dut.uio_oe.value) >> k) & 1 and not (int(dut.uio_out.value) >> k) & 1
+
+    async def wire():
+        while True:
+            await RisingEdge(dut.clk)
+            bus = 0 if pulled(0) or pulled(1) else 1
+            dut.uio_in.value = (int(dut.uio_in.value) & ~3) | (3 * bus)
+
+    joined = cocotb.start_soon(wire())
+    trace = sigrok.Trace(dut, {"adb": lambda: int(dut.uio_in.value) & 1, "kbd": lambda: int(not pulled(1))},
+                         clock_hz=1_000_000)
+    chip = pe.Chip(sim_port(dut))
+
+    @bridge
+    def session():
+        adb = link.Adb(chip, firmware("adb_host"), firmware("adb_keyboard"), clock_hz=1_000_000)
+        adb.keys(0x04, 0x22)  # H and I down
+        adb.keys(0x84, 0xA2)  # both up
+        got = [adb.talk(2)]
+        adb.listen(2, 2, [0xFF, 0xFD])  # Caps Lock lit
+        got += [adb.talk(2), adb.talk(2), adb.talk(3)]
+        lights = adb.lights()
+        adb.keys(0x38)  # Shift down
+        got.append(adb.talk(2))
+        adb.flush(2)
+        return got, lights
+
+    got, lights = await session()
+    await ClockCycles(dut.clk, 3_000)
+    trace.stop()
+    joined.cancel()
+    assert got == [[0x04, 0x22], [0x84, 0xA2], None, None, [0x38, 0xFF]], got
+    assert lights == (0xFF, 0xFD), lights
+    lows = trace.low_pulses("adb")
+    assert sorted({b - a for a, b in lows}) == [35, 65, 800], sorted({b - a for a, b in lows})
+    # The keyboard's pulls: three replies of a start bit, 16 bits and a
+    # stop bit, each 200 us (a tick either way) after a stop bit.
+    kbd = trace.low_pulses("kbd")
+    assert len(kbd) == 3 * 18 and {b - a for a, b in kbd} <= {35, 65}, kbd
+    starts = [a for k, (a, _) in enumerate(kbd) if k % 18 == 0]
+    gaps = [s - max(b for a, b in lows if b < s) for s in starts]
+    assert all(195 <= g <= 205 for g in gaps), gaps
+    if sigrok.extra_available():
+        rows = "adb=attn:start:stop:data:flush:listen:talk"
+        found = trace.decode("adb:data=adb", rows, extra=True)
+
+        def command(text):
+            return ["Attn:800", "Start(1)", text, "Stop(0)"]
+
+        def packet(*data):
+            return ["Start(1)", *data, "Stop(0)"]
+
+        talk2 = command("Talk($2,r0) 2C")
+        want = (talk2 + packet("04", "22") + command("Listen($2,r2) 2A") + packet("FF", "FD")
+                + talk2 + packet("84", "A2") + talk2 + command("Talk($3,r0) 3C") + talk2
+                + packet("38", "FF") + ["Attn:800", "Start(1)", "Flush:21"])
+        assert texts(found) == want, texts(found)
+        # The first reply's first byte, 0x04: its bit 5 is a 1, and held
+        # low to 65 us it is a 0, so the decoder must read 0x00.
+        a = next(a for a, _, text in found if text == "04")
+        wrong = texts(trace.forced("adb", a + 5 * 100 + 35, a + 5 * 100 + 65, 0).decode("adb:data=adb", rows,
+                                                                                          extra=True))
+        assert wrong == want[:5] + ["00"] + want[6:], wrong
+
+
 # --- Devices on the engines the chip already had ------------------------------
 #
 # A device's own protocol on top of a bus: no new firmware, only what the

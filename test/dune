@@ -610,3 +610,19 @@
   (with-stdout-to
    opentherm.hex
    (run %{dep:../bin/firmware_hex.exe} opentherm))))
+
+(rule
+ (targets adb_host.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   adb_host.hex
+   (run %{dep:../bin/firmware_hex.exe} adb_host))))
+
+(rule
+ (targets adb_keyboard.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   adb_keyboard.hex
+   (run %{dep:../bin/firmware_hex.exe} adb_keyboard))))

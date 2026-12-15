@@ -198,3 +198,120 @@ class LfastSipi:
     def id_frame(cls, tag=0):
         """Read the 4-byte JTAG ID."""
         return [cls.header(0b10010, tag)]
+
+
+class AdbError(Exception):
+    pass
+
+
+class Adb:
+    """Apple Desktop Bus: the chip as the host (adb_host.hex, thread 0, pin
+    0) and as a keyboard (adb_keyboard.hex, threads 1 and 2, pin 1), or
+    either alone. Both pins are open-drain, on a bus pulled up; joined, the
+    chip's host talks to its own keyboard. Pin 2 (push-pull) is high while
+    the keyboard holds a reply. The keyboard image is built for address 2,
+    a keyboard's own; it answers Talk register 0 there with the keys it was
+    given (or does not answer, having nothing new) and takes Listen
+    register 2 (its lights). A tick is 5 us, so the clock must be a
+    multiple of 200 kHz."""
+
+    HOST_TMO = 42           # Firmware.adb_host_tmo
+    KEYBOARD_START = 5      # Firmware.adb_keyboard_start
+    KEYBOARD_ATTN = 8       # Firmware.adb_keyboard_attn
+
+    def __init__(self, chip, host_image=None, keyboard_image=None, clock_hz=10_000_000):
+        if clock_hz % 200_000 or not 0 < clock_hz // 200_000 < 65536:
+            raise ValueError("the clock must be a multiple of 200 kHz")
+        if host_image is None and keyboard_image is None:
+            raise ValueError("the host, the keyboard, or both")
+        div = clock_hz // 200_000
+        self.chip = chip
+        chip.stop()
+        threads, modes = [], {}
+        if host_image is not None:
+            chip.load(host_image, threads=(0,))
+            chip.configure(thread=0, set_base=0, in_base=0, threshold=8, out_msb_first=True,
+                           in_msb_first=True, auto=3, timeout=60, timeout_vector=self.HOST_TMO,
+                           clkdiv=div)
+            threads.append(0)
+            modes[0] = pe.OPEN_DRAIN
+        if keyboard_image is not None:
+            chip.load(keyboard_image, threads=(1, 2))
+            chip.configure(thread=1, start=self.KEYBOARD_START, set_base=1, out_base=2, out_count=1,
+                           in_base=1, threshold=16, out_msb_first=True, in_msb_first=True,
+                           timeout=100, timeout_vector=self.KEYBOARD_ATTN, clkdiv=div)
+            chip.configure(thread=2, set_base=2, clkdiv=div)
+            threads += [1, 2]
+            modes[1] = pe.OPEN_DRAIN
+            modes[2] = pe.PUSH_PULL
+        chip.run(threads=tuple(threads))
+        chip.set_pin_modes(modes)
+
+    @staticmethod
+    def command(address, kind, register=0):
+        """The command byte: kind is "talk", "listen", "flush" or "reset"
+        (SendReset, to every device; address and register are then 0)."""
+        if not 0 <= address <= 15 or not 0 <= register <= 3:
+            raise ValueError("an address is 0 to 15 and a register 0 to 3")
+        code = {"talk": 0xC | register, "listen": 0x8 | register, "flush": 0x1, "reset": 0x0}
+        if kind not in code:
+            raise ValueError("talk, listen, flush or reset")
+        return (address << 4) | code[kind]
+
+    @staticmethod
+    def words(command, data=()):
+        """The host's TX words for a command: the command byte, the control
+        byte (0x80 for a Talk, a Listen's data bits, 0 otherwise) and a
+        Listen's 2 to 8 bytes, each in bits 15-8."""
+        if not 0 <= command <= 255 or not all(0 <= b <= 255 for b in data):
+            raise ValueError("bytes are 0 to 255")
+        listen, talk = command & 0x0C == 0x08, command & 0x0C == 0x0C
+        if (listen and not 2 <= len(data) <= 8) or (not listen and data):
+            raise ValueError("a Listen carries 2 to 8 bytes, and nothing else carries any")
+        control = 0x80 if talk else 8 * len(data)
+        return [b << 8 for b in [command, control] + list(data)]
+
+    def talk(self, address, register=0):
+        """Talk: the reply's bytes, or None if nothing answered."""
+        for w in self.words(self.command(address, "talk", register)):
+            self.chip.push(w)
+        got = []
+        while True:
+            w = self.chip.pop()
+            if w <= 0xFF:
+                got.append(w)
+            elif w == 0xFFFF and not got:
+                return None
+            elif w == 0xFFFD - 8 * len(got) and 2 <= len(got) <= 8:
+                return got
+            else:
+                raise AdbError("a reply of %d bytes and %d cells" % (len(got), 0xFFFF - w))
+
+    def listen(self, address, register, data):
+        """Listen: 2 to 8 bytes to a device's register."""
+        for w in self.words(self.command(address, "listen", register), data):
+            self.chip.push(w)
+
+    def flush(self, address):
+        for w in self.words(self.command(address, "flush")):
+            self.chip.push(w)
+
+    def keys(self, first, second=0xFF):
+        """A reply for the keyboard's next Talk register 0: two key
+        transitions, each a key code (bits 6-0) and bit 7 set when the key
+        goes up; 0xFF for no second key."""
+        if not 0 <= first <= 255 or not 0 <= second <= 255:
+            raise ValueError("bytes are 0 to 255")
+        self.chip.push((first << 8) | second, thread=1)
+        self.chip.push(0, thread=2)
+
+    def lights(self):
+        """The last Listen register 2 the keyboard took, as its two bytes,
+        or None if none has come: the lights are bits 0 to 2 of the second
+        (Num Lock, Caps Lock, Scroll Lock), 0 for lit."""
+        last = None
+        while True:
+            w = self.chip.try_pop(thread=1)
+            if w is None:
+                return last
+            last = (w >> 8, w & 0xFF)
