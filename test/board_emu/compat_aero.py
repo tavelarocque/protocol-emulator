@@ -72,14 +72,16 @@ _show("arinc", _chip)
 _chip = _AeroRecorder()
 _chip.reads = {BUF_PTR: [3, 8, 2, 4]}  # where the play has got
 _s = SpaceWireTx(_chip, _image, _image)
-print("spacewire bitrates", _s.bitrate, SpaceWireTx(_AeroRecorder(), _image, _image, clkdiv=1,
+print("spacewire bitrates", _s.bitrate, SpaceWireTx(_AeroRecorder(), _image, _image, bit_rate=10_000_000,
                                                      clock_hz=50_000_000).bitrate)
 print("spacewire words", SpaceWireTx.words([0, 0x5B, 0xFF]), SpaceWireTx.words([1], 0, 0),
       hex(SpaceWireTx.nulls(255)))
 _s.send([0x00, 0x5B, 0xFF, 0x80, 0x42], nulls_before=3, nulls_after=2)
 _s.send([0x42])
 _s.wait()
-for _bad in [lambda: SpaceWireTx(_AeroRecorder(), _image, _image, clkdiv=0),
+for _bad in [lambda: SpaceWireTx(_AeroRecorder(), _image, _image, bit_rate=0),
+             lambda: SpaceWireTx(_AeroRecorder(), _image, _image, bit_rate=10_000_000,
+                                 clock_hz=40_000_000),
              lambda: SpaceWireTx.words([256]), lambda: SpaceWireTx.nulls(0),
              lambda: SpaceWireTx.nulls(256), lambda: _s.send([0] * 1021)]:
     try:

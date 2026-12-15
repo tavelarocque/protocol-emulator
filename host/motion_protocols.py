@@ -72,13 +72,13 @@ class Xy2100:
     """XY2-100 to a galvanometer scanner (xy2_x.hex on thread 0, xy2_y.hex
     on thread 1, with CHAIN): CLK on pin 0, SYNC on pin 1, X on pin 2, Y on
     pin 3, all push-pull; each needs an RS-422 line driver for a real
-    scanner. The clock is the core clock over 5 x [clkdiv]: 1 at 10 MHz
-    and 5 at 50 MHz make the standard 2 MHz. Positions are signed 16-bit.
-    [first]: up to two points queued before the clock starts."""
+    scanner. The clock is the core clock over 5 x clkdiv, the standard
+    2 MHz or the fastest rate below it that [clock_hz] gives: 2 MHz exactly
+    at any multiple of 10 MHz. Positions are signed 16-bit. [first]: up to
+    two points queued before the clock starts."""
 
-    def __init__(self, chip, x_image, y_image, clkdiv=1, first=()):
-        if not 1 <= clkdiv <= 65535:
-            raise ValueError("clkdiv out of range")
+    def __init__(self, chip, x_image, y_image, clock_hz=10_000_000, first=()):
+        clkdiv = pe.clkdiv_for(clock_hz, 2_000_000, 5) or 1
         self.chip = chip
         self._end = None
         chip.stop()

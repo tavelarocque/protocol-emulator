@@ -15,8 +15,8 @@ pieces. The instruction set is in [`isa.md`](isa.md), the datasheet in
 |---|---|---|---|
 | C1 | The RTL does what the instruction set and register map say, in every state, including states no test reaches | SAT equivalence proof of the whole chip against an independent spec; the spec checked against the reference model | Proof, for the RTL. The spec's agreement with the reference model is tested, not proven (section 3) |
 | C2 | The firmware implements each protocol correctly at the pins | Protocol oracles on the model and the RTL; device models written by other people from real datasheets and standards | Tests, judged by independent oracles |
-| C3 | The gate-level netlist behaves like the RTL | Formal equivalence of the post-layout netlist and the generated Verilog (Yosys, in CI after every layout); the cocotb suite rerun on the netlist; LVS | Proof, from the first cycle after a reset, on every output pin and every pin of the three memories, whatever the memories hold; Hardcaml's Verilog generation and the SRAM macro itself are trusted (section 7) |
-| C4 | The chip meets timing at every clock the tests run it at: 10 MHz for most protocols, 12 MHz for USB, 40 for Ethernet, 48 for MVB and 50 for LFAST | Static timing analysis of the 8x4 layout at a 20 ns target (50 MHz), three corners; 3-corner SDF cell-delay gate simulations (`gl_sdf`, 33/33 runs) | Setup and hold met at every corner, with +0.50 ns of setup slack at the slow one and +0.12 ns of hold slack at the fast one, and no slew or capacitance violation at any (section 7). Eleven core tests also pass on the post-layout netlist annotated with extracted cell `IOPATH` delays across fast, slow and typical SDF corners; wire delays and setup/hold checks still rest on OpenSTA |
+| C3 | The gate-level netlist behaves like the RTL | Formal equivalence of the post-layout netlist and the generated Verilog (Yosys, in CI after every layout); the cocotb suite rerun on the netlist; LVS | Proof, from the first cycle after a reset, on every output pin and every pin of the five memories, whatever the memories hold; Hardcaml's Verilog generation and the SRAM macro itself are trusted (section 7) |
+| C4 | The chip meets timing at every clock the tests run it at: 10 MHz for most protocols, 12 MHz for USB, 25 for LFAST, 40 for Ethernet and 48 for MVB. The claimed clock is 40 MHz | Static timing analysis of the 8x4 layout at a 25 ns target (40 MHz), three corners, and of the same layout again at 20.833 ns (48 MHz) with nothing else changed ([`metrics.md`](metrics.md)); 3-corner SDF cell-delay gate simulations (`gl_sdf`, 33/33 runs) | Setup and hold met at every corner, with +4.45 ns of setup slack at the slow one and +0.094 ns of hold slack at the fast one, and no slew or capacitance violation at any (section 7). At 48 MHz the same layout meets setup by +0.29 ns at the slow corner, too little to claim as a clock target. Eleven core tests also pass on the post-layout netlist annotated with extracted cell `IOPATH` delays across fast, slow and typical SDF corners; wire delays and setup/hold checks still rest on OpenSTA. Retired: "timing closes at 50 MHz", claimed for v2.0 to v2.4 |
 | C5 | A real host can drive it | The demo board's MicroPython driver, run unchanged against the chip in cocotb, and in MicroPython on an emulated demo board (rp2040js running Tiny Tapeout's firmware) wired to the RTL: 8/8 scenarios (UART, I2C, SPI controller and device, JTAG, SWD, 1-Wire and PS/2) plus timed USB handshakes against device models (CAN does not run there yet; the drivers added since v2.0 run there against a chip that only records what it is asked, and must ask the same as under CPython) | Tests in simulation and emulation; not yet run on hardware |
 | C6 | The chip runs protocols it was not designed for | Every protocol in sigrok's and DSView's catalogues that is decoded from pins and fits 8 pins: all 68 of 68 run as firmware, each judged by the catalogue's own decoder; 34 of them programmed blind from the instruction-set document alone, 29 on v2.3 and 5 on v2.4 ([`COVERAGE.md`](../flex/COVERAGE.md), section 2) | Complete over two outside lists, recomputed in CI; the blind programs were judged on the reference model and match the RTL cycle for cycle. `pxx1`, which failed in round 2 on v2.3, now runs on-chip via v2.4's 1-cycle `xor` instruction (`test_pxx1`) |
 | C7 | A program's timing can be read off its listing | Every instruction takes one tick plus its delay unless it stalls (C1 makes that the chip's behaviour); the timing checker follows every path through each loop and adds the ticks, and fails assembly when a declared `@period` does not hold ([`timing/timing.ml`](../timing/timing.ml), every firmware loop in [`examples/TIMING.md`](../examples/TIMING.md)) | Exact for paths that do not wait on a pin or a FIFO; the checker is tested against the reference model on 190,550 loop turns of 300 random programs, not proved |
@@ -42,7 +42,7 @@ anyone likes.
 | Open-drain as a per-pin mode | PIO's trick of toggling pin direction | I2C, SWD and any shared line need it, and a mode bit is cheaper in instructions and harder to get wrong |
 | Every 16-bit word decodes to a defined instruction | Reserved encodings that trap or are undefined | Makes uniformly random program memory a valid test input and the decoder exhaustively checkable (65,536 words). There are no X states to reason about |
 | Integer clock divider per thread | PIO's fractional divider | Simpler hardware. Fractional baud rates use X/Y loops instead; UART RX tolerates a sender about 5% off rate on isolated frames, and back-to-back frames are tested to 2% |
-| Two threads (the model always had two) | Four, as PIO has | Two cover the useful pairings (TX+RX, controller+bridge). Layout time was the constraint when this was decided: two-thread layouts on 6x4 tiles took 4 to 5 hours against GitHub's 6-hour job limit, where the one-thread v1.1 took 91 minutes |
+| Four threads (v2.5; two until v2.4) | Two, as through v2.4 | Four protocols at once, as PIO's four state machines allow, each thread with its own program memory. Two had covered the useful pairings (TX+RX, controller+bridge), and layout time was the constraint when two was chosen: two-thread layouts on 6x4 tiles took 4 to 5 hours against GitHub's 6-hour job limit, where the one-thread v1.1 took 91 minutes. On 8x4 tiles the four-thread layout takes under 2 hours, at a 25 ns target rather than 20 |
 | Program memory in SRAM macros, 256 words per thread (v2.0) | v1.4's 64 words of flip-flops shared by both threads; a larger flip-flop memory | A flip-flop memory could not grow: 256 words placed and then could not be routed, and 128 did not finish in GitHub's 6 hours either ([`metrics.md`](metrics.md)). An SRAM macro of 256 words is 2% of the die. It reads one word a clock, so each thread has its own. The chip came out smaller and faster: 10,359 cells against 17,925, laid out in 20 to 30 minutes |
 | A PAGE register for jumps (v2.0) | Widening the jump address | `jmp` holds 6 bits and every 16-bit word is already a defined instruction. A page register, set by an encoding that was a NOP until then, leaves every v1.4 program encoding and running as before |
 | A packet buffer in a third SRAM, which the chip plays into a thread's FIFO or records from one, a word a cycle (v2.1) | Deeper FIFOs; a faster host port | An Ethernet frame is up to 12,144 bits with no pause, 625,000 words a second, and the host port moves about 260,000 at 50 MHz. FIFOs deep enough for a frame would be a memory anyway. A buffer that only moves words into and out of the FIFOs the threads already have leaves every instruction as it was, and serves any protocol whose data outruns the host |
@@ -53,7 +53,7 @@ anyone likes.
 | SPI host port, 24-bit transactions | A UART or a parallel bus | Any microcontroller can drive SPI: the demo board's RP2350 (or the older boards' RP2040) can bit-bang it from MicroPython, or run it from PIO where timing matters (USB) |
 | Two-flip-flop synchronisers on every protocol input, bypassable per pin | No synchronisers | Found in a review for silicon, which simulation cannot find (ISA v1.3). The bypass exists because side-set SPI samples MISO one clock after SCK falls, and a test shows it fails with the extra two cycles |
 | Shift direction per thread | Bit-reversal in the host | MSB-first protocols (SPI, I2C) take and return plain bytes, and one thread can bridge an MSB-first protocol into an LSB-first one |
-| 1-cycle bitwise ALU (`xor`, `and`, `or`, `not` on `x` and `y`) and on-chip 50 MHz RLE capture in `BUF_CTRL` mode 3 (v2.4) | Leave `pxx1` unsupported; add a dedicated capture SRAM | Opcode `111` had unused operand bits (`0xE000` stays `nop`), so adding four bitwise ops cost almost no area and unlocked FrSky PXX1's table-driven CRC-16 on-chip (68/68 catalogue coverage). Mode-3 capture reuses the existing 1024x16 SRAM buffer to record `{delta[7:0], pins[7:0]}` at 50 MHz with no new SRAM macros and both threads' FIFOs free |
+| 1-cycle bitwise ALU (`xor`, `and`, `or`, `not` on `x` and `y`) and on-chip RLE capture, one sample a clock, in `BUF_CTRL` mode 3 (v2.4) | Leave `pxx1` unsupported; add a dedicated capture SRAM | Opcode `111` had unused operand bits (`0xE000` stays `nop`), so adding four bitwise ops cost almost no area and unlocked FrSky PXX1's table-driven CRC-16 on-chip (68/68 catalogue coverage). Mode-3 capture reuses the existing 1024x16 SRAM buffer to record `{delta[7:0], pins[7:0]}` at 50 MHz with no new SRAM macros and both threads' FIFOs free |
 | Freeze the hardware at v1.4, and change it only when a protocol cannot be done without it: the memory (v2.0), the buffer and CRC register (v2.1), the bit sampler (v2.2), three settings for it (v2.3), and the bitwise ALU (v2.4). The one exception is v2.4's mode-3 capture, which no protocol needed | Keep adding features | Every other change is firmware, tests or docs, so none of it can put the tapeout at risk. Each hardware change is off by default, leaves every earlier program running unchanged, and went in with its model, specifications, proofs and planted bugs. Earlier versions stay on their branches, laid out and passing, as fallbacks |
 
 Each ISA revision came from building something that did not fit. The I2C
@@ -73,7 +73,7 @@ under what was not done, needed a frame's bits one to a tick with the
 stuff bits gone, which led to the sampler's prescaler, pin shift and
 stuff-bit removal (v2.3). FrSky PXX1, the sole protocol that failed in
 round 2, needed a 1-cycle `xor` for its byte-table CRC-16, which led to
-the bitwise ALU alongside mode-3 50 MHz RLE pin capture in the existing
+the bitwise ALU alongside mode-3 RLE pin capture in the existing
 SRAM buffer (v2.4). [`isa.md`](isa.md) records each one.
 
 ### The architecture's test: protocols added after the freeze
@@ -311,7 +311,7 @@ therefore rest on testing:
   the spec, so any disagreement between the spec and the model on a lockstep
   run would show up there.
 
-The lockstep test runs 400 random two-thread programs for 300 cycles each,
+The lockstep test runs 400 random four-thread programs for 300 cycles each,
 with random configurations, pins, host traffic and enables. Coverage counts
 fail the build if any instruction outcome, stall, timeout or FIFO extreme
 never occurs. The state compared includes the packet buffer's pointer and
@@ -341,7 +341,7 @@ the RTL and the specification instantiate the buffer as a box with the
 same name and nothing inside. The checker gives both boxes the same
 arbitrary word to read out and requires every input to them, address,
 data and write enable, to be equal in every state. That is the cut the
-RTL-to-gates proof makes for all three memories (below). What the buffer
+RTL-to-gates proof makes for all five memories (below). What the buffer
 then does with those inputs is covered by the lockstep test, which runs
 the full description, and by the proof that the description equals IHP's
 model.
@@ -393,8 +393,8 @@ receivers a source that runs fast, slow, cuts frames short and repeats.
 **From the RTL to the gates.** After every layout, CI proves the
 post-layout netlist equal to the generated Verilog (`gl_equiv/`, Yosys).
 Every flip-flop in the netlist keeps its RTL register's name, so the two
-sides are paired by name: 1,569 pairs, every output pin, every one of the
-netlist's 1,137 flip-flops and everything driven into the three memories. A
+sides are paired by name: 2,713 pairs, every output pin, every flip-flop
+in the netlist and everything driven into the five memories. A
 pairing is only a candidate invariant; a wrong one makes the proof fail,
 never pass. Two proofs then cover every run from reset:
 
@@ -629,25 +629,36 @@ tests, can one misreading pass every layer? Four rules answer it.
   the firmware author's responsibility. The host port requires each SCK
   phase to last at least 4 core clocks.
 - **Timing.** The tests run the chip at 10 MHz for most protocols, 12 MHz
-  for USB, 40 for Ethernet, 48 for MVB and 50 for LFAST, and below 10 MHz
-  for the slow ones. The layout targets 20 ns and meets setup and hold at
-  every corner. v2.0 had about 4 ns to spare between
+  for USB, 25 for LFAST, 40 for Ethernet and 48 for MVB, and below 10 MHz
+  for the slow ones. The v2.5 layout targets 25 ns (40 MHz) and meets
+  setup and hold at every corner, with 4.45 ns of setup slack at the slow
+  corner, 5.85 ns at the typical one and 6.36 ns at the fast one, and
+  0.094 ns of hold slack at the fast corner. MVB's 48 MHz is above that
+  target; the same layout analysed again at 20.833 ns, with nothing else
+  changed, meets setup by 0.29 ns at the slow corner, 4.60 ns at the
+  typical and 5.11 ns at the fast, with the same hold slack. That checks
+  this layout and is not claimed as a clock. v2.0 to v2.4 were laid out
+  at 20 ns (50 MHz). v2.0 had about 4 ns to spare between
   flip-flops at the slow corner (1.08 V, 125 °C) and also met 25 ns and
   16 ns, the last with under 1 ns to spare. The v2.3 layout has 1.24 ns
   of setup slack at the slow corner, 4.40 ns at the typical one and
   4.92 ns at the fast one, and 0.10 ns of hold slack at the fast corner;
   its slowest path begins at a read of an SRAM macro. v1.4's builds showed that
   slack of about a nanosecond moves from one layout run to the next, so
-  nothing above 50 MHz is claimed. In CI, `gl_sdf` annotates 11 core
+  nothing above the target is claimed. In CI, `gl_sdf` annotates 11 core
   protocol and host-driver tests with extracted post-layout cell `IOPATH`
-  delays across the fast, slow and typical SDF corners (33/33 runs);
+  delays across the fast, slow and typical SDF corners, each compiled for
+  its own delays (33/33 runs; until 3e1bfb6 the job ran the fast corner
+  three times, [`metrics.md`](metrics.md));
   wire delays (`INTERCONNECT`) and setup/hold checks (`TIMINGCHECK`) are
   not simulated in Icarus Verilog SDF and rest on static timing analysis
   (OpenSTA) alone. The maximum-slew and maximum-capacitance warnings that arrived with the SRAM macros were
   on the macros' pins, because the repair step does not count the
-  capacitance between wires. The layout is now repaired with wider
-  margins and has none at any corner, for half a nanosecond of slack at
-  the slow corner and a harder routing run ([`metrics.md`](metrics.md)).
+  capacitance between wires. v2.3 cleared them with wider repair
+  margins, for half a nanosecond of slack at the slow corner. The v2.5
+  layout also buffers every wire over 400 um after global routing and
+  places one buffer by hand beside sram3's `A_DOUT[8]`, and has none at
+  any corner ([`metrics.md`](metrics.md)).
 - **Pads, reset and power** are Tiny Tapeout's and are not modelled beyond
   the gate-level simulation.
 - **Hardware.** Nothing has run on an FPGA or on silicon. The host driver
@@ -698,7 +709,7 @@ tests, can one misreading pass every layer? Four rules answer it.
 - **What the architecture cannot do.** Full-speed USB, 12 Mbit/s. The bit
   sampler can recover its clock, but NRZI decoding and bit unstuffing at
   four clocks a bit are beyond a thread, and that firmware is not
-  written. Ethernet above 10 Mbit is out of reach of a 50 MHz chip.
+  written. Ethernet above 10 Mbit is out of reach of a 40 MHz chip.
 - **What the firmware does not do yet.** The CAN node sends no error
   frames: a frame it finds wrong it does not acknowledge, and it relies on
   the other nodes to signal the error. It neither receives nor

@@ -15,17 +15,19 @@ import protocol_emulator as pe
 
 class I2sTx:
     """I2S transmitter, 16-bit stereo (i2s_tx.hex): SCK on pin 0, WS on
-    pin 1, SD on pin 2. SCK is core clock / (4 x clkdiv). [first]: up to
-    two (left, right) frames queued before the clock starts."""
+    pin 1, SD on pin 2. SCK is core clock / (4 x clkdiv), at most [sck_hz]:
+    2.5 MHz at 10 MHz, every cycle. [first]: up to two (left, right)
+    frames queued before the clock starts."""
 
     START = 8  # Firmware.i2s_tx_start
 
-    def __init__(self, chip, image, clkdiv=0, first=()):
+    def __init__(self, chip, image, sck_hz=2_500_000, clock_hz=10_000_000, first=()):
         self.chip = chip
         chip.stop()
         chip.load(image)
         chip.configure(start=self.START, sideset_base=0, sideset_count=2, out_base=2,
-                       out_count=1, threshold=16, out_msb_first=True, clkdiv=clkdiv)
+                       out_count=1, threshold=16, out_msb_first=True,
+                       clkdiv=pe.clkdiv_for(clock_hz, sck_hz, 4))
         chip.set_pin_modes({0: pe.PUSH_PULL, 1: pe.PUSH_PULL, 2: pe.PUSH_PULL})
         for left, right in first:
             chip.write(pe.TX_FIFO, left & 0xFFFF)
@@ -110,16 +112,20 @@ class MdioError(Exception):
 class Mdio:
     """MDIO controller, IEEE 802.3 clause 22 (mdio.hex): MDC on pin 0, MDIO
     on pin 1, open-drain, so the bus needs its pull-up. MDC is core clock /
-    (4 x clkdiv): 1.25 MHz at 10 MHz by default. clkdiv=1 gives 2.5 MHz, the
-    standard's limit, at which a PHY that takes its full 300 ns to answer
-    is read with no margin."""
+    (4 x clkdiv), at most [mdc_hz]: 1.25 MHz by default, clkdiv 2 at 10 MHz
+    and 8 at 40 MHz. The standard's limit is 2.5 MHz, at which a PHY that
+    takes its full 300 ns to answer is read with no margin; above it is
+    refused."""
 
-    def __init__(self, chip, image, clkdiv=2):
+    def __init__(self, chip, image, mdc_hz=1_250_000, clock_hz=10_000_000):
+        if mdc_hz > 2_500_000:
+            raise ValueError("MDC is at most 2.5 MHz")
         self.chip = chip
         chip.stop()
         chip.load(image)
         chip.configure(sideset_base=0, sideset_count=1, out_base=1, in_base=1, threshold=16,
-                       out_msb_first=True, in_msb_first=True, clkdiv=clkdiv)
+                       out_msb_first=True, in_msb_first=True,
+                       clkdiv=pe.clkdiv_for(clock_hz, mdc_hz, 4))
         chip.set_pin_modes({0: pe.PUSH_PULL, 1: pe.OPEN_DRAIN})
         chip.run()
         self._words([0xFFFF])  # release the data line
@@ -449,7 +455,8 @@ class Buffer:
 class EthernetTx:
     """10BASE-T Ethernet transmit (eth_tx.hex): TD+ on pin 0 and TD- on pin
     1, to a transformer through series resistors. The chip's clock must be
-    40 MHz. The chip makes the preamble, the Manchester code, the CRC-32
+    40 MHz: a bit is 4 clocks, and nothing else gives 10 Mbit/s within the
+    standard's 0.01%. The chip makes the preamble, the Manchester code, the CRC-32
     and the idle signal, and between frames the link pulses that tell the
     other end someone is there; the host supplies the frame."""
 
@@ -457,9 +464,14 @@ class EthernetTx:
     LINK = 113  # eth_tx_link: where the program sends link pulses between frames
     TICK = 115  # eth_tx_tick: its timeout vector, which counts the waits between pulses
 
-    def __init__(self, chip, image, link_ticks=64000):
-        """[link_ticks] is a tenth of the time between link pulses, in
-        clocks: 64000 is 16 ms at 40 MHz."""
+    def __init__(self, chip, image, clock_hz=40_000_000, link_us=16_000):
+        """[link_us] is the time between link pulses, 16 ms by default (the
+        standard allows 8 to 24 ms; tests shorten it)."""
+        if clock_hz != 40_000_000:
+            raise ValueError("10BASE-T transmit needs a 40 MHz clock")
+        link_ticks = clock_hz // 1_000_000 * link_us // 10  # a tenth of it, in clocks
+        if not 1 <= link_ticks <= 65535:
+            raise ValueError("link pulses %d us apart are out of range" % link_us)
         self.chip = chip
         self.link_ticks = link_ticks
         chip.stop()
@@ -526,7 +538,8 @@ def set_sampler(chip, pin, blank, sample, wrap, sync=None, misses=0, invert=Fals
 class EthernetRx:
     """10BASE-T Ethernet receive (eth_rx.hex): the pair, through a
     transformer and a line receiver, on pin 2. Pin 3 is taken too. The
-    chip's clock is 40 MHz, or 50 MHz for more margin. The chip recovers
+    chip's clock must be 40 MHz: the bit sampler's timing below is set for
+    it. The chip recovers
     the sender's clock, decodes the Manchester code, finds the start of
     the frame, runs the CRC-32 and records the frame; the host reads it
     back when it likes."""
@@ -536,15 +549,14 @@ class EthernetRx:
     RESIDUE = 0xDEBB20E3  # what the CRC register holds after a good frame
 
     def __init__(self, chip, image, clock_hz=40_000_000):
+        if clock_hz != 40_000_000:
+            raise ValueError("10BASE-T receive needs a 40 MHz clock")
         self.chip = chip
         chip.stop()
         chip.load(image)
         set_crc(chip, 0xEDB88320, 0xFFFFFFFF)
         self.buffer = Buffer(chip)
-        if clock_hz == 50_000_000:
-            set_sampler(chip, pin=2, blank=7, sample=2, wrap=14, sync=0xD5)
-        else:
-            set_sampler(chip, pin=2, blank=5, sample=1, wrap=11, sync=0xD5)
+        set_sampler(chip, pin=2, blank=5, sample=1, wrap=11, sync=0xD5)
 
     def listen(self):
         """Start recording frames from the start of the buffer. It holds one
@@ -755,12 +767,13 @@ class MicrowireError(Exception):
 class Microwire:
     """Microwire controller (microwire.hex): CS on pin 0, high for a
     transfer; SK on pin 1; DI, to the device, on pin 2; DO, from it, on pin
-    3. SK is the core clock / (5 x clkdiv): 667 kHz at 10 MHz with clkdiv
-    3, which is also the least: DO passes the input synchroniser."""
+    3. SK is the core clock / (5 x clkdiv), at most [sk_hz], with clkdiv
+    at least 3 so that DO passes the input synchroniser: 667 kHz at 10 MHz
+    (clkdiv 3) and 1 MHz at 40 MHz (clkdiv 8) by default. A 93C46 takes
+    up to 2 MHz at 5 V, 1 MHz at lower supplies."""
 
-    def __init__(self, chip, image, clkdiv=3):
-        if clkdiv < 3:
-            raise ValueError("clkdiv must be at least 3")
+    def __init__(self, chip, image, sk_hz=1_000_000, clock_hz=10_000_000):
+        clkdiv = pe.clkdiv_for(clock_hz, sk_hz, 5, least=3)
         self.chip = chip
         chip.stop()
         chip.load(image)

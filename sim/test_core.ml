@@ -86,106 +86,106 @@ let%expect_test "coverage of the differential test" =
   List.iter Lockstep.all_cross_bins ~f:(fun bin ->
     printf "%-50s %6d\n" bin (Hashtbl.find coverage.cross bin |> Option.value ~default:0));
   [%expect {|
-    (between divider ticks)                   57862    9.1%
-    (both threads drive pins in one cycle)    11294    1.8%
-    (both threads enabled)                   103121   16.2%
-    (buffer played a word)                     1815    0.3%
-    (buffer recorded a word)                    257    0.0%
-    (buffer: at its end)                       9821    1.5%
-    (buffer: capture active)                   7124    1.1%
-    (buffer: no play in the cycle after a write)    318    0.1%
-    (buffer: play waits, TX full)             46628    7.3%
-    (buffer: the chain owns that FIFO)        13158    2.1%
-    (chain blocked: thread 1 TX full)          4110    0.6%
-    (chain moved a word)                        346    0.1%
-    (delay cycle)                             38515    6.1%
-    (held: memory written last cycle)           138    0.0%
-    (program write to a running thread: ignored)   1106    0.2%
-    (program write to a stopped thread)        2913    0.5%
-    (sampler: a WAIT looks at its bit)         5599    0.9%
-    (sampler: a WAIT sees its pulse)             96    0.0%
-    (sampler: a WAIT sees no pulse)            4354    0.7%
-    (sampler: a run longer than the stuffing allows)    343    0.1%
-    (sampler: an IN takes its bit)              345    0.1%
-    (sampler: bit held back before the sync word)   2083    0.3%
-    (sampler: bit passed on)                   3879    0.6%
-    (sampler: bit time without an edge: carried on)   6479    1.0%
-    (sampler: bit time without an edge: carrier lost)   1133    0.2%
-    (sampler: both samples of a cycle are bits)    191    0.0%
-    (sampler: edge accepted)                  10844    1.7%
-    (sampler: edge accepted: carrier found)    1458    0.2%
-    (sampler: edge ignored)                   31852    5.0%
-    (sampler: looked at on pins shifted from its input)   3620    0.6%
-    (sampler: prescaled: a cycle between samples)  27923    4.4%
-    (sampler: prescaled: a sample)            19966    3.1%
-    (sampler: stuff bit taken out)              453    0.1%
-    (sampler: sync word seen)                   202    0.0%
-    (side-set driving pins)                   72688   11.4%
-    (thread disabled)                         17373    2.7%
-    alu and                                     579    0.1%
-    alu not                                     624    0.1%
-    alu or                                      561    0.1%
-    alu xor                                     650    0.1%
-    in null                                     918    0.1%
-    in pins                                    1132    0.2%
-    in x                                       1109    0.2%
-    in y                                       1118    0.2%
-    in: filled the ISR and pushed it (autopush)    878    0.1%
-    in: waiting, RX full (autopush)            4519    0.7%
-    jmp !isrf                                  1071    0.2%
-    jmp !osre                                   706    0.1%
-    jmp !x                                      868    0.1%
-    jmp !y                                      994    0.2%
-    jmp (always)                               1468    0.2%
-    jmp x!=y                                   1080    0.2%
-    jmp x--                                     730    0.1%
-    jmp y--                                     880    0.1%
-    mov (reserved -> nop)                      1197    0.2%
-    mov from crc                                590    0.1%
-    mov to crc                                  648    0.1%
-    mov to isr                                  486    0.1%
-    mov to null                                 513    0.1%
-    mov to osr                                  401    0.1%
-    mov to pins                                 586    0.1%
-    mov to x                                    399    0.1%
-    mov to y                                    503    0.1%
-    nop                                        2653    0.4%
-    out null                                   1007    0.2%
-    out pins                                   1040    0.2%
-    out x                                       963    0.2%
-    out y                                      1044    0.2%
-    out: emptied the OSR and refilled it (autopull)    824    0.1%
-    out: fetched a word (autopull)              252    0.0%
-    out: waiting for a word (autopull)         9521    1.5%
-    pull                                       2453    0.4%
-    pull: stalled, TX empty                   20397    3.2%
-    push                                       2370    0.4%
-    push: stalled, RX full                     7415    1.2%
-    set page                                    967    0.2%
-    set pins                                   1114    0.2%
-    set x                                      1517    0.2%
-    set y                                      1323    0.2%
-    wait: condition met                        3699    0.6%
-    wait: stalled                             31153    4.9%
-    wait: stalled, spending timeout budget     9775    1.5%
-    wait: timed out                            1417    0.2%
+    (between divider ticks)                  110154   11.0%
+    (both threads drive pins in one cycle)    34528    3.4%
+    (both threads enabled)                   103293   10.3%
+    (buffer played a word)                     2173    0.2%
+    (buffer recorded a word)                    219    0.0%
+    (buffer: at its end)                      10854    1.1%
+    (buffer: capture active)                   6554    0.7%
+    (buffer: no play in the cycle after a write)    352    0.0%
+    (buffer: play waits, TX full)             52131    5.2%
+    (buffer: the chain owns that FIFO)         7835    0.8%
+    (chain blocked: thread 1 TX full)          5629    0.6%
+    (chain moved a word)                        530    0.1%
+    (delay cycle)                             81902    8.2%
+    (held: memory written last cycle)           292    0.0%
+    (program write to a running thread: ignored)   2301    0.2%
+    (program write to a stopped thread)        5450    0.5%
+    (sampler: a WAIT looks at its bit)        12238    1.2%
+    (sampler: a WAIT sees its pulse)            173    0.0%
+    (sampler: a WAIT sees no pulse)           11572    1.2%
+    (sampler: a run longer than the stuffing allows)    290    0.0%
+    (sampler: an IN takes its bit)              360    0.0%
+    (sampler: bit held back before the sync word)   2097    0.2%
+    (sampler: bit passed on)                   3577    0.4%
+    (sampler: bit time without an edge: carried on)   4862    0.5%
+    (sampler: bit time without an edge: carrier lost)   1476    0.1%
+    (sampler: both samples of a cycle are bits)     19    0.0%
+    (sampler: edge accepted)                   9865    1.0%
+    (sampler: edge accepted: carrier found)    1817    0.2%
+    (sampler: edge ignored)                   30603    3.1%
+    (sampler: looked at on pins shifted from its input)   7629    0.8%
+    (sampler: prescaled: a cycle between samples)  29126    2.9%
+    (sampler: prescaled: a sample)            21217    2.1%
+    (sampler: stuff bit taken out)              310    0.0%
+    (sampler: sync word seen)                   206    0.0%
+    (side-set driving pins)                  152044   15.2%
+    (thread disabled)                         32680    3.3%
+    alu and                                    1296    0.1%
+    alu not                                    1655    0.2%
+    alu or                                     1644    0.2%
+    alu xor                                    1321    0.1%
+    in null                                    2262    0.2%
+    in pins                                    2080    0.2%
+    in x                                       2262    0.2%
+    in y                                       2206    0.2%
+    in: filled the ISR and pushed it (autopush)   1856    0.2%
+    in: waiting, RX full (autopush)            7669    0.8%
+    jmp !isrf                                  2259    0.2%
+    jmp !osre                                  2990    0.3%
+    jmp !x                                     2757    0.3%
+    jmp !y                                     2198    0.2%
+    jmp (always)                               3761    0.4%
+    jmp x!=y                                   2640    0.3%
+    jmp x--                                    1737    0.2%
+    jmp y--                                    1799    0.2%
+    mov (reserved -> nop)                      2805    0.3%
+    mov from crc                               1158    0.1%
+    mov to crc                                 1267    0.1%
+    mov to isr                                 1236    0.1%
+    mov to null                                1147    0.1%
+    mov to osr                                 1215    0.1%
+    mov to pins                                1256    0.1%
+    mov to x                                   1012    0.1%
+    mov to y                                   1348    0.1%
+    nop                                        5368    0.5%
+    out null                                   2424    0.2%
+    out pins                                   2308    0.2%
+    out x                                      2075    0.2%
+    out y                                      2434    0.2%
+    out: emptied the OSR and refilled it (autopull)   1777    0.2%
+    out: fetched a word (autopull)              562    0.1%
+    out: waiting for a word (autopull)        11418    1.1%
+    pull                                       5034    0.5%
+    pull: stalled, TX empty                   40331    4.0%
+    push                                       5505    0.5%
+    push: stalled, RX full                    11795    1.2%
+    set page                                   2355    0.2%
+    set pins                                   3176    0.3%
+    set x                                      2577    0.3%
+    set y                                      2840    0.3%
+    wait: condition met                        8356    0.8%
+    wait: stalled                             67267    6.7%
+    wait: stalled, spending timeout budget    18015    1.8%
+    wait: timed out                            2519    0.3%
 
-    pins: both threads write the same pin                5693
-    chain: move into thread 1 TX holding 0                167
-    chain: move into thread 1 TX holding 1                 56
-    chain: move into thread 1 TX holding 2                 42
-    chain: move into thread 1 TX holding 3                 81
-    chain: move in a cycle thread 1 pulls                   3
-    chain: move in a cycle thread 0 pushes                  4
-    chain: thread 0 PUSH stalled behind a full chain      872
-    divider: timed wait expires on a divided thread       584
-    divider: delay counted on a divided thread          10103
-    divider: side-set on a divided thread               15426
-    enable: disabled during a delay                       191
-    enable: disabled during a timed wait                   63
-    enable: disabled between divider ticks                198
-    side-set: driven during a stall                     38133
-    fifo: both threads stalled on FIFOs                   877
+    pins: both threads write the same pin                3902
+    chain: move into thread 1 TX holding 0                249
+    chain: move into thread 1 TX holding 1                 97
+    chain: move into thread 1 TX holding 2                 59
+    chain: move into thread 1 TX holding 3                125
+    chain: move in a cycle thread 1 pulls                   7
+    chain: move in a cycle thread 0 pushes                  7
+    chain: thread 0 PUSH stalled behind a full chain      951
+    divider: timed wait expires on a divided thread       271
+    divider: delay counted on a divided thread           8465
+    divider: side-set on a divided thread               15404
+    enable: disabled during a delay                       204
+    enable: disabled during a timed wait                   26
+    enable: disabled between divider ticks                188
+    side-set: driven during a stall                     40682
+    fifo: both threads stalled on FIFOs                  2090
     |}]
 ;;
 
@@ -207,42 +207,42 @@ let%expect_test "every planted bug in the core is caught" =
         (Sexp.to_string (Rtl.Mutation.sexp_of_t mutation))
         (seed + 1));
   [%expect {|
-    Xdec_never_decrements        caught by program #1
-    Wait_timeout_ignores_budget  caught by program #3
+    Xdec_never_decrements        caught by program #10
+    Wait_timeout_ignores_budget  caught by program #2
     Delay_field_ignored          caught by program #1
-    Set_pins_count_off_by_one    caught by program #1
-    Push_not_right_justified     caught by program #17
-    Pin_priority_inverted        caught by program #1
+    Set_pins_count_off_by_one    caught by program #2
+    Push_not_right_justified     caught by program #4
+    Pin_priority_inverted        caught by program #2
     Fetch_port_crossed           caught by program #1
-    Chain_ignores_full           caught by program #1
-    Push_ignores_in_direction    caught by program #8
+    Chain_ignores_full           caught by program #8
+    Push_ignores_in_direction    caught by program #2
     Sync_bypass_inverted         caught by program #1
-    Jump_ignores_page            caught by program #1
+    Jump_ignores_page            caught by program #4
     Write_lands_while_running    caught by program #1
-    No_hold_after_write          caught by program #7
-    Autopull_ignores_empty       caught by program #2
-    Autopush_ignores_full        caught by program #11
-    Crc_ignores_direction        caught by program #1
-    Crc_read_keeps_running       caught by program #3
-    Play_ignores_full            caught by program #1
-    Play_past_end                caught by program #8
-    Record_keeps_host_pop        caught by program #7
-    Play_after_write             caught by program #3
+    No_hold_after_write          caught by program #1
+    Autopull_ignores_empty       caught by program #3
+    Autopush_ignores_full        caught by program #27
+    Crc_ignores_direction        caught by program #10
+    Crc_read_keeps_running       caught by program #1
+    Play_ignores_full            caught by program #2
+    Play_past_end                caught by program #10
+    Record_keeps_host_pop        caught by program #103
+    Play_after_write             caught by program #5
     Sampler_samples_swapped      caught by program #1
     Sampler_blank_one_short      caught by program #1
     Sampler_passes_before_sync   caught by program #1
     Sampler_keeps_carrier        caught by program #1
-    Sampler_pulse_on_wrong_pin   caught by program #2
+    Sampler_pulse_on_wrong_pin   caught by program #1
     Sampler_prescale_one_long    caught by program #1
     Sampler_prescaled_takes_both caught by program #1
-    Sampler_shift_ignored        caught by program #1
-    Sampler_pulse_not_held       caught by program #11
-    Sampler_stuff_one_late       caught by program #1
+    Sampler_shift_ignored        caught by program #3
+    Sampler_pulse_not_held       caught by program #2
+    Sampler_stuff_one_late       caught by program #2
     Sampler_stuff_drops_any      caught by program #1
     Sampler_stuff_bit_not_counted caught by program #1
-    Alu_xor_uses_or              caught by program #4
-    Capture_ignores_mask         caught by program #2
-    Capture_ignores_trigger      caught by program #4
-    Capture_delta_wraps_early    caught by program #191
+    Alu_xor_uses_or              caught by program #13
+    Capture_ignores_mask         caught by program #6
+    Capture_ignores_trigger      caught by program #8
+    Capture_delta_wraps_early    caught by program #101
     |}]
 ;;

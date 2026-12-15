@@ -37,12 +37,13 @@ weakest for this job:
 ## Machine state
 
 - **Program memory:** 256 words of 16 bits for each thread, in four pages
-  of 64. The host writes either memory or both at once; loading the same
-  image into both is the default and gives two threads sharing one
-  program. The memories are SRAM: reset does not clear them, and what they
+  of 64. The host writes any of the four memories, or several at once;
+  by default a write goes to the memories of threads 0 and 1, which gives
+  two threads sharing one program. The memories are SRAM: reset does not clear them, and what they
   hold before the host loads them is undefined.
-- **Threads:** 2. Each has its own PC, PAGE, configuration, registers,
-  FIFOs and program memory, so both execute an instruction every cycle.
+- **Threads:** 4 (v2.5; 2 before). Each has its own PC, PAGE,
+  configuration, registers, FIFOs and program memory, so every thread
+  executes an instruction every cycle.
 - **`PAGE`**, 2 bits per thread: the page a `jmp` lands in (see `jmp`).
 - **Per-thread registers**, all 16 bits:
   - `X`, `Y`: scratch and loop counters.
@@ -220,7 +221,7 @@ written it is not asked, so nothing is played in the cycle after a write.
 Reset does not clear it.
 
 **On-chip capture (v2.4).** Set to mode 3, the buffer records the 8
-protocol pins itself, every clock cycle, without either thread or FIFO.
+protocol pins itself, every clock cycle, without any thread or FIFO.
 `CAP_CTRL` chooses which pins are watched and an optional trigger: a pin
 and a level to wait for. When the capture starts (at once, or when the
 trigger pin reaches its level) it writes one word; after that it writes
@@ -229,7 +230,7 @@ change. Each word is `{delta[7:0], pins[7:0]}`: the levels of all 8 pins,
 and the cycles since the previous word, less one. It stops when the
 pointer reaches the end; `CAP_STATUS` and `uo_out[7]` then show that it is
 done, and the host reads the words back a word at a time with the buffer
-off. No FIFO is touched, so both threads can run a protocol while their
+off. No FIFO is touched, so every thread can run a protocol while their
 pins are recorded.
 
 ### The bit sampler
@@ -623,17 +624,18 @@ input/output pins: 3 inputs (SCK, CS, MOSI) and 1 output (MISO). Through it
 the host:
 
 - writes program memory, 64 words at a time: a LOAD register names the
-  page and which threads' memories a write goes to (both, by default; the
-  assembler can place each thread's program at its own origin in one
-  image). A write to the memory of an enabled thread is ignored. After a
-  write to a stopped thread's memory, that thread is held in its initial
-  state for one more cycle even if the host enables it at once: the memory
-  answers a cycle after it is asked, and in a cycle with a write it is not
-  asked for the thread's first instruction
+  page and which threads' memories a write goes to (threads 0 and 1, by
+  default; the assembler can place each thread's program at its own
+  origin in one image). A write to the memory of an enabled thread is
+  ignored. After a write to a stopped thread's memory, that thread is held
+  in its initial state for one more cycle even if the host enables it at
+  once: the memory answers a cycle after it is asked, and in a cycle with
+  a write it is not asked for the thread's first instruction
 - writes each thread's configuration, in two identical register banks
-- sets the pin modes, shared by both threads
+  that a PAIR register points at threads 0 and 1 or at threads 2 and 3
+- sets the pin modes, shared by all threads
 - enables threads through one CTRL register, so a single write can start or
-  stop both in the same cycle
+  stop any of them in the same cycle
 - pushes to each thread's TX FIFO and pops from its RX FIFO
 - fills the packet buffer and reads it back, a word at a time at its
   pointer, and sets it playing into a thread or recording from one
@@ -774,6 +776,17 @@ rates.
   `CAP_STATUS` at `0x5E`, `cap_done` on `uo_out[7]`) reusing the existing
   1024x16 SRAM buffer with no new SRAM macros and leaving both threads'
   FIFOs free.
+
+- **v2.5.** Hardware only: four threads instead of two, each with its own
+  256-word SRAM program memory, so the chip holds four memories in all. No
+  instruction changes, and every v2.4 program and register default works
+  as before. CTRL gains bits 3 and 4 to enable threads 2 and 3; LOAD's
+  bits 4 to 7 choose which of the four memories a program write goes to;
+  BUF_CTRL's thread field grows to [3:2]; a new PAIR register at `0x60`
+  points the two register banks at threads 0 and 1 (0) or 2 and 3 (1).
+  When several threads write one pin in the same cycle, the highest-numbered
+  wins. The clock target is 40 MHz (25 ns), so the capture, which samples
+  every clock cycle, resolves 25 ns.
 
 ## Open questions for review
 

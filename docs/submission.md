@@ -2,21 +2,22 @@
 
 Tave La Rocque
 
-A programmable I/O chip: a two-thread CPU in the style of the RP2040's PIO,
+A programmable I/O chip: a four-thread CPU in the style of the RP2040's PIO,
 whose instructions read pins, write pins and count clock cycles. Nothing in
 the hardware knows what UART, SPI or I2C is; every protocol is a program,
 loaded over an SPI port at run time, driving 8 protocol pins that are each
 input, push-pull or open-drain. Each thread has 256 words of program memory
-in its own SRAM macro, and a third holds a 1024-word packet buffer. Beside
+in its own SRAM macro, and a fifth holds a 1024-word packet buffer. Beside
 PIO's side-set (pin writes made alongside another instruction) and
 per-instruction delay field, it adds waits that time out, a CRC register,
-a bit sampler that recovers a sender's clock, and CHAIN, which feeds one
-thread's output to the other. It is written in Hardcaml and designed for
+a bit sampler that recovers a sender's clock, and CHAIN, which feeds thread
+0's output to thread 1. It is written in Hardcaml and designed for
 tapeout on Tiny Tapeout's IHP 130 nm CMOS5L process, 8x4 tiles; it passes
-the Tiny Tapeout precheck. Its declared clock is 10 MHz, and timing closes
-at 50 MHz at every corner, with 0.50 ns to spare at the slow one, a margin
-that moves by about a nanosecond from one layout run to the next
-([`metrics.md`](metrics.md)).
+the Tiny Tapeout precheck. It declares a 40 MHz clock, and timing closes
+at 40 MHz at every corner, with 4.45 ns to spare at the slow one; slack
+moves by about a nanosecond from one layout run to the next
+([`metrics.md`](metrics.md)). v2.4 claimed 50 MHz with two threads; four
+threads are laid out at 25 ns instead.
 
 ![The chip: an SPI host port, two threads with their own program memory and FIFOs, the packet buffer, the bit sampler and 8 protocol pins](img/architecture.svg)
 
@@ -106,7 +107,7 @@ bit, v2.1 and v2.2 added a packet buffer, self-refilling shift registers, a
 CRC register with any polynomial and a bit sampler that recovers a sender's
 clock; the frame is still a program. v2.4's ALU came from PXX1. The
 exception is v2.4's pin capture, which no protocol needed: it records the
-pins into the packet buffer at 50 MHz, so the chip can act as its own logic
+pins into the packet buffer every clock cycle, so the chip can act as its own logic
 analyser. Every earlier program runs unchanged on every later version.
 
 Four methods carry the verification; the first is the one this project
@@ -124,11 +125,11 @@ adds.
    40 passed, some programs at twice the length). Finally, all 50 passing
    hand-ins and the pilot's 3 programs replay on the Hardcaml RTL through
    the SPI port, matching the reference model cycle for cycle (53 of 53).
-2. **Judges this project did not write, with a planted fault.** Of 134
-   chip-level tests, 106 hand the recorded pins to an outside decoder
+2. **Judges this project did not write, with a planted fault.** Of 140
+   chip-level tests, 111 hand the recorded pins to an outside decoder
    (sigrok's, or for 34 protocols one it does not ship, fetched at a fixed
    commit), and device models by other people are used where they exist.
-   In 103 of the 106, one bit is then forced on the recorded wire and the
+   In 108 of the 111, one bit is then forced on the recorded wire and the
    decoder's verdict must change, so a judge that passes everything is
    caught.
 3. **Proofs from the pins to the gates.** For every program and input, one
@@ -158,28 +159,31 @@ them in full.
 | Flexibility | |
 |---|---|
 | Catalogue protocols that fit 8 pins and run as firmware, judged by the catalogue's decoder | **68 of 68** (72 in the catalogues, 4 too wide) |
+| Second tier, counted separately: protocols the catalogues decode on top of another, judged by that decoder | 61 of 62 run (1 made by the chip's program, 2 split, 58 framed by the host driver; [`COVERAGE.md`](../flex/COVERAGE.md#the-second-tier-protocols-stacked-on-another)) |
 | Protocols with a program of their own on the chip, one per specification | 79 (50 in the repository's tests, 5 of them since rebuilt blind; 29 first written blind) |
 | Protocols in the repository's chip-level tests | 101 (those 50, and 51 devices such as EEPROMs, radios and sensors, driven through the same engines) |
 | Blind hand-ins passing | 26 of 27 on protocols the outside lists chose; 50 of 52 in all three rounds; 53 of 53 programs match the RTL cycle for cycle |
 
 | Verification | |
 |---|---|
-| Chip-level cocotb tests | 134, of which 106 judged by an outside decoder, 103 with a forced fault |
+| Chip-level cocotb tests | 140, of which 111 judged by an outside decoder, 108 with a forced fault |
 | Planted bugs | 404, all caught: 49 hardware, 3 specification, 14 driver, 338 firmware |
 | Hidden-test mutants rejected | 190 of 225 (84%) |
 | Timing checker against the reference model | 190,550 loop turns of 300 random programs |
 | Post-layout cell-delay simulation (`gl_sdf`) | 11 tests at 3 corners, 33 of 33 pass |
 
-| Layout (v2.4, [`metrics.md`](metrics.md)) | |
+| Layout (v2.5, [`metrics.md`](metrics.md)) | |
 |---|---|
-| Area | 8x4 tiles; 15,588 standard cells, 1,137 flip-flops, 3 SRAM macros; 27.7% utilised |
-| Timing at a 20 ns target | met at every corner: +0.50 ns setup slack (slow), +0.12 ns hold slack (fast) |
+| Area | 8x4 tiles; 29,589 standard cells, 2,033 flip-flops, 5 SRAM macros; 46.5% utilised |
+| Timing at a 25 ns target | met at every corner: +4.45 ns setup slack (slow), +0.094 ns hold slack (fast) |
 | Checks | 0 DRC, LVS, antenna, slew or capacitance violations; Tiny Tapeout precheck passes |
-| Power | 4.56 mW typical |
+| Power | 6.37 mW typical |
 
 **What this does not show.** Everything is simulation, formal proof and an
-emulated board: nothing has run on an FPGA or on silicon, and 50 MHz rests
-on static timing analysis. The Ethernet receiver needs a clean, short link
+emulated board: nothing has run on an FPGA or on silicon, and 40 MHz rests
+on static timing analysis. The MVB test clocks the chip at 48 MHz, which the
+same analysis of the same layout also meets, with 0.29 ns of setup slack at
+the slow corner. The Ethernet receiver needs a clean, short link
 and has been tested only against a sender written here; USB is low speed
 and host only. Receiving is the thinner side of the blind evidence: only 2
 of the 52 hand-ins only receive, and the kit for rounds 1 and 2 could not

@@ -110,11 +110,21 @@ class Dht:
 
 class Bitstream:
     """A stream of levels at an exact rate (bitstream.hex) on pin 0: each
-    cell is the pin's level for two ticks of [clkdiv] clock cycles. The
-    line is low before the first cell, and holds its level whenever the
-    host has no more."""
+    cell is the pin's level for two ticks of clkdiv clock cycles, so
+    [cell_hz] cells a second on a core clock of [clock_hz], to within
+    [tolerance] (1% by default). The line is low before the first cell,
+    and holds its level whenever the host has no more."""
 
-    def __init__(self, chip, image, clkdiv):
+    def __init__(self, chip, image, cell_hz, clock_hz=10_000_000, tolerance=0.01):
+        if cell_hz <= 0 or clock_hz <= 0:
+            raise ValueError("the cell rate and the clock must be positive")
+        clkdiv = int((clock_hz + cell_hz) // (2 * cell_hz))
+        if clkdiv and abs(clock_hz - 2 * clkdiv * cell_hz) > tolerance * 2 * clkdiv * cell_hz:
+            raise ValueError("%d cells a second is not within tolerance at %d Hz"
+                             % (cell_hz, clock_hz))
+        self._start(chip, image, clkdiv)
+
+    def _start(self, chip, image, clkdiv):
         if not 1 <= clkdiv <= 65535:
             raise ValueError("a cell of %d clock cycles is out of range" % (2 * clkdiv))
         self.chip = chip
@@ -145,12 +155,34 @@ class Bitstream:
             pass
 
 
+class OregonV3(Bitstream):
+    """Oregon Scientific's version 3 weather-sensor frames, as a THGN800
+    sends them to its 433 MHz transmitter: Manchester at 1024 bit/s, half a
+    bit a cell, a 1 the carrier on and then off and a 0 the other way
+    round. A frame is 24 ones, the sync nibble 0xA, then the nibbles, each
+    least significant bit first, and a checksum byte, the sum of the
+    nibbles before it, low nibble first. The CRC byte that the THGN800
+    sends after the checksum is left out."""
+
+    def __init__(self, chip, image, clock_hz=10_000_000):
+        super().__init__(chip, image, 2048, clock_hz)
+
+    @staticmethod
+    def cells(nibbles):
+        """A frame for [nibbles], with eight cells off before it and twelve
+        after."""
+        total = sum(nibbles) & 0xFF
+        nibbles = list(nibbles) + [total & 15, total >> 4]
+        bits = [1] * 24 + [0, 1, 0, 1] + [(n >> k) & 1 for n in nibbles for k in range(4)]
+        return [0] * 8 + [c for b in bits for c in (b, 1 - b)] + [0] * 12
+
+
 class Qi(Bitstream):
     """Qi packets as a power receiver sends them to a charger: the signal
     that switches its modulation load, 2 kbit/s."""
 
     def __init__(self, chip, image, clock_hz=10_000_000):
-        super().__init__(chip, image, (clock_hz + 4000) // 8000)  # a cell is 250 us
+        self._start(chip, image, (clock_hz + 4000) // 8000)  # a cell is 250 us
 
     @staticmethod
     def length(header):
@@ -199,7 +231,7 @@ class Em4100(Bitstream):
 
     def __init__(self, chip, image, field_hz=125_000, clock_hz=10_000_000):
         # A cell is 32 periods of the field.
-        super().__init__(chip, image, (16 * clock_hz + field_hz // 2) // field_hz)
+        self._start(chip, image, (16 * clock_hz + field_hz // 2) // field_hz)
 
     @staticmethod
     def bits(version, number):
@@ -247,7 +279,7 @@ class Morse(Bitstream):
         # cells as it takes.
         cycles = clock_hz * int(unit_ms * 1000 + 0.5) // 1_000_000
         self.repeat = (cycles + 131069) // 131070
-        super().__init__(chip, image, cycles // (2 * self.repeat))
+        self._start(chip, image, cycles // (2 * self.repeat))
 
     @staticmethod
     def cells(text):
@@ -270,9 +302,11 @@ class Morse(Bitstream):
 class TdmTx:
     """TDM audio sender (tdm_tx.hex): BCLK on pin 0, FSYNC on pin 1, DATA
     on pin 2; [slots] 16-bit samples to a frame. FSYNC is high for the
-    one bit before each frame's first. BCLK is the clock over 4 x clkdiv."""
+    one bit before each frame's first. BCLK is the clock over 4 x clkdiv,
+    at most [bclk_hz]: 2.5 MHz at 10 MHz, every cycle."""
 
-    def __init__(self, chip, image, slots, clkdiv=0):
+    def __init__(self, chip, image, slots, bclk_hz=2_500_000, clock_hz=10_000_000):
+        clkdiv = pe.clkdiv_for(clock_hz, bclk_hz, 4)
         self.chip = chip
         self.slots = slots
         chip.stop()
@@ -295,10 +329,16 @@ class TdmTx:
 
 class Tlc5620:
     """TLC5620 quad 8-bit DAC (tlc5620.hex): CLK on pin 0, DATA on pin 1,
-    LOAD on pin 2, LDAC on pin 3. A tick must be 100 ns or more: the
-    default clkdiv is right up to 50 MHz."""
+    LOAD on pin 2, LDAC on pin 3. A tick must be 100 ns or more; it is the
+    shortest whole number of core clocks at least [tick_ns] long: 500 ns
+    by default, clkdiv 5 at 10 MHz and 20 at 40 MHz."""
 
-    def __init__(self, chip, image, clkdiv=5):
+    def __init__(self, chip, image, tick_ns=500, clock_hz=10_000_000):
+        if tick_ns < 100 or clock_hz <= 0:
+            raise ValueError("a tick must be 100 ns or more")
+        clkdiv = -(-clock_hz * tick_ns // 1_000_000_000)
+        if clkdiv > 65535:
+            raise ValueError("a tick of %d ns is too long at %d Hz" % (tick_ns, clock_hz))
         self.chip = chip
         chip.stop()
         chip.load(image)

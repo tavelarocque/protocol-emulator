@@ -88,6 +88,11 @@ _show("nec", _chip)
 
 _chip = _Recorder()
 _m = Mdio(_chip, _image)
+Mdio(_chip, _image, clock_hz=40_000_000)
+try:
+    Mdio(_chip, _image, mdc_hz=5_000_000)
+except ValueError as e:
+    print("mdio error:", e)
 _m.write(5, 0, 0x1140)
 print("mdio read", _m.read(31, 2))
 _show("mdio", _chip)
@@ -168,7 +173,7 @@ _show("buffer", _chip)
 
 _chip = _Recorder()
 _e = EthernetTx(_chip, _image)
-EthernetTx(_chip, _image, link_ticks=400)
+EthernetTx(_chip, _image, link_us=100)
 _e.send(bytes(range(60)))
 _e.send(bytes(range(7)))  # padded to 60
 _e.send(bytes(range(61)))  # an odd length
@@ -184,7 +189,10 @@ _show("sampler", _chip)
 
 _chip = _Recorder()
 _e = EthernetRx(_chip, _image)
-EthernetRx(_chip, _image, clock_hz=50_000_000)
+try:
+    EthernetRx(_chip, _image, clock_hz=50_000_000)
+except ValueError as e:
+    print("ethernet rx error:", e)
 _e.listen()
 _chip.pc = EthernetRx.WAITING
 print("ethernet rx waiting", _e.waiting())
@@ -241,7 +249,7 @@ _show("dali controller", _chip)
 _chip = _Recorder(line=0x0001, words=[0x01FF, 0x01FF, 0xFFFF, 0x0001, 0xFF5F, 0x00EF, 0xFFFF, 0x01FF])
 _chip.pop = lambda thread=0: _chip.words.pop(0) if _chip.words else 0xFFFF
 _m = Microwire(_chip, _image)
-Microwire(_chip, _image, clkdiv=5)
+Microwire(_chip, _image, sk_hz=400_000)
 _e = Eeprom93c46(_m)
 _e.write_enable()
 _e.write(5, 0xBEEF)
@@ -252,7 +260,7 @@ try:
 except MicrowireError as e:
     print("93c46 error:", e)
 try:
-    Microwire(_chip, _image, clkdiv=2)
+    Microwire(_chip, _image, sk_hz=0)
 except ValueError as e:
     print("microwire error:", e)
 _show("microwire", _chip)

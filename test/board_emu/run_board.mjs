@@ -59,7 +59,7 @@ const SCENARIOS = {
     const rx = uartReceiver(1e9 / (10e6 / divisor));
     powerOn({ devMode: 3, device: rx });
     const message = 'pins to pins';
-    const ms = py(`UartTx(chip, ${image('uart_tx')}, divisor=${divisor}).write(b"${message}")
+    const ms = py(`UartTx(chip, ${image('uart_tx')}, baud=${10_000_000 / divisor}).write(b"${message}")
 print("RESULT", json.dumps(time.ticks_diff(time.ticks_us(), _t) / 1000))`);
     board.run(() => rx.bytes.length >= message.length, 200e6);
     const got = String.fromCharCode(...rx.bytes);

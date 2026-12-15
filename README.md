@@ -6,24 +6,18 @@ Tave La Rocque
 
 A programmable I/O chip for the
 [Jane Street protocol emulator competition](https://blog.janestreet.com/protocol-emulator-asic-competition/):
-a two-thread CPU in the style of the RP2040's PIO, whose instructions read
+a four-thread CPU in the style of the RP2040's PIO, whose instructions read
 pins, write pins and count cycles, so every protocol it speaks is firmware
 loaded over SPI at run time. Written in Hardcaml and designed for tapeout
 through [Tiny Tapeout](https://tinytapeout.com) on IHP 130 nm CMOS5L (8x4
-tiles). It passes the Tiny Tapeout precheck. Its declared clock is 10 MHz,
-and timing closes at 50 MHz at every corner, with 0.50 ns to spare at the
+tiles). It passes the Tiny Tapeout precheck. It declares a 40 MHz clock,
+and timing closes at 40 MHz at every corner, with 4.45 ns to spare at the
 slow one ([`docs/metrics.md`](docs/metrics.md)).
 
 **Every protocol in two outside decoder catalogues that fits its 8 pins,
 68 of 68, runs as firmware on the chip in simulation**, each judged by
 the catalogue's own decoder; 34 of them have been written blind, in fresh
 sessions that had never seen this repository.
-
-This project was built with AI tools: most of the RTL, firmware, tests and
-documents were written by an AI coding assistant under my direction, and
-the blind programmers in the census below were AI agents, not people.
-Section 4 of [`docs/submission.md`](docs/submission.md#4-how-i-used-ai-tools)
-says how they were used.
 
 **Judges: start with [`docs/submission.md`](docs/submission.md)**, a
 five-minute summary in the order the competition weighs things, with
@@ -68,6 +62,8 @@ each, and CI recomputes it from the repository on every push.
 | Protocols decoded from pins in sigrok's and DSView's catalogues | 72 |
 | Parallel buses wider than 8 pins (GPIB, IEEE-488, Z80, Intel 8048) | 4 |
 | Run on the chip, as firmware, judged by the catalogue's decoder | **68 of 68** |
+| Second tier, counted separately: protocols decoded on top of another one | 65 |
+| Of those, protocols (3 decode none of their own) that run, each judged by its stacked decoder | **61 of 62** (1 made by the chip's own program, 2 split between program and host driver, 58 framed by the host driver; the 62nd's decoder cannot judge a correct transaction) |
 
 34 of the 68 have been written blind, in fresh sessions with only the
 instruction-set document and the simulator: 29 on v2.3 (26 in the census, 3
@@ -88,8 +84,9 @@ randomness beacon. Each was written blind, in a fresh session that had
 never seen the project, with only a task sheet,
 [`docs/isa.md`](docs/isa.md) and the simulator. A hidden test the session
 never saw handed the recorded pins to sigrok's own decoder for that protocol
-and checked the timing limits the decoder does not. How the blind programs
-were made is set out in [`docs/submission.md`](docs/submission.md).
+and checked the timing limits the decoder does not. Who wrote the blind
+programs, and how each session was run, is set out in the census method in
+[`docs/submission.md`](docs/submission.md#1-flexibility-protocols-nobody-here-chose).
 
 | Census | |
 |---|---|
@@ -135,22 +132,22 @@ them), on the I2C, SPI, Microwire, UART,
 devices are tests of those engines against real parts' maps, not protocols
 of their own. RC-6, Qi, EM4100 and Morse run twice: with the whole frame
 made on the chip, and framed by the driver on two senders that know no code.
-Of the 134 chip-level tests, 106 hand the recorded pins (or an on-chip
-50 MHz RLE capture) to a protocol decoder this project did not write, and in
-103 of those a fault forced on the wire must change the decoder's verdict.
+Of the 140 chip-level tests, 111 hand the recorded pins (or an on-chip
+RLE capture) to a protocol decoder this project did not write, and in
+108 of those a fault forced on the wire must change the decoder's verdict.
 Every protocol and its judge is in the [table below](#protocols).
 
 **In five minutes:** [`docs/submission.md`](docs/submission.md) is the
 summary for judges. This page is the map.
 
-> **This is v2.4.** Branches `v2.3`, `v2.2`, `v2.1` and `v2` (v2.0) hold the
+> **This is v2.5.** Branches `v2.4`, `v2.3`, `v2.2`, `v2.1` and `v2` (v2.0) hold the
 > earlier versions, each a complete chip, laid out and passing its own
 > checks.
 
 ## Status
 
-- **Complete chip, laid out.** Two threads, each with 256 words of program
-  memory in its own SRAM macro, a 1024-word packet buffer in a third, 8
+- **Complete chip, laid out.** Four threads, each with 256 words of program
+  memory in its own SRAM macro, a 1024-word packet buffer in a fifth, 8
   protocol pins (input, push-pull or open-drain each), loaded over an SPI
   host port. It passes LVS as well as the precheck; the layout's figures
   are under [Metrics](#metrics) and in [`docs/metrics.md`](docs/metrics.md).
@@ -159,7 +156,9 @@ summary for judges. This page is the map.
   memory, and eleven more engines followed, again with no RTL change.
   The hardware was frozen again at v2.3, and 64 of the 101 protocols
   came after it, 29 of them with firmware of their own. v2.4 changed it
-  once more, adding bitwise ALU instructions so FrSky PXX1 runs on the chip.
+  once more, adding bitwise ALU instructions so FrSky PXX1 runs on the chip,
+  and v2.5 doubled the threads to four with no instruction changed: four
+  protocols run at once, each judged by its own decoder.
 - **Ethernet is where the hardware had to grow, and it grew by parts that
   are not Ethernet's.** A bit lasts four clocks, too few for a thread to
   fetch its data, compute a CRC or time an edge. So v2.1 added a packet
@@ -221,9 +220,9 @@ The instruction set ([`docs/isa.md`](docs/isa.md)) follows the RP2040's PIO:
 - side-set: up to 3 pins driven from the delay field alongside any instruction
 - shift registers feed and drain 4-deep host FIFOs, by PUSH and PULL or,
   with autopull and autopush, by themselves as they empty and fill
-- two threads, each with its own PC, registers, FIFOs, configuration and
-  256-word program memory, both running every cycle; when both write a pin
-  in the same cycle, thread 1 wins
+- four threads, each with its own PC, registers, FIFOs, configuration and
+  256-word program memory, all running every cycle; when several write a
+  pin in the same cycle, the highest-numbered wins
 - a jump reaches the 64 words of its page; a PAGE register per thread, set
   by `set page`, chooses which of the four pages that is
 - a clock divider per thread, and CHAIN, which feeds thread 0's output
@@ -370,7 +369,7 @@ the pins are also recorded and handed to sigrok's protocol decoders, which
 this project did not write ([`test/sigrok.py`](test/sigrok.py)). Every
 protocol from I2S down is judged the same way, by sigrok's decoder for it.
 The USB, 1-Wire and WS2812 recordings go to sigrok as well, beside the
-device models. In all but three of the 106 tests (DS1307, PWM and the
+device models. In all but three of the 111 tests (DS1307, PWM and the
 on-chip capture) one bit is then forced on the recorded wire, and the
 decoder's verdict must change. Thirty-four of those protocols are judged
 by decoders the packaged sigrok-cli 0.7.2 does not ship: twenty-two from
@@ -406,11 +405,11 @@ a bug.
 | Question | Answer | How |
 |---|---|---|
 | Does the RTL match the specification? | Proven, for the whole chip | SAT equivalence (Hardcaml_verify + Z3) of one clock of the top level against an independent spec, for every state and every input |
-| Does the gate netlist match the RTL? | Proven, after every layout | Yosys equivalence over every output, all 1,137 flip-flops and every pin of the three memories ([`gl_equiv/`](gl_equiv)) |
+| Does the gate netlist match the RTL? | Proven, after every layout | Yosys equivalence over every output, every flip-flop and every pin of the five memories ([`gl_equiv/`](gl_equiv)) |
 | Is the memory in the proofs the memory on the chip? | Proven against IHP's models of the macros | Yosys: the flip-flop description the tests and proofs use, at both sizes, equals IHP's behavioural model of each SRAM, tied off as the chip ties it ([`formal/`](formal)). That the silicon macros match IHP's models is IHP's to guarantee |
 | Is every instruction defined? | Yes, all 65,536 words | exhaustive round trips, and the spec's datapath matched on every word |
 | Do the protocols work? | Each judged by an independent oracle | third-party device models and sigrok's decoders in cocotb, on the RTL and the gate netlist |
-| Do the protocols hold up with post-layout cell delays? | 33/33 runs across 3 corners | 11 core protocol and driver tests annotated with extracted post-layout SDF cell `IOPATH` delays across fast, slow and typical corners (`gl_sdf`); wire delays and setup/hold are covered by OpenSTA |
+| Do the protocols hold up with post-layout cell delays? | 33/33 runs across 3 corners | 11 core protocol and driver tests annotated with extracted post-layout SDF cell `IOPATH` delays, the fast, slow and typical corners each compiled for its own delays (`gl_sdf`; runs before 3e1bfb6 repeated the fast corner, [`metrics.md`](docs/metrics.md)); wire delays and setup/hold are covered by OpenSTA |
 | Do the blind-census programs run on the RTL? | 53 of 53: 50 passing hand-ins and the pilot's 3 programs | every passing hand-in from the three rounds, and the pilot's programs, loaded over SPI into the Hardcaml RTL, matching the reference model cycle-for-cycle on pins and RX words (`census_rtl`) |
 | Does the host driver work? | The same file, unchanged | in cocotb, then in MicroPython on an emulated board (rp2040js) wired to the RTL |
 | Would the tests notice a bug? | 404 planted bugs, all caught | kept in the repo; the suite fails if one survives |
@@ -420,11 +419,12 @@ Generated files cannot drift: CI regenerates the Verilog, the firmware
 images, the example programs and the timing diagrams, and fails if a
 committed copy differs.
 
-The hardware has changed five times since v1.4: the program memory
+The hardware has changed six times since v1.4: the program memory
 (v2.0), the packet buffer, automatic refill and the CRC register (v2.1),
 the bit sampler (v2.2), three settings for it, a prescaler, a pin
-shift and stuff-bit removal (v2.3), and the 1-cycle bitwise ALU plus
-on-chip 50 MHz RLE capture in `BUF_CTRL` mode 3 (v2.4). Each time the
+shift and stuff-bit removal (v2.3), the 1-cycle bitwise ALU plus
+on-chip RLE capture, one sample a clock, in `BUF_CTRL` mode 3 (v2.4), and
+four threads instead of two (v2.5). Each time the
 model, both independent specifications, the proofs, the planted bugs and
 the coverage that the build requires were extended first, and every earlier
 program still runs unchanged. Everything else since v1.4 is firmware,
@@ -433,7 +433,7 @@ testing and documentation, none of which can put the chip at risk.
 ## Repository
 
 ```
-hw/      Hardcaml RTL: pe_core (two threads and their memories, the packet
+hw/      Hardcaml RTL: pe_core (four threads and their memories, the packet
          buffer, the bit sampler), tiny_fifo, top (SPI port + registers)
 model/   reference model, assembler, firmware, UART oracles (no dependency on hw/)
 bin/     pe_sim: assemble a .s file, or run it on the reference model and print
@@ -506,14 +506,17 @@ then `node run_usb.mjs` there (see `test/board_emu/README.md`).
 
 ## Metrics
 
-The v2.4 layout, on Tiny Tapeout's ttihp27a flow (8x4 tiles, 20 ns
-target): 15,588 standard cells, 1,137 flip-flops and three SRAM macros,
-27.7% total utilisation (18.5% standard cells), 0.83 m of wire, setup and
-hold met at every corner with +0.50 ns slow setup slack and +0.12 ns fast
-hold slack, 4.56 mW typical power, 0 slew, capacitance, DRC, LVS and
+The v2.5 layout, on Tiny Tapeout's ttihp27a flow (8x4 tiles, 25 ns
+target): 29,589 standard cells, 2,033 flip-flops and five SRAM macros,
+46.5% total utilisation (36.4% standard cells), 1.51 m of wire, setup and
+hold met at every corner with +4.45 ns slow setup slack and +0.094 ns fast
+hold slack, 6.37 mW typical power, 0 slew, capacitance, DRC, LVS and
 antenna violations, and the Tiny Tapeout precheck passing, laid out in
-about 45 minutes. Most
-chip-level tests clock the chip at 10 MHz; USB runs at 12 MHz, Ethernet at
-40, MVB at 48 and LFAST at 50, and KNX and SMPTE timecode below 10. The comparison with v1.4 and v2.0, the clock sweep, and the
+about 80 to 105 minutes. Most
+chip-level tests clock the chip at 10 MHz; USB runs at 12 MHz, LFAST at
+25, Ethernet at 40 and MVB at 48, and KNX and SMPTE timecode below 10.
+MVB's 48 MHz is checked by static timing analysis of the same layout, with
++0.29 ns of setup slack at the slow corner; the claim stays 40 MHz (see
+[`docs/metrics.md`](docs/metrics.md)). The comparison with v1.4 and v2.0, the clock sweep, and the
 signoff warnings of the earlier layouts, what caused them and what
 repairing them cost: [`docs/metrics.md`](docs/metrics.md).

@@ -265,13 +265,20 @@ let create ?(planted_chain_bug = false) (i : _ P.I.t) : _ P.O.t =
     in
     next, fields
   in
-  let t0_next, t0 = thread_regs 0
-  and t1_next, t1 = thread_regs 1 in
+  (* "Four threads", numbered 0 to 3. *)
+  let threads = List.init 4 ~f:Fn.id in
+  let ins = List.map threads ~f:(P.I.thread i) in
+  let regs = List.map threads ~f:thread_regs in
+  let next_of n = fst (List.nth_exn regs n)
+  and state_of n = snd (List.nth_exn regs n)
+  and in_of n = List.nth_exn ins n in
   (* "The thread runs one cycle in every clkdiv (0 and 1: every cycle).
      Its first tick is the first cycle it is enabled." *)
-  let instr0, enabled0 = memory 0 i.t0 ~next_pc:t0_next.pc
-  and instr1, enabled1 = memory 1 i.t1 ~next_pc:t1_next.pc in
-  let enabled n = if n = 0 then enabled0 else enabled1 in
+  let memories =
+    List.map threads ~f:(fun n -> memory n (in_of n) ~next_pc:(next_of n).pc)
+  in
+  let instr_of n = fst (List.nth_exn memories n)
+  and enabled n = snd (List.nth_exn memories n) in
   let divider n (c : _ P.Thread_in.t) =
     let count_next = wire 16 in
     let count = reg spec count_next -- sprintf "t%d_div_count" n in
@@ -281,18 +288,16 @@ let create ?(planted_chain_bug = false) (i : _ P.I.t) : _ P.O.t =
     <== mux2 (~:(enabled n)) (zero 16) (mux2 tick period_minus_one (count -:. 1));
     count, tick
   in
-  let div0, tick0 = divider 0 i.t0
-  and div1, tick1 = divider 1 i.t1 in
+  let dividers = List.map threads ~f:(fun n -> divider n (in_of n)) in
   (* FIFOs. The threads' own strobes come from their steps below. *)
-  let pull0 = wire 1
-  and push0 = wire 1
-  and value0 = wire 16 in
-  let pull1 = wire 1
-  and push1 = wire 1
-  and value1 = wire 16 in
+  let strobes = List.map threads ~f:(fun _ -> wire 1, wire 1, wire 16) in
+  let pull_of n = Tuple3.get1 (List.nth_exn strobes n)
+  and push_of n = Tuple3.get2 (List.nth_exn strobes n)
+  and value_of n = Tuple3.get3 (List.nth_exn strobes n) in
   (* CHAIN: "in any cycle that starts with the first non-empty and the
      second not full, one word moves across. While chained, the host cannot
-     pop thread 0's RX FIFO or push to thread 1's TX FIFO." *)
+     pop thread 0's RX FIFO or push to thread 1's TX FIFO." Threads 2 and 3
+     take no part in it. *)
   let moves = wire 1 in
   let host_ok = ~:(i.chain) in
   (* The packet buffer: "[Play] makes it the source of one thread's TX FIFO:
@@ -307,39 +312,43 @@ let create ?(planted_chain_bug = false) (i : _ P.I.t) : _ P.O.t =
   and recording n = (i.buf_mode ==:. 2) &: (i.buf_thread ==:. n) in
   let played n = plays &: (i.buf_thread ==:. n)
   and recorded n = records &: (i.buf_thread ==:. n) in
-  let tx0 =
-    Fifo.create
-      spec
-      ~name:"t0_tx"
-      ~push:(played 0 |: (i.t0.tx_push &: ~:(playing 0)))
-      ~data:(mux2 (played 0) buf_word i.t0.tx_data)
-      ~pop:pull0
+  let rx0_head = wire 16 in
+  let fifo_pair n =
+    let c = in_of n in
+    let host_push = c.tx_push &: ~:(playing n) in
+    let host_pop = c.rx_pop &: ~:(recording n) in
+    let tx =
+      Fifo.create
+        spec
+        ~name:(sprintf "t%d_tx" n)
+        ~push:
+          (match n with
+           | 1 -> moves |: played 1 |: (host_ok &: host_push)
+           | _ -> played n |: host_push)
+        ~data:
+          (let own = mux2 (played n) buf_word c.tx_data in
+           if n = 1 then mux2 moves rx0_head own else own)
+        ~pop:(pull_of n)
+    in
+    let rx =
+      Fifo.create
+        spec
+        ~name:(sprintf "t%d_rx" n)
+        ~push:(push_of n)
+        ~data:(value_of n)
+        ~pop:
+          (match n with
+           | 0 -> moves |: recorded 0 |: (host_ok &: host_pop)
+           | _ -> recorded n |: host_pop)
+    in
+    tx, rx
   in
-  let rx0 =
-    Fifo.create
-      spec
-      ~name:"t0_rx"
-      ~push:push0
-      ~data:value0
-      ~pop:(moves |: recorded 0 |: (host_ok &: i.t0.rx_pop &: ~:(recording 0)))
-  in
-  let tx1 =
-    Fifo.create
-      spec
-      ~name:"t1_tx"
-      ~push:(moves |: played 1 |: (host_ok &: i.t1.tx_push &: ~:(playing 1)))
-      ~data:(mux2 moves rx0.head (mux2 (played 1) buf_word i.t1.tx_data))
-      ~pop:pull1
-  in
-  let rx1 =
-    Fifo.create
-      spec
-      ~name:"t1_rx"
-      ~push:push1
-      ~data:value1
-      ~pop:(recorded 1 |: (i.t1.rx_pop &: ~:(recording 1)))
-  in
-  moves <== (i.chain &: ~:(rx0.empty) &: (if planted_chain_bug then vdd else ~:(tx1.full)));
+  let fifos = List.map threads ~f:fifo_pair in
+  let tx_of n = fst (List.nth_exn fifos n)
+  and rx_of n = snd (List.nth_exn fifos n) in
+  rx0_head <== (rx_of 0).head;
+  moves
+  <== (i.chain &: ~:((rx_of 0).empty) &: if planted_chain_bug then vdd else ~:((tx_of 1).full));
   (* The buffer's own state: the pointer, the memory, and whether it was
      written in the last cycle. "An end the chain owns is not the
      buffer's": thread 1's TX FIFO and thread 0's RX FIFO. "Nothing is
@@ -350,19 +359,23 @@ let create ?(planted_chain_bug = false) (i : _ P.I.t) : _ P.O.t =
     let ptr = reg spec next -- "buf_ptr" in
     let stores = wire 1 in
     let wrote = reg spec stores -- "buf_wrote" in
-    let of_thread a b = mux2 i.buf_thread b a in
+    (* The buffer's thread's signal, picked one thread at a time. *)
+    let of_thread f =
+      List.fold threads ~init:(f 0) ~f:(fun acc n ->
+        mux2 (i.buf_thread ==:. n) (f n) acc)
+    in
     let not_at_end = ptr <>: i.buf_end in
     plays
     <== ((i.buf_mode ==:. 1)
          &: not_at_end
          &: (wrote ==:. 0)
          &: ~:(i.chain &: (i.buf_thread ==:. 1))
-         &: ~:(of_thread tx0.full tx1.full));
+         &: ~:(of_thread (fun n -> (tx_of n).full)));
     records
     <== ((i.buf_mode ==:. 2)
          &: not_at_end
          &: ~:(i.chain &: (i.buf_thread ==:. 0))
-         &: ~:(of_thread rx0.empty rx1.empty));
+         &: ~:(of_thread (fun n -> (rx_of n).empty)));
     let cap_trig_d = wire 1
     and cap_prev_d = wire 8
     and cap_delta_d = wire 8 in
@@ -403,7 +416,7 @@ let create ?(planted_chain_bug = false) (i : _ P.I.t) : _ P.O.t =
        asked". The rest of its pins are held as the chip holds them. *)
     let stored =
       priority_select_with_default
-        [ { valid = records; value = of_thread rx0.head rx1.head }
+        [ { valid = records; value = of_thread (fun n -> (rx_of n).head) }
         ; { valid = cap_sample; value = concat_msb [ cap_delta; phys_lines ] }
         ]
         ~default:i.buf_data
@@ -442,14 +455,18 @@ let create ?(planted_chain_bug = false) (i : _ P.I.t) : _ P.O.t =
       } )
   in
   (* "If two threads write the same pin in the same cycle, the
-     higher-numbered thread wins": thread 1 steps from the pins thread 0
-     leaves. *)
-  let step state (c : _ P.Thread_in.t) ~enable ~instr ~tick ~(tx : Fifo.t) ~(rx : Fifo.t) ~pins =
+     higher-numbered thread wins": each thread steps from the pins the
+     threads below it leave. *)
+  let step n ~pins =
+    let state = state_of n
+    and (c : _ P.Thread_in.t) = in_of n
+    and tx = tx_of n
+    and rx = rx_of n in
     Spec.step
       { state with pin_out = pins }
-      { P.Step_in.enable
-      ; tick
-      ; instr
+      { P.Step_in.enable = enabled n
+      ; tick = snd (List.nth_exn dividers n)
+      ; instr = instr_of n
       ; lines
       ; tx_empty = tx.empty
       ; tx_head = tx.head
@@ -475,29 +492,16 @@ let create ?(planted_chain_bug = false) (i : _ P.I.t) : _ P.O.t =
       ; crc_in = c.crc_in
       }
   in
-  let s0 =
-    step t0 i.t0 ~enable:enabled0 ~instr:instr0 ~tick:tick0 ~tx:tx0 ~rx:rx0 ~pins:pin_out
+  let final_pins =
+    List.fold threads ~init:pin_out ~f:(fun pins n ->
+      let (s : _ P.Step_out.t) = step n ~pins in
+      P.Thread_state.iter2 (next_of n) { s.next with pin_out = zero P.num_pins } ~f:( <== );
+      pull_of n <== s.pull;
+      push_of n <== s.push;
+      value_of n <== s.push_value;
+      s.next.pin_out)
   in
-  let s1 =
-    step
-      t1
-      i.t1
-      ~enable:enabled1
-      ~instr:instr1
-      ~tick:tick1
-      ~tx:tx1
-      ~rx:rx1
-      ~pins:s0.next.pin_out
-  in
-  let connect next (s : _ P.Step_out.t) ~pull ~push ~value =
-    P.Thread_state.iter2 next { s.next with pin_out = zero P.num_pins } ~f:( <== );
-    pull <== s.pull;
-    push <== s.push;
-    value <== s.push_value
-  in
-  connect t0_next s0 ~pull:pull0 ~push:push0 ~value:value0;
-  connect t1_next s1 ~pull:pull1 ~push:push1 ~value:value1;
-  pin_out_next <== s1.next.pin_out;
+  pin_out_next <== final_pins;
   (* Pads: "push-pull drives the bit; open-drain drives low only for a 0". *)
   let pads_oe =
     concat_lsb
@@ -526,6 +530,9 @@ let create ?(planted_chain_bug = false) (i : _ P.I.t) : _ P.O.t =
     ; crc_run = s.crc_run
     }
   in
+  let out' n =
+    out (state_of n) ~div:(fst (List.nth_exn dividers n)) ~tx:(tx_of n) ~rx:(rx_of n)
+  in
   { P.O.pin_out
   ; pads_out
   ; pads_oe
@@ -533,7 +540,9 @@ let create ?(planted_chain_bug = false) (i : _ P.I.t) : _ P.O.t =
   ; buf_word
   ; cap = cap_out
   ; smp = { state = smp; strobe = smp_strobe; mid = smp_mid }
-  ; t0 = out t0 ~div:div0 ~tx:tx0 ~rx:rx0
-  ; t1 = out t1 ~div:div1 ~tx:tx1 ~rx:rx1
+  ; t0 = out' 0
+  ; t1 = out' 1
+  ; t2 = out' 2
+  ; t3 = out' 3
   }
 ;;

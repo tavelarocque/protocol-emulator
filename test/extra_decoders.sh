@@ -22,6 +22,8 @@
 #   spi_tpm          TPM over SPI, by ghecko
 #   knx              KNX TP1, by mwalle and by the selfbus project
 #   mvb              IEC 61375 Multifunction Vehicle Bus, by yeckel
+#   DSView           DreamSourceLab's decoders that sigrok does not have:
+#                    FrSky PXX1, AMICCOM A7105, UFCS (T/TAF 083-2021)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$HERE/extra_decoders"
@@ -89,6 +91,8 @@ copy_py knx-tp1 "$SRC/knx_mwalle"
 copy_py knx "$SRC/knx_selfbus/sigrok/decoders/knx"
 copy_py mvb "$SRC/mvb/mvb"
 copy_py pxx1 "$SRC/dsview/libsigrokdecode4DSL/decoders/pxx1"
+copy_py a7105 "$SRC/dsview/libsigrokdecode4DSL/decoders/a7105"
+copy_py ufcs "$SRC/dsview/libsigrokdecode4DSL/decoders/ufcs"
 
 # sigrok's IRMP decoder (ir_irmp) hands every sample to IRMP, a C library in
 # the same libsigrokdecode source, which the 0.5.3 package neither builds nor

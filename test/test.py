@@ -1120,7 +1120,7 @@ async def test_host_driver_uart_and_spi(dut):
 
     @bridge
     def send():
-        pe.UartTx(chip, firmware("uart_tx"), divisor=divisor).write(message)
+        pe.UartTx(chip, firmware("uart_tx"), baud=10_000_000 // divisor).write(message)
 
     await send()
     received = bytearray()
@@ -3411,7 +3411,7 @@ async def test_midi(dut):
 
     @bridge
     def play():
-        pe.UartTx(chip, firmware("uart_tx"), divisor=320).write(message)
+        pe.UartTx(chip, firmware("uart_tx"), baud=31_250).write(message)
 
     await play()
     await ClockCycles(dut.clk, 5 * 3200)
@@ -3460,7 +3460,56 @@ async def test_max7219(dut):
         a, b, _ = found[-1]
         wrong = texts(trace.forced("mosi", a - 20, b, 1).decode(decoder, "max7219"))
         assert wrong[:-1] == want[:-1] and wrong[-1] != want[-1], wrong
+    if sigrok.extra_available():
+        # sigrok's newer MAX72xx decoder, which replaced this one, must
+        # read the same writes.
+        newer = trace.decode("spi:clk=sck:mosi=mosi:cs=cs,max72xx", "max72xx", extra=True)
+        assert texts(newer) == want, texts(newer)
 
+
+
+@cocotb.test(timeout_time=60, timeout_unit="ms")
+async def test_a7105_radio(dut):
+    """An AMICCOM A7105 2.4 GHz transceiver started over the SPI controller
+    from its data sheet's registers and strobes: a reset (0 written to the
+    mode register), the 4-byte ID, the mode control, FIFO end, clock and
+    channel registers, a strobe to standby, a FIFO write pointer reset,
+    four bytes into the TX FIFO and a strobe to transmit. DreamSourceLab's
+    A7105 decoder, on sigrok's SPI decoder, must name every command and
+    register. Under sigrok-cli it prints each value as DSView's "{$}"
+    placeholder, so sigrok's SPI decoder judges the bytes."""
+    await reset(dut)
+    trace = pin_trace(dut, sck=0, mosi=1, cs=3)
+    chip = pe.Chip(sim_port(dut))
+    transfers = [[0x00, 0x00], [0x06, 0x54, 0x75, 0xC5, 0x2A], [0x01, 0x42], [0x03, 0x03],
+                 [0x0D, 0x05], [0x0F, 0x0A], [0xA0], [0xE0], [0x05, 0x55, 0x01, 0x02, 0x03],
+                 [0xD0]]
+
+    @bridge
+    def play():
+        spi = pe.SpiController(chip, firmware("spi_fast"))
+        for t in transfers:
+            spi.transfer(t)
+
+    await play()
+    await ClockCycles(dut.clk, 500)
+    trace.stop()
+    if sigrok.extra_available():
+        spi_bytes = trace.decode("spi:clk=sck:mosi=mosi:cs=cs", "spi=mosi-data", extra=True)
+        assert texts(spi_bytes) == [f"{b:02X}" for t in transfers for b in t], texts(spi_bytes)
+        decoder = "spi:clk=sck:mosi=mosi:cs=cs,a7105"
+        want = ['Cmd W_REGISTER: MODE = "{$}"', "Cmd W_ID", 'W ID = "{$}"',
+                'Cmd W_REGISTER: MODE_CTRL = "{$}"', 'Cmd W_REGISTER: FIFO_I = "{$}"',
+                'Cmd W_REGISTER: CLOCK = "{$}"', 'Cmd W_REGISTER: PLL_I = "{$}"',
+                "Cmd STANDBY_MODE", "Cmd FIFO_WRITE_PTR_RESET", "Cmd W_TX_FIFO",
+                'TX FIFO = "{$}"', "Cmd TX_MODE"]
+        found = trace.decode(decoder, "a7105", extra=True)
+        assert texts(found) == want, texts(found)
+        # The data line held high for the last strobe: 0xFF, a reset of the
+        # FIFO read pointer, not the strobe to transmit.
+        a, b, _ = found[-1]
+        wrong = texts(trace.forced("mosi", a - 20, b, 1).decode(decoder, "a7105", extra=True))
+        assert wrong == want[:-1] + ["Cmd FIFO_READ_PTR_RESET"], wrong
 
 
 async def mdio_phy(dut, registers, driving, address=5, delay=3):
@@ -4438,7 +4487,7 @@ async def test_ade7758(dut):
 
     @bridge
     def session():
-        wire = more.Microwire(chip, firmware("microwire"), clkdiv=4)
+        wire = more.Microwire(chip, firmware("microwire"), sk_hz=500_000)
 
         def read(register, size):
             return value_of(wire.transfer(bits_of(register, 8) + [0] * 8 * size)[8:])
@@ -4731,15 +4780,15 @@ async def test_pjon_pjdl(dut):
 
 @cocotb.test(timeout_time=20, timeout_unit="ms")
 async def test_lfast_sipi(dut):
-    """SIPI frames over LFAST at its low speed, 5 Mbit/s: the chip at 50 MHz,
-    10 clocks a bit (CLKDIV 2). A write, a read and a request for the JTAG
+    """SIPI frames over LFAST at its low speed, 5 Mbit/s: the chip at 25 MHz,
+    5 clocks a bit, every cycle. A write, a read and a request for the JTAG
     ID, back to back from the packet buffer. The chip makes each frame's
     sync pattern, the SIPI CRC-16 and the sleep bit. sigrok's LFAST decoder
     times the bits from the first one and its SIPI decoder on top must read
     every field and find every CRC right."""
-    await reset(dut, period_ps=20_000)
+    await reset(dut, period_ps=40_000)
     trace = sigrok.Trace(dut, {"data": lambda: int(dut.uio_out.value) & int(dut.uio_oe.value) & 1},
-                         clock_hz=50_000_000)
+                         clock_hz=25_000_000)
     chip = pe.Chip(sim_port(dut))
     L = link.LfastSipi
     frames = [L.write_frame(0x40001000, 0xDEADBEEF, tag=1, channel=1),
@@ -4752,11 +4801,11 @@ async def test_lfast_sipi(dut):
     await session()
     await ClockCycles(dut.clk, 4_000)
     trace.stop()
-    # Every level lasts a whole number of 10-clock bits, but for the idle
+    # Every level lasts a whole number of 5-clock bits, but for the idle
     # line between two frames.
     edges = [t for t, _ in trace.level("data")][1:]
-    odd = [b - a for a, b in zip(edges, edges[1:]) if (b - a) % 10]
-    assert len(odd) == 2 and all(d > 40 for d in odd), odd
+    odd = [b - a for a, b in zip(edges, edges[1:]) if (b - a) % 5]
+    assert len(odd) == 2 and all(d > 20 for d in odd), odd
     if sigrok.extra_available():
         fields = "lfast=sync:header_pl_size:header_ch_type:header_cts:sleep:warning"
         found = trace.decode("lfast:data=data,sipi", fields, extra=True)
@@ -5808,7 +5857,7 @@ async def test_modbus_rtu(dut):
 
     @bridge
     def send():
-        pe.UartTx(chip, firmware("uart_tx"), divisor=87).write(frame)  # 114,943 baud
+        pe.UartTx(chip, firmware("uart_tx"), baud=115_200).write(frame)  # 114,943 baud
 
     await send()
     await ClockCycles(dut.clk, 8000)  # the silence that ends a frame
@@ -5925,6 +5974,73 @@ async def test_pan1321_bluetooth(dut):
         assert wrong[2] == "Device sent an unknown reply: NK" and wrong[4:] == want[4:], wrong
 
 
+def ufcs_crc8(data):
+    """UFCS's CRC-8 as DSView's decoder checks it: x^8 + x^5 + x^3 + 1,
+    from 0, most significant bit first."""
+    crc = 0
+    for b in data:
+        crc ^= b
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x29) & 0xFF if crc & 0x80 else (crc << 1) & 0xFF
+    return crc
+
+
+def ufcs_packet(message_id, command, data=None):
+    """A UFCS message from a sink, its fields where DSView's decoder of
+    T/TAF 083-2021 reads them: the start byte 0xAA, a 2-byte header (the
+    role 2, a sink, the message ID, the protocol revision, the type: 0
+    control, 1 data), the command, for a data message its length and data,
+    and the CRC of the bytes after the start."""
+    header = (2 << 13) | (message_id << 9) | (2 << 3) | (0 if data is None else 1)
+    body = [header >> 8, header & 0xFF, command] + ([] if data is None else [len(data)] + data)
+    return [0xAA] + body + [ufcs_crc8(body)]
+
+
+@cocotb.test(timeout_time=60, timeout_unit="ms")
+async def test_ufcs(dut):
+    """A phone negotiating fast charging with UFCS (T/TAF 083-2021), the
+    phone's side as a UART sends it at 114,943 baud (115,200 within 0.3%):
+    it asks for the charger's output capabilities, requests output 1 at
+    9 V and 2 A, and reports its own state, 9 V, 1.98 A, the battery at
+    31 C and the port at 35 C. DreamSourceLab's UFCS decoder, on sigrok's
+    UART decoder, must read each message and find every CRC right."""
+    await reset(dut)
+    trace = pin_trace(dut, tx=0)
+    chip = pe.Chip(sim_port(dut))
+    word = lambda v: [(v >> (8 * k)) & 0xFF for k in range(7, -1, -1)]
+    request = word((1 << 60) | (900 << 16) | 200)  # output 1; 10 mV and 10 mA units
+    state = word(((31 + 50) << 40) | ((35 + 50) << 32) | (900 << 16) | 198)  # temperatures + 50
+    sent = ufcs_packet(0, 0x06) + ufcs_packet(1, 0x02, request) + ufcs_packet(2, 0x04, state)
+    assert 0xAA not in sent[1:5] + sent[6:19] + sent[20:]  # 0xAA starts a message
+
+    @bridge
+    def send():
+        pe.UartTx(chip, firmware("uart_tx"), baud=115_200).write(sent)
+
+    await send()
+    await ClockCycles(dut.clk, (FIFO_DEPTH + 2) * 870)
+    trace.stop()
+    if sigrok.extra_available():
+        on_wire = uart_bytes(trace, "tx", 114943)
+        assert [b for _, b in on_wire] == sent, on_wire
+        decoder = "uart:rx=tx:baudrate=114943,ufcs"
+        want = ["SOP:0xaa", "HEAD:4010", "(r2) SNK[0]: GET OUTPUT CAP", "CMD:06",
+                f"CRC:{sent[4]:02x}",
+                "SOP:0xaa", "HEAD:4211", "(r2) SNK[1]: REQUEST", "CMD:02", "LEN:08",
+                "H:10000000038400c8", "(PDO #1) 9V 2A", f"CRC:{sent[18]:02x}",
+                "SOP:0xaa", "HEAD:4411", "(r2) SNK[2]: SINK INFO", "CMD:04", "LEN:08",
+                "H:5155038400c6",
+                "(SNK info: 9V 1.98A ,battery temp 31C ,usb port temp 35C)",
+                f"CRC:{sent[-1]:02x}"]
+        found = texts(trace.decode(decoder, "ufcs", extra=True))
+        assert found == want, found
+        # The lowest bit of the requested voltage's low byte held high: 9.01 V,
+        # and the CRC no longer matches.
+        a = on_wire[sent.index(0x84)][0]
+        wrong = texts(trace.forced("tx", a, a + 87, 1).decode(decoder, "ufcs", extra=True))
+        assert "(PDO #1) 9.01V 2A" in wrong and any(t.startswith("Bad CRC") for t in wrong), wrong
+
+
 async def amulet_display(sink, source):
     """An Amulet LCD controller's serial side, from Amulet's ASCII protocol:
     each command to set a variable in the display's internal RAM is answered
@@ -6013,7 +6129,7 @@ async def test_arm_itm(dut):
     @bridge
     def start():
         nonlocal uart
-        uart = pe.UartTx(chip, firmware("uart_tx"), divisor=87)
+        uart = pe.UartTx(chip, firmware("uart_tx"), baud=115_200)
         uart.write(boot)
 
     @bridge
@@ -6103,7 +6219,7 @@ async def test_arm_tpiu(dut):
 
     @bridge
     def send():
-        pe.UartTx(chip, firmware("uart_tx"), divisor=87).write(sent)
+        pe.UartTx(chip, firmware("uart_tx"), baud=115_200).write(sent)
 
     await send()
     await ClockCycles(dut.clk, (FIFO_DEPTH + 2) * 870)
@@ -6126,6 +6242,53 @@ async def test_arm_tpiu(dut):
         a = on_wire[4 + 16 + 15][0]
         wrong = texts(trace.forced("swo", a, a + 87, 0).decode(itm_decoder, "arm_itm"))
         assert wrong[1] == "Enter: PendSV" and "Enter: SysTick" not in wrong, wrong
+
+
+@cocotb.test(timeout_time=60, timeout_unit="ms")
+async def test_arm_etm(dut):
+    """ARM ETMv3 instruction trace through the TPIU's formatter, as source
+    2, on SWO at 114,943 baud: an A-sync, an I-sync as tracing starts at a
+    Thumb address, then atoms of executed instructions, a branch, and a
+    branch into the SysTick handler that carries the exception, each packet
+    built from the ETMv3 architecture specification. sigrok's TPIU decoder
+    must hand source 2's bytes to sigrok's ETMv3 decoder, which must read
+    every packet."""
+    await reset(dut)
+    trace = pin_trace(dut, swo=0)
+    chip = pe.Chip(sim_port(dut))
+    etm = ([0x00] * 5 + [0x80]                       # A-sync
+           + [0x08, 0x20, 0x35, 0x01, 0x00, 0x08]   # I-sync: tracing enabled, 0x08000134, Thumb
+           + [0x8C]                                 # 3 instructions executed
+           + [0x81, 0x04]                           # branch to 0x...0200
+           + [0x88]                                 # 2 executed
+           + [0xC1, 0x43, 0x1E]                     # branch to 0x...01C0, exception 15
+           + [0x8C])
+    frames = tpiu_frames([(2, b) for b in etm])
+    sent = [0xFF, 0xFF, 0xFF, 0x7F] + [b for f in frames for b in f]
+
+    @bridge
+    def send():
+        pe.UartTx(chip, firmware("uart_tx"), baud=115_200).write(sent)
+
+    await send()
+    await ClockCycles(dut.clk, (FIFO_DEPTH + 2) * 870)
+    trace.stop()
+    if sigrok.extra_available():
+        on_wire = uart_bytes(trace, "swo", 114943)
+        assert [b for _, b in on_wire] == sent, on_wire
+        decoder = "uart:rx=swo:baudrate=114943,arm_tpiu:stream=2,arm_etmv3"
+        rows = "arm_etmv3=trace:branch:exception:execution"
+        want = ["Synchronization", "I-Sync: Tracing enabled, PC 0x08000134, thumb state",
+                "3 instructions executed", "Branch to 0x08000200", "2 instructions executed",
+                "Branch to 0x080001c0, exception SysTick", "3 instructions executed"]
+        found = texts(trace.decode(decoder, rows, extra=True))
+        assert found == want, found
+        # Bit 1 of the branch's second byte held high: 0x06, a branch to
+        # 0x08000300.
+        k = 4 + sent[4:].index(0x04)
+        a = on_wire[k][0]
+        wrong = texts(trace.forced("swo", a + 87, a + 2 * 87, 1).decode(decoder, rows, extra=True))
+        assert wrong == want[:3] + ["Branch to 0x08000300"] + want[4:], wrong
 
 
 async def nes_pad_model(dut, state):
@@ -6321,7 +6484,7 @@ async def test_ethernet(dut):
 
     @bridge
     def link_only():
-        more.EthernetTx(chip, firmware("eth_tx"), link_ticks=400)
+        more.EthernetTx(chip, firmware("eth_tx"), link_us=100)
 
     await link_only()
     watcher = cocotb.start_soon(watch())
@@ -7215,15 +7378,9 @@ async def test_ws2812(dut):
 
     @bridge
     def light():
-        chip.stop()
-        chip.load(firmware("ws2812"))
-        chip.configure(start=5, sideset_base=0, sideset_count=1, threshold=16, out_msb_first=True)
         # The whole frame queued before the thread starts, so no bit waits
-        # on the host; the pin made an output once the thread holds it low.
-        for word in encoder.encode([leds]):
-            chip.push(word)
-        chip.run()
-        chip.set_pin_modes({0: pe.PUSH_PULL})
+        # on the host.
+        misc.Ws2812Tx(chip, firmware("ws2812"), first=encoder.encode([leds]))
 
     await light()
     await ClockCycles(dut.clk, 8000)
@@ -7530,6 +7687,49 @@ async def test_morse(dut):
         assert wrong and wrong[0] != "sos", wrong
 
 
+@cocotb.test(timeout_time=300, timeout_unit="ms")
+async def test_oregon_sensor(dut):
+    """An Oregon Scientific THGN800 temperature and humidity sensor's
+    version 3 frame on the level stream sender, as its 433 MHz transmitter
+    is keyed: channel 1, rolling code 0x3A, battery good, -4.7 C and 63%,
+    and the checksum. sigrok's OOK decoder, set as for Oregon's own
+    captures, and sigrok's Oregon decoder stacked on it must name the
+    sensor and read every field and the checksum."""
+    await reset(dut)
+    trace = pin_trace(dut, data=0)
+    chip = pe.Chip(sim_port(dut))
+    #          sensor ID   ch roll   flags temperature sign humidity
+    nibbles = [0xF, 8, 2, 4, 1, 3, 0xA, 0, 7, 4, 0, 8, 3, 6, 0]
+
+    @bridge
+    def play():
+        sensor = extra.OregonV3(chip, firmware("bitstream"))
+        sensor.send_cells(extra.OregonV3.cells(nibbles))
+        sensor.flush()
+
+    await play()
+    await ClockCycles(dut.clk, 200_000)
+    trace.stop()
+    cell = 2 * 2441  # 2048 cells a second
+    level = trace.level("data")[2:]  # [0], [1]: before the pin drives, and its first low
+    assert all((b[0] - a[0]) % cell == 0 for a, b in zip(level, level[1:])), level
+    if sigrok.extra_available():
+        decoder = "ook:data=data,ook_oregon"
+        rows = "ook_oregon=field:l2"
+        want = ["Oregon v3 Preamble", "Sync", "SensorID: f824", "Ch: 1", "RollingCode: 3a",
+                "Flags1: 0", "7", "4", "0", "8", "3", "6", "0", "7", "4",
+                "THGN800,THGN801,THGR810 - Temp_Hum", "Ch 1", "Batt OK", "-4.7\u2103",
+                "Hum 63%", "Checksum OK Calc 47 Rx 47"]
+        found = texts(trace.decode(decoder, rows, extra=True))
+        assert found == want, found
+        # The first bit of the temperature's units digit sent as a 1: 5, not
+        # 4, so -5.7 C and a checksum that no longer matches.
+        t = level[0][0] + (24 + 4 + 4 * 9) * 2 * cell
+        wrong = trace.forced("data", t, t + cell, 1).forced("data", t + cell, t + 2 * cell, 0)
+        wrong = texts(wrong.decode(decoder, rows, extra=True))
+        assert "-5.7\u2103" in wrong and "Checksum BAD Calc 48 Rx 47" in wrong, wrong
+
+
 def sbus_receive(changes, bit):
     """An SBUS input as a flight controller has one, written here from the
     protocol's rules: the line inverted, each byte read at the middle of
@@ -7626,7 +7826,7 @@ async def test_tdm_audio(dut):
     @bridge
     def play():
         # A last frame of silence clocks out the one before.
-        extra.TdmTx(chip, firmware("tdm_tx"), slots=4, clkdiv=4).write(frames + [[0] * 4])
+        extra.TdmTx(chip, firmware("tdm_tx"), slots=4, bclk_hz=625_000).write(frames + [[0] * 4])
 
     await play()
     await ClockCycles(dut.clk, 3_000)
@@ -7665,7 +7865,7 @@ async def test_tlc5620_dac(dut):
 
     @bridge
     def play():
-        dac = extra.Tlc5620(chip, firmware("tlc5620"), clkdiv=2)
+        dac = extra.Tlc5620(chip, firmware("tlc5620"), tick_ns=200)
         for d, value, double, update in writes:
             dac.write(d, value, double=double, update=update)
 
@@ -7798,7 +7998,7 @@ async def test_xy2_100(dut):
 
     @bridge
     def play():
-        scanner = motion.Xy2100(chip, firmware("xy2_x"), firmware("xy2_y"), clkdiv=1)
+        scanner = motion.Xy2100(chip, firmware("xy2_x"), firmware("xy2_y"))
         scanner.play(points + [(0, 0)])
         scanner.wait()
 
@@ -10314,9 +10514,11 @@ async def test_pxx1(dut):
     """FrSky PXX1 across two chained threads (pxx1_crc + pxx1_tx): on-chip
     CRC-16 via the v2.4 1-cycle xor instruction, exact pulse-position timing
     (8 us low, 16 us '0', 24 us '1'), bit-stuffing, and DSView pxx1 decode."""
+    clock_hz = 40_000_000  # the v2.5 clock; the driver derives its divider from it
+    us = clock_hz // 1_000_000  # cycles per microsecond
     await reset(dut)
     trace = pin_trace(dut, data=0)
-    trace.clock_hz = 50_000_000
+    trace.clock_hz = clock_hz
     chip = pe.Chip(sim_port(dut))
     rx, flag1, flag2, extra = 1, 0x3E, 0x00, 0x00
     channels = [1000, 1500, 2000, 1024, 512, 1536, 768, 1280]
@@ -10325,7 +10527,7 @@ async def test_pxx1(dut):
 
     @bridge
     def play():
-        tx = misc.Pxx1Tx(chip, firmware("pxx1_crc"), firmware("pxx1_tx"))
+        tx = misc.Pxx1Tx(chip, firmware("pxx1_crc"), firmware("pxx1_tx"), clock_hz=clock_hz)
         tx.send(rx, flag1, flag2, channels, extra)
 
     await play()
@@ -10333,19 +10535,19 @@ async def test_pxx1(dut):
     trace.stop()
 
     # Verify exact cycle-level pulse-position waveform on pin 0:
-    # every low pulse is 400 cycles (8 us), every '0' bit is 800 cycles (16 us),
-    # every '1' bit is 1200 cycles (24 us).
+    # every low pulse is 8 us, every '0' bit 16 us and every '1' bit 24 us,
+    # in whole cycles of the clock above.
     edges = trace.level("data")
     falls = [t for i, (t, v) in enumerate(edges) if v == 0 and i > 0 and edges[i - 1][1] == 1]
     rises = [t for i, (t, v) in enumerate(edges) if v == 1 and i > 0 and edges[i - 1][1] == 0]
     assert len(falls) == len(rises) and len(falls) > 160, (len(falls), len(rises))
     for f, r in zip(falls, rises):
-        assert r - f == 400, f"low pulse {r - f} != 400"
+        assert r - f == 8 * us, f"low pulse {r - f} != {8 * us}"
     bits = []
     for a, b in zip(falls, falls[1:]):
         dt = b - a
-        assert dt in (800, 1200), f"bit period {dt} not 800 or 1200"
-        bits.append(0 if dt == 800 else 1)
+        assert dt in (16 * us, 24 * us), f"bit period {dt} not {16 * us} or {24 * us}"
+        bits.append(0 if dt == 16 * us else 1)
     bits.append(0)  # final bit of closing 0x7E is '0'
 
     # Unstuff body between opening and closing 0x7E flags.
@@ -10376,9 +10578,9 @@ async def test_pxx1(dut):
         assert any(f"{want_crc:04X}" in s or f"{want_crc:04x}" in s for s in found), found
         assert not any("error" in s.lower() for s in found), found
         # Corrupt one bit in the payload: DSView must flag a CRC error.
-        corrupt_t = falls[12] + 400
+        corrupt_t = falls[12] + 8 * us
         wrong = texts(
-            trace.forced("data", corrupt_t, corrupt_t + 400, 0).decode(
+            trace.forced("data", corrupt_t, corrupt_t + 8 * us, 0).decode(
                 decoder, extra=True, then_fall="data"
             )
         )
@@ -10387,17 +10589,19 @@ async def test_pxx1(dut):
 
 @cocotb.test(timeout_time=50, timeout_unit="ms")
 async def test_onchip_capture(dut):
-    """On-chip 50 MHz RLE edge-timestamp capture (BUF_CTRL mode 3): arms a
+    """On-chip RLE edge-timestamp capture, a sample a clock (BUF_CTRL mode 3): arms a
     falling-edge trigger on pin 0, captures a live 1 Mbaud UART transmission
     from thread 0, reads back the RLE words, checks exact cycle timing and
     cap_done on uo_out[7], and decodes the captured trace with sigrok-cli."""
+    clock_hz = 40_000_000  # the v2.5 clock; the UART driver derives its divider from it
+    bit_len = clock_hz // 1_000_000  # cycles per bit at 1 Mbaud
     await reset(dut)
     chip = pe.Chip(sim_port(dut))
     message = b"v2.4"
 
     @bridge
     def arm_and_check_idle():
-        uart = pe.UartTx(chip, firmware("uart_tx"), divisor=50, pin=0)
+        uart = pe.UartTx(chip, firmware("uart_tx"), baud=1_000_000, clock_hz=clock_hz, pin=0)
         chip.capture_start(mask=0x01, trig_pin=0, trig_level=0, trig_en=True, words=64)
         st = chip.capture_status()
         return uart, st
@@ -10424,7 +10628,7 @@ async def test_onchip_capture(dut):
     events = pe.capture_expand(words)
     assert events[0] == (0, 0), events[0]  # triggered on start-bit falling edge
     # Filter heartbeats to check UART edge transitions and decode 8N1 bytes
-    # directly at 50 cycles/bit (1 Mbaud at 50 MHz).
+    # directly at bit_len cycles a bit (1 Mbaud at 40 MHz).
     changes = []
     for t, pins in events:
         lvl = pins & 1
@@ -10444,17 +10648,17 @@ async def test_onchip_capture(dut):
     while idx < len(changes):
         t_start, lvl = changes[idx]
         if lvl == 0:
-            # Verify every edge inside this 9-bit data window is a multiple of 50 cycles.
+            # Verify every edge inside this 9-bit data window is a whole number of bits.
             for t, _ in changes[idx:]:
-                if t >= t_start + 500:
+                if t >= t_start + 10 * bit_len:
                     break
-                assert (t - t_start) % 50 == 0, (t_start, t, t - t_start)
+                assert (t - t_start) % bit_len == 0, (t_start, t, t - t_start)
             b = 0
             for bit in range(8):
-                b |= level_at(t_start + 50 * (bit + 1) + 25) << bit
-            assert level_at(t_start + 50 * 9 + 25) == 1  # stop bit
+                b |= level_at(t_start + bit_len * (bit + 1) + bit_len // 2) << bit
+            assert level_at(t_start + bit_len * 9 + bit_len // 2) == 1  # stop bit
             decoded.append(b)
-            while idx < len(changes) and changes[idx][0] < t_start + 450:
+            while idx < len(changes) and changes[idx][0] < t_start + 9 * bit_len:
                 idx += 1
         else:
             idx += 1
@@ -10464,11 +10668,11 @@ async def test_onchip_capture(dut):
     if sigrok.available():
         cap_trace = sigrok.Trace.__new__(sigrok.Trace)
         cap_trace.names = ["tx"]
-        cap_trace.clock_hz = 50_000_000
-        # Prepend 50 cycles of idle-high so sigrok's UART decoder sees the
+        cap_trace.clock_hz = clock_hz
+        # Prepend a bit of idle-high so sigrok's UART decoder sees the
         # falling edge of the first start bit (which triggered capture at t=0).
-        cap_trace.changes = [(0, (1,))] + [(t + 50, (lvl,)) for t, lvl in changes]
-        cap_trace.n = events[-1][0] + 250
+        cap_trace.changes = [(0, (1,))] + [(t + bit_len, (lvl,)) for t, lvl in changes]
+        cap_trace.n = events[-1][0] + 5 * bit_len
         got = bytes(int(s, 16) for s in texts(cap_trace.decode("uart:rx=tx:baudrate=1000000", "uart=rx-data")))
         assert got == message, (got, message)
 
@@ -10487,3 +10691,150 @@ async def test_onchip_capture(dut):
 
     small_st = await read_small_status()
     assert small_st["triggered"] and small_st["done"] and small_st["words"] == 2, small_st
+
+
+# --- Four threads (v2.5) ---------------------------------------------------
+#
+# Four protocols on the four threads at once, each from its own program
+# memory and each judged by sigrok's decoder for it; then a check that one
+# thread's pin timing does not depend on what the other three are doing.
+
+FOUR_I2S_START = 8  # more.I2sTx.START (Firmware.i2s_tx_start)
+
+
+def four_thread_setup(chip, run=(0, 1, 2, 3)):
+    """UART on P0 (thread 0), Wiegand on P1 and P2 (thread 1), DMX512 on
+    P3 (thread 2) and I2S on P4 to P6 (thread 3), each program in its own
+    thread's memory and each TX FIFO filled before any thread starts.
+    Returns what each was given, for the judges."""
+    uart_divisor, uart_data = 16, [0x55, 0xA3, 0x0F]
+    facility, card = 0x9C, 0xB1E5
+    data = [(facility >> (7 - k)) & 1 for k in range(8)] + [(card >> (15 - k)) & 1 for k in range(16)]
+    wiegand = [sum(data[:12]) & 1] + data + [1 ^ (sum(data[12:]) & 1)]
+    dmx_start, dmx_slots = 0x00, [0xC3, 0x5A]
+    i2s_frames = [(0x1234, 0xABCD), (0x8001, 0x7FFE)]
+    chip.stop()
+    for t, name in enumerate(["uart_tx", "wiegand_tx", "dmx_tx", "i2s_tx"]):
+        chip.load(firmware(name), threads=(t,))
+    chip.configure(thread=0, out_base=0, set_base=0)
+    chip.configure(thread=1, set_base=1, set_count=2, threshold=16, clkdiv=10_000_000 // 40_000)
+    chip.configure(thread=2, out_base=3, set_base=3, threshold=9)
+    chip.configure(thread=3, start=FOUR_I2S_START, sideset_base=4, sideset_count=2, out_base=6,
+                   out_count=1, threshold=16, out_msb_first=True, clkdiv=4)
+    fifo = {
+        0: [uart_divisor - 4] + uart_data,
+        1: [len(wiegand) - 1, sum(b << i for i, b in enumerate(wiegand[:16])),
+            sum(b << i for i, b in enumerate(wiegand[16:]))],
+        2: [10_000_000 // 250_000 - 4, 1 | (dmx_start << 1)] + [s << 1 for s in dmx_slots],
+        3: [w for frame in i2s_frames for w in frame],
+    }
+    for t, words in fifo.items():
+        for w in words:
+            chip.write(pe.TX_FIFO + chip.bank(t), w)
+    # As each driver does: UART and I2S pins drive from the start; Wiegand's
+    # and DMX512's firmware raises its lines before those pins drive them.
+    early = {0: pe.PUSH_PULL, 4: pe.PUSH_PULL, 5: pe.PUSH_PULL, 6: pe.PUSH_PULL}
+    chip.set_pin_modes(early)
+    chip.run(threads=run)
+    chip.set_pin_modes({**early, 1: pe.PUSH_PULL, 2: pe.PUSH_PULL, 3: pe.PUSH_PULL})
+    return {"uart": (uart_divisor, uart_data), "wiegand": wiegand,
+            "dmx": [dmx_start] + dmx_slots, "i2s": i2s_frames}
+
+
+@cocotb.test(timeout_time=400, timeout_unit="ms")
+async def test_four_protocols_four_threads(dut):
+    """UART, Wiegand, DMX512 and I2S on threads 0 to 3 at once, each read
+    back by sigrok's decoder for it."""
+    await reset(dut)
+    trace = pin_trace(dut, tx=0, d0=1, d1=2, dmx=3, sck=4, ws=5, sd=6)
+    chip = pe.Chip(sim_port(dut))
+
+    @bridge
+    def start():
+        given = four_thread_setup(chip)
+        # One more I2S frame closes the last checked sample on its WS edge.
+        chip.push(0, thread=3)
+        chip.push(0, thread=3)
+        return given
+
+    given = await start()
+    await ClockCycles(dut.clk, 300_000)  # the 26 Wiegand bits take 26 ms
+    trace.stop()
+    assert int(dut.uo_out.value) & 0b10010 == 0b10010, "threads 0 and 1 reported running"
+    if not sigrok.available():
+        return
+    # One trace holds seven lines, so each decoder is told its channels by name.
+    divisor, uart_data = given["uart"]
+    got = [b for _, b in uart_bytes(trace, "tx", 10_000_000 // divisor)]
+    assert got == uart_data, f"UART (thread 0): sent {uart_data}, sigrok read {got}"
+    want = "".join(map(str, given["wiegand"]))
+    frames = [t for t in texts(trace.decode("wiegand:d0=d0:d1=d1:bitwidth_ms=1")) if " bits " in t]
+    assert frames == [f"26 bits {want}"], f"Wiegand (thread 1): {frames}"
+    breaks = [a for a, b in trace.low_pulses("dmx") if b - a >= 920]
+    assert len(breaks) == 1, f"DMX512 (thread 2): {len(breaks)} breaks"
+    names = texts(trace.decode("dmx512:dmx=dmx", start=breaks[0]))
+    assert names[:2] == ["Break", "MAB"], names[:4]
+    slots = [int(t.split(" / ")[0]) for t in names if " / 0x" in t]
+    assert slots == given["dmx"] and not [t for t in names if "nvalid" in t], \
+        f"DMX512 (thread 2): sent {given['dmx']}, sigrok read {slots}"
+    want_i2s = [f"{side} channel: {v:08x}" for frame in given["i2s"]
+                for side, v in zip(("Left", "Right"), frame)]
+    found_i2s = trace.decode("i2s:sck=sck:ws=ws:sd=sd")
+    got_i2s = texts(found_i2s)[:4]
+    assert got_i2s == want_i2s, f"I2S (thread 3): {got_i2s}"
+    # Each judge must notice one fault forced on its own line.
+    a = uart_bytes(trace, "tx", 10_000_000 // divisor)[0][0]
+    forced = [b for _, b in uart_bytes(trace.forced("tx", a, a + divisor, 0), "tx",
+                                       10_000_000 // divisor)]
+    assert forced != uart_data, "UART: a forced data bit went unnoticed"
+    a = trace.low_pulses("d0")[0][0]
+    wrong = texts(trace.forced("d1", a, a + 500, 0).decode("wiegand:d0=d0:d1=d1:bitwidth_ms=1"))
+    assert f"26 bits {want}" not in wrong, "Wiegand: both lines low at once went unnoticed"
+    stop = next(a for a, _, t in trace.decode("dmx512:dmx=dmx", start=breaks[0]) if t == "Stop bit")
+    wrong = texts(trace.forced("dmx", stop, stop + 40, 0).decode("dmx512:dmx=dmx", start=breaks[0]))
+    assert [t for t in wrong if "nvalid" in t], "DMX512: a missing stop bit went unnoticed"
+    wrong = texts(trace.forced("sd", found_i2s[0][0], found_i2s[0][1], 1)
+                  .decode("i2s:sck=sck:ws=ws:sd=sd"))
+    assert wrong[0] == "Left channel: 0000ffff", f"I2S: a forced data line went unnoticed: {wrong[:2]}"
+
+
+@cocotb.test(timeout_time=200, timeout_unit="ms")
+async def test_four_threads_timing_isolation(dut):
+    """Thread 0's pin, cycle by cycle from the cycle it starts, is the same
+    whether it runs alone or beside three busy threads: no thread's timing
+    depends on another's."""
+    cycles = 3000
+
+    async def run_thread0(others):
+        await reset(dut)
+        chip = pe.Chip(sim_port(dut))
+        seen, started = [], []
+
+        async def record():
+            while len(seen) < cycles:
+                await RisingEdge(dut.clk)
+                if not started and (int(dut.uo_out.value) >> 1) & 1:
+                    started.append(True)
+                if started:
+                    seen.append(((int(dut.uio_out.value) & 1), int(dut.uio_oe.value) & 1))
+
+        recorder = cocotb.start_soon(record())
+
+        @bridge
+        def start():
+            four_thread_setup(chip, run=(0, 1, 2, 3) if others else (0,))
+            if others:  # keep the other three busy while thread 0 runs
+                for _ in range(3):
+                    chip.push(0x5A5A, thread=3)
+
+        await start()
+        await recorder
+        return seen
+
+    alone = await run_thread0(others=False)
+    beside = await run_thread0(others=True)
+    assert len(alone) == len(beside) == cycles
+    edges = sum(1 for a, b in zip(alone, alone[1:]) if a != b)
+    assert edges >= 10, f"thread 0's UART made only {edges} changes in {cycles} cycles"
+    first = next((k for k, (a, b) in enumerate(zip(alone, beside)) if a != b), None)
+    assert first is None, f"thread 0's pin differs at cycle {first}: alone {alone[first]}, beside {beside[first]}"
