@@ -376,6 +376,7 @@ Hardcaml RTL against the reference model.
 | MFM floppy disk (IBM System 34 format, as a PC's controller writes it) | the write data line, sector ID and data fields: the MFM clock bits, the A1 marks with their clock left out and both CRC-16s made on the chip, on two chained threads | 58 + 3 | a reader written from the IBM format; David Wiens's MFM decoder |
 | BiSS-C (position encoders) | the master and an encoder at once, one on each thread, the CRC-6 made by one and checked by the other | 57 + 38 | a reader written from the BiSS C protocol description; gb16001's BiSS-C decoder |
 | TI HDQ (bq27000 battery fuel gauges) | the host and a gauge at once on one wire, the gauge's registers kept by its driver | 36 + 54 | a reader written from TI's bq27000 data sheet and HDQ application report; nicolas17's HDQ decoder |
+| SVI2 (serial VID interface 2.0, used by AMD processors) | the processor and its voltage regulator at once, commands one way and telemetry the other, four threads | 53 + 52 + 58 + 36 | a reader written from a published regulator datasheet; himko9's SVI2 decoder |
 
 The "checked against" models are other people's wherever one exists. For
 SWD, PS/2 and CAN the device model is written here from the standard, so

@@ -6368,6 +6368,162 @@ async def test_hdq(dut):
             + want[21:], wrong
 
 
+@cocotb.test(timeout_time=100, timeout_unit="ms")
+async def test_svi2(dut):
+    """SVI2, the serial VID interface 2.0 of AMD processors, with the chip
+    at both ends on four threads: the processor's clock and commands
+    (thread 0) and its telemetry reader (thread 1) on pins 0 (SVC), 1
+    (SVD, open-drain) and 2 (SVT); the voltage regulator's command
+    receiver (thread 2) and telemetry sender (thread 3) on pins 3, 4
+    (open-drain) and 5. The test joins them as a board would: 0 to 3, 1
+    and 4 as one wired-AND line, 5 to 2. The chip is clocked at 10 MHz
+    with CLKDIV 2: SVC is 16 ticks of 200 ns, 312.5 kHz. Three commands
+    (VDD1 to 1.15 V; VDD2 to 1.0 V in power state 0 with telemetry on;
+    both to 0.75625 V, the load line 20% steeper and 25 mV more), each
+    acknowledged in all three bytes and handed to the regulator's host
+    whole; while they go the regulator reports VDD1's voltage and
+    current, VDD2's, VOTF complete and both voltages, and the processor's
+    host gets each report. SVC must be 16 samples high and 16 low every
+    period; SVD and SVT never change in the same sample as SVC, and change
+    while SVC is high only for 3 STARTs and 3 STOPs on SVD and 4 of each
+    on SVT. himko9's SVI2 decoder reads the three wires and gives exactly
+    the annotations expected: each command's START, STOP, bytes, three
+    ACKs, fields, requested voltage and summary, each report's type,
+    voltages, current and summary, and VOTF complete, with no warning.
+    Its limits, none of which this test leans on: it checks no timing
+    (a bit is the level at SVC's rising edge, wherever the data changed),
+    which the test does; on SVT it accepts a STOP with or without the
+    clock with SVT low before it, where on SVD it insists on that clock;
+    and a telemetry voltage is read as 9 bits: up to 1.55 V a 1 and the
+    VID, above it codes below 0x100, the voltage rising 6.25 mV as the
+    code falls by one. That encoding is the decoder's, not checked here
+    against a published table (so 0x0F0 reads 1.65 V). Then VID bit 6 of
+    the first command (a 1) is held low on the recording through its
+    clock: the decoder must read byte 2 as 0x80 and the request as 1.55 V
+    (VID 0x00), and nothing else differently."""
+    await reset(dut)
+    dut.dev_mode.value = 0
+    dut.uio_in.value = 0xFF
+
+    async def board():
+        """Pins 0 and 3 joined (SVC), 1 and 4 (SVD, low when either
+        pulls it), 5 and 2 (SVT)."""
+        while True:
+            await RisingEdge(dut.clk)
+            oe, out = int(dut.uio_oe.value), int(dut.uio_out.value)
+            svc = (out & 1) if oe & 1 else 1
+            svd = 0 if oe & ~out & 0x12 else 1
+            svt = (out >> 5) & 1 if oe & 0x20 else 1
+            dut.uio_in.value = 0xC0 | svc | (svd << 1) | (svt << 2) | (svc << 3) | (svd << 4) | (svt << 5)
+
+    wired = cocotb.start_soon(board())
+    trace = sigrok.Trace(dut, {name: (lambda k=k: (int(dut.uio_in.value) >> k) & 1)
+                               for name, k in (("svc", 0), ("svd", 1), ("svt", 2))})
+    chip = pe.Chip(sim_port(dut))
+    got = {}
+
+    @bridge
+    def session():
+        s = i2c2.Svi2(chip, firmware("svi2_cpu"), firmware("svi2_cpu_svt"), firmware("svi2_vr"),
+                      firmware("svi2_vr_svt"), clock_hz=10_000_000, svc_hz=312_500)
+        s.report(False, 0x140, 0x80)
+        s.report(True, 0x158, 0x2A)
+        # Each end's host takes what its threads give as it goes: two
+        # reports or two commands fill an RX FIFO.
+        acks, took, reports = [], [], []
+        acks.append(s.command(0x40, vdd1=True))
+        took += s.commands()
+        reports += s.reports()
+        s.votf_complete()
+        s.report_voltages(0x17F, 0x0F0)
+        acks.append(s.command(0x58, vdd1=False, vdd2=True, psi0_l=False, tfn=True))
+        took += s.commands()
+        reports += s.reports()
+        acks.append(s.command(0x7F, vdd1=True, vdd2=True, load_line=4, offset=3))
+        while len(took) < 3 or len(reports) < 4:
+            took += s.commands()
+            reports += s.reports()
+        got.update(acks=acks, took=took, reports=reports)
+
+    await session()
+    await ClockCycles(dut.clk, 200)
+    trace.stop()
+    wired.cancel()
+    assert got["acks"] == [(True, True, True)] * 3, got
+    want_took = [dict(vdd1=True, vdd2=False, vid=0x40, psi0_l=True, psi1_l=True, tfn=False,
+                      load_line=3, offset=2),
+                 dict(vdd1=False, vdd2=True, vid=0x58, psi0_l=False, psi1_l=True, tfn=True,
+                      load_line=3, offset=2),
+                 dict(vdd1=True, vdd2=True, vid=0x7F, psi0_l=True, psi1_l=True, tfn=False,
+                      load_line=4, offset=3)]
+    assert got["took"] == want_took, got
+    assert got["reports"] == [("vdd1", 0x140, 0x80), ("vdd2", 0x158, 0x2A), ("votf",),
+                              ("voltages", 0x17F, 0x0F0)], got
+    # Samples are 0.1 us: SVC 1.6 us high and 1.6 us low, every period.
+    svc = trace.level("svc")
+    widths = [b[0] - a[0] for a, b in zip(svc[1:], svc[2:])]
+    assert widths and set(widths) == {16}, sorted(set(widths))
+    level = {name: dict(trace.level(name)) for name in ("svc", "svd", "svt")}
+
+    def at(name, t):
+        return max((u, v) for u, v in level[name].items() if u <= t)[1]
+
+    for name, n in (("svd", 3), ("svt", 4)):
+        starts = stops = 0
+        for t, v in trace.level(name)[1:]:
+            assert t not in level["svc"], (name, "changed with SVC", t)
+            if at("svc", t):
+                starts += v == 0
+                stops += v == 1
+        assert (starts, stops) == (n, n), (name, starts, stops)
+    if sigrok.extra_available():
+        dec = "svi2:svc=svc:svd=svd:svt=svt"
+        found = trace.decode(dec, None, extra=True)
+
+        def command(b1, b2, b3, domains, vid, psi0, psi1, tfn, ll, off, volts):
+            sel = "+".join(d for d, on in (("VDD1", b1 & 4), ("VDD2", b1 & 2)) if on)
+            return ["SVD START", "SVD STOP", "Byte 1: 0x%02X" % b1, "Byte 2: 0x%02X" % b2,
+                    "Byte 3: 0x%02X" % b3, "ACK1 (low)", "ACK2 (low)", "ACK3 (low)",
+                    "Fixed prefix: 11000", "Domains: " + domains, "Reserved: 0",
+                    "PSI0_L: %d" % psi0, "VID[7:1]: 0x%02X" % (vid >> 1), "VID[0]: %d" % (vid & 1),
+                    "PSI1_L: %d" % psi1, "TFN: %d" % tfn, "Load-line trim: %d" % ll,
+                    "Offset trim: %d" % off,
+                    "%s requested voltage: %s V (0x%02X)" % (sel, volts, vid),
+                    "SVI2 command %s VID=0x%02X PSI=%d/%d TFN=%d LL=%d OFFSET=%d"
+                    % (sel, vid, psi0, psi1, tfn, ll, off)]
+
+        def current(d, raw, v, i, volts):
+            return ["SVT START", "SVT STOP", "SVT type: {:02b} (VDD{} voltage/current)".format(d - 1, d),
+                    "VDD%d voltage: 0x%03X" % (d, v), "Reserved: 0", "VDD%d current: 0x%02X" % (d, i),
+                    "VDD%d measured voltage: %s V (0x%03X)" % (d, volts, v),
+                    "SVI2 telemetry 0x%05X: VDD%d V=%03X I=%02X" % (raw, d, v, i)]
+
+        want = (current(1, 0x28080, 0x140, 0x80, "1.15000")
+                + current(2, 0x6B02A, 0x158, 0x2A, "1.00000")
+                + command(0xC4, 0xA0, 0x4E, "VDD1=1 VDD2=0", 0x40, 1, 1, 0, 3, 2, "1.15000")
+                + ["SVT START", "SVT STOP", "VOTF complete",
+                   "SVT START", "SVT STOP", "SVT type: 11 (voltage-only)",
+                   "VDD1 voltage: 0x17F", "VDD2 voltage: 0x0F0",
+                   "VDD1 measured voltage: 0.75625 V (0x17F)",
+                   "VDD2 measured voltage: 1.65000 V (0x0F0)",
+                   "SVI2 telemetry 0xEFEF0: VDD1=17F VDD2=0F0"]
+                + command(0xC2, 0x2C, 0x6E, "VDD1=0 VDD2=1", 0x58, 0, 1, 1, 3, 2, "1.00000")
+                + command(0xC6, 0xBF, 0xD3, "VDD1=1 VDD2=1", 0x7F, 1, 1, 0, 4, 3, "0.75625"))
+        assert texts(found) == want, texts(found)
+        # VID bit 6 of the first command, a 1 and the third bit of byte 2,
+        # held low through its rising edge of SVC (and not across any
+        # edge of SVC): byte 2 reads 0x80, the VID 0x00, 1.55 V.
+        a = next(a for a, _, text in found if text == "Byte 2: 0xA0")
+        rises = [t for t, v in svc if v == 1]
+        r = rises[rises.index(a) + 2]
+        wrong = texts(trace.forced("svd", r - 10, r + 17, 0).decode(dec, None, extra=True))
+        swap = {"Byte 2: 0xA0": "Byte 2: 0x80", "VID[7:1]: 0x20": "VID[7:1]: 0x00",
+                "VDD1 requested voltage: 1.15000 V (0x40)": "VDD1 requested voltage: 1.55000 V (0x00)",
+                "SVI2 command VDD1 VID=0x40 PSI=1/1 TFN=0 LL=3 OFFSET=2":
+                    "SVI2 command VDD1 VID=0x00 PSI=1/1 TFN=0 LL=3 OFFSET=2"}
+        assert wrong == [swap.get(t, t) for t in want], wrong
+
+
 # --- Devices on the engines the chip already had ------------------------------
 #
 # A device's own protocol on top of a bus: no new firmware, only what the

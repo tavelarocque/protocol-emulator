@@ -78,6 +78,7 @@ them, so they cannot drift.
 | [`mfm_encode.s`](mfm_encode.s), [`mfm_write.s`](mfm_write.s) | MFM floppy disk writing: the cells, marks and CRCs, and the write data line | 58 + 3 |
 | [`bissc_master.s`](bissc_master.s), [`bissc_slave.s`](bissc_slave.s) | BiSS-C master and a position encoder, wired to each other | 57 + 38 |
 | [`hdq_host.s`](hdq_host.s), [`hdq_gauge.s`](hdq_gauge.s) | TI HDQ host and a fuel gauge on the same wire | 36 + 54 |
+| [`svi2_cpu.s`](svi2_cpu.s), [`svi2_cpu_svt.s`](svi2_cpu_svt.s), [`svi2_vr.s`](svi2_vr.s), [`svi2_vr_svt.s`](svi2_vr_svt.s) | SVI2 processor (commands out, telemetry in) and voltage regulator (commands in, telemetry out), on one chip | 53 + 52 + 58 + 36 |
 | [`rc6_tx.s`](rc6_tx.s) | RC-6 infrared transmitter, the whole frame made on the chip | 118 |
 | [`em4100_tx.s`](em4100_tx.s) | EM4100 tag, parities made on the chip | 119 |
 | [`qi_tx.s`](qi_tx.s) | Qi packets, framing and checksum made on the chip | 105 |

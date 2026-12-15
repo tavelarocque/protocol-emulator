@@ -1,9 +1,10 @@
 # SPDX-FileCopyrightText: © 2026 Tave La Rocque
 # SPDX-License-Identifier: Apache-2.0
 #
-# A driver for Futaba SBUS, the serial bus of radio control receivers. It
-# takes a Chip from protocol_emulator.py and a firmware image, as the
-# drivers there do.
+# Drivers for Futaba SBUS, the serial bus of radio control receivers, and
+# for SVI2, the serial VID interface between a processor and its voltage
+# regulator. Each takes a Chip from protocol_emulator.py and firmware
+# images, as the drivers there do.
 #
 # A module of its own for the same reason more_protocols.py and
 # extra_protocols.py are: the Pico's memory. Copy the files you use to the
@@ -85,3 +86,171 @@ class SbusTx:
     def send(self, channels, ch17=False, ch18=False, frame_lost=False, failsafe=False):
         """One message. A receiver sends one every 7 or 14 ms."""
         self.send_bytes(self.message(channels, ch17, ch18, frame_lost, failsafe))
+
+
+class Svi2:
+    """SVI2, the serial VID interface 2.0 between an AMD processor and its
+    voltage regulator, with the chip as either end or both: the processor
+    (svi2_cpu.hex on thread 0, which makes SVC and sends commands, and
+    svi2_cpu_svt.hex on thread 1, which reads telemetry) on pins 0 (SVC),
+    1 (SVD, open-drain) and 2 (SVT), and the regulator (svi2_vr.hex on
+    thread 2, which acknowledges and takes commands, and svi2_vr_svt.hex
+    on thread 3, which sends telemetry) on pins 3 (SVC), 4 (SVD,
+    open-drain) and 5 (SVT). On a board pins 0 and 3, 1 and 4, 5 and 2 are
+    joined, through level shifters to the processor's I/O voltage. Leave
+    out an end's images (None) to be only the other: the regulator to a
+    real processor, or the processor to a real regulator. SVC is 16 ticks
+    a period, [svc_hz] or the fastest below it the clock gives. What the
+    threads give must be taken as it comes: command() takes each ACK
+    word (while thread 0's RX FIFO is full SVC stops); call commands()
+    and reports() often, as the regulator misses commands while thread
+    2's RX FIFO is full (two commands fill it) and the processor misses
+    reports while thread 1's is (two reports fill it)."""
+
+    VOTF = 0x8000
+
+    def __init__(self, chip, cpu_image=None, cpu_svt_image=None, vr_image=None,
+                 vr_svt_image=None, clock_hz=10_000_000, svc_hz=500_000):
+        if cpu_image is None and vr_image is None:
+            raise ValueError("the processor, the regulator, or both")
+        if cpu_svt_image is not None and cpu_image is None:
+            raise ValueError("the telemetry reader needs the processor's clock")
+        if vr_svt_image is not None and vr_image is None:
+            raise ValueError("the telemetry sender comes with the regulator")
+        div = pe.clkdiv_for(clock_hz, svc_hz, 16)
+        self.chip = chip
+        self.cpu = cpu_image is not None
+        self.cpu_svt = cpu_svt_image is not None
+        self.vr = vr_image is not None
+        self.vr_svt = vr_svt_image is not None
+        chip.stop()
+        threads, modes = [], {}
+        if self.cpu:
+            chip.load(cpu_image, threads=(0,))
+            chip.configure(thread=0, out_base=1, set_base=1, in_base=1, sideset_base=0,
+                           sideset_count=1, threshold=16, out_msb_first=True,
+                           in_msb_first=True, auto=1, clkdiv=div)  # autopull
+            threads.append(0)
+            modes[0], modes[1] = pe.PUSH_PULL, pe.OPEN_DRAIN
+        if self.cpu_svt:
+            chip.load(cpu_svt_image, threads=(1,))
+            chip.configure(thread=1, in_base=2, threshold=16, in_msb_first=True, clkdiv=div)
+            threads.append(1)
+        if self.vr:
+            chip.load(vr_image, threads=(2,))
+            chip.configure(thread=2, set_base=4, in_base=4, threshold=16, in_msb_first=True,
+                           clkdiv=div)
+            threads.append(2)
+            modes[4] = pe.OPEN_DRAIN
+        if self.vr_svt:
+            chip.load(vr_svt_image, threads=(3,))
+            chip.configure(thread=3, out_base=5, set_base=5, threshold=16, out_msb_first=True,
+                           clkdiv=div)
+            threads.append(3)
+            modes[5] = pe.PUSH_PULL
+        # Push-pull pins are high from reset, SVC's and SVT's idle level.
+        chip.set_pin_modes(modes)
+        chip.run(threads=tuple(threads))
+
+    @staticmethod
+    def words(vid, vdd1=True, vdd2=False, psi0_l=True, psi1_l=True, tfn=False,
+              load_line=3, offset=2):
+        """A command's two TX words for the processor: the select bits,
+        then bytes 2 and 3 (PSI0_L and VID 7-1; VID 0, PSI1_L, TFN, the
+        load-line slope trim and the offset trim). The power state bits
+        are active low; load_line 3 and offset 2 are no change."""
+        if not 0 <= vid <= 255 or not 0 <= load_line <= 7 or not 0 <= offset <= 3:
+            raise ValueError("a VID is 0 to 255, a load-line trim 0 to 7, an offset trim 0 to 3")
+        if not (vdd1 or vdd2):
+            raise ValueError("a command sets VDD1, VDD2 or both")
+        b2 = (int(psi0_l) << 7) | (vid >> 1)
+        b3 = ((vid & 1) << 7) | (int(psi1_l) << 6) | (int(tfn) << 5) | (load_line << 2) | offset
+        return [(int(vdd1) << 1) | int(vdd2), (b2 << 8) | b3]
+
+    @staticmethod
+    def microvolts(vid):
+        """The voltage a VID asks for, in microvolts; None for off (0xF8
+        to 0xFF)."""
+        if not 0 <= vid <= 255:
+            raise ValueError("a VID is 0 to 255")
+        return None if vid >= 0xF8 else 1_550_000 - 6_250 * vid
+
+    def command(self, vid, vdd1=True, vdd2=False, psi0_l=True, psi1_l=True, tfn=False,
+                load_line=3, offset=2):
+        """One command from the processor. Returns the regulator's three
+        ACKs, True where it took the byte."""
+        if not self.cpu:
+            raise ValueError("no processor")
+        for w in self.words(vid, vdd1, vdd2, psi0_l, psi1_l, tfn, load_line, offset):
+            self.chip.push(w)
+        acks = self.chip.pop()
+        return tuple(not (acks >> k) & 1 for k in (2, 1, 0))
+
+    def commands(self):
+        """The commands the regulator took since the last call, oldest
+        first, each a dict of its fields."""
+        if not self.vr:
+            raise ValueError("no regulator")
+        out = []
+        while True:
+            b1 = self.chip.try_pop(thread=2)
+            if b1 is None:
+                return out
+            rest = self.chip.pop(thread=2)
+            b2, b3 = rest >> 8, rest & 0xFF
+            out.append({"vdd1": bool(b1 & 4), "vdd2": bool(b1 & 2),
+                        "vid": ((b2 & 0x7F) << 1) | (b3 >> 7), "psi0_l": bool(b2 & 0x80),
+                        "psi1_l": bool(b3 & 0x40), "tfn": bool(b3 & 0x20),
+                        "load_line": (b3 >> 2) & 7, "offset": b3 & 3})
+
+    @staticmethod
+    def report_words(report):
+        """A report's TX words for the regulator: its 20 bits as bits 19-4
+        and bits 3-0."""
+        if not 0 <= report < 1 << 20 or report >> 18 == 2:
+            raise ValueError("a report is 20 bits, of type 0, 1 or 3")
+        return [report >> 4, report & 0xF]
+
+    def report(self, vdd2, voltage, current):
+        """A voltage and current report for VDD1 (vdd2 False) or VDD2: a
+        9-bit voltage code and an 8-bit current."""
+        if not 0 <= voltage <= 511 or not 0 <= current <= 255:
+            raise ValueError("a voltage code is 0 to 511 and a current 0 to 255")
+        self._send(self.report_words((int(bool(vdd2)) << 18) | (voltage << 9) | current))
+
+    def report_voltages(self, vdd1, vdd2):
+        """A report of both voltage codes."""
+        if not 0 <= vdd1 <= 511 or not 0 <= vdd2 <= 511:
+            raise ValueError("a voltage code is 0 to 511")
+        self._send(self.report_words((3 << 18) | (vdd1 << 9) | vdd2))
+
+    def votf_complete(self):
+        """VOTF complete: the voltage last asked for is reached."""
+        self._send([self.VOTF])
+
+    def _send(self, words):
+        if not self.vr_svt:
+            raise ValueError("no telemetry sender")
+        for w in words:
+            self.chip.push(w, thread=3)
+
+    def reports(self):
+        """The reports the processor read since the last call, oldest
+        first: ("votf",), ("vdd1", voltage, current), ("vdd2", voltage,
+        current) or ("voltages", vdd1, vdd2)."""
+        if not self.cpu_svt:
+            raise ValueError("no telemetry reader")
+        out = []
+        while True:
+            w = self.chip.try_pop(thread=1)
+            if w is None:
+                return out
+            if w == self.VOTF:
+                out.append(("votf",))
+                continue
+            r = (w << 4) | self.chip.pop(thread=1)
+            kind, high, low = r >> 18, (r >> 9) & 0x1FF, r & 0x1FF
+            if kind == 3:
+                out.append(("voltages", high, low))
+            else:
+                out.append(("vdd2" if kind else "vdd1", high, low & 0xFF))

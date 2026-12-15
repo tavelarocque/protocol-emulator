@@ -778,3 +778,35 @@
   (with-stdout-to
    hdq_gauge.hex
    (run %{dep:../bin/firmware_hex.exe} hdq_gauge))))
+
+(rule
+ (targets svi2_cpu.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   svi2_cpu.hex
+   (run %{dep:../bin/firmware_hex.exe} svi2_cpu))))
+
+(rule
+ (targets svi2_cpu_svt.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   svi2_cpu_svt.hex
+   (run %{dep:../bin/firmware_hex.exe} svi2_cpu_svt))))
+
+(rule
+ (targets svi2_vr.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   svi2_vr.hex
+   (run %{dep:../bin/firmware_hex.exe} svi2_vr))))
+
+(rule
+ (targets svi2_vr_svt.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   svi2_vr_svt.hex
+   (run %{dep:../bin/firmware_hex.exe} svi2_vr_svt))))

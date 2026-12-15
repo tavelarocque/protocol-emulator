@@ -749,3 +749,35 @@
   (with-stdout-to
    hdq_gauge.s
    (run %{dep:../bin/firmware_src.exe} hdq_gauge %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets svi2_cpu.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   svi2_cpu.s
+   (run %{dep:../bin/firmware_src.exe} svi2_cpu %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets svi2_cpu_svt.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   svi2_cpu_svt.s
+   (run %{dep:../bin/firmware_src.exe} svi2_cpu_svt %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets svi2_vr.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   svi2_vr.s
+   (run %{dep:../bin/firmware_src.exe} svi2_vr %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets svi2_vr_svt.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   svi2_vr_svt.s
+   (run %{dep:../bin/firmware_src.exe} svi2_vr_svt %{dep:../model/firmware.ml}))))
