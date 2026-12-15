@@ -4,11 +4,11 @@ Every protocol engine, what it does and what it cost. The assembly is in
 [`examples/`](../examples), one file per engine, generated from the source
 the tests run: [`model/firmware.ml`](../model/firmware.ml). Each thread
 has 256 words of program memory, in four pages of 64; every engine here
-fits in one page except the Ethernet transmitter, the IEBus unit and the
-Joybus controller, which cross into a second; CAN's transmitter, MVB,
-SMPTE timecode, the RC-6, EM4100, Qi, Kaseikyo, LEGO Power Functions and
-RC-MM transmitters, and RailCom's station and sender, which use two;
-OpenTherm, FDX-B and RailCom's detector, which use three; and RailCom's
+fits in one page except the Ethernet transmitter, the IEBus unit, the
+Joybus controller and the SWire slave, which cross into a second; CAN's
+transmitter, MVB, SMPTE timecode, the RC-6, EM4100, Qi, Kaseikyo, LEGO
+Power Functions and RC-MM transmitters, RailCom's station and sender,
+and KeeLoq's `keeloq_cipher`, which use two; OpenTherm, FDX-B and RailCom's detector, which use three; and RailCom's
 locomotive decoder, which uses all four. The two
 Ethernet programs are placed at addresses of their own, so they are not
 in `examples/`; their source is in `model/firmware.ml` with the rest.

@@ -5,7 +5,7 @@ at the worst (slow, hot) corner: 50 MHz (20 ns) for the 6x4 builds, 40 MHz
 (25 ns) for v1.4 on the ttihp27a flow, 50 MHz again from v2.0 to v2.4,
 and 40 MHz (25 ns) for v2.5's four threads. The tests in this repository
 run the chip at 10 MHz for most protocols, 12 MHz for USB, 25 MHz for
-LFAST, 40 MHz for Ethernet and 48 MHz for MVB. MVB's clock is above v2.5's
+LFAST, 40 MHz for Ethernet, ADAT, SWire and TM1637 and 48 MHz for MVB. MVB's clock is above v2.5's
 target; static timing analysis of the v2.5 layout at 48 MHz meets it at
 every corner, with +0.29 ns of setup slack at the slow one (below).
 

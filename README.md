@@ -34,7 +34,7 @@ on a pin or a FIFO, so a program's timing can be read off its listing:
 `pe_sim timing` gives how long each loop takes (`y + 4` ticks for every
 UART data bit), and a comment `; @period y + 4` on the loop's label makes
 assembly fail if any path through the loop takes another time.
-[`examples/TIMING.md`](examples/TIMING.md) does this for all 96 programs in
+[`examples/TIMING.md`](examples/TIMING.md) does this for all 113 programs in
 `model/firmware.ml`; the checker ([`timing/timing.ml`](timing/timing.ml)) is
 tested against the reference model on 190,550 loop turns of 300 random
 programs. The specification is written from the instruction-set document,
@@ -125,19 +125,19 @@ round had written blind, each written from the documents alone, passed 5 of 5.
 ## What else runs
 
 Counted strictly, one protocol per specification and only where the chip
-runs a program of its own for it, **94 protocols have firmware of their
-own**: 65 in this repository's chip-level tests (5 of them since rebuilt
+runs a program of its own for it, **100 protocols have firmware of their
+own**: 71 in this repository's chip-level tests (5 of them since rebuilt
 blind) and 29 first written blind in the census and its pilot. Apart from
-the census, 116 protocols run in the chip-level tests: those 65, and 51
+the census, 122 protocols run in the chip-level tests: those 71, and 51
 device protocols, MIDI, LIN, Modbus RTU and 48 devices (a TPM 2.0 among
 them), on the I2C, SPI, Microwire, UART,
 1-Wire, JTAG and MDIO engines with the framing in the driver. The 48
 devices are tests of those engines against real parts' maps, not protocols
 of their own. RC-6, Qi, EM4100 and Morse run twice: with the whole frame
 made on the chip, and framed by the driver on two senders that know no code.
-Of the 155 chip-level tests, 126 hand the recorded pins (or an on-chip
+Of the 161 chip-level tests, 132 hand the recorded pins (or an on-chip
 RLE capture) to a protocol decoder this project did not write, and in
-123 of those a fault forced on the wire must change the decoder's verdict.
+129 of those a fault forced on the wire must change the decoder's verdict.
 Every protocol and its judge is in the [table below](#protocols).
 
 **In five minutes:** [`docs/submission.md`](docs/submission.md) is the
@@ -157,14 +157,14 @@ summary for judges. This page is the map.
 - **Hardware that did not need to know the protocols.** Nine engines were
   added to v1.4 with no RTL change. v2.0 changed one thing, the program
   memory, and eleven more engines followed, again with no RTL change.
-  The hardware was frozen again at v2.3, and 64 of the 116 protocols
+  The hardware was frozen again at v2.3, and 64 of the 122 protocols
   came on it, 29 of them with firmware of their own. v2.4 changed it
   once more, adding bitwise ALU instructions so FrSky PXX1 runs on the chip,
   and v2.5 doubled the threads to four with no instruction changed: four
-  protocols run at once, each judged by its own decoder. Fifteen more
+  protocols run at once, each judged by its own decoder. Twenty-one more
   protocols, each with firmware of its own, came on v2.5 with no change
-  to the RTL; four of them (ADB, RailCom, FDX-B and SVI2) use three or
-  four threads at once.
+  to the RTL; seven of them (ADB, RailCom, FDX-B, SVI2, WCH RVSWD, KeeLoq
+  and TM1637) use three or four threads at once.
 - **Ethernet is where the hardware had to grow, and it grew by parts that
   are not Ethernet's.** A bit lasts four clocks, too few for a thread to
   fetch its data, compute a CRC or time an edge. So v2.1 added a packet
@@ -399,17 +399,18 @@ the pins are also recorded and handed to sigrok's protocol decoders, which
 this project did not write ([`test/sigrok.py`](test/sigrok.py)). Every
 protocol from I2S down is judged the same way, by sigrok's decoder for it.
 The USB, 1-Wire and WS2812 recordings go to sigrok as well, beside the
-device models. In all but three of the 126 tests (DS1307, PWM and the
+device models. In all but three of the 132 tests (DS1307, PWM and the
 on-chip capture) one bit is then forced on the recorded wire, and the
-decoder's verdict must change. Forty-nine of those protocols are judged
+decoder's verdict must change. Fifty-five of those protocols are judged
 by decoders the packaged sigrok-cli 0.7.2 does not ship: twenty-six from
-sigrok's own newer source, eight from sigrok pull requests not yet merged
+sigrok's own newer source, eleven from sigrok pull requests not merged
 (MIL-STD-1553, SpaceWire, TPM over SPI, SMPTE timecode, DCC, RailCom,
-OpenTherm, IEBus), DSView's for FrSky PXX1, and the rest published by
-others (SENT, DShot, I3C, ISO 7816, ARINC 429, KNX, MVB, ADB, Joybus,
-FDX-B, MFM, BiSS-C, HDQ, SVI2), with a second decoder for the smart card,
-ARINC 429, KNX, the TPM, DCC, RailCom's track and the GameCube controller;
-a test must pass both. These are
+OpenTherm, IEBus, KeeLoq, ADAT and Onkyo RI; Onkyo RI's was closed),
+DSView's for FrSky PXX1, and the rest published by others (SENT,
+DShot, I3C, ISO 7816, ARINC 429, KNX, MVB, ADB, Joybus, FDX-B, MFM,
+BiSS-C, HDQ, SVI2, WCH RVSWD, Telink SWire, TM1637), with a second decoder
+for the smart card, ARINC 429, KNX, the TPM, DCC, RailCom's track, the
+GameCube controller and KeeLoq; a test must pass both. These are
 less reviewed than sigrok's own, and where one misreads a correct
 waveform the test's docstring says how.
 [`test/extra_decoders.sh`](test/extra_decoders.sh) fetches each at a fixed
@@ -446,7 +447,7 @@ a bug.
 | Do the protocols hold up with post-layout cell delays? | 33/33 runs across 3 corners | 11 core protocol and driver tests annotated with extracted post-layout SDF cell `IOPATH` delays, the fast, slow and typical corners each compiled for its own delays (`gl_sdf`; runs before 3e1bfb6 repeated the fast corner, [`metrics.md`](docs/metrics.md)); wire delays and setup/hold are covered by OpenSTA |
 | Do the blind-census programs run on the RTL? | 53 of 53: 50 passing hand-ins and the pilot's 3 programs | every passing hand-in from the three rounds, and the pilot's programs, loaded over SPI into the Hardcaml RTL, matching the reference model cycle-for-cycle on pins and RX words (`census_rtl`) |
 | Does the host driver work? | The same file, unchanged | in cocotb, then in MicroPython on an emulated board (rp2040js) wired to the RTL |
-| Would the tests notice a bug? | 628 planted bugs, all caught | kept in the repo; the suite fails if one survives |
+| Would the tests notice a bug? | 741 planted bugs, all caught | kept in the repo; the suite fails if one survives |
 | Did the random tests reach everything? | Coverage is counted | any instruction, stall or timeout never seen fails the build |
 
 Generated files cannot drift: CI regenerates the Verilog, the firmware
@@ -552,9 +553,10 @@ hold slack, 6.37 mW typical power, 0 slew, capacitance, DRC, LVS and
 antenna violations, and the Tiny Tapeout precheck passing, laid out in
 about 80 to 105 minutes. Most
 chip-level tests clock the chip at 10 MHz; USB runs at 12 MHz, LFAST at
-25, Ethernet at 40 and MVB at 48; KNX, SMPTE timecode, DCC, OpenTherm,
-ADB, Joybus, RailCom, Kaseikyo, Denon and Sharp, LEGO Power Functions,
-FDX-B and MFM run below 10, OpenTherm at 100 kHz.
+25, Ethernet, ADAT, SWire and TM1637 at 40 and MVB at 48; KNX, SMPTE
+timecode, DCC, OpenTherm, ADB, Joybus, RailCom, Kaseikyo, Denon and
+Sharp, LEGO Power Functions, FDX-B, MFM, KeeLoq and Onkyo RI run below
+10, OpenTherm and Onkyo RI at 100 kHz.
 MVB's 48 MHz is checked by static timing analysis of the same layout, with
 +0.29 ns of setup slack at the slow corner; the claim stays 40 MHz (see
 [`docs/metrics.md`](docs/metrics.md)). The comparison with v1.4 and v2.0, the clock sweep, and the

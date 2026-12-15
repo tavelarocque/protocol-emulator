@@ -1,8 +1,8 @@
 # AI-assisted coverage closure
 
 Random differential testing is the backbone of this project's verification:
-400 random two-thread programs, each run for 300 cycles in lockstep against
-the reference model. It is very good at instruction-level behaviour and poor
+400 random programs on all four threads, each run for 300 cycles in
+lockstep against the reference model. It is very good at instruction-level behaviour and poor
 at combinations. A uniformly random program almost never sets up the
 exact interplay of two threads, a clock divider, CHAIN and the FIFOs that a
 real protocol bridge relies on. This document describes how those gaps were
@@ -59,31 +59,31 @@ suite is 21 scenarios, each run under 3 seeds for a few hundred cycles.
 
 | Cross bin | Random trials | Directed suite |
 |---|---:|---:|
-| pins: both threads write the same pin | 5,693 | 399 |
-| chain: move into thread 1 TX holding 0 | 167 | 12 |
-| chain: move into thread 1 TX holding 1 | 56 | 36 |
-| chain: move into thread 1 TX holding 2 | 42 | 33 |
-| chain: move into thread 1 TX holding 3 | 81 | 1,230 |
-| chain: move in a cycle thread 1 pulls | **3** | 420 |
-| chain: move in a cycle thread 0 pushes | **4** | 558 |
-| chain: thread 0 PUSH stalled behind a full chain | 872 | 1,626 |
-| divider: timed wait expires on a divided thread | 584 | 42 |
-| divider: delay counted on a divided thread | 10,103 | 534 |
-| divider: side-set on a divided thread | 15,426 | 780 |
-| enable: disabled during a delay | 191 | 9 |
-| enable: disabled during a timed wait | 63 | 6 |
-| enable: disabled between divider ticks | 198 | 6 |
-| side-set: driven during a stall | 38,133 | 351 |
-| fifo: both threads stalled on FIFOs | 877 | 1,176 |
+| pins: both threads write the same pin | 3,902 | 399 |
+| chain: move into thread 1 TX holding 0 | 249 | 12 |
+| chain: move into thread 1 TX holding 1 | 97 | 36 |
+| chain: move into thread 1 TX holding 2 | 59 | 33 |
+| chain: move into thread 1 TX holding 3 | 125 | 1,230 |
+| chain: move in a cycle thread 1 pulls | **7** | 420 |
+| chain: move in a cycle thread 0 pushes | **7** | 558 |
+| chain: thread 0 PUSH stalled behind a full chain | 951 | 1,626 |
+| divider: timed wait expires on a divided thread | 271 | 42 |
+| divider: delay counted on a divided thread | 8,465 | 534 |
+| divider: side-set on a divided thread | 15,404 | 780 |
+| enable: disabled during a delay | 204 | 9 |
+| enable: disabled during a timed wait | 26 | 6 |
+| enable: disabled between divider ticks | 188 | 6 |
+| side-set: driven during a stall | 40,682 | 351 |
+| fifo: both threads stalled on FIFOs | 2,090 | 1,176 |
 
 The two bins random testing almost never reached, a word crossing the chain
 in the same cycle that thread 1 pulls or thread 0 pushes, are the
 simultaneous-access cases a FIFO is most likely to get wrong. Random trials
-hit them 3 and 4 times in 120,000 cycles; the directed suite hits them
+hit them 7 times each in 120,000 cycles; the directed suite hits them
 hundreds of times.
 
 Planted RTL bugs caught by the directed suite (all 37; random trials
-needed up to 191 programs to catch the slowest):
+needed up to 101 programs to catch the slowest):
 
 | Bug | Directed scenarios that catch it |
 |---|---:|
