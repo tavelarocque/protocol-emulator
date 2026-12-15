@@ -10514,9 +10514,11 @@ async def test_pxx1(dut):
     """FrSky PXX1 across two chained threads (pxx1_crc + pxx1_tx): on-chip
     CRC-16 via the v2.4 1-cycle xor instruction, exact pulse-position timing
     (8 us low, 16 us '0', 24 us '1'), bit-stuffing, and DSView pxx1 decode."""
+    clock_hz = 40_000_000  # the v2.5 clock; the driver derives its divider from it
+    us = clock_hz // 1_000_000  # cycles per microsecond
     await reset(dut)
     trace = pin_trace(dut, data=0)
-    trace.clock_hz = 50_000_000
+    trace.clock_hz = clock_hz
     chip = pe.Chip(sim_port(dut))
     rx, flag1, flag2, extra = 1, 0x3E, 0x00, 0x00
     channels = [1000, 1500, 2000, 1024, 512, 1536, 768, 1280]
@@ -10525,7 +10527,7 @@ async def test_pxx1(dut):
 
     @bridge
     def play():
-        tx = misc.Pxx1Tx(chip, firmware("pxx1_crc"), firmware("pxx1_tx"), clock_hz=50_000_000)
+        tx = misc.Pxx1Tx(chip, firmware("pxx1_crc"), firmware("pxx1_tx"), clock_hz=clock_hz)
         tx.send(rx, flag1, flag2, channels, extra)
 
     await play()
@@ -10533,19 +10535,19 @@ async def test_pxx1(dut):
     trace.stop()
 
     # Verify exact cycle-level pulse-position waveform on pin 0:
-    # every low pulse is 400 cycles (8 us), every '0' bit is 800 cycles (16 us),
-    # every '1' bit is 1200 cycles (24 us).
+    # every low pulse is 8 us, every '0' bit 16 us and every '1' bit 24 us,
+    # in whole cycles of the clock above.
     edges = trace.level("data")
     falls = [t for i, (t, v) in enumerate(edges) if v == 0 and i > 0 and edges[i - 1][1] == 1]
     rises = [t for i, (t, v) in enumerate(edges) if v == 1 and i > 0 and edges[i - 1][1] == 0]
     assert len(falls) == len(rises) and len(falls) > 160, (len(falls), len(rises))
     for f, r in zip(falls, rises):
-        assert r - f == 400, f"low pulse {r - f} != 400"
+        assert r - f == 8 * us, f"low pulse {r - f} != {8 * us}"
     bits = []
     for a, b in zip(falls, falls[1:]):
         dt = b - a
-        assert dt in (800, 1200), f"bit period {dt} not 800 or 1200"
-        bits.append(0 if dt == 800 else 1)
+        assert dt in (16 * us, 24 * us), f"bit period {dt} not {16 * us} or {24 * us}"
+        bits.append(0 if dt == 16 * us else 1)
     bits.append(0)  # final bit of closing 0x7E is '0'
 
     # Unstuff body between opening and closing 0x7E flags.
@@ -10576,9 +10578,9 @@ async def test_pxx1(dut):
         assert any(f"{want_crc:04X}" in s or f"{want_crc:04x}" in s for s in found), found
         assert not any("error" in s.lower() for s in found), found
         # Corrupt one bit in the payload: DSView must flag a CRC error.
-        corrupt_t = falls[12] + 400
+        corrupt_t = falls[12] + 8 * us
         wrong = texts(
-            trace.forced("data", corrupt_t, corrupt_t + 400, 0).decode(
+            trace.forced("data", corrupt_t, corrupt_t + 8 * us, 0).decode(
                 decoder, extra=True, then_fall="data"
             )
         )
@@ -10587,17 +10589,19 @@ async def test_pxx1(dut):
 
 @cocotb.test(timeout_time=50, timeout_unit="ms")
 async def test_onchip_capture(dut):
-    """On-chip 50 MHz RLE edge-timestamp capture (BUF_CTRL mode 3): arms a
+    """On-chip RLE edge-timestamp capture, a sample a clock (BUF_CTRL mode 3): arms a
     falling-edge trigger on pin 0, captures a live 1 Mbaud UART transmission
     from thread 0, reads back the RLE words, checks exact cycle timing and
     cap_done on uo_out[7], and decodes the captured trace with sigrok-cli."""
+    clock_hz = 40_000_000  # the v2.5 clock; the UART driver derives its divider from it
+    bit_len = clock_hz // 1_000_000  # cycles per bit at 1 Mbaud
     await reset(dut)
     chip = pe.Chip(sim_port(dut))
     message = b"v2.4"
 
     @bridge
     def arm_and_check_idle():
-        uart = pe.UartTx(chip, firmware("uart_tx"), baud=1_000_000, clock_hz=50_000_000, pin=0)
+        uart = pe.UartTx(chip, firmware("uart_tx"), baud=1_000_000, clock_hz=clock_hz, pin=0)
         chip.capture_start(mask=0x01, trig_pin=0, trig_level=0, trig_en=True, words=64)
         st = chip.capture_status()
         return uart, st
@@ -10624,7 +10628,7 @@ async def test_onchip_capture(dut):
     events = pe.capture_expand(words)
     assert events[0] == (0, 0), events[0]  # triggered on start-bit falling edge
     # Filter heartbeats to check UART edge transitions and decode 8N1 bytes
-    # directly at 50 cycles/bit (1 Mbaud at 50 MHz).
+    # directly at bit_len cycles a bit (1 Mbaud at 40 MHz).
     changes = []
     for t, pins in events:
         lvl = pins & 1
@@ -10644,17 +10648,17 @@ async def test_onchip_capture(dut):
     while idx < len(changes):
         t_start, lvl = changes[idx]
         if lvl == 0:
-            # Verify every edge inside this 9-bit data window is a multiple of 50 cycles.
+            # Verify every edge inside this 9-bit data window is a whole number of bits.
             for t, _ in changes[idx:]:
-                if t >= t_start + 500:
+                if t >= t_start + 10 * bit_len:
                     break
-                assert (t - t_start) % 50 == 0, (t_start, t, t - t_start)
+                assert (t - t_start) % bit_len == 0, (t_start, t, t - t_start)
             b = 0
             for bit in range(8):
-                b |= level_at(t_start + 50 * (bit + 1) + 25) << bit
-            assert level_at(t_start + 50 * 9 + 25) == 1  # stop bit
+                b |= level_at(t_start + bit_len * (bit + 1) + bit_len // 2) << bit
+            assert level_at(t_start + bit_len * 9 + bit_len // 2) == 1  # stop bit
             decoded.append(b)
-            while idx < len(changes) and changes[idx][0] < t_start + 450:
+            while idx < len(changes) and changes[idx][0] < t_start + 9 * bit_len:
                 idx += 1
         else:
             idx += 1
@@ -10664,11 +10668,11 @@ async def test_onchip_capture(dut):
     if sigrok.available():
         cap_trace = sigrok.Trace.__new__(sigrok.Trace)
         cap_trace.names = ["tx"]
-        cap_trace.clock_hz = 50_000_000
-        # Prepend 50 cycles of idle-high so sigrok's UART decoder sees the
+        cap_trace.clock_hz = clock_hz
+        # Prepend a bit of idle-high so sigrok's UART decoder sees the
         # falling edge of the first start bit (which triggered capture at t=0).
-        cap_trace.changes = [(0, (1,))] + [(t + 50, (lvl,)) for t, lvl in changes]
-        cap_trace.n = events[-1][0] + 250
+        cap_trace.changes = [(0, (1,))] + [(t + bit_len, (lvl,)) for t, lvl in changes]
+        cap_trace.n = events[-1][0] + 5 * bit_len
         got = bytes(int(s, 16) for s in texts(cap_trace.decode("uart:rx=tx:baudrate=1000000", "uart=rx-data")))
         assert got == message, (got, message)
 
