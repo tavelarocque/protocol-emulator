@@ -58,12 +58,12 @@ it set on MISO.
 | 0x4F | SHIFT: bit 0 OUT most significant bit first, bit 1 IN most significant bit first; bit 2 autopull, bit 3 autopush; bit 4 the CRC register reads inverted, bit 5 it follows IN's bits, not OUT's |
 | 0x50 | LOAD (global): page that program writes go to [1:0]; bits 4 to 7 write the memories of threads 0 to 3. Resets to 0x30 |
 | 0x51-0x5F | thread 1: same layout as 0x41-0x4F, except 0x57 and 0x5E below |
-| 0x57 | CAP_CTRL (global): on-chip 50 MHz RLE capture. [7:0] watched pin mask, [10:8] trigger pin, [11] trigger level, [12] trigger enable (0: start immediately, 1: wait for trigger pin == trigger level) |
+| 0x57 | CAP_CTRL (global): on-chip RLE capture, one sample a clock. [7:0] watched pin mask, [10:8] trigger pin, [11] trigger level, [12] trigger enable (0: start immediately, 1: wait for trigger pin == trigger level) |
 | 0x5E | CAP_STATUS (global, read): bit 0 capture triggered, bit 1 capture done (BUF_CTRL mode 3 and BUF_PTR == BUF_END) |
 | 0x60 | PAIR (global): 0, the banks at 0x40 and 0x50 reach threads 0 and 1; 1, threads 2 and 3 |
 | 0x61, 0x62 | CRC_POLY, low and high half: the CRC register's polynomial, low power first (thread 1: 0x71, 0x72) |
 | 0x63, 0x64 | CRC_INIT, low and high half: what the CRC register starts from (thread 1: 0x73, 0x74) |
-| 0x68 | BUF_CTRL (global): the packet buffer. Bits [1:0] = 1 play into a thread's TX FIFO, 2 record from its RX FIFO, 3 on-chip 50 MHz RLE pin capture ({delta[7:0], pins[7:0]} per edge or 255-cycle heartbeat), 0 leave it to the host; bits [3:2] which thread (modes 1 and 2) |
+| 0x68 | BUF_CTRL (global): the packet buffer. Bits [1:0] = 1 play into a thread's TX FIFO, 2 record from its RX FIFO, 3 on-chip RLE pin capture, one sample a clock ({delta[7:0], pins[7:0]} per edge or 255-cycle heartbeat), 0 leave it to the host; bits [3:2] which thread (modes 1 and 2) |
 | 0x69 | BUF_PTR (global): the buffer's pointer, 0 to 1023. A write sets it; it reads back as it stands |
 | 0x6A | BUF_END (global): playing, recording and capture stop when the pointer gets here |
 | 0x6B | BUF_DATA (global): a write stores at the pointer, a read returns the word there, and each moves the pointer on; only while BUF_CTRL is 0 |
