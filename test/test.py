@@ -5075,7 +5075,7 @@ async def test_dcc(dut):
     """DCC, the track signal of a model railway (NMRA S-9.2), from the chip
     as a command station's signal generator: an idle packet, locomotive 3
     to full speed forward in 28 steps, its headlight and F1 on, and
-    locomotive 1234 (a long address) to step 100 of 128. The chip runs at
+    locomotive 1234 (a long address) to step 100 of 128. The chip is clocked at
     1 MHz with a 1 us tick (CLKDIV 1; 10 at 10 MHz, 40 at 40 MHz). It makes
     the preamble, the start bits, the error detection byte, the end bit and
     every half period; the host gives the bytes. Every half must be exactly
@@ -5147,7 +5147,7 @@ async def test_opentherm(dut):
     host answers each request the slave hands it. The chip makes every
     parity bit and the Manchester code, checks each frame it receives,
     and keeps the protocol's times: the answer 20 to 800 ms after the
-    request, the next request 100 ms after the answer. It runs at 100 kHz
+    request, the next request 100 ms after the answer. It is clocked at 100 kHz
     with CLKDIV 5, a 50 us tick (CLKDIV 2000 at 40 MHz). Every half bit
     must be exactly 500 us, and every frame 34 bits.
 
