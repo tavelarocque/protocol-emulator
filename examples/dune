@@ -573,3 +573,11 @@
   (with-stdout-to
    dcc.s
    (run %{dep:../bin/firmware_src.exe} dcc %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets opentherm.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   opentherm.s
+   (run %{dep:../bin/firmware_src.exe} opentherm %{dep:../model/firmware.ml}))))

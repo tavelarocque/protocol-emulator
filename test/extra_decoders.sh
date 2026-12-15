@@ -26,6 +26,7 @@
 #                    FrSky PXX1, AMICCOM A7105, UFCS (T/TAF 083-2021)
 #   pr129            DCC, the model railway track signal (pull request 129)
 #   dcc_littleyoda   DCC, by littleyoda
+#   pr120            OpenTherm, boiler and thermostat (pull request 120)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$HERE/extra_decoders"
@@ -63,6 +64,7 @@ fetch mvb https://github.com/yeckel/sigrok_mvb_decoder 5b7119c3117065ab4d47f8c5a
 fetch dsview https://github.com/DreamSourceLab/DSView 2e9e2c8e726df4ef5687d39b83d4f797cc44b574
 fetch pr129 "$L" f3bf32a4a845b73f68ebe25a2d6aa92dd556061e
 fetch dcc_littleyoda https://github.com/littleyoda/sigrok-DCC-Protocoll 7b2b00f1e3fa8e813033cbfdea34777a6da8a54b
+fetch pr120 "$L" b5545f17e6863f8de3f685d8609d2e8c5f4ad579
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
@@ -73,7 +75,7 @@ mkdir "$OUT/sae_j2716_sent" "$OUT/dshot"
 cp "$SRC/sent/__init__.py" "$SRC/sent/pd.py" "$SRC/sent/crc4.py" "$OUT/sae_j2716_sent/"
 cp "$SRC/dshot/__init__.py" "$SRC/dshot/pd.py" "$OUT/dshot/"
 cp -r "$SRC/i3c/i3c" "$OUT/i3c"
-for d in mil-std-1553:pr28 spacewire:pr82 tpm_tis_spi:pr88 tpm_fifo_tis:pr88 ltc:pr136 dcc:pr129; do
+for d in mil-std-1553:pr28 spacewire:pr82 tpm_tis_spi:pr88 tpm_fifo_tis:pr88 ltc:pr136 dcc:pr129 opentherm:pr120; do
     cp -r "$SRC/${d#*:}/decoders/${d%%:*}" "$OUT/${d%%:*}"
 done
 copy_py() {  # copy_py ID FROM_DIR: the decoder's Python files only

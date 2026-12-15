@@ -602,3 +602,11 @@
   (with-stdout-to
    dcc.hex
    (run %{dep:../bin/firmware_hex.exe} dcc))))
+
+(rule
+ (targets opentherm.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   opentherm.hex
+   (run %{dep:../bin/firmware_hex.exe} opentherm))))

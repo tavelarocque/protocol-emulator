@@ -258,3 +258,96 @@ class Dcc:
     def idle(self, n=1):
         """n idle packets, to keep the track fed."""
         self.send([self.IDLE] * n)
+
+
+OPENTHERM_SLAVE, OPENTHERM_LATE, OPENTHERM_HUNT = 128, 113, 129  # Firmware.opentherm_slave, _late, _hunt
+
+
+class OpenTherm:
+    """OpenTherm v2.2 (opentherm.hex), between a room thermostat (the
+    master) and a boiler (the slave): either end, or both at once on two
+    threads, the master on thread 0 driving pin 0 and reading pin 1, the
+    slave on thread 1 driving pin 1 and reading pin 0. Each pin needs an
+    OpenTherm interface (the line is 24 V); high is the line's active
+    state. The chip makes the parity bit, the Manchester code at 1000
+    bit/s and the start and stop bits, and checks the frames it receives;
+    the master waits up to 800 ms for each answer and 100 ms after it, and
+    the slave answers a request 21 ms after it at the soonest and ignores
+    one that is not a good frame. A tick is 50 us: the clock must be a
+    multiple of 20 kHz. Frames are (message type, data-id, data-value)."""
+
+    READ_DATA, WRITE_DATA, INVALID_DATA = 0, 1, 2
+    READ_ACK, WRITE_ACK, DATA_INVALID, UNKNOWN_DATAID = 4, 5, 6, 7
+
+    def __init__(self, chip, image, master=True, slave=True, clock_hz=10_000_000):
+        if clock_hz % 20_000 or not 0 < clock_hz // 20_000 < 65536 or not (master or slave):
+            raise ValueError("the clock must be a multiple of 20 kHz, and one end at least")
+        self.chip = chip
+        chip.stop()
+        chip.load(image)
+        threads = []
+        for t, on in ((0, master), (1, slave)):
+            if not on:
+                continue
+            chip.configure(thread=t, start=OPENTHERM_SLAVE if t else 0, out_base=t, out_count=1,
+                           in_base=1 - t, threshold=16, timeout_vector=OPENTHERM_HUNT if t else OPENTHERM_LATE,
+                           timeout=500, clkdiv=clock_hz // 20_000, out_msb_first=True,
+                           in_msb_first=True, auto=8)
+            for addr, value in ((pe.CRC_POLY, 1), (pe.CRC_POLY + 1, 0),
+                                (pe.CRC_INIT, 0), (pe.CRC_INIT + 1, 0)):
+                chip.write(addr + t * pe.BANK, value)
+            threads.append(t)
+        chip.run(threads=tuple(threads))  # the program drives its line low first
+        chip.set_pin_modes({t: pe.PUSH_PULL for t in threads})
+
+    @staticmethod
+    def words(msg_type, data_id, value):
+        """A frame's TX words; the parity bit is the chip's."""
+        if not (0 <= msg_type < 8 and 0 <= data_id < 256 and 0 <= value < 65536):
+            raise ValueError("a message type is 0 to 7, a data-id 0 to 255, a value 16 bits")
+        return [(msg_type << 12) | data_id, value]
+
+    @staticmethod
+    def frame(hi, lo):
+        """A received frame from its two RX words, or None where the master
+        had no good answer (0xFFFF 0xFFFF)."""
+        if hi & 0x8000:
+            return None
+        return ((hi >> 12) & 7, hi & 0xFF, lo)
+
+    @staticmethod
+    def f88(x):
+        """A temperature or a percentage as OpenTherm's f8.8: 55.0 is 0x3700."""
+        if not -128 <= x < 128:
+            raise ValueError("f8.8 holds -128 to 127.996")
+        return int(round(x * 256)) & 0xFFFF
+
+    @staticmethod
+    def from_f88(v):
+        return (v - 65536 if v & 0x8000 else v) / 256
+
+    def send(self, msg_type, data_id, value=0, slave=False):
+        """Queue a frame: a request from the master, or the slave's answer."""
+        for w in self.words(msg_type, data_id, value):
+            self.chip.push(w, thread=int(slave))
+
+    def waiting(self, slave=False):
+        """Whether a received frame is waiting to be taken."""
+        return self.chip.status(int(slave))["rx_level"] > 0
+
+    def receive(self, slave=False):
+        """The next frame received: the answer to the master's request, or a
+        request to the slave. Waits for it."""
+        t = int(slave)
+        hi = self.chip.pop(thread=t)
+        return self.frame(hi, self.chip.pop(thread=t))
+
+    def read(self, data_id, value=0):
+        """The master asks for a data-id; returns the answer, or None."""
+        self.send(self.READ_DATA, data_id, value)
+        return self.receive()
+
+    def write(self, data_id, value):
+        """The master writes a data-id; returns the answer, or None."""
+        self.send(self.WRITE_DATA, data_id, value)
+        return self.receive()

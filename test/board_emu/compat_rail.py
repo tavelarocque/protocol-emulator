@@ -62,3 +62,32 @@ for _bad in [lambda: Dcc.speed28(0, 5), lambda: Dcc.speed28(3, 29), lambda: Dcc.
     except ValueError as e:
         print("dcc error:", e)
 _show("dcc", _chip)
+
+# OpenTherm: both ends, a read, a write and a missing answer as the
+# master's host sees them, a request as the slave's does, the words, and
+# what is refused.
+class _OtRecorder(_Recorder):
+    def status(self, thread=0):
+        self.log.append(("status", thread))
+        return {"rx_level": len(self.words)}
+
+    def pop(self, thread=0):
+        self.log.append(("pop", thread))
+        return self.words.pop(0)
+
+
+_chip = _OtRecorder(words=[0x4019, 0x2D80, 0x5001, 0x3700, 0xFFFF, 0xFFFF, 0x0019, 0x0000])
+_o = OpenTherm(_chip, _image)
+OpenTherm(_chip, _image, master=False, clock_hz=40_000_000)
+print("opentherm read", _o.read(25), _o.write(1, OpenTherm.f88(55)), _o.read(3))
+print("opentherm request", _o.waiting(slave=True), _o.receive(slave=True), _o.waiting(slave=True))
+_o.send(OpenTherm.READ_ACK, 25, OpenTherm.f88(45.5), slave=True)
+print("opentherm words", OpenTherm.words(OpenTherm.UNKNOWN_DATAID, 255, 0xFFFF), OpenTherm.f88(-1.5),
+      OpenTherm.from_f88(0xFE80), OpenTherm.frame(0x7FFF, 1))
+for _bad in [lambda: OpenTherm.words(8, 0, 0), lambda: OpenTherm.words(0, 256, 0), lambda: OpenTherm.f88(128),
+             lambda: OpenTherm(_chip, _image, clock_hz=12_345_678), lambda: OpenTherm(_chip, _image, False, False)]:
+    try:
+        _bad()
+    except ValueError as e:
+        print("opentherm error:", e)
+_show("opentherm", _chip)

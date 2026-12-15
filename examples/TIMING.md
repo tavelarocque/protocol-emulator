@@ -23,7 +23,7 @@ A comment `; @period EXPR` on a label's line declares that loop's time, and
 `pe_sim asm` then refuses the program if any path disagrees. The checker is
 tested against the reference model on 300 random programs (timing.ml).
 
-70 programs, 289 loops: 57 fixed, 13 varying, 48 not fixed, and 171 counted loops.
+71 programs, 295 loops: 61 fixed, 13 varying, 48 not fixed, and 173 counted loops.
 
 ## uart_tx
 
@@ -356,6 +356,15 @@ tested against the reference model on 300 random programs (timing.ml).
 | `pre` | not fixed: contains a loop it cannot count |
 | `sb2` | not fixed: contains a loop it cannot count |
 | `nxt` | varies: 116, 200 ticks |
+
+## opentherm
+
+| Loop | One turn |
+|---|---|
+| `hi` | fixed: 3 ticks |
+| `lo` | fixed: 3 ticks |
+| `bit` | fixed: 20 ticks |
+| `mgap` | fixed: 514 ticks |
 
 ## rc6_tx
 

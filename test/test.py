@@ -5135,6 +5135,125 @@ async def test_dcc(dut):
         assert "Speed and Direction: Direction=1 | Speed=28/28" not in wrong, wrong
 
 
+
+@cocotb.test(timeout_time=2000, timeout_unit="ms")
+async def test_opentherm(dut):
+    """OpenTherm v2.2, a room thermostat and a boiler on one chip: the
+    same program on two threads, the master (thread 0) driving P0 and
+    reading P1, the slave (thread 1) driving P1 and reading P0. The
+    thermostat's host asks for the boiler's status (giving its own:
+    heating and hot water on), the boiler water's temperature, writes a
+    setpoint of 55 C and asks for the boiler's configuration; the boiler's
+    host answers each request the slave hands it. The chip makes every
+    parity bit and the Manchester code, checks each frame it receives,
+    and keeps the protocol's times: the answer 20 to 800 ms after the
+    request, the next request 100 ms after the answer. It runs at 100 kHz
+    with CLKDIV 5, a 50 us tick (CLKDIV 2000 at 40 MHz). Every half bit
+    must be exactly 500 us, and every frame 34 bits.
+
+    An OpenTherm decoder this project did not write reads both lines:
+    sigrok pull request 120 (by MaxWolf), which checks each frame's
+    timing, start and stop bits and parity, and names the data-ids. It
+    reports a frame only when the next edge on its line arrives, so the
+    fourth exchange is there to close the third, and is not reported
+    itself. Two of its bugs show in what it says, and are asserted as it
+    says them: it never describes a WRITE-ACK (pd.py line 273 tests for
+    message type 1 where WRITE-ACK is 5), and its description of a
+    WRITE-DATA drops the value written (otdecoder.py line 512 replaces
+    the text that holds it); its frame row has the value either way. Then
+    one bit of the second request (bit 0 of its data-id) is turned over on
+    the recorded line, and the decoder must read another data-id and a
+    parity error."""
+    clock_hz = 100_000
+    await reset(dut, period_ps=1_000_000_000_000 // clock_hz)
+    trace = sigrok.Trace(dut, {"m": lambda: int(dut.uio_out.value) & 1,
+                               "s": lambda: (int(dut.uio_out.value) >> 1) & 1}, clock_hz=clock_hz)
+    chip = pe.Chip(sim_port(dut))
+    OT = rail.OpenTherm
+    requests = [(OT.READ_DATA, 0, 0x0300), (OT.READ_DATA, 25, 0), (OT.WRITE_DATA, 1, OT.f88(55)),
+                (OT.READ_DATA, 3, 0)]
+
+    def boiler(msg_type, data_id, value):
+        if msg_type == OT.READ_DATA and data_id == 0:  # its status after the master's: heating, flame on
+            return OT.READ_ACK, 0, (value & 0xFF00) | 0x0A
+        if msg_type == OT.READ_DATA and data_id == 25:  # the boiler water: 45.5 C
+            return OT.READ_ACK, 25, OT.f88(45.5)
+        if msg_type == OT.READ_DATA and data_id == 3:  # its configuration: hot water present
+            return OT.READ_ACK, 3, 0x0100
+        if msg_type == OT.WRITE_DATA:
+            return OT.WRITE_ACK, data_id, value
+        return OT.UNKNOWN_DATAID, data_id, value
+
+    @bridge
+    def session():
+        ot = OT(chip, firmware("opentherm"), clock_hz=clock_hz)
+        heard, answers, todo = [], [], list(requests)
+        for r in todo[:2]:  # two frames fill the master's FIFO
+            ot.send(*r)
+        todo = todo[2:]
+        while len(answers) < len(requests):
+            if ot.waiting(slave=True):
+                heard.append(ot.receive(slave=True))
+                ot.send(*boiler(*heard[-1]), slave=True)
+            if ot.waiting():
+                answers.append(ot.receive())
+                if todo:
+                    ot.send(*todo.pop(0))
+        return heard, answers
+
+    heard, answers = await session()
+    trace.stop()
+    assert heard == requests and answers == [boiler(*r) for r in requests], (heard, answers)
+
+    def frames(name):  # each frame's edges, (sample, level); a sample is 10 us
+        groups = [[]]
+        for t, v in trace.level(name)[1:]:
+            if groups[-1] and t - groups[-1][-1][0] > 200:
+                groups.append([])
+            groups[-1].append((t, v))
+        return [g for g in groups if len(g) > 1]  # not the line first driven low
+
+    sent, back = frames("m"), frames("s")
+    assert len(sent) == len(back) == 4, (len(sent), len(back))
+    for g in sent + back:
+        halves = {b - a for (a, _), (b, _) in zip(g, g[1:])}
+        assert g[0][1] == 1 and halves <= {50, 100} and g[-1][0] - g[0][0] == 3350, (g[0], halves)
+    for q, a in zip(sent, back):
+        assert 2_000 <= a[0][0] - (q[-1][0] + 50) <= 80_000, "an answer not 20 to 800 ms after its request"
+    for a, q in zip(back, sent[1:]):
+        assert q[0][0] - (a[-1][0] + 50) >= 10_000, "a request less than 100 ms after an answer"
+    if sigrok.extra_available():
+        rows = "opentherm=frame:otx:warnings:timing"
+        found = trace.decode("opentherm:ot=m", rows, extra=True)
+        assert texts(found) == [
+            "Frame M2S READ-DATA(0) 0/0x0 768/0x300",
+            "Descr:  Read input value: Master/slave status; +MS: CH enable; +MS: DHW enable;"
+            " -MS: Cooling enable; -MS: OTC active; -MS: CH2 enable; -MS: Summer mode; -MS: DHW blocked;"
+            " -MS: reserved",
+            "Frame M2S READ-DATA(0) 25/0x19 0/0x0", "Descr: Boiler flow water temperature",
+            "Frame M2S WRITE-DATA(1) 1/0x1 14080/0x3700",
+            "Descr: CH water temperature Setpoint: CH water temperature Setpoint"], texts(found)
+        found_s = texts(trace.decode("opentherm:ot=s", rows, extra=True))
+        assert found_s == [
+            "Frame S2M READ-ACK(4) 0/0x0 778/0x30a",
+            "Descr: Master/slave status Response: Master/slave status; +MS: CH enable; +MS: DHW enable;"
+            " -MS: Cooling enable; -MS: OTC active; -MS: CH2 enable; -MS: Summer/winter mode;"
+            " -MS: DHW blocking; -MS: reserved; -SS: Fault; +SS: CH mode; -SS: DHW mode; +SS: Flame on;"
+            " -SS: Cooling on; -SS: CH2 active; -SS: Diagnostic/service indication;"
+            " -SS: Electricity production",
+            "Frame S2M READ-ACK(4) 25/0x19 11648/0x2d80",
+            "Descr: Boiler flow water temperature Response: Boiler flow water temperature; 45.5°C",
+            "Frame S2M WRITE-ACK(5) 1/0x1 14080/0x3700"], found_s
+        # Bit 0 of the second request's data-id is its 17th bit (after the
+        # start bit and 15 more), a 1: high then low. Turned over, low then
+        # high, it makes the data-id 24 and the parity odd.
+        start = next(a for a, _, text in found if text.startswith("Frame M2S READ-DATA(0) 25/"))
+        bit = start + 16 * 100
+        wrong = texts(trace.forced("m", bit, bit + 50, 0).forced("m", bit + 50, bit + 100, 1)
+                      .decode("opentherm:ot=m", rows, extra=True))
+        assert ("Frame M2S READ-DATA(0) 25/0x19 0/0x0" not in wrong
+                and "Frame M2S READ-DATA(0) 24/0x18 0/0x0" in wrong and "ParityError" in wrong), wrong
+
 # --- Devices on the engines the chip already had ------------------------------
 #
 # A device's own protocol on top of a bus: no new firmware, only what the
