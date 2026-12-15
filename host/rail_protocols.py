@@ -189,3 +189,72 @@ class Ltc:
             time, user = (f[0], f[1]) if len(f) == 2 else (f, (0,) * 8)
             for w in self.words(*time, user=user):
                 self.chip.push(w)
+
+
+class Dcc:
+    """DCC (NMRA S-9.2), the track signal of a model railway (dcc.hex): the
+    chip as the command station's signal generator. P0 and P1 are the two
+    rails' signals, always opposite, for an H bridge's two inputs. A 1 is
+    two halves of 58 us, a 0 two of 100 us; the chip makes the preamble,
+    the start bits, the error detection byte and the end bit, and the host
+    gives each packet's bytes. A station must keep the track fed: send()
+    puts idle packets between the host's, and the host should call idle()
+    whenever it has nothing else to send. The clock must be a whole number
+    of MHz (a tick is 1 us)."""
+
+    IDLE = [0xFF, 0x00]
+
+    def __init__(self, chip, image, clock_hz=10_000_000):
+        if clock_hz % 1_000_000 or not 0 < clock_hz // 1_000_000 < 65536:
+            raise ValueError("the clock must be a whole number of MHz")
+        self.chip = chip
+        chip.stop()
+        chip.load(image)
+        chip.configure(set_base=0, set_count=2, threshold=16, out_msb_first=True,
+                       clkdiv=clock_hz // 1_000_000)
+        chip.run()
+        chip.set_pin_modes({0: pe.PUSH_PULL, 1: pe.PUSH_PULL})
+
+    @staticmethod
+    def speed28(address, speed, forward=True):
+        """A baseline packet: a locomotive at a short address (1 to 127)
+        to speed step 0 to 28 (0 stop), in the 28-step code of S-9.2."""
+        if not 1 <= address <= 127 or not 0 <= speed <= 28:
+            raise ValueError("a short address is 1 to 127, and a speed 0 to 28")
+        code = 0 if speed == 0 else speed + 3  # steps 1 to 28 are codes 4 to 31
+        return [address, 0x40 | (int(forward) << 5) | ((code & 1) << 4) | (code >> 1)]
+
+    @staticmethod
+    def functions(address, f0=False, f1=False, f2=False, f3=False, f4=False):
+        """Function group one (F0 to F4) for a locomotive at a short address."""
+        if not 1 <= address <= 127:
+            raise ValueError("a short address is 1 to 127")
+        bits = (int(f0) << 4) | int(f1) | (int(f2) << 1) | (int(f3) << 2) | (int(f4) << 3)
+        return [address, 0x80 | bits]
+
+    @staticmethod
+    def speed128(address, speed, forward=True):
+        """A locomotive at a long address (128 to 10239) to speed step 0 to
+        126 in the 128-step code of S-9.2.1."""
+        if not 128 <= address <= 10239 or not 0 <= speed <= 126:
+            raise ValueError("a long address is 128 to 10239, and a speed 0 to 126")
+        return [0xC0 | (address >> 8), address & 0xFF, 0x3F,
+                (int(forward) << 7) | (speed + 1 if speed else 0)]
+
+    @staticmethod
+    def words(packet):
+        """A packet's TX words: each byte in bits 15-8, bit 0 set on the
+        last; the error detection byte is the chip's."""
+        if not 2 <= len(packet) <= 5 or not all(0 <= b <= 255 for b in packet):
+            raise ValueError("a packet is 2 to 5 bytes before its error detection byte")
+        return [(b << 8) | (i == len(packet) - 1) for i, b in enumerate(packet)]
+
+    def send(self, packets):
+        """Send packets, each a list of bytes."""
+        for p in packets:
+            for w in self.words(p):
+                self.chip.push(w)
+
+    def idle(self, n=1):
+        """n idle packets, to keep the track fed."""
+        self.send([self.IDLE] * n)

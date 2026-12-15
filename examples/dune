@@ -565,3 +565,11 @@
   (with-stdout-to
    TIMING.md
    (run %{dep:../bin/firmware_timing.exe}))))
+
+(rule
+ (targets dcc.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   dcc.s
+   (run %{dep:../bin/firmware_src.exe} dcc %{dep:../model/firmware.ml}))))

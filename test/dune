@@ -594,3 +594,11 @@
   (with-stdout-to
    pxx1_tx.hex
    (run %{dep:../bin/firmware_hex.exe} pxx1_tx))))
+
+(rule
+ (targets dcc.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   dcc.hex
+   (run %{dep:../bin/firmware_hex.exe} dcc))))

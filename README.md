@@ -362,6 +362,7 @@ Hardcaml RTL against the reference model.
 | KNX TP1 | sender that reads the receiver's ACK | 63 | a device written from the TP1 rules; two KNX decoders, by mwalle and by the selfbus project |
 | MVB (IEC 61375 train bus) | master and slave frames, 1.5 Mbit/s | 112 | a receiver written from published descriptions (the standard's text was not available); yeckel's MVB decoder |
 | SMPTE linear timecode | sender, 25 frames a second | 78 | sigrok's timecode decoder from pull request #136 |
+| DCC (NMRA S-9.2, model railways) | a command station's track signal, both rails | 63 | two DCC decoders: sigrok's from pull request #129, and littleyoda's |
 
 The "checked against" models are other people's wherever one exists. For
 SWD, PS/2 and CAN the device model is written here from the standard, so

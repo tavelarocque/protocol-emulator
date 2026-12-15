@@ -47,3 +47,18 @@ for _bad in [lambda: Ltc.words(24, 0, 0, 0), lambda: Ltc.words(0, 0, 0, 25), lam
     except ValueError as e:
         print("ltc error:", e)
 _show("ltc", _chip)
+
+# DCC: an idle packet, three commands, and what is refused.
+_chip = _Recorder()
+_d = Dcc(_chip, _image)
+Dcc(_chip, _image, clock_hz=1_000_000)
+_d.idle()
+_d.send([Dcc.speed28(3, 28), Dcc.functions(3, f0=True, f1=True), Dcc.speed128(1234, 100)])
+print("dcc words", Dcc.words(Dcc.speed28(127, 1, forward=False)), Dcc.speed28(3, 0), Dcc.speed128(10239, 126))
+for _bad in [lambda: Dcc.speed28(0, 5), lambda: Dcc.speed28(3, 29), lambda: Dcc.speed128(127, 1),
+             lambda: Dcc.words([1]), lambda: Dcc(_chip, _image, clock_hz=12_500_000)]:
+    try:
+        _bad()
+    except ValueError as e:
+        print("dcc error:", e)
+_show("dcc", _chip)

@@ -24,6 +24,8 @@
 #   mvb              IEC 61375 Multifunction Vehicle Bus, by yeckel
 #   DSView           DreamSourceLab's decoders that sigrok does not have:
 #                    FrSky PXX1, AMICCOM A7105, UFCS (T/TAF 083-2021)
+#   pr129            DCC, the model railway track signal (pull request 129)
+#   dcc_littleyoda   DCC, by littleyoda
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$HERE/extra_decoders"
@@ -59,6 +61,8 @@ fetch knx_mwalle https://github.com/mwalle/libsigrokdecode-knx-tp1 fa752b0f3c164
 fetch knx_selfbus https://github.com/selfbus/development-tools 49240e349ce0aa313442ce3c1ecec65188837b18
 fetch mvb https://github.com/yeckel/sigrok_mvb_decoder 5b7119c3117065ab4d47f8c5a16f9099fa34767d
 fetch dsview https://github.com/DreamSourceLab/DSView 2e9e2c8e726df4ef5687d39b83d4f797cc44b574
+fetch pr129 "$L" f3bf32a4a845b73f68ebe25a2d6aa92dd556061e
+fetch dcc_littleyoda https://github.com/littleyoda/sigrok-DCC-Protocoll 7b2b00f1e3fa8e813033cbfdea34777a6da8a54b
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
@@ -69,7 +73,7 @@ mkdir "$OUT/sae_j2716_sent" "$OUT/dshot"
 cp "$SRC/sent/__init__.py" "$SRC/sent/pd.py" "$SRC/sent/crc4.py" "$OUT/sae_j2716_sent/"
 cp "$SRC/dshot/__init__.py" "$SRC/dshot/pd.py" "$OUT/dshot/"
 cp -r "$SRC/i3c/i3c" "$OUT/i3c"
-for d in mil-std-1553:pr28 spacewire:pr82 tpm_tis_spi:pr88 tpm_fifo_tis:pr88 ltc:pr136; do
+for d in mil-std-1553:pr28 spacewire:pr82 tpm_tis_spi:pr88 tpm_fifo_tis:pr88 ltc:pr136 dcc:pr129; do
     cp -r "$SRC/${d#*:}/decoders/${d%%:*}" "$OUT/${d%%:*}"
 done
 copy_py() {  # copy_py ID FROM_DIR: the decoder's Python files only
@@ -93,6 +97,12 @@ copy_py mvb "$SRC/mvb/mvb"
 copy_py pxx1 "$SRC/dsview/libsigrokdecode4DSL/decoders/pxx1"
 copy_py a7105 "$SRC/dsview/libsigrokdecode4DSL/decoders/a7105"
 copy_py ufcs "$SRC/dsview/libsigrokdecode4DSL/decoders/ufcs"
+# Both DCC decoders call themselves dcc; the second gets a folder and an id
+# of its own so that both load. Nothing else in it is changed.
+copy_py dcc_littleyoda "$SRC/dcc_littleyoda/dcc"
+sed -i.orig "s/^    id          = 'dcc'$/    id          = 'dcc_littleyoda'/" "$OUT/dcc_littleyoda/pd.py"
+rm -f "$OUT/dcc_littleyoda/pd.py.orig"
+grep -q "id          = 'dcc_littleyoda'" "$OUT/dcc_littleyoda/pd.py"
 
 # sigrok's IRMP decoder (ir_irmp) hands every sample to IRMP, a C library in
 # the same libsigrokdecode source, which the 0.5.3 package neither builds nor

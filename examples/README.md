@@ -63,6 +63,7 @@ them, so they cannot drift.
 | [`knx_tx.s`](knx_tx.s) | KNX TP1 sender that reads the ACK | 63 |
 | [`mvb.s`](mvb.s) | MVB train bus, master and slave frames | 112 |
 | [`ltc.s`](ltc.s) | SMPTE linear timecode | 78 |
+| [`dcc.s`](dcc.s) | DCC model railway command station, both rails | 63 |
 | [`rc6_tx.s`](rc6_tx.s) | RC-6 infrared transmitter, the whole frame made on the chip | 118 |
 | [`em4100_tx.s`](em4100_tx.s) | EM4100 tag, parities made on the chip | 119 |
 | [`qi_tx.s`](qi_tx.s) | Qi packets, framing and checksum made on the chip | 105 |

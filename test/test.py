@@ -5070,6 +5070,71 @@ async def test_ltc_timecode(dut):
         assert wrong != texts(found) and "23:59:59:24" not in wrong, wrong
 
 
+@cocotb.test(timeout_time=200, timeout_unit="ms")
+async def test_dcc(dut):
+    """DCC, the track signal of a model railway (NMRA S-9.2), from the chip
+    as a command station's signal generator: an idle packet, locomotive 3
+    to full speed forward in 28 steps, its headlight and F1 on, and
+    locomotive 1234 (a long address) to step 100 of 128. The chip runs at
+    1 MHz with a 1 us tick (CLKDIV 1; 10 at 10 MHz, 40 at 40 MHz). It makes
+    the preamble, the start bits, the error detection byte, the end bit and
+    every half period; the host gives the bytes. Every half must be exactly
+    58 us (a 1) or 100 us (a 0) and the rails always opposite. Two DCC
+    decoders this project did not write read the rails: one from a sigrok
+    pull request (by ZIMO, a maker of DCC decoders), which checks each
+    packet's error detection byte and names the commands, and littleyoda's.
+    Then one half period is stretched on the P rail and the packet it is in
+    must no longer be read."""
+    await reset(dut, period_ps=1_000_000)
+    trace = sigrok.Trace(dut, {"p": lambda: int(dut.uio_out.value) & 1,
+                               "n": lambda: (int(dut.uio_out.value) >> 1) & 1}, clock_hz=1_000_000)
+    chip = pe.Chip(sim_port(dut))
+    packets = [rail.Dcc.IDLE, rail.Dcc.speed28(3, 28), rail.Dcc.functions(3, f0=True, f1=True),
+               rail.Dcc.speed128(1234, 100)]
+
+    @bridge
+    def session():
+        rail.Dcc(chip, firmware("dcc"), clock_hz=1_000_000).send(packets)
+
+    await session()
+    # The last packet's end bit, 16 more ones and the next start bit's
+    # first half, where the chip waits for a byte.
+    level = trace.level("p")
+    while trace.n - level[-1][0] < 3_000:
+        await ClockCycles(dut.clk, 500)
+        level = trace.level("p")
+    trace.stop()
+    edges = [t for t, _ in level][1:]  # the first: the pin made an output
+    halves = [b - a for a, b in zip(edges, edges[1:])]
+    assert set(halves) == {58, 100}, sorted(set(halves))
+    # From the first half period on, N changes exactly when P does.
+    n_edges = [t for t, _ in trace.level("n") if t >= edges[0]]
+    assert n_edges == edges, "the rails are not opposite"
+    if sigrok.extra_available():
+        zimo = "dcc:p=p:n=n"
+        rows = "dcc=idle_address:idle_instr:loco_address:loco_instr:frame_checksum"
+        found = texts(trace.decode(zimo, rows, extra=True))
+        assert found == [
+            "Idle", "Digital Decoder Idle", "Checksum \u2714", "Checksum \u2714",
+            "Basic Loco=3", "Speed and Direction: Direction=1 | Speed=28/28", "Checksum \u2714", "Checksum \u2714",
+            "Basic Loco=3", "Function Group - F0-F4: F0=1 | F1=1 | F2=0 | F3=0 | F4=0", "Checksum \u2714",
+            "Checksum \u2714",
+            "Extended Loco=1234", "Advanced Operations - 128 Speed Step Control", "Direction=1 | Speed=100/128",
+            "Checksum \u2714", "Checksum \u2714"], found
+        other = texts(trace.decode("dcc_littleyoda:data=p", "dcc_littleyoda=frame1:error", extra=True))
+        assert other.count("Checksum: OK") == 4 and "Checksum" not in other, other
+        # Stretch one half period of a 1 in the speed packet's instruction
+        # byte (0x7F, its bits 6-0 all 1s) by holding both rails where they
+        # are for 120 us: the packet must no longer be read.
+        speed = next(a for a, _, text in trace.decode(zimo, "dcc=loco_instr", extra=True)
+                     if text.startswith("Speed and Direction"))
+        start = next(t for t in edges if t > speed + 200)
+        lv = [v for t, v in level if t <= start][-1]
+        stretched = trace.forced("p", start, start + 120, lv).forced("n", start, start + 120, 1 - lv)
+        wrong = texts(stretched.decode(zimo, rows, extra=True))
+        assert "Speed and Direction: Direction=1 | Speed=28/28" not in wrong, wrong
+
+
 # --- Devices on the engines the chip already had ------------------------------
 #
 # A device's own protocol on top of a bus: no new firmware, only what the

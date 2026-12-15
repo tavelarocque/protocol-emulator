@@ -77,6 +77,7 @@ in `examples/`; their source is in `model/firmware.ml` with the rest.
 | Qi transmitter | 105 | the preamble, each byte with its start bit, odd parity and stop bit, and the checksum, at 2 kbit/s with a change at the start of every bit and in the middle of a 1; the checksum is the low byte of the CRC register, an 11-bit exclusive-or of the frames; two pages |
 | Morse key | 19 | dots, dashes and the gaps inside letters, between letters and between words, each a whole number of units, from a word a letter |
 | FrSky PXX1 | 35 + 44 | two chained threads: one passes each byte on while computing the frame's CRC-16 on the CRC register and v2.4's `xor`, then appends it; the other sends the frame between 0x7E flags with a 0 stuffed after five 1s, a 0 lasting 16 us and a 1 24 us, each starting with an 8 us low pulse |
+| DCC (NMRA S-9.2) | 63 | a command station's track signal on two pins driven opposite: the preamble of 17 ones (14 or more required), a start bit before each byte, the error detection byte made on the chip as the exclusive-or of the bytes, the end bit; a 1 is two halves of 58 us, a 0 two of 100 us, exactly, at a 1 us tick. The host gives each packet's bytes and must keep the FIFO fed, idle packets included; the rails need an H-bridge |
 
 Everything from the I2C target down to PS/2 was written after the hardware
 was frozen at v1.4, as firmware alone. CAN began that way too; the node in
