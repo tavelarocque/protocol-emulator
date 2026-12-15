@@ -197,7 +197,7 @@ type thread =
   ; tx : int list
   }
 
-(* Runs one or two threads, each from its own program memory, for [cycles]
+(* Runs one to four threads, each from its own program memory, for [cycles]
    cycles. Each thread's TX words are pushed whenever its FIFO has room.
    [emit] is given, in order:
    - "pins CYCLE XX" when the output register changes (the first is the
@@ -205,7 +205,7 @@ type thread =
      wire, as a logic analyser sees it (inputs and open-drain pins
      included);
    - "rx CYCLE WORD" for a word thread 0 pushed, "rx1 CYCLE WORD" for
-     thread 1. *)
+     thread 1, "rx2" and "rx3" for threads 2 and 3. *)
 let run
   ?(lines = false)
   ?(sync_bypass = 0)
@@ -249,7 +249,7 @@ let run
     Isa.step m ~inputs:!inputs;
     Array.iteri pending ~f:(fun thread _ ->
       Option.iter (Isa.pop_rx m ~thread) ~f:(fun w ->
-        emit (sprintf "%s %d %d" (if thread = 0 then "rx" else "rx1") c w)))
+        emit (sprintf "%s %d %d" (if thread = 0 then "rx" else sprintf "rx%d" thread) c w)))
   done
 ;;
 

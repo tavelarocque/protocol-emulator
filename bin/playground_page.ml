@@ -173,13 +173,15 @@ let run_native ?(lines = true) p =
 (* The wire levels on every cycle, and the words each thread sent back. *)
 let levels p =
   let a = Array.create ~len:p.cycles 0 in
-  let rx = Array.create ~len:2 [] in
+  let rx = Array.create ~len:(List.length p.threads) [] in
   let changes = Queue.create () in
   List.iter (run_native p) ~f:(fun line ->
     match String.split line ~on:' ' with
     | [ "lines"; c; v ] -> Queue.enqueue changes (Int.of_string c, Int.of_string ("0x" ^ v))
     | [ "rx"; _; w ] -> rx.(0) <- Int.of_string w :: rx.(0)
-    | [ "rx1"; _; w ] -> rx.(1) <- Int.of_string w :: rx.(1)
+    | [ ("rx1" | "rx2" | "rx3" as t); _; w ] ->
+      let k = Int.of_string (String.drop_prefix t 2) in
+      rx.(k) <- Int.of_string w :: rx.(k)
     | _ -> failwithf "unexpected line %S" line ());
   let changes = Queue.to_array changes in
   Array.iteri changes ~f:(fun k (c, v) ->
@@ -207,7 +209,7 @@ let record ~threads ~pin_modes ~bypass ~cycles ~drives ~sees =
   Isa.set_sync_bypass m bypass;
   let pending = Array.of_list_map threads ~f:(fun t -> Queue.of_list (List.map t.words ~f:fst)) in
   let driven = Queue.create () in
-  let rx = Array.create ~len:2 [] in
+  let rx = Array.create ~len:(List.length threads) [] in
   for _ = 0 to cycles - 1 do
     Array.iteri pending ~f:(fun thread q ->
       match Queue.peek q with
@@ -629,6 +631,93 @@ let two_threads () =
   p
 ;;
 
+(* The four protocols of test/test.py's test_four_protocols_four_threads,
+   with its programs, configurations and TX words (four_thread_setup there):
+   one to a thread, each from its own program memory. The test fills each
+   TX FIFO before it starts the threads; here, as in every preset, the words
+   go in as each FIFO has room. Each protocol is read back below by the
+   receiver its model test uses. *)
+let four_threads () =
+  let uart_divisor = 16
+  and uart_data = [ 0x55; 0xA3; 0x0F ] in
+  let facility = 0x9C
+  and card = 0xB1E5 in
+  let data =
+    List.init 8 ~f:(fun k -> (facility lsr (7 - k)) land 1)
+    @ List.init 16 ~f:(fun k -> (card lsr (15 - k)) land 1)
+  in
+  let parity l = List.sum (module Int) l ~f:Fn.id land 1 in
+  let wiegand = (parity (List.take data 12) :: data) @ [ 1 lxor parity (List.drop data 12) ] in
+  let word bits = List.foldi bits ~init:0 ~f:(fun i a b -> a lor (b lsl i)) in
+  let dmx_slots = [ 0x00; 0xC3; 0x5A ] in
+  let i2s_frames = [ 0x1234, 0xABCD; 0x8001, 0x7FFE ] in
+  let p =
+    { base with
+      id = "four"
+    ; title = "Four at once"
+    ; spec = "UART, Wiegand, DMX512 and I2S on threads 0 to 3"
+    ; cycles = 300_000
+    ; modes = List.init 7 ~f:(fun k -> k, Isa.Pin_mode.Push_pull)
+    ; pins = [ 0, "TX"; 1, "D0"; 2, "D1"; 3, "DMX"; 4, "SCK"; 5, "WS"; 6, "SD" ]
+    ; threads =
+        [ { firmware = "uart_tx"
+          ; config = Firmware.Uart_duplex.tx_config
+          ; words =
+              (uart_divisor - 4, sprintf "bit time: %d clocks, less 4" uart_divisor)
+              :: List.map uart_data ~f:(fun b -> b, sprintf "byte 0x%02X" b)
+          }
+        ; { firmware = "wiegand_tx"
+          ; config = { Firmware.wiegand_tx_config with set_base = 1; clkdiv = 250 }
+          ; words =
+              [ List.length wiegand - 1, sprintf "%d bits, less 1" (List.length wiegand)
+              ; word (List.take wiegand 16), "bits 1 to 16, the first in bit 0"
+              ; word (List.drop wiegand 16), "bits 17 to 26"
+              ]
+          }
+        ; { firmware = "dmx_tx"
+          ; config = { Isa.Thread_config.default with out_base = 3; set_base = 3; threshold = 9 }
+          ; words =
+              (Tx.dmx_bit - 4, sprintf "bit time: %d clocks, less 4" Tx.dmx_bit)
+              :: List.mapi dmx_slots ~f:(fun i b ->
+                ( Firmware.dmx_word ~break:(i = 0) b
+                , if i = 0 then sprintf "break, then start code 0x%02X" b else sprintf "slot 0x%02X" b ))
+          }
+        ; { firmware = "i2s_tx"
+          ; config = { Firmware.i2s_tx_config with sideset_base = 4; out_base = 6; clkdiv = 4 }
+          ; words =
+              List.concat_map i2s_frames ~f:(fun (l, r) ->
+                [ l, sprintf "left 0x%04X" l; r, sprintf "right 0x%04X" r ])
+              @ [ 0, "silence"; 0, "silence" ]
+          }
+        ]
+    ; what =
+        "Four programs at once, one to a thread, each from its own program memory: the UART \
+         on P0 (thread 0), Wiegand on P1 and P2 (thread 1), DMX512 on P3 (thread 2) and I2S \
+         on P4 to P6 (thread 3). None knows the others are there. The programs, settings and \
+         TX words are the chip-level test's, which hands each protocol's pins to sigrok's \
+         decoder for it. Wiegand's bits are 1 ms apart, so the run is 30 ms: zoom in to see \
+         the other three."
+    ; model_test = "sim/test_tx_engines.ml"
+    ; chip_test = "test_four_protocols_four_threads"
+    ; decoder = "uart, wiegand, dmx512 and i2s", sigrok
+    }
+  in
+  let a, _ = levels p in
+  let on shift width = Array.map a ~f:(fun v -> (v lsr shift) land ((1 lsl width) - 1)) in
+  (match Uart_model.decode ~divisor:uart_divisor (Array.to_list (pin a 0)) with
+   | Ok got when [%equal: int list] got uart_data -> ()
+   | _ -> fail p "the UART receiver model does not read thread 0's bytes");
+  (match Tx.wiegand_receive (on 1 2) with
+   | Some pulses when [%equal: int list] (List.map pulses ~f:snd) wiegand -> ()
+   | _ -> fail p "the test's Wiegand receiver does not read thread 1's 26 bits");
+  if not ([%equal: int list list * string list] (Tx.dmx_receive (on 3 1)) ([ dmx_slots ], []))
+  then fail p "the test's DMX receiver does not read thread 2's packet";
+  let want = List.concat_map i2s_frames ~f:(fun (l, r) -> [ 0, 16, l; 1, 16, r ]) in
+  if not ([%equal: (int * int * int) list] (List.take (Tx.i2s_receive (on 4 3)) 4) want)
+  then fail p "the test's I2S receiver does not read thread 3's samples";
+  p
+;;
+
 let mvb () =
   let module T = Pe_test.Test_mvb in
   let frames = T.poll in
@@ -851,6 +940,7 @@ let presets ~tx_file ~run_args =
   ; ws2812 ~tx_file ~run_args
   ; dmx ()
   ; two_threads ()
+  ; four_threads ()
   ; nec_rx ()
   ; uart_rx ()
   ; i2s ()

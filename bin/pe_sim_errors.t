@@ -46,6 +46,16 @@ The other program can be the one that failed, too.
   pe_sim: bad.s: line 2: cannot parse "bogus r9"
   [1]
 
+Up to four programs, one to a thread; a thread cannot be skipped.
+
+  $ ./pe_sim.exe run good.s -thread1 good.s -thread2 good.s -thread3 bad.s -cycles 10
+  pe_sim: bad.s: line 2: cannot parse "bogus r9"
+  [1]
+
+  $ ./pe_sim.exe run good.s -thread1 good.s -thread3 good.s -cycles 10
+  pe_sim: -thread3 needs -thread2
+  [1]
+
   $ ./pe_sim.exe run good.s -config bogus=1 -cycles 10
   pe_sim: -config: unknown key bogus (keys: start, out_base, out_count, set_base, set_count, in_base, threshold, timeout_vector, timeout, sideset_base, sideset_count, clkdiv, out_msb_first, in_msb_first, autopull, autopush, crc_poly, crc_init, crc_invert, crc_in)
   [1]

@@ -8,7 +8,7 @@
      peModel.run(job) -> result
      peModel.assemble(source) -> { ok: true, words: ["04f1", ...] } or as run
 
-   job: { threads: [{ source, config, tx }]  (one or two; config as
+   job: { threads: [{ source, config, tx }]  (one to four; config as
           pe_sim's -config, tx as its -tx file's text),
           modes: ["0=pp", ...], cycles, inputs: "0xFF", stimulus: text,
           bypass: "0", lines: bool }
