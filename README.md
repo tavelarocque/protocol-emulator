@@ -19,12 +19,6 @@ slow one ([`docs/metrics.md`](docs/metrics.md)).
 the catalogue's own decoder; 34 of them have been written blind, in fresh
 sessions that had never seen this repository.
 
-This project was built with AI tools: most of the RTL, firmware, tests and
-documents were written by an AI coding assistant under my direction, and
-the blind programmers in the census below were AI agents, not people.
-Section 4 of [`docs/submission.md`](docs/submission.md#4-how-i-used-ai-tools)
-says how they were used.
-
 **Judges: start with [`docs/submission.md`](docs/submission.md)**, a
 five-minute summary in the order the competition weighs things, with
 every claim linked to its evidence.
@@ -90,8 +84,9 @@ randomness beacon. Each was written blind, in a fresh session that had
 never seen the project, with only a task sheet,
 [`docs/isa.md`](docs/isa.md) and the simulator. A hidden test the session
 never saw handed the recorded pins to sigrok's own decoder for that protocol
-and checked the timing limits the decoder does not. How the blind programs
-were made is set out in [`docs/submission.md`](docs/submission.md).
+and checked the timing limits the decoder does not. Who wrote the blind
+programs, and how each session was run, is set out in the census method in
+[`docs/submission.md`](docs/submission.md#1-flexibility-protocols-nobody-here-chose).
 
 | Census | |
 |---|---|
