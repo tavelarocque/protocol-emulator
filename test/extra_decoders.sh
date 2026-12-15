@@ -35,6 +35,9 @@
 #   fdxb             FDX-B (ISO 11784/11785) animal tags, by swdee; its
 #                    repository has no licence file (the source says
 #                    GPL-3.0 or later), so it is fetched here and never copied
+#   mfm              FM and MFM floppy and hard disk data, by David Wiens;
+#                    the repository (MajenkoProjects) has no licence file, the
+#                    decoder's header says GPL-2.0 or later; fetched, never copied
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$HERE/extra_decoders"
@@ -78,6 +81,7 @@ fetch adb https://github.com/tmk/decoder-adb 25c6bfa2b9cae4886873c21786848f6da24
 fetch joybus https://github.com/loopj/sigrok-joybus-decoder ab0549afd8f38e286a60b4311437d2c7334aab3c
 fetch gcdec https://github.com/kipcode66/gcdecoder af239a056e7d43c0b665c7d428294127534e0eb5
 fetch fdxb https://github.com/swdee/fdx-b-decoder 536b2f0eb3795074ccc8a30ec372b04112e36962
+fetch mfm https://github.com/MajenkoProjects/sigrok-mfm 4b4c4e6f9ba9c9f2d3f6aae21b520ff3137348c8
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
@@ -122,6 +126,7 @@ copy_py adb "$SRC/adb"
 copy_py joybus "$SRC/joybus/joybus"
 copy_py gamecube "$SRC/gcdec/gamecube"
 copy_py fdx-b "$SRC/fdxb"
+copy_py mfm "$SRC/mfm/mfm"
 
 # sigrok's IRMP decoder (ir_irmp) hands every sample to IRMP, a C library in
 # the same libsigrokdecode source, which the 0.5.3 package neither builds nor

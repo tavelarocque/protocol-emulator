@@ -373,6 +373,7 @@ Hardcaml RTL against the reference model.
 | LEGO Power Functions IR | the speed remote: the LRC, the 38 kHz carrier and the five messages of a key at the channel's times, all made on the chip | 85 | a reader written from LEGO's protocol document (v1.20); sigrok's IRMP decoder |
 | RC-MM infrared (Philips) | transmitter, 12, 24 and 32-bit frames, the 36 kHz carrier lit a quarter of each period, frames 27.8 ms apart | 78 | a reader written from published descriptions of RC-MM; sigrok's IRMP decoder |
 | FDX-B (ISO 11784/11785, animal identification tags) | a tag sending its telegram and a reader of it at once, on three threads | 60 + 34 + 46 | a reader written from published descriptions of ISO 11784/11785 (the standards' text was not available); swdee's FDX-B decoder |
+| MFM floppy disk (IBM System 34 format, as a PC's controller writes it) | the write data line, sector ID and data fields: the MFM clock bits, the A1 marks with their clock left out and both CRC-16s made on the chip, on two chained threads | 58 + 3 | a reader written from the IBM format; David Wiens's MFM decoder |
 
 The "checked against" models are other people's wherever one exists. For
 SWD, PS/2 and CAN the device model is written here from the standard, so

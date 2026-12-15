@@ -701,3 +701,19 @@
   (with-stdout-to
    fdxb.s
    (run %{dep:../bin/firmware_src.exe} fdxb %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets mfm_encode.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   mfm_encode.s
+   (run %{dep:../bin/firmware_src.exe} mfm_encode %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets mfm_write.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   mfm_write.s
+   (run %{dep:../bin/firmware_src.exe} mfm_write %{dep:../model/firmware.ml}))))

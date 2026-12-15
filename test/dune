@@ -730,3 +730,19 @@
   (with-stdout-to
    fdxb.hex
    (run %{dep:../bin/firmware_hex.exe} fdxb))))
+
+(rule
+ (targets mfm_encode.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   mfm_encode.hex
+   (run %{dep:../bin/firmware_hex.exe} mfm_encode))))
+
+(rule
+ (targets mfm_write.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   mfm_write.hex
+   (run %{dep:../bin/firmware_hex.exe} mfm_write))))

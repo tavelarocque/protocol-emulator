@@ -6052,6 +6052,100 @@ async def test_fdxb(dut):
         assert wrong[4:] == texts(found)[4:], wrong
 
 
+@cocotb.test(timeout_time=100, timeout_unit="ms")
+async def test_mfm(dut):
+    """MFM, the code a PC's floppy controller writes on a disk (IBM System
+    34 format), from the chip as the controller's write side on two
+    chained threads: thread 0 turns the bytes the host gives into MFM
+    cells, writes the three A1 sync marks with their clock left out where
+    the host asks, and makes each field's CRC-16-CCITT (from 0xFFFF, over
+    the marks, the address mark and the bytes) on the CRC register; thread
+    1 puts the cells on P0, the drive's write data line, a pulse 250 ns
+    low for each flux transition. Two sectors of 128 bytes at 500 kbit/s
+    (a 1.44 MB disk's rate): cylinder 0, head 0, sector 1, and cylinder 79,
+    head 1, sector 18, each an ID field and a data field, with gaps shorter
+    than a formatted track's to keep the simulation short. The chip is
+    clocked at 8 MHz with a 125 ns tick (CLKDIV 1 on thread 1; 5 at 40
+    MHz); the host plays the words from the packet buffer, since the
+    simulated host port is slower than a word every 16 us.
+
+    On the recording every pulse is exactly 250 ns, transitions are 2, 3
+    or 4 us apart and nothing else, and the stream runs unbroken from the
+    first byte to the last. An MFM decoder for sigrok by David Wiens
+    (MajenkoProjects' sigrok-mfm; no licence file, GPL-2.0 or later in its
+    header) reads it, set for a floppy, 500 kbit/s, falling leading edges,
+    eight-byte ID headers, 128-byte sectors and 16-bit data CRCs. It finds
+    both ID fields with their cylinder, head, sector and length and both
+    data fields, and every CRC good. Its limits, none changed here: it
+    reads the sample rate in start(), so sigrok-cli 0.7.2 fails on a VCD
+    file and the trace is given to it as a session file; the sector length
+    is its option and not the ID's size code, and its data CRC is 32 bits
+    unless told 16; it annotates every A1's missing clock as a clock error
+    ("0 (clock error)" and "Err") even when it has taken the mark for one,
+    so there are 12 such errors, one in each mark; and two of its paths
+    call self.err_print, which it never defines (a second edge in one
+    window, or two intervals of 2 samples), so input like that would stop
+    it with an AttributeError; nothing here reaches them. It checks
+    intervals only to within a fifth of a quarter cell and no pulse width,
+    which the test does. Then the pulse of the first data byte's last bit
+    (0x01) is taken off the recording: the decoder must find that data
+    field's CRC wrong and the rest as before."""
+    await reset(dut, period_ps=125_000)
+    # The line as the drive sees it: pulled up, high until the pin drives it.
+    trace = sigrok.Trace(dut, {"wd": lambda: (int(dut.uio_out.value) | ~int(dut.uio_oe.value)) & 1},
+                         clock_hz=8_000_000)
+    chip = pe.Chip(sim_port(dut))
+    W = misc.MfmWriter
+    data1 = [0x01, 0x00, 0xA1, 0xFF, 0x4E, 0x80] + [(i * 37) & 0xFF for i in range(6, 128)]
+    data2 = list((b"Written on two threads of the protocol emulator. " * 3)[:128])
+    words = (W.sector(0, 0, 1, data1, gap=16, gap3=24) + W.sector(79, 1, 18, data2, gap=16, gap3=24))
+
+    @bridge
+    def session():
+        W(chip, firmware("mfm_encode"), firmware("mfm_write"), clock_hz=8_000_000).play(words)
+
+    await session()
+    # The line quiet for 200 us after its last pulse.
+    while not trace.low_pulses("wd") or trace.n - trace.level("wd")[-1][0] < 1600:
+        await ClockCycles(dut.clk, 1000)
+    trace.stop()
+    pulses = trace.low_pulses("wd")
+    assert {b - a for a, b in pulses} == {2}, sorted({b - a for a, b in pulses})
+    falls = [a for a, _ in pulses]
+    gaps = [b - a for a, b in zip(falls, falls[1:])]
+    assert set(gaps) == {16, 24, 32}, sorted(set(gaps))
+    # The first transition is the clock of the first gap byte's first bit
+    # (0x4E, after the line was idle), the last the data cell of the last
+    # gap byte's bit 1: 16 cells of 1 us to every byte in between, three
+    # for a word of marks and two for a CRC's.
+    n = sum(3 if w == W.MARKS else 2 if w == W.CRC else 1 for w in words)
+    assert falls[-1] - falls[0] == ((n - 1) * 16 + 13) * 8, (falls[0], falls[-1], n)
+    if sigrok.extra_available():
+        dec = ("mfm:data=wd:leading_edge=falling:data_rate=500000:type=FDD:header_bytes=8"
+               ":sect_len=128:data_crc_bits=16")
+        fields = trace.decode(dec, "mfm=fields", extra=True, srzip=True)
+        want = ["ID Address Mark", "ID Record: cyl=0, sid=0, sec=1, len=128", "CRC OK",
+                "Data Address Mark", "Data Record", "CRC OK",
+                "ID Address Mark", "ID Record: cyl=79, sid=1, sec=18, len=128", "CRC OK",
+                "Data Address Mark", "Data Record", "CRC OK"]
+        assert texts(fields) == want, texts(fields)
+        # Every data byte, as it shows them: hex, and the character if printable.
+        found = trace.decode(dec, "mfm=bytes", extra=True, srzip=True)
+        records = [(a, b) for a, b, text in fields if text == "Data Record"]
+        for (a, b), data in zip(records, [data1, data2]):
+            got = [text for s, e, text in found if a <= s and e <= b]
+            assert got == ["%02X '%c'" % (v, v) if 32 <= v < 127 else "%02X" % v for v in data], got
+        marks = [(a, b) for a, b, text in fields if text.endswith("Address Mark")]
+        errs = [a for a, _, text in trace.decode(dec, "mfm=errors", extra=True, srzip=True) if text == "Err"]
+        assert len(errs) == 12 and all(any(a <= t < b for a, b in marks) for t in errs), errs
+        # The first data byte's last bit, a 1: its pulse is in the data half
+        # of the byte's eighth cell.
+        a = records[0][0]
+        edge = next(t for t in falls if a + 120 <= t < a + 128)
+        wrong = texts(trace.forced("wd", edge, edge + 2, 1).decode(dec, "mfm=fields", extra=True, srzip=True))
+        assert wrong[:5] == want[:5] and wrong[5].startswith("CRC error") and wrong[6:] == want[6:], wrong
+
+
 # --- Devices on the engines the chip already had ------------------------------
 #
 # A device's own protocol on top of a bus: no new firmware, only what the

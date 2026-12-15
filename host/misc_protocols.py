@@ -506,3 +506,85 @@ class RcMmTx:
         for _ in range(repeat):
             for v in w:
                 self.chip.push(v)
+
+
+class MfmWriter:
+    """MFM, a floppy disk as a PC's controller writes it (IBM System 34
+    format), across two chained threads: mfm_encode.hex on thread 0 makes
+    the MFM cells, the A1 sync marks with their clock left out and each
+    field's CRC-16-CCITT; mfm_write.hex on thread 1 puts them on P0, the
+    drive's write data line, a 250 ns pulse low for each flux transition
+    at 500 kbit/s (through a non-inverting open-collector buffer such as a
+    7407). Write gate, step, direction and side select are the host's to
+    drive. The host gives every byte of the track: gaps, sync zeros,
+    address marks, IDs and data, and says where the marks and the CRCs go.
+
+    [data_rate] is 500 kbit/s (1.44 MB disks) or 250 kbit/s (720 KB). A
+    half cell is 8 ticks, so the clock must be a multiple of 16 times the
+    rate (CLKDIV 5 at 40 MHz for 500 kbit/s)."""
+
+    MARKS = 1  # three A1 marks; the CRC starts over at them
+    CRC = 2  # the CRC, two bytes
+    ID_MARK = 0xFE
+    DATA_MARK = 0xFB
+    SIZES = {128: 0, 256: 1, 512: 2, 1024: 3}
+
+    def __init__(self, chip, encode_image, write_image, data_rate=500_000, clock_hz=40_000_000):
+        tick = 16 * data_rate
+        if data_rate <= 0 or clock_hz % tick or not 0 < clock_hz // tick < 65536:
+            raise ValueError("the clock must be a multiple of 16 times the data rate")
+        self.chip = chip
+        chip.stop()
+        chip.load(encode_image, threads=(0,))
+        chip.load(write_image, threads=(1,))
+        chip.configure(thread=0, threshold=8, out_msb_first=True)
+        chip.write(pe.CRC_POLY, 0x8408)  # 0x1021, low power first
+        chip.write(pe.CRC_POLY + 1, 0)
+        chip.write(pe.CRC_INIT, 0xFFFF)
+        chip.write(pe.CRC_INIT + 1, 0)
+        chip.configure(thread=1, out_base=0, set_base=0, set_count=1, threshold=16, auto=1,
+                       clkdiv=clock_hz // tick)
+        chip.run(threads=(0, 1), chain=True)
+        chip.set_pin_modes({0: pe.PUSH_PULL})  # high, no pulse, until the first word
+
+    @classmethod
+    def field(cls, mark, data):
+        """A field's words: 12 bytes of 0x00, the marks, the address mark,
+        the bytes, the CRC."""
+        if not 0 <= mark <= 255 or not all(0 <= b <= 255 for b in data):
+            raise ValueError("a byte is 0 to 255")
+        return [0] * 12 + [cls.MARKS, mark << 8] + [b << 8 for b in data] + [cls.CRC]
+
+    @staticmethod
+    def gap(n, byte=0x4E):
+        return [byte << 8] * n
+
+    @classmethod
+    def sector(cls, cylinder, head, sector, data, gap=50, gap3=54):
+        """A sector's words: [gap] bytes of 0x4E, the ID field, 22 bytes of
+        gap, the data field (128, 256, 512 or 1024 bytes) and [gap3] bytes
+        of gap after it."""
+        size = cls.SIZES.get(len(data))
+        if size is None:
+            raise ValueError("a sector is 128, 256, 512 or 1024 bytes")
+        return (cls.gap(gap) + cls.field(cls.ID_MARK, [cylinder, head, sector, size]) + cls.gap(22)
+                + cls.field(cls.DATA_MARK, data) + cls.gap(gap3))
+
+    def send(self, words):
+        """Push [words]; the host must keep up, a word every 16 us at
+        500 kbit/s, or the line pauses there."""
+        for w in words:
+            self.chip.push(w)
+
+    def play(self, words):
+        """Play up to 1024 words from the packet buffer into thread 0, so
+        no host has to keep up; returns at once. A play under way is cut
+        short."""
+        if not 0 < len(words) <= pe.BUF_WORDS:
+            raise ValueError("the buffer holds 1 to %d words" % pe.BUF_WORDS)
+        self.chip.write(pe.BUF_CTRL, 0)
+        self.chip.write(pe.BUF_PTR, 0)
+        self.chip.write_many([(pe.BUF_DATA, w) for w in words])
+        self.chip.write(pe.BUF_PTR, 0)
+        self.chip.write(pe.BUF_END, len(words) % pe.BUF_WORDS)
+        self.chip.write(pe.BUF_CTRL, 1)  # play into thread 0

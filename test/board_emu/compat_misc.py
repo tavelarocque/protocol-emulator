@@ -147,3 +147,23 @@ for _bad in [(0, 16), (0x1000, 12), (1 << 24, 24), (-1, 32)]:
     except ValueError as e:
         print("rc_mm error:", _bad, e)
 _show("rc_mm", _chip)
+
+# MFM: both threads set up at 500 and 250 kbit/s, a field and a sector
+# pushed, a sector played from the buffer, and what is refused.
+_chip = _Recorder()
+_chip.run = lambda threads=(0,), chain=False: _chip.log.append(("run", list(threads), chain))
+_f = MfmWriter(_chip, _image, _image)
+MfmWriter(_chip, _image, _image, data_rate=250_000, clock_hz=8_000_000)
+_f.send(MfmWriter.gap(2) + MfmWriter.field(0xFB, [0x01, 0xA1]))
+_f.play(MfmWriter.sector(79, 1, 18, list(range(128))))
+print("mfm words", MfmWriter.field(MfmWriter.ID_MARK, [0, 0, 1, 2]), MfmWriter.gap(3, 0),
+      len(MfmWriter.sector(0, 0, 1, [0xE5] * 512, gap=80, gap3=84)))
+for _bad in [lambda: MfmWriter(_chip, _image, _image, clock_hz=10_000_000),
+             lambda: MfmWriter(_chip, _image, _image, data_rate=300_000),
+             lambda: MfmWriter.sector(0, 0, 1, [0] * 100), lambda: MfmWriter.field(0xFB, [256]),
+             lambda: _f.play([0] * 1025)]:
+    try:
+        _bad()
+    except ValueError as e:
+        print("mfm error:", e)
+_show("mfm", _chip)
