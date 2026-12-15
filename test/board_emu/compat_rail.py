@@ -91,3 +91,32 @@ for _bad in [lambda: OpenTherm.words(8, 0, 0), lambda: OpenTherm.words(0, 256, 0
     except ValueError as e:
         print("opentherm error:", e)
 _show("opentherm", _chip)
+
+# RailCom: all four threads at 40 MHz, an answer, a POM read, the words
+# of an address and an answer, a cutout as the detector gives it, codes
+# read back, and what is refused.
+class _FourThreads(_Recorder):
+    """The detector's words come from thread 3."""
+
+    def pop(self, thread=0):
+        self.log.append(("pop", thread))
+        return self.line
+
+
+_chip = _FourThreads(line=0xACA3)
+_r = RailCom(_chip, _image, _image, _image, _image, address=1234)
+RailCom(_chip, None, _image, None, None, address=3, clock_hz=4_000_000)
+_r.answer(RailCom.datagram(0, 145))
+_r.send([RailCom.pom_read(3, 8), RailCom.pom_read(1234, 1000)])
+print("railcom words", RailCom.decoder_word(3), RailCom.decoder_word(1234), RailCom.address_words(3),
+      RailCom.address_words(1234), RailCom.answer_words([RailCom.NAK]))
+print("railcom cutout", _r.cutout(), RailCom.datagrams([0xA3, 0xAC, 0x0F, 0xA9, 0xB4, 0x3C, 0x00, 0x12]),
+      [RailCom.decode(c) for c in (0xF0, 0x3C, 0x47, 0x00)])
+for _bad in [lambda: RailCom.code(64), lambda: RailCom.datagram(16, 0), lambda: RailCom.answer_words([]),
+             lambda: RailCom.pom_read(3, 1025), lambda: RailCom(_chip, _image, None, None, None, clock_hz=10_000_000),
+             lambda: RailCom(_chip, None, None, None, None), lambda: RailCom.decoder_word(10240)]:
+    try:
+        _bad()
+    except ValueError as e:
+        print("railcom error:", e)
+_show("railcom", _chip)

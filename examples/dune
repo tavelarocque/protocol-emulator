@@ -629,3 +629,35 @@
   (with-stdout-to
    iebus_slave.s
    (run %{dep:../bin/firmware_src.exe} iebus_slave %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets railcom_station.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   railcom_station.s
+   (run %{dep:../bin/firmware_src.exe} railcom_station %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets railcom_decoder.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   railcom_decoder.s
+   (run %{dep:../bin/firmware_src.exe} railcom_decoder %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets railcom_sender.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   railcom_sender.s
+   (run %{dep:../bin/firmware_src.exe} railcom_sender %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets railcom_detector.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   railcom_detector.s
+   (run %{dep:../bin/firmware_src.exe} railcom_detector %{dep:../model/firmware.ml}))))

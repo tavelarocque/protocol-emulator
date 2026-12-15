@@ -5539,6 +5539,138 @@ async def test_iebus(dut):
         assert "Data: 0x02" in wrong and "Data: 0x12" not in wrong and "Parity error" in wrong, wrong
 
 
+@cocotb.test(timeout_time=400, timeout_unit="ms")
+async def test_railcom(dut):
+    """RailCom (RCN-217), DCC's way back, with the whole system on the
+    chip's four threads: a command station that makes the cutout after
+    every packet (thread 0, P and N on P0 and P1), a locomotive decoder at
+    address 3 that reads the track (thread 1) and answers in the cutout on
+    the RailCom line P2 (thread 2, told by thread 1 on P3 and P4), and a
+    detector that reads that line (thread 3). The chip is clocked at 4 MHz:
+    a 1 us tick for the first three (CLKDIV 4; 40 at 40 MHz) and 0.25 us for
+    the detector (CLKDIV 1; 10 at 40 MHz). Five packets: idle, locomotive 3
+    at full speed, a POM read of 3's CV 8 (answered 145, the host's answer
+    given before it), locomotive 1234 at step 100, and 3's F0 and F1.
+
+    On the recording every half of a bit is 58 or 100 us with the rails
+    opposite, and after each end bit P stays on 29 us (TCS, 26 to 32) and
+    both rails are low to 471 us (TCE, 454 to 488). The decoder sends its
+    address in channel 1 after each of the four locomotive packets, ADR1
+    and ADR2 by turns, each byte starting 84 us after the end bit (80 us
+    at the soonest); and in channel 2 at 198 us (193 at the soonest),
+    after the three packets to 3, an ACK, the answer ID 0 = 145 filled up
+    with ACKs, and an ACK. After the idle packet it says nothing. The
+    detector hands the host exactly those codes. Every RailCom bit is 4
+    us.
+
+    Two DCC decoders this project did not write read the wires. sigrok's
+    from pull request #129 (by ZIMO, a maker of DCC decoders) reads P, N
+    and the RailCom line: every command, every checksum, the cutout's
+    timing, both channels and the datagrams in them. Its limits, as seen
+    here: it marks a cutout (Cutout Start, Channel 1 and 2, Cutout End,
+    and an empty mark it puts there on purpose) only when bytes were sent
+    in it, so the idle packet's cutout shows only in its timings; and it
+    keeps ADR1 and ADR2 from cutout to cutout, so the first ADR1, before
+    any ADR2, is read as "?". littleyoda's reads the track alone and finds
+    five good checksums and the preambles of 14 ones after the cutouts;
+    the first preamble, 16 whole ones here (the first of the 17 was cut
+    short by the pins becoming outputs), it counts as 15 while it is still
+    finding the bits ("sync in progress"). Then one bit of the first byte
+    of the answer (0xA9, its bit 0 a 1) is held low on the RailCom line:
+    the byte has three 1s, which ZIMO's decoder must call an invalid byte,
+    and CV 8's value must be gone."""
+    await reset(dut, period_ps=250_000)
+    trace = sigrok.Trace(dut, {"p": lambda: int(dut.uio_out.value) & 1,
+                               "n": lambda: (int(dut.uio_out.value) >> 1) & 1,
+                               "bidi": lambda: (int(dut.uio_out.value) >> 2) & 1}, clock_hz=4_000_000)
+    chip = pe.Chip(sim_port(dut))
+    R = rail.RailCom
+    packets = [rail.Dcc.IDLE, rail.Dcc.speed28(3, 28), R.pom_read(3, 8), rail.Dcc.speed128(1234, 100),
+               rail.Dcc.functions(3, f0=True, f1=True)]
+    cutouts = []
+
+    @bridge
+    def session():
+        r = R(chip, firmware("railcom_station"), firmware("railcom_decoder"), firmware("railcom_sender"),
+              firmware("railcom_detector"), address=3, clock_hz=4_000_000)
+        r.send(packets[:2])
+        cutouts.append(r.cutout())
+        r.send(packets[2:3])
+        cutouts.append(r.cutout())
+        r.answer(R.datagram(0, 145))  # CV 8's value, for the POM read
+        r.send(packets[3:4])
+        cutouts.append(r.cutout())
+        r.send(packets[4:])
+        cutouts.append(r.cutout())
+        cutouts.append(r.cutout())
+
+    await session()
+    level = trace.level("p")
+    while trace.n - level[-1][0] < 12_000:
+        await ClockCycles(dut.clk, 2000)
+        level = trace.level("p")
+    trace.stop()
+    A = R.ACK
+    assert cutouts == [([], []), ([0xA3, 0xAC], [A]), ([0x99, 0xA5], [0xA9, 0xB4, A, A, A, A]),
+                       ([0xA3, 0xAC], []), ([0x99, 0xA5], [A])], cutouts
+    assert [R.datagrams(c1) + R.datagrams(c2) for c1, c2 in cutouts] == [
+        [], [(1, 0), "ACK"], [(2, 3), (0, 145)] + ["ACK"] * 4, [(1, 0)], [(2, 3), "ACK"]], cutouts
+    # Samples are 0.25 us. The rails: P and N opposite, every half 58 or
+    # 100 us, but after each end bit P on for 29 us (TCS) and then both low
+    # for 442 us (TCE 471 us). The first change: the pins made outputs, in
+    # the middle of a half.
+    rails = []
+    for t, (p, n, _) in trace.changes:
+        if not rails or rails[-1][1] != (p, n):
+            rails.append((t, (p, n)))
+    rails = rails[2:]
+    runs = [(s, b - a) for (a, s), (b, _) in zip(rails, rails[1:])]
+    assert set(runs) == {((1, 0), 232), ((0, 1), 232), ((1, 0), 400), ((0, 1), 400),
+                         ((1, 0), 116), ((0, 0), 1768)}, sorted(set(runs))
+    zeros = [a - 116 for a, s in rails if s == (0, 0)]  # the end bits' last edges
+    assert len(zeros) == 5 and runs.count(((1, 0), 116)) == 5, zeros
+    # The RailCom line (the first low: before it was an output): every
+    # change between 80 and 454 us after an end bit, every bit 4 us; the
+    # first byte in channel 1 at 84 us, in channel 2 at 198 us.
+    pulses = trace.low_pulses("bidi")[1:]
+    cuts = [[(a - z, b - z) for a, b in pulses if z <= a < z + 2000] for z in zeros]
+    assert sum(len(c) for c in cuts) == len(pulses), pulses
+    assert all(320 <= a and b <= 1816 and (b - a) % 16 == 0 for c in cuts for a, b in c), cuts
+    firsts = [(min((a for a, _ in c if a < 708), default=None), min((a for a, _ in c if a >= 772), default=None))
+              for c in cuts]
+    assert firsts == [(None, None), (336, 792), (336, 792), (336, None), (336, 792)], firsts
+    if sigrok.extra_available():
+        zimo = "dcc:p=p:n=n:bidi=bidi"
+        start = rails[0][0]  # the first whole half
+        timings = texts(trace.decode(zimo, "dcc=timings", start=start, extra=True))
+        assert set(timings) == {"58\u00b5s", "100\u00b5s", "29\u00b5s", "442\u00b5s (cutout)"}, set(timings)
+        assert timings.count("29\u00b5s") == timings.count("442\u00b5s (cutout)") == 5, timings
+        rows = ("dcc=idle_address:idle_instr:loco_address:loco_instr:frame_checksum:"
+                "bidi_frames:bidi_datagrams:bidi_errors:errors")
+        found = texts(trace.decode(zimo, rows, start=start, extra=True))
+        ok = "Checksum \u2714"
+        cut = ["", "Cutout End", "Cutout Start", "Channel 1", "Channel 2"]
+        assert found == [
+            "Idle", "Digital Decoder Idle", ok, ok,
+            "Basic Loco=3", "Speed and Direction: Direction=1 | Speed=28/28", ok, ok,
+            *cut, "app:adr_high ID=1", "?", "ACK",
+            "Basic Loco=3", "CV Access - Long Form", "Verify CV8=0", ok, ok,
+            *cut, "app:adr_low ID=2", "Basic Loco=3", "app:pom ID=0", "CV=145", "ACK", "ACK", "ACK", "ACK",
+            "Extended Loco=1234", "Advanced Operations - 128 Speed Step Control", "Direction=1 | Speed=100/128",
+            ok, ok, *cut, "app:adr_high ID=1", "Basic Loco=3",
+            "Basic Loco=3", "Function Group - F0-F4: F0=1 | F1=1 | F2=0 | F3=0 | F4=0", ok, ok,
+            *cut, "app:adr_low ID=2", "Basic Loco=3", "ACK"], found
+        other = texts(trace.decode("dcc_littleyoda:data=p", "dcc_littleyoda=frame1:error", start=start, extra=True))
+        checks = [t for t in other if "Checksum" in t]
+        assert checks == ["Checksum: OK"] * 5, other
+        assert [t for t in other if t.startswith("Preamble")] == ["Preamble: 15 bits (sync in progress)"] + [
+            "Preamble: 14 bits"] * 4, other
+        # Bit 0 of the answer's first byte (0xA9) held low: 0xA8.
+        a = zeros[2] + 792 + 16
+        wrong = texts(trace.forced("bidi", a, a + 16, 0).decode(zimo, rows, start=start, extra=True))
+        assert "Invalid Byte" in wrong and "CV=145" not in wrong and wrong.count(ok) == 10, wrong
+
+
 # --- Devices on the engines the chip already had ------------------------------
 #
 # A device's own protocol on top of a bus: no new firmware, only what the

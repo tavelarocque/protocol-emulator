@@ -658,3 +658,35 @@
   (with-stdout-to
    iebus_slave.hex
    (run %{dep:../bin/firmware_hex.exe} iebus_slave))))
+
+(rule
+ (targets railcom_station.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   railcom_station.hex
+   (run %{dep:../bin/firmware_hex.exe} railcom_station))))
+
+(rule
+ (targets railcom_decoder.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   railcom_decoder.hex
+   (run %{dep:../bin/firmware_hex.exe} railcom_decoder))))
+
+(rule
+ (targets railcom_sender.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   railcom_sender.hex
+   (run %{dep:../bin/firmware_hex.exe} railcom_sender))))
+
+(rule
+ (targets railcom_detector.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   railcom_detector.hex
+   (run %{dep:../bin/firmware_hex.exe} railcom_detector))))

@@ -351,3 +351,185 @@ class OpenTherm:
         """The master writes a data-id; returns the answer, or None."""
         self.send(self.WRITE_DATA, data_id, value)
         return self.receive()
+
+
+# Firmware.railcom_decoder_start, railcom_decoder_vector, railcom_sender_idle
+# and railcom_detector_vector; sim/test_railcom.ml checks them.
+RAILCOM_DECODER_START, RAILCOM_DECODER_VECTOR, RAILCOM_SENDER_IDLE, RAILCOM_DETECTOR_VECTOR = 16, 4, 6, 73
+
+# RCN-217 table 2: the 4-of-8 code of each 6-bit value.
+RAILCOM_CODE = (
+    0xAC, 0xAA, 0xA9, 0xA5, 0xA3, 0xA6, 0x9C, 0x9A, 0x99, 0x95, 0x93, 0x96, 0x8E, 0x8D, 0x8B, 0xB1,
+    0xB2, 0xB4, 0xB8, 0x74, 0x72, 0x6C, 0x6A, 0x69, 0x65, 0x63, 0x66, 0x5C, 0x5A, 0x59, 0x55, 0x53,
+    0x56, 0x4E, 0x4D, 0x4B, 0x47, 0x71, 0xE8, 0xE4, 0xE2, 0xD1, 0xC9, 0xC5, 0xD8, 0xD4, 0xD2, 0xCA,
+    0xC6, 0xCC, 0x78, 0x17, 0x1B, 0x1D, 0x1E, 0x2E, 0x36, 0x3A, 0x27, 0x2B, 0x2D, 0x35, 0x39, 0x33)
+
+
+class RailCom:
+    """RailCom (RCN-217), DCC's way back, on all four threads: a command
+    station that makes the cutout after every packet (railcom_station.hex,
+    thread 0, P0 and P1 as Dcc's), a locomotive decoder at [address] that
+    answers in it (railcom_decoder.hex reading P0 on thread 1,
+    railcom_sender.hex driving the RailCom line P2 on thread 2, P3 and P4
+    between them), and a detector reading P2 (railcom_detector.hex,
+    thread 3). Any image may be None, to leave its part to a device
+    outside: without the station, P0 and P1 come from a track interface;
+    without the sender, P2 from a RailCom detector's comparator.
+
+    The decoder sends its address in channel 1 after every good packet to
+    a locomotive (ADR1 and ADR2 by turns) and, after one to its own
+    address, the next answer given with answer() in channel 2, or an ACK.
+    The coding is the host's: answers are codes (code(), datagram()), and
+    the detector gives the codes it read (cutout(); decode() and
+    datagrams() read them). Take each cutout's words before the next. A
+    tick is 1 us, the detector's 0.25 us: the clock must be a multiple of
+    4 MHz."""
+
+    ACK, NAK = 0x0F, 0x3C
+
+    def __init__(self, chip, station, decoder, sender, detector, address=3, clock_hz=40_000_000):
+        if clock_hz % 4_000_000 or not 0 < clock_hz // 1_000_000 < 65536:
+            raise ValueError("the clock must be a multiple of 4 MHz")
+        if not 1 <= address <= 10239:
+            raise ValueError("a locomotive address is 1 to 10239")
+        us = clock_hz // 1_000_000
+        self.chip = chip
+        chip.stop()
+        threads, modes = [], {}
+        if station is not None:
+            chip.load(station, threads=(0,))
+            chip.configure(thread=0, set_base=0, set_count=2, threshold=16, out_msb_first=True, clkdiv=us)
+            threads.append(0)
+            modes.update({0: pe.PUSH_PULL, 1: pe.PUSH_PULL})
+        if decoder is not None:
+            chip.load(decoder, threads=(1,))
+            chip.configure(thread=1, start=RAILCOM_DECODER_START, set_base=3, set_count=2, threshold=8,
+                           in_msb_first=True, timeout_vector=RAILCOM_DECODER_VECTOR, timeout=77,
+                           clkdiv=us, auto=8)  # the CRC register follows IN
+            for k, (p, i) in enumerate(((0x80, 0), (0, 0))):  # an 8-bit rotation: the exclusive or
+                chip.write(pe.CRC_POLY + pe.BANK + k, p)  # thread 1's bank, its pair just selected
+                chip.write(pe.CRC_INIT + pe.BANK + k, i)
+            threads.append(1)
+            modes.update({3: pe.PUSH_PULL, 4: pe.PUSH_PULL})
+        if sender is not None:
+            chip.load(sender, threads=(2,))
+            chip.configure(thread=2, out_base=2, out_count=1, set_base=2, set_count=1, threshold=16,
+                           timeout_vector=RAILCOM_SENDER_IDLE, timeout=0, clkdiv=us, auto=1)
+            threads.append(2)
+            modes[2] = pe.PUSH_PULL
+        if detector is not None:
+            chip.load(detector, threads=(3,))
+            chip.configure(thread=3, in_base=2, threshold=16, timeout_vector=RAILCOM_DETECTOR_VECTOR,
+                           timeout=38, clkdiv=us // 4, auto=2)
+            threads.append(3)
+        if not threads:
+            raise ValueError("one thread at least")
+        chip.run(threads=tuple(threads))
+        chip.set_pin_modes(modes)
+        if decoder is not None:
+            chip.push(self.decoder_word(address), thread=1)
+        if sender is not None:
+            for w in self.address_words(address):
+                chip.push(w, thread=2)
+
+    @staticmethod
+    def code(value):
+        """The 4-of-8 code of a 6-bit value."""
+        if not 0 <= value < 64:
+            raise ValueError("a code carries 6 bits")
+        return RAILCOM_CODE[value]
+
+    @staticmethod
+    def decode(byte):
+        """A received code's 6-bit value, "ACK", "NAK", or None if it is
+        not a code (0: not sent)."""
+        if byte in (0x0F, 0xF0):
+            return "ACK"
+        if byte == 0x3C:
+            return "NAK"
+        return RAILCOM_CODE.index(byte) if byte in RAILCOM_CODE else None
+
+    @classmethod
+    def datagram(cls, ident, data):
+        """A 12-bit datagram: a 4-bit ID and 8 bits of data, two codes."""
+        if not 0 <= ident < 16 or not 0 <= data < 256:
+            raise ValueError("an ID is 4 bits and the data 8")
+        return [cls.code((ident << 2) | (data >> 6)), cls.code(data & 0x3F)]
+
+    @classmethod
+    def datagrams(cls, codes):
+        """Codes read as 12-bit datagrams (ID, data), and "ACK" or "NAK";
+        None for a code that is not one, or a datagram cut short."""
+        out, values = [], [cls.decode(b) for b in codes]
+        k = 0
+        while k < len(values):
+            v = values[k]
+            if isinstance(v, str):
+                out.append(v)
+                k += 1
+            elif v is None or k + 1 >= len(values) or not isinstance(values[k + 1], int):
+                out.append(None)
+                k += 1
+            else:
+                out.append((v >> 2, ((v & 3) << 6) | values[k + 1]))
+                k += 2
+        return out
+
+    @staticmethod
+    def _pack(codes):
+        return [codes[k] | (codes[k + 1] << 8) for k in range(0, len(codes), 2)]
+
+    @staticmethod
+    def decoder_word(address):
+        """The decoder's address as a packet starts with it: a short address
+        (1 to 127), or 0xC0 or its high bits, then its low byte."""
+        if not 1 <= address <= 10239:
+            raise ValueError("a locomotive address is 1 to 10239")
+        return address if address < 128 else ((0xC0 | (address >> 8)) << 8) | (address & 0xFF)
+
+    @classmethod
+    def address_words(cls, address):
+        """Channel 1's two datagrams, ADR1 and ADR2 (RCN-217 table 11)."""
+        if not 1 <= address <= 10239:
+            raise ValueError("a locomotive address is 1 to 10239")
+        high, low = (0, address) if address < 128 else (0x80 | (address >> 8), address & 0xFF)
+        return cls._pack(cls.datagram(1, high) + cls.datagram(2, low))
+
+    @classmethod
+    def answer_words(cls, codes):
+        """An answer's three words: up to six codes, filled up with ACK."""
+        if not 1 <= len(codes) <= 6 or not all(0 <= c <= 255 for c in codes):
+            raise ValueError("an answer is 1 to 6 codes")
+        return cls._pack(list(codes) + [cls.ACK] * (6 - len(codes)))
+
+    def answer(self, codes):
+        """The answer to the next packet to the decoder's own address."""
+        for w in self.answer_words(codes):
+            self.chip.push(w, thread=2)
+
+    @staticmethod
+    def pom_read(address, cv):
+        """A POM (operations mode) read of a CV (1 to 1024) for a
+        locomotive: RCN-214's verify byte, which the decoder answers in
+        channel 2 with ID 0 and the CV's value."""
+        if not 1 <= cv <= 1024 or not 1 <= address <= 10239:
+            raise ValueError("a CV is 1 to 1024, an address 1 to 10239")
+        head = [address] if address < 128 else [0xC0 | (address >> 8), address & 0xFF]
+        return head + [0xE4 | ((cv - 1) >> 8), (cv - 1) & 0xFF, 0]
+
+    def send(self, packets):
+        """Send DCC packets, each a list of bytes (see Dcc)."""
+        for p in packets:
+            for w in Dcc.words(p):
+                self.chip.push(w)
+
+    def waiting(self):
+        """Whether a cutout's words are waiting."""
+        return self.chip.status(3)["rx_level"] >= 4
+
+    def cutout(self):
+        """The next cutout as the detector read it: channel 1's codes and
+        channel 2's, those not sent left out. Waits for it."""
+        words = [self.chip.pop(thread=3) for _ in range(4)]
+        codes = [(w >> s) & 0xFF for w in words for s in (0, 8)]
+        return [c for c in codes[:2] if c], [c for c in codes[2:] if c]

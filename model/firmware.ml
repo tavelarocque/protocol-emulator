@@ -7750,6 +7750,566 @@ let iebus_slave_config ~clkdiv =
   }
 ;;
 
+(* RailCom (RCN-217), DCC's way back: after every packet the command
+   station cuts the power for about 450 us (the cutout) and the decoders
+   in the locomotives answer in it, as bytes at 250 kbit/s that detectors
+   on the track pick up. The four threads are the whole system: thread 0
+   a command station that makes the cutout, threads 1 and 2 a locomotive
+   decoder that answers in it, thread 3 a detector. On a layout they are
+   three devices; here each thread uses only its own pins, so any of them
+   can be used alone.
+
+   Times are from the end bit's last edge (time 0). The station drives
+   the track on to 26..32 us (TCS), then both rails low, not driven, to
+   454..488 us (TCE), then the next preamble. In the cutout, channel 1,
+   80 to 177 us, holds two bytes and channel 2, 193 to 454 us, up to six.
+   Each byte is a start bit (0), eight bits least significant first and
+   a stop bit (1), on a line idle at 1, and is one of the 4-of-8 codes of
+   table 2: 64 for six bits each, ACK (0x0F, 0xF0) and NAK (0x3C). A 12-bit
+   datagram is two of them: a 4-bit ID and 8 bits of data.
+
+   A locomotive decoder answers after every good packet to any locomotive
+   (a short address, 1 to 127, or a long one, first byte 0xC0 to 0xE7),
+   in channel 1, with its own address: ADR1 (ID 1) and ADR2 (ID 2) by
+   turns (table 11), so that a detector learns which locomotive is on its
+   section. After a good packet to its own address it answers in channel
+   2 too, with what its host gives (a POM read, say) or else an ACK. After
+   anything else (the idle packet, the broadcast address, an accessory, a
+   bad checksum, fewer than three bytes) it says nothing.
+
+   [railcom_station] (thread 0) is [dcc] with the cutout: after each
+   packet's end bit it holds P on to 29 us, drives both rails low to 471
+   us, then sends 14 preamble ones (RCN-217 2.4 asks for 12 after a
+   cutout); 17 before the first packet. Its pins, config and host protocol
+   are [dcc]'s.
+
+   [railcom_decoder] (thread 1) reads the track as a decoder does: each
+   bit from P's rise, a 1 if P falls within 78 us (the wait's timeout),
+   else a 0. It needs ten preamble ones, then takes the bytes into the ISR
+   (8-bit threshold, most significant first) and their exclusive or into
+   the CRC register (polynomial 0x80 and CRC_IN: an 8-bit rotation, 0 at
+   the end of a good packet). Its state is the page: page 0 the preamble,
+   page 3 the first byte (and a long address's second), page 1 a packet to
+   another locomotive, page 2 one to its own address. Page 3 sorts the
+   first byte by its bits, as RCN-211 table 1 does, and compares the
+   address with Y, which holds the decoder's own. The OSR counts the
+   bytes still needed for a whole packet. Every page has its timeout
+   vector's jump at the same place, so one vector serves all four. At
+   the end bit of a good packet it raises P3 (another locomotive's) or P3
+   and P4 (its own) at time 0, until the next bit.
+
+   [railcom_sender] (thread 2) answers on the RailCom line, P2: at P3's
+   rise it waits to 84 us and sends channel 1's datagram, then swaps it
+   for the other; if P4 is up, it waits to 198 us and sends channel 2:
+   three words from its TX FIFO if the host has given an answer, an ACK
+   if not. Every bit is 4 ticks of 1 us. The 4-of-8 coding is the host's:
+   with no table lookup the chip would need a tree of compares for 64
+   codes, more words than the thread has.
+
+   [railcom_detector] (thread 3) finds the cutout as P falling with N
+   low, then reads the RailCom line as a UART, each bit at its middle, in
+   ticks of 0.25 us: two bytes in channel 1, while up to 90 us of waiting
+   last (from TCS, so to about 119 us when nothing comes), then six in
+   channel 2, while up to 320 us of waiting last. A byte not sent is 0.
+   It pushes four words a cutout: channel 1's two bytes, channel 2's six,
+   two to a word, the first in the low byte. The codes stay as they are;
+   the host decodes them.
+
+   Pins: P0 = P, P1 = N (the station drives them; the decoder and the
+   detector read them, through a track interface such as an
+   optocoupler); P2 = the RailCom line, idle high (the sender drives it,
+   to a current source onto the track; the detector reads it, from a
+   RailCom detector's comparator); P3, P4 = the decoder's signals to the
+   sender. Configs: [railcom_station_config] ([dcc_config]),
+   [railcom_decoder_config] (set_base 3, set_count 2; CRC as above;
+   timeout 77 to [railcom_decoder_vector]), [railcom_sender_config]
+   (out_base 2, set_base 2, threshold 16, autopull; timeout 0 to
+   [railcom_sender_idle]: no answer wanted, back to idle),
+   [railcom_detector_config] (in_base 2, threshold 16, autopush; timeout
+   38 to [railcom_detector_vector]). Ticks: 1 us for the station, the
+   decoder and the sender (CLKDIV 40 at 40 MHz), 0.25 us for the detector
+   (CLKDIV 10).
+
+   Host protocol. Thread 0: [dcc_words]. Thread 1: one word, the decoder's
+   address as a packet starts with it ([railcom_decoder_word]: the short
+   address, or 0xC0 or its high bits in bits 15-8 and its low byte).
+   Thread 2: first channel 1's two datagrams, ADR1 and ADR2
+   ([railcom_sender_words]); then each answer in channel 2 as three words,
+   six codes filled up with ACK, as RCN-217 section 3 allows
+   ([railcom_answer_words], [railcom_datagram12]). An answer goes with the
+   next packet to the decoder's own address. Thread 3: four words after
+   every cutout, which the host takes before the next (cutouts are 5 ms
+   apart at least).
+
+   Limits: the decoder answers but does not hand the packets to its host
+   (a decoder that acts on them would need a fifth thread); the
+   detector's channel windows count only its waiting, not the bytes it
+   reads, and it waits for each stop bit without a timeout, so a line
+   held low stops it until the line rises. *)
+let railcom_station =
+  {|
+start:  set y, 16               ; 17 ones before the first packet
+        jmp pre
+bdone:  jmp !isrf bdd           ; -8: a byte has gone; was it the checksum?
+        set y, 13 [3]           ; -7..-4: yes: after the cutout, 14 preamble ones
+        set page, 1 [1]         ; -3..-2
+        jmp endb                ; -1: the end bit, then the cutout
+.page 0
+bdd:    mov x, isr              ; -7: bit 0 is set once the last byte is in
+        set y, 1                ; -6
+        and x, y                ; -5
+        jmp !x bdm [2]          ; -4..-2
+        jmp sbc                 ; -1: a start bit, then the checksum
+bdm:    jmp sbd                 ; -1: a start bit, then the next byte
+pre:    set pins, 1 [14]        ; a 1 of the preamble: 0..14
+        set x, 6                ; 15
+p1:     jmp x-- p1 [5]          ; 16..57
+        set pins, 2 [14]        ; s0..14
+        set x, 5                ; s15
+p2:     jmp x-- p2 [5]          ; s16..51
+        jmp y-- prg [4]         ; s52..56
+        jmp sbd                 ; s57: the first byte's start bit
+prg:    jmp pre                 ; s57
+sbc:    set pins, 1             ; the start bit before the checksum: 0
+        mov osr, isr            ; 1: the checksum, in the high byte
+        mov isr, null           ; 2
+        in null, 16             ; 3: a full ISR marks the checksum byte
+        set y, 7                ; 4: eight bits
+        set x, 30               ; 5
+c1:     jmp x-- c1 [2]          ; 6..98
+        jmp sb2                 ; 99
+sbd:    set pins, 1             ; the start bit before a byte: 0
+        pull                    ; 1: the byte in bits 15-8, bit 0 set if it is the last
+        mov x, osr              ; 2
+        mov y, isr              ; 3
+        xor y, x                ; 4: the checksum, in the high byte
+        mov isr, y              ; 5
+        set y, 7                ; 6: eight bits
+        set x, 22               ; 7
+d1:     jmp x-- d1 [3]          ; 8..99
+sb2:    set pins, 2 [14]        ; s0..14
+        set x, 26               ; s15
+d2:     jmp x-- d2 [2]          ; s16..96
+        jmp nxt                 ; s97
+nxt:    out x, 1                ; -2: the next bit, most significant first
+        jmp !x zero             ; -1
+one:    set pins, 1 [14]        ; 0..14
+        set x, 6                ; 15
+o1:     jmp x-- o1 [5]          ; 16..57
+        set pins, 2 [14]        ; s0..14
+        set x, 4                ; s15
+o2:     jmp x-- o2 [5]          ; s16..45
+        jmp y-- ogo [2]         ; s46..48
+        jmp bdone               ; s49: bdone at s50
+ogo:    nop [5]                 ; s49..54
+        jmp nxt                 ; s55
+zero:   set pins, 1 [14]        ; 0..14
+        set x, 13               ; 15
+z1:     jmp x-- z1 [5]          ; 16..99
+        set pins, 2 [14]        ; s0..14
+        set x, 11               ; s15
+z2:     jmp x-- z2 [5]          ; s16..87
+        jmp y-- zgo [2]         ; s88..90
+        jmp bdone               ; s91: bdone at s92
+zgo:    nop [5]                 ; s91..96
+        jmp nxt                 ; s97
+.align
+endb:   set pins, 1 [14]        ; the packet end bit: 0..14
+        set x, 6                ; 15
+e1:     jmp x-- e1 [5]          ; 16..57
+        set pins, 2 [14]        ; s0..14
+        set x, 6                ; s15
+e2:     jmp x-- e2 [5]          ; s16..57
+        set pins, 1 [15]        ; 0..15: the end bit's last edge, time 0
+        nop [12]                ; 16..28
+        set pins, 0 [15]        ; 29..44: the cutout, both rails low
+        set x, 25               ; 45
+cut:    jmp x-- cut [15]        ; 46..461
+        set page, 0 [7]         ; 462..469
+        jmp pre                 ; 470: the preamble again at 471
+|}
+;;
+
+let railcom_station_config = dcc_config
+
+let railcom_decoder =
+  {|
+bit:    wait 1 pin 0            ; a bit begins: P rises
+        set pins, 0             ; the signal to the sender ends (page 0)
+half:   wait 0 pin 0 timeout    ; P falls within 79 us: a 1; later: a 0
+        jmp one
+vec:    jmp zero                ; the timeout vector: this page's 0
+zero:   wait 0 pin 0            ; the 0's middle
+        jmp !x go               ; a 0 after ten ones: the packet's first start bit
+        set x, 10
+        jmp bit
+one:    jmp !x bit              ; the preamble: ten ones or more
+        jmp x-- bit
+go:     mov crc, null           ; the exclusive or of the bytes, from 0
+        mov isr, null
+        mov osr, null           ; the first byte to come
+        set page, 3
+        jmp bit3
+.page 0
+start:  pull                    ; the address
+        mov y, osr
+        set x, 10
+        jmp bit
+.align
+bit1:   wait 1 pin 0
+        set pins, 0
+half1:  wait 0 pin 0 timeout
+        jmp one1
+vec1:   jmp zero1
+zero1:  wait 0 pin 0
+        jmp !isrf d01
+        mov isr, isr            ; a start bit: another byte
+        jmp !osre n1            ; counted in the OSR, a quarter each
+        jmp bit1
+n1:     out null, 4
+        jmp bit1
+d01:    in null, 1
+        jmp bit1
+one1:   jmp !isrf d11           ; a data bit
+        jmp !osre drop1         ; the end bit: too few bytes?
+        mov x, crc              ; was the packet whole?
+        jmp !x good1
+        jmp drop1
+d11:    set x, 1
+        in x, 1
+        jmp bit1
+good1:  wait 1 pin 0            ; the end bit's last edge: time 0
+        set pins, 1             ; channel 1
+        set x, 10
+        set page, 0
+        jmp half
+drop1:  set x, 10
+        set page, 0
+        jmp bit
+.align
+bit2:   wait 1 pin 0
+        set pins, 0
+half2:  wait 0 pin 0 timeout
+        jmp one2
+vec2:   jmp zero2
+zero2:  wait 0 pin 0
+        jmp !isrf d02
+        mov isr, isr
+        jmp !osre n2
+        jmp bit2
+n2:     out null, 4
+        jmp bit2
+d02:    in null, 1
+        jmp bit2
+one2:   jmp !isrf d12
+        jmp !osre drop2
+        mov x, crc
+        jmp !x good2
+        jmp drop2
+d12:    set x, 1
+        in x, 1
+        jmp bit2
+good2:  wait 1 pin 0
+        set pins, 3             ; channels 1 and 2
+        set x, 10
+        set page, 0
+        jmp half
+drop2:  set x, 10
+        set page, 0
+        jmp bit
+.align
+bit3:   wait 1 pin 0
+        set pins, 0
+half3:  wait 0 pin 0 timeout
+        jmp one3
+vec3:   jmp zero3
+zero3:  wait 0 pin 0
+        jmp !isrf d03
+        mov isr, isr            ; keep the first byte, for a long address
+        jmp bit3
+d03:    in null, 1
+        jmp !isrf bit3
+        jmp byte3
+one3:   jmp !isrf d13
+        jmp drop3               ; the end bit after one or two bytes: too short
+d13:    set x, 1
+        in x, 1
+        jmp !isrf bit3
+byte3:  mov x, osr
+        jmp !x first
+        out null, 4             ; a long address: one more byte at least
+        mov x, isr              ; its two bytes
+        jmp x!=y other
+        jmp mine
+first:  mov osr, isr
+        out null, 7
+        out x, 1                ; bit 7
+        jmp !x short
+        mov osr, isr
+        out null, 6
+        out x, 1                ; bit 6
+        jmp !x drop3            ; 10xxxxxx: an accessory decoder's
+        mov osr, isr
+        out null, 3
+        out x, 3                ; bits 5-3
+        mov osr, x
+        out x, 2                ; bits 4-3
+        jmp !x long             ; 0xC0-0xC7, 0xE0-0xE7
+        out x, 1                ; bit 5
+        jmp !x long             ; 0xC8-0xDF
+        jmp drop3               ; 0xE8-0xFF: reserved, and the idle packet
+long:   set x, 1
+        mov osr, x              ; the second byte to come
+        jmp bit3
+short:  mov osr, null            ; a short address: two more bytes at least
+        mov x, isr
+        jmp !x drop3            ; the broadcast address
+        jmp x!=y other
+mine:   set page, 2
+        jmp bit2
+other:  set page, 1
+        jmp bit1
+drop3:  set x, 10
+        set page, 0
+        jmp bit
+|}
+;;
+
+let railcom_sender =
+  {|
+start:  set pins, 1             ; the line idle
+        pull                    ; channel 1's datagrams, coded
+        mov y, osr
+        pull
+        mov isr, osr
+        mov osr, null
+idle:   wait 0 pin 3
+        wait 1 pin 3            ; a packet to a locomotive has ended
+        set x, 18 [2]
+dly:    jmp x-- dly [3]
+        mov osr, y              ; channel 1: this time's datagram
+        set pins, 0 [2]         ; a start bit
+        set x, 6
+a1:     out pins, 1 [2]
+        jmp x-- a1
+        out pins, 1 [3]
+        set pins, 1 [3]         ; the stop bit
+        set pins, 0 [2]
+        set x, 6
+a2:     out pins, 1 [2]
+        jmp x-- a2
+        mov pins, osr [3]       ; the 16th bit, not emptying the OSR
+        set pins, 1             ; the stop bit
+        mov x, isr              ; the other datagram next time
+        mov isr, y
+        mov y, x
+        wait 1 pin 4 timeout    ; addressed to this decoder? if not, idle
+        set x, 5 [3]
+dly2:   jmp x-- dly2 [3]
+        mov osr, null
+        out null, 16            ; the OSR empty: autopull takes an answer if there is one
+        jmp !osre ans
+        set x, 15               ; none: an ACK
+        mov osr, x
+        set pins, 0 [2]
+        set x, 6
+k1:     out pins, 1 [2]
+        jmp x-- k1
+        out pins, 1 [3]
+        set pins, 1
+        jmp idle
+ans:    set page, 1
+        jmp w1
+.align
+w1:     set pins, 0 [2]
+        set x, 6
+b1:     out pins, 1 [2]
+        jmp x-- b1
+        out pins, 1 [3]
+        set pins, 1 [3]
+        set pins, 0 [2]
+        set x, 6
+b2:     out pins, 1 [2]
+        jmp x-- b2
+        out pins, 1 [3]         ; the 16th bit: the OSR refills
+        set pins, 1 [2]
+        jmp !osre w2
+        jmp done
+w2:     set pins, 0 [2]
+        set x, 6
+b3:     out pins, 1 [2]
+        jmp x-- b3
+        out pins, 1 [3]
+        set pins, 1 [3]
+        set pins, 0 [2]
+        set x, 6
+b4:     out pins, 1 [2]
+        jmp x-- b4
+        out pins, 1 [3]
+        set pins, 1 [2]
+        jmp !osre w3
+        jmp done
+w3:     set pins, 0 [2]
+        set x, 6
+b5:     out pins, 1 [2]
+        jmp x-- b5
+        out pins, 1 [3]
+        set pins, 1 [3]
+        set pins, 0 [2]
+        set x, 6
+b6:     out pins, 1 [2]
+        jmp x-- b6
+        mov pins, osr [3]       ; the last bit, not emptying the OSR
+        set pins, 1
+done:   set page, 0
+        jmp idle
+|}
+;;
+
+let railcom_detector =
+  {|
+hunt:   wait 1 pin 0
+        wait 0 pin 0            ; P falls: the middle of a bit, or the cutout
+        mov x, pins
+        set y, 2
+        and x, y
+        jmp !x cut              ; N low too: the cutout
+        jmp hunt
+cut:    set x, 8                ; channel 1: 9 tries of 10 us
+        set y, 1                ; two bytes
+        set page, 1
+        jmp poll
+.align
+poll:   wait 0 pin 2 timeout    ; a start bit
+        mov osr, null [15]      ; d+1..16: eight bits to count
+        nop [6]                 ; d+17..23
+bit:    in pins, 1 [13]         ; d+24: the middle of each bit
+        out null, 2
+        jmp !osre bit
+        wait 1 pin 2            ; the stop bit
+        jmp y-- poll
+        jmp next
+vec:    jmp x-- poll            ; the timeout vector: the channel's time goes on
+over:   in null, 8              ; its time is over: the bytes not sent are 0
+        jmp y-- over
+next:   set x, 31               ; channel 2: 32 tries
+        set y, 5                ; six bytes
+        set page, 2
+        jmp poll2
+.align
+poll2:  wait 0 pin 2 timeout
+        mov osr, null [15]
+        nop [6]
+bit2:   in pins, 1 [13]
+        out null, 2
+        jmp !osre bit2
+        wait 1 pin 2
+        jmp y-- poll2
+        jmp next2
+vec2:   jmp x-- poll2
+over2:  in null, 8
+        jmp y-- over2
+next2:  set page, 0
+        jmp hunt
+|}
+;;
+
+let railcom_decoder_vector = Asm.label railcom_decoder "vec"
+let railcom_decoder_start = Asm.label railcom_decoder "start"
+let railcom_sender_idle = Asm.label railcom_sender "idle"
+let railcom_detector_vector = Asm.label railcom_detector "vec"
+
+let railcom_decoder_config ~clkdiv =
+  { Isa.Thread_config.default with
+    start = railcom_decoder_start
+  ; set_base = 3
+  ; set_count = 2
+  ; threshold = 8
+  ; in_msb_first = true
+  ; crc_poly = 0x80
+  ; crc_init = 0
+  ; crc_in = true
+  ; timeout = 77
+  ; timeout_vector = railcom_decoder_vector
+  ; clkdiv
+  }
+;;
+
+let railcom_sender_config ~clkdiv =
+  { Isa.Thread_config.default with
+    out_base = 2
+  ; out_count = 1
+  ; set_base = 2
+  ; set_count = 1
+  ; threshold = 16
+  ; autopull = true
+  ; timeout = 0
+  ; timeout_vector = railcom_sender_idle
+  ; clkdiv
+  }
+;;
+
+let railcom_detector_config ~clkdiv =
+  { Isa.Thread_config.default with
+    in_base = 2
+  ; threshold = 16
+  ; autopush = true
+  ; timeout = 38
+  ; timeout_vector = railcom_detector_vector
+  ; clkdiv
+  }
+;;
+
+(* RCN-217 table 2: the 4-of-8 code of each 6-bit value, and the ACK and
+   NAK codes. *)
+let railcom_code =
+  [| 0xAC; 0xAA; 0xA9; 0xA5; 0xA3; 0xA6; 0x9C; 0x9A; 0x99; 0x95; 0x93; 0x96; 0x8E; 0x8D; 0x8B; 0xB1
+   ; 0xB2; 0xB4; 0xB8; 0x74; 0x72; 0x6C; 0x6A; 0x69; 0x65; 0x63; 0x66; 0x5C; 0x5A; 0x59; 0x55; 0x53
+   ; 0x56; 0x4E; 0x4D; 0x4B; 0x47; 0x71; 0xE8; 0xE4; 0xE2; 0xD1; 0xC9; 0xC5; 0xD8; 0xD4; 0xD2; 0xCA
+   ; 0xC6; 0xCC; 0x78; 0x17; 0x1B; 0x1D; 0x1E; 0x2E; 0x36; 0x3A; 0x27; 0x2B; 0x2D; 0x35; 0x39; 0x33
+  |]
+;;
+
+let railcom_ack = 0x0F
+let railcom_nak = 0x3C
+
+(* A 12-bit datagram, coded: the identifier and 8 bits of data. *)
+let railcom_datagram12 ~id data =
+  assert (id >= 0 && id < 16 && data >= 0 && data < 256);
+  [ railcom_code.((id lsl 2) lor (data lsr 6)); railcom_code.(data land 0x3F) ]
+;;
+
+(* Coded bytes two to a word, the first in the low byte. *)
+let railcom_pack bytes =
+  let rec go = function
+    | [] -> []
+    | [ a ] -> [ a ]
+    | a :: b :: rest -> (a lor (b lsl 8)) :: go rest
+  in
+  go bytes
+;;
+
+(* The sender's first two words: channel 1's datagrams for [address]
+   (RCN-217 table 11), app:adr_high (ID 1) and app:adr_low (ID 2). *)
+let railcom_sender_words address =
+  assert (address >= 1 && address <= 10239);
+  let high, low = if address < 128 then 0, address else 0x80 lor (address lsr 8), address land 0xFF in
+  railcom_pack (railcom_datagram12 ~id:1 high @ railcom_datagram12 ~id:2 low)
+;;
+
+(* An answer in channel 2: up to six coded bytes, filled up with ACKs. *)
+let railcom_answer_words bytes =
+  assert (List.length bytes <= 6);
+  railcom_pack (bytes @ List.init (6 - List.length bytes) ~f:(fun _ -> railcom_ack))
+;;
+
+(* The decoder's address word: the address as it is in a packet, one
+   byte for 1 to 127, two for 128 to 10239. *)
+let railcom_decoder_word address =
+  assert (address >= 1 && address <= 10239);
+  if address < 128 then address else ((0xC0 lor (address lsr 8)) lsl 8) lor (address land 0xFF)
+;;
+
 (* FrSky PXX1: two chained threads, zero host CRC work.
    Thread 0 (pxx1_crc, clkdiv=0, out_msb_first=false, in_msb_first=true,
    threshold=16, crc_poly=0x8408, crc_init=0, CHAIN=1) forwards each payload
@@ -7930,6 +8490,10 @@ let all =
   ; "joybus_controller", joybus_controller
   ; "iebus_master", iebus_master
   ; "iebus_slave", iebus_slave
+  ; "railcom_station", railcom_station
+  ; "railcom_decoder", railcom_decoder
+  ; "railcom_sender", railcom_sender
+  ; "railcom_detector", railcom_detector
   ; "rc6_tx", rc6_tx
   ; "em4100_tx", em4100_tx
   ; "qi_tx", qi_tx
