@@ -103,8 +103,8 @@
                 polynomial, low power first
      bank + 0x23, 0x24  CRC_INIT, low and high half: what it starts from
    Configuration registers read back what was written; unmapped addresses
-   read 0. Pin conflicts: if two threads write a pin in the same cycle,
-   the higher-numbered thread wins. *)
+   read 0. Pin conflicts: if several threads write a pin in the same cycle,
+   the highest-numbered thread wins. *)
 
 open! Core
 open! Hardcaml
@@ -182,7 +182,7 @@ let bit s i = select s i i
 module Mutation = struct
   type t =
     | Miso_shifts_early (* MISO moves on the falling edge before the first data bit *)
-    | Load_writes_both (* a program write goes to both memories whatever LOAD says *)
+    | Load_writes_both (* a program write goes to all four memories whatever LOAD says *)
   [@@deriving sexp_of, enumerate, equal]
 end
 

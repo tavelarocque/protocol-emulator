@@ -212,12 +212,12 @@ in the page, also one file with no network access
 ![Block diagram: host, SPI port and registers, four threads each with its own program memory in SRAM and its own FIFOs, the packet buffer in a fifth SRAM, and the 8 protocol pins with the bit sampler](docs/img/architecture.svg)
 
 [`docs/chip.html`](docs/chip.html) is a laid-out chip in 3D: every one of
-the 90,657 cells of the v2.4 layout where the tools placed it (15,588
-standard cells of logic and v2.4's three SRAM macros, two program memories
-and the packet buffer; the rest are the fill and decoupling cells that
-pack the empty rows; v2.5's four threads have five macros), coloured by its block,
-with the reference model running real firmware in the page and lighting
-the flip-flops that hold a 1. It is one self-contained file
+the 92,058 cells of the v2.5 layout where the tools placed it (29,589
+standard cells of logic and five SRAM macros, a program memory for each of
+the four threads and the packet buffer; the rest are the fill and
+decoupling cells that pack the empty rows), coloured by its block, with
+the reference model running real firmware on two of the four threads in
+the page and lighting the flip-flops that hold a 1. It is one self-contained file
 with no network access: download it and open it in a browser, or
 [view it here](https://htmlpreview.github.io/?https://github.com/tavelarocque/protocol-emulator/blob/main/docs/chip.html).
 

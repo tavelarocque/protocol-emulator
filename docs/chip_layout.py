@@ -18,12 +18,16 @@ are stored in steps of 30 nm, so the 8x4 die fits in 16 bits.
 Each cell gets a block, for colour:
   - flip-flops by the name of the register they hold, which is the name of
     the net their Q output drives (Hardcaml's names survive synthesis):
-    host_* and cfg_* the SPI port and registers, t0_* and t1_* the threads,
-    their tx/rx_mem, rd and wr the FIFOs, pins_sync* the synchronisers,
-    smp_* the bit sampler, buf_* and cap_* the packet buffer and capture;
-  - the two 256-word SRAM macros are the program memory, the 1024-word one
-    the packet buffer; cells on the uio pins' nets are the pin logic, on
-    ui_in[0..2] and uo_out[0..6] the SPI port, on uo_out[7] the buffer;
+    host_* and cfg_* the SPI port and registers (cfg_t2_* and cfg_t3_*
+    included: the PAIR register points the host's two register banks at
+    threads 2 and 3), t0_* to t3_* the four threads, their tx/rx_mem, rd
+    and wr the FIFOs, pins_sync* the synchronisers, smp_* the bit sampler,
+    buf_* and cap_* the packet buffer and the pin capture;
+  - the four 256-word SRAM macros (sram0 to sram3, one per thread) are the
+    program memory, the 1024-word one (sram_buf) the packet buffer; cells
+    on the uio pins' nets are the pin logic, on ui_in[0..2] and
+    uo_out[0..6] the SPI port, on uo_out[7] the capture's done flag, which
+    is the buffer's;
   - the clock tree by instance name (clkbuf*, clkload*); decap, fill and
     antenna cells are filler;
   - every other cell, anonymous flip-flops included, takes the block of the
@@ -41,8 +45,9 @@ import sys
 
 STEP = 30  # nm per stored unit
 LAYERS = ["Metal1", "Metal2", "Metal3", "Metal4", "Metal5", "TopMetal1", "TopMetal2"]
+# Appended to, never reordered: the page reads each cell's block as an index.
 BLOCKS = ["spi", "pmem", "t0", "t1", "fifo", "chain", "pins", "sync", "clock",
-          "filler", "other", "buffer", "sampler"]
+          "filler", "other", "buffer", "sampler", "t2", "t3"]
 ORIENT = {"N": 0, "S": 1, "FN": 2, "FS": 3, "E": 4, "W": 5, "FE": 6, "FW": 7}
 BIG_NET = 64
 
@@ -179,12 +184,11 @@ def main():
     def reg_block(r):
         if re.match(r"(host_|cfg_)", r):
             return "spi"
-        if re.match(r"t[01]_(tx|rx)_(mem_\d|rd|wr)$", r):
+        if re.match(r"t[0-3]_(tx|rx)_(mem_\d|rd|wr)$", r):
             return "fifo"
-        if r.startswith("t0_"):
-            return "t0"
-        if r.startswith("t1_"):
-            return "t1"
+        m = re.match(r"(t[0-3])_", r)
+        if m:
+            return m.group(1)
         if r.startswith("pins_sync"):
             return "sync"
         if r.startswith("smp_"):
@@ -197,6 +201,7 @@ def main():
         b = reg_block(r)
         for ci in cis:
             block[ci] = b
+    macros = {}
     for i, (name, typ, *_rest) in enumerate(comps):
         short = typ.replace("sg13cmos5l_", "")
         if re.match(r"(decap|fill|antenna)", short):
@@ -205,6 +210,7 @@ def main():
             block[i] = "clock"
         elif typ.startswith("RM_IHPSG13"):
             block[i] = "buffer" if "1024" in typ else "pmem"
+            macros[name.replace("u_protocol_emulator.", "")] = i
     for net, conns in net_pins.items():
         pin = [p for c, p in conns if c == "PIN"]
         if not pin:
@@ -270,14 +276,26 @@ def main():
         "counts": {"cells": n, "segs": m, "special": len(special)},
         "block_counts": dict(collections.Counter(block)),
         "regs": regs,
+        "macros": macros,
         "missing_sizes": missing,
         "layer_counts": layer_counts,
         "special": special,
     }
     layout = json.dumps({"meta": meta, "cells": pack(cb), "segs": pack(sb)}, separators=(",", ":"))
-    summary = (f"{n} cells ({sum(1 for b in block if b != 'filler')} not filler), {m} wire segments, "
+    # The counts the layout's metrics.json reports: standard cells are all
+    # but the fill and decap cells (antenna diodes count) and the macros.
+    shorts = [c[1].replace("sg13cmos5l_", "") for c in comps]
+    fill = sum(1 for s in shorts if re.match(r"(decap|fill)", s))
+    nmac = sum(1 for c in comps if c[1].startswith("RM_IHPSG13"))
+    kinds = collections.Counter(
+        "flop" if s.startswith("dfrbpq") else "delay" if s.startswith("dlygate") else
+        "antenna" if s.startswith("antenna") else "fill" if re.match(r"(decap|fill)", s) else
+        "macro" if s.startswith("RM_IHPSG13") else "other" for s in shorts)
+    other = collections.Counter(shorts[i] for i, b in enumerate(block) if b == "other")
+    summary = (f"{n} cells: {n - fill - nmac} standard cells, {nmac} macros {sorted(macros)}, {fill} fill and decap; "
+               f"kinds {dict(sorted(kinds.items()))}; {m} wire segments, "
                f"{len(special)} power shapes, {len(pins)} pins, {len(regs)} registers, "
-               f"blocks {dict(sorted(collections.Counter(block).items()))}, missing sizes {missing}")
+               f"blocks {dict(sorted(collections.Counter(block).items()))}, unassigned {dict(other)}, missing sizes {missing}")
     print(summary, file=sys.stderr)
     if args.splice:
         page = open(args.splice).read()
