@@ -98,15 +98,17 @@ in memory. A third, `host/extra_protocols.py`, has the drivers for step
 and direction, AM2302 / DHT22 and DHT11 sensors, TDM audio, the TLC5620
 DAC, and Qi packets, EM4100 tags and Morse as levels the driver works out;
 `host/coded_protocols.py` has RC-6, EM4100, Qi and Morse with the frames
-made on the chip. The protocols added after them
+made on the chip, and FDX-B. The protocols added after them
 have a file each, named for their group: `host/i2c2_protocols.py` (LTC2607,
-MCP23017, SBUS), `motion_protocols.py` (DShot, XY2-100, a caliper's port),
-`i3c_protocols.py`, `auto_protocols.py` (SENT, J1850 VPW),
-`misc_protocols.py` (Sony SIRC, SLE 4442, TI SDQ, FrSky PXX1) and `link_protocols.py`
-(compact JTAG, PJON over PJDL, LFAST with SIPI), `aero_protocols.py`
+MCP23017, SBUS, SVI2), `motion_protocols.py` (DShot, XY2-100, a caliper's
+port, BiSS-C), `i3c_protocols.py`, `auto_protocols.py` (SENT, J1850 VPW,
+IEBus), `misc_protocols.py` (Sony SIRC, SLE 4442, TI SDQ, FrSky PXX1,
+Joybus, the Kaseikyo, Denon and Sharp, LEGO Power Functions and RC-MM
+infrared transmitters, MFM) and `link_protocols.py` (compact JTAG, PJON
+over PJDL, LFAST with SIPI, ADB, TI HDQ), `aero_protocols.py`
 (MIL-STD-1553B, ARINC 429, SpaceWire), `card_protocols.py` (ISO 7816
 card reader, TPM 2.0 over SPI) and `rail_protocols.py` (KNX TP1, MVB,
-SMPTE timecode). Each needs
+SMPTE timecode, DCC, OpenTherm, RailCom). Each needs
 `protocol_emulator.py` alone.
 
 With the demo board's microcontroller as SPI host: load a firmware image (for

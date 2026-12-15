@@ -69,8 +69,8 @@ them, so they cannot drift.
 | [`adb_keyboard.s`](adb_keyboard.s) | Apple Desktop Bus keyboard, with the thread that says a reply is waiting | 61 |
 | [`joybus_console.s`](joybus_console.s), [`joybus_controller.s`](joybus_controller.s) | Joybus console and GameCube controller, on one wire | 33 + 87 |
 | [`iebus_master.s`](iebus_master.s), [`iebus_slave.s`](iebus_slave.s) | IEBus master and a unit on the same bus | 57 + 72 |
-| [`railcom_station.s`](railcom_station.s), [`railcom_decoder.s`](railcom_decoder.s), [`railcom_sender.s`](railcom_sender.s), [`railcom_detector.s`](railcom_detector.s) | RailCom: a command station with the cutout, a locomotive decoder that answers in it, and a detector, on four threads | 77 + 246 + 106 + 142 |
-| [`kaseikyo_tx.s`](kaseikyo_tx.s) | Kaseikyo (Panasonic) infrared transmitter, parity and check byte made on the chip | 112 |
+| [`railcom_station.s`](railcom_station.s), [`railcom_decoder.s`](railcom_decoder.s), [`railcom_sender.s`](railcom_sender.s), [`railcom_detector.s`](railcom_detector.s) | RailCom: a command station with the cutout, a locomotive decoder that answers in it, and a detector, on four threads | 77 + 134 + 85 + 41 |
+| [`kaseikyo_tx.s`](kaseikyo_tx.s) | Kaseikyo (Panasonic) infrared transmitter, parity and check byte made on the chip | 99 |
 | [`denon_tx.s`](denon_tx.s) | Denon and Sharp infrared transmitter, the inverted second frame made on the chip | 32 |
 | [`lego_pf.s`](lego_pf.s) | LEGO Power Functions IR remote, LRC and repeats made on the chip | 85 |
 | [`rc_mm.s`](rc_mm.s) | RC-MM infrared transmitter, 12, 24 and 32-bit frames | 78 |

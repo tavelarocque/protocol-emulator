@@ -182,7 +182,7 @@ from IEEE 802.3, and only the CRC-32 they check with is someone else's
 
 **On v2.3, with the hardware frozen again.** The RTL did not change from
 v2.3 until v2.4 added the bitwise ALU for FrSky PXX1 (only the layout's
-repair settings changed in between), and 64 of the 101 protocols came on
+repair settings changed in between), and 64 of the 116 protocols came on
 v2.3: 25 engines of their own, the four protocols framed by the driver on
 the infrared burst sender and the level stream sender, and 35 devices on
 engines the chip had. They came in groups, each judged
@@ -202,6 +202,16 @@ shows how far that goes: no instruction inverts a pin, so the firmware
 sends each bit's opposite. I3C showed a
 real limit (section 7). [`firmware.md`](firmware.md) describes every
 engine.
+
+**On v2.5, with no RTL change.** v2.5 changed the number of threads and
+nothing about how an instruction executes. Fifteen protocols then came
+with no RTL change, each with firmware of its own and each judged by a
+decoder this project did not write: DCC and RailCom (a model railway's
+track signal and the answers sent back in its cutout), OpenTherm, ADB,
+Joybus, IEBus, the Kaseikyo, Denon and Sharp, LEGO Power Functions and
+RC-MM infrared remotes, FDX-B, MFM, BiSS-C, TI HDQ and SVI2. In nine the
+chip is both ends of the link at once, and four (ADB, RailCom, FDX-B and
+SVI2) use three or four threads, more than v2.4 had.
 
 **The same test, run by someone else: the census.** Every protocol above
 was chosen by this project. The census in [`flex/`](../flex) takes the
@@ -234,7 +244,8 @@ with the repository's own tests, the rounds cover sigrok's and DSView's catalogu
 protocols in them that are decoded from pins and fit 8 pins, all 68 run,
 each judged by the catalogue's own decoder: `pxx1`, which failed in round
 2, runs on v2.4's bitwise ALU in the chip-level tests. `ir_irmp`, out of
-reach in round 2, now judges the RC-5 and SIRC firmware in chip-level tests,
+reach in round 2, now judges the RC-5, SIRC, Kaseikyo, Denon and Sharp,
+LEGO Power Functions and RC-MM firmware in chip-level tests,
 with the IRMP library built from sigrok's source
 ([`COVERAGE.md`](../flex/COVERAGE.md), recomputed in CI by
 [`coverage.py`](../flex/coverage.py)). The WS2812
@@ -461,7 +472,7 @@ with planted bugs. Section 5 lists the layers that found real ones.
 ### Planted bugs
 
 Every layer keeps its planted bugs in the repository as code, and the suite
-fails if any survives. There are 404 in all:
+fails if any survives. There are 628 in all:
 
 | Layer | Planted bugs | Where |
 |---|---:|---|
@@ -489,6 +500,7 @@ fails if any survives. There are 404 in all:
 | Step and direction, the DHT22 reader, the level stream sender, TDM audio and the TLC5620 writer (6, 9, 3, 6, 7) | 31 | `sim/test_stepper.ml`, `sim/test_dht.ml`, `sim/test_bitstream.ml`, `sim/test_tdm.ml`, `sim/test_tlc5620.ml` |
 | SBUS, DShot, XY2-100, a caliper's port, I3C, SENT, J1850 VPW, Sony SIRC, SLE 4442, cJTAG, PJDL and LFAST (12, 9, 12, 9, 11, 8, 7, 7, 8, 9, 10, 7) | 109 | `sim/test_sbus.ml`, `test_dshot.ml`, `test_xy2.ml`, `test_caliper.ml`, `test_i3c.ml`, `test_sent.ml`, `test_j1850.ml`, `test_sirc.ml`, `test_sle4442.ml`, `test_cjtag.ml`, `test_pjdl.ml`, `test_lfast.ml` |
 | MIL-STD-1553B, ARINC 429, SpaceWire, ISO 7816, KNX TP1, MVB and SMPTE timecode (17, 12, 12, 13, 10, 11, 9) | 84 | `sim/test_mil1553.ml`, `test_arinc429.ml`, `test_spacewire.ml`, `test_iso7816.ml`, `test_knx.ml`, `test_mvb.ml`, `test_ltc.ml` |
+| DCC, OpenTherm, ADB, Joybus, IEBus, RailCom, Kaseikyo, Denon and Sharp, LEGO Power Functions IR, RC-MM, FDX-B, MFM (3 of them in its thread's CRC and shift settings), BiSS-C, TI HDQ and SVI2 (9, 14, 18, 18, 14, 24, 10, 10, 12, 10, 15, 16, 16, 18, 20) | 224 | `sim/test_dcc.ml`, `test_opentherm.ml`, `test_adb.ml`, `test_joybus.ml`, `test_iebus.ml`, `test_railcom.ml`, `test_kaseikyo.ml`, `test_denon.ml`, `test_lego_pf.ml`, `test_rc_mm.ml`, `test_fdxb.ml`, `test_mfm.ml`, `test_bissc.ml`, `test_hdq.ml`, `test_svi2.ml` |
 | Ethernet firmware, one each way | 2 | `sim/test_ethernet.ml`, `sim/test_ethernet_rx.ml` |
 | gate netlist | 5 | `gl_equiv/check.py`: the RTL-to-netlist proof |
 | memory description, one for each size | 2 | `formal/sram_equiv.py`: the proofs against IHP's models |
@@ -500,7 +512,7 @@ count as a catch. The host-port and register-file bugs are a parameter of
 `hw/top.ml`, off by default, following `hw/pe_core.ml`; the generated
 Verilog is byte-identical with or without the parameter in the source.
 
-All 404 are caught. Two candidates turned out not to be bugs, and the
+All 628 are caught. Two candidates turned out not to be bugs, and the
 reasons are informative:
 
 - Popping an empty RX FIFO: the proof showed the FIFO ignores that pop.

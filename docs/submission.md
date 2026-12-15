@@ -125,11 +125,11 @@ adds.
    40 passed, some programs at twice the length). Finally, all 50 passing
    hand-ins and the pilot's 3 programs replay on the Hardcaml RTL through
    the SPI port, matching the reference model cycle for cycle (53 of 53).
-2. **Judges this project did not write, with a planted fault.** Of 140
-   chip-level tests, 111 hand the recorded pins to an outside decoder
-   (sigrok's, or for 34 protocols one it does not ship, fetched at a fixed
+2. **Judges this project did not write, with a planted fault.** Of 155
+   chip-level tests, 126 hand the recorded pins to an outside decoder
+   (sigrok's, or for 49 protocols one it does not ship, fetched at a fixed
    commit), and device models by other people are used where they exist.
-   In 108 of the 111, one bit is then forced on the recorded wire and the
+   In 123 of the 126, one bit is then forced on the recorded wire and the
    decoder's verdict must change, so a judge that passes everything is
    caught.
 3. **Proofs from the pins to the gates.** For every program and input, one
@@ -143,11 +143,11 @@ adds.
    follows every path through a loop and adds the ticks; a
    `; @period y + 4` comment (Y being a register the host loads) makes
    assembly fail if any path takes another time
-   ([`TIMING.md`](../examples/TIMING.md) covers all 69 programs). 404 bugs
+   ([`TIMING.md`](../examples/TIMING.md) covers all 96 programs). 628 bugs
    are planted as code, and the build fails if any survives
    ([`verification-layers.md`](verification-layers.md)): 49 in the
    hardware (37 in the core RTL, 5 in the gate netlist), 3 in the
-   specifications, 14 in host drivers and 338 in firmware. The AI
+   specifications, 14 in host drivers and 562 in firmware. The AI
    assistant that wrote most of the RTL also chose the bugs planted in it.
 
 Every real bug the checks found is listed, with the layer that found it, in
@@ -160,14 +160,14 @@ them in full.
 |---|---|
 | Catalogue protocols that fit 8 pins and run as firmware, judged by the catalogue's decoder | **68 of 68** (72 in the catalogues, 4 too wide) |
 | Second tier, counted separately: protocols the catalogues decode on top of another, judged by that decoder | 61 of 62 run (1 made by the chip's program, 2 split, 58 framed by the host driver; [`COVERAGE.md`](../flex/COVERAGE.md#the-second-tier-protocols-stacked-on-another)) |
-| Protocols with a program of their own on the chip, one per specification | 79 (50 in the repository's tests, 5 of them since rebuilt blind; 29 first written blind) |
-| Protocols in the repository's chip-level tests | 101 (those 50, and 51 devices such as EEPROMs, radios and sensors, driven through the same engines) |
+| Protocols with a program of their own on the chip, one per specification | 94 (65 in the repository's tests, 5 of them since rebuilt blind; 29 first written blind) |
+| Protocols in the repository's chip-level tests | 116 (those 65, and 51 devices such as EEPROMs, radios and sensors, driven through the same engines) |
 | Blind hand-ins passing | 26 of 27 on protocols the outside lists chose; 50 of 52 in all three rounds; 53 of 53 programs match the RTL cycle for cycle |
 
 | Verification | |
 |---|---|
-| Chip-level cocotb tests | 140, of which 111 judged by an outside decoder, 108 with a forced fault |
-| Planted bugs | 404, all caught: 49 hardware, 3 specification, 14 driver, 338 firmware |
+| Chip-level cocotb tests | 155, of which 126 judged by an outside decoder, 123 with a forced fault |
+| Planted bugs | 628, all caught: 49 hardware, 3 specification, 14 driver, 562 firmware |
 | Hidden-test mutants rejected | 190 of 225 (84%) |
 | Timing checker against the reference model | 190,550 loop turns of 300 random programs |
 | Post-layout cell-delay simulation (`gl_sdf`) | 11 tests at 3 corners, 33 of 33 pass |
