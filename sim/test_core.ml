@@ -226,7 +226,7 @@ let%expect_test "every planted bug in the core is caught" =
     Crc_read_keeps_running       caught by program #1
     Play_ignores_full            caught by program #2
     Play_past_end                caught by program #10
-    Record_keeps_host_pop        caught by program #103
+    Record_keeps_host_pop        caught by program #24
     Play_after_write             caught by program #5
     Sampler_samples_swapped      caught by program #1
     Sampler_blank_one_short      caught by program #1
