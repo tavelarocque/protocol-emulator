@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Drivers for link protocols: compact JTAG (IEEE 1149.7) as the debug
-# probe, and PJON packets sent over PJDL. Each takes a Chip from
-# protocol_emulator.py and a firmware image, as the drivers there do.
+# probe, PJON packets sent over PJDL, SIPI over LFAST, Apple Desktop Bus,
+# TI's HDQ and WCH's RVSWD. Each takes a Chip from protocol_emulator.py and
+# firmware images, as the drivers there do.
 #
 # A module of its own for the same reason more_protocols.py is a second:
 # the Pico's memory. Copy the files you use to the board.
@@ -431,3 +432,150 @@ class Hdq:
                 self.writes.append((address, w >> 8))
             else:
                 self.chip.push((self.registers[address] << 8) | address, thread=1)
+
+
+class Rvswd:
+    """RVSWD, the two-wire debug interface of WCH's CH32V RISC-V chips: a
+    probe reads and writes the debug module's registers (a 7-bit address,
+    32 bits of data) with the frames of ch32fun's minichlink for the
+    CH32V20x and CH32V30x. The chip is either end or both: the probe
+    (rvswd_probe.hex on thread 0, which makes SWCLK and sends, and
+    rvswd_probe_rx.hex on thread 1, which reads a read's answer) on pins 0
+    (SWCLK) and 1 (SWDIO, open-drain), and the debug module (rvswd_dm.hex
+    on thread 2, which takes writes and tells of reads, and
+    rvswd_dm_reply.hex on thread 3, which answers reads) on pins 2 (SWCLK
+    in) and 3 (SWDIO, open-drain). On a board pins 0 and 2, 1 and 3 are
+    joined, with a pull-up on SWDIO, at the target's I/O voltage. Leave out
+    an end's images (None) to be only the other. SWCLK is 16 ticks a bit,
+    [swclk_hz] or the fastest below it the clock gives; the debug module
+    alone, on a real probe's wires, needs [swclk_hz] at least the probe's.
+
+    The debug module's registers are kept here, in [registers] (a dict,
+    address to value): serve() stores each write the module took there and
+    in [writes], and notes each read in [reads]. A read is answered only
+    from a reply loaded before it comes, for a frame leaves no time to ask
+    the host: load(address) puts the register's value up for the next
+    read, which takes it if the address matches and drops it if not. One
+    reply waits at a time; load() waits, serving, while the one before is
+    still there. read() and write() serve while they wait; a module alone
+    needs serve() called often, as its thread 2 misses frames while its
+    RX FIFO is full."""
+
+    NO_ANSWER = 0xFFFFFFFF  # all ones: SWDIO left to the pull-up
+
+    def __init__(self, chip, probe_image=None, probe_rx_image=None, dm_image=None,
+                 dm_reply_image=None, registers=None, clock_hz=10_000_000, swclk_hz=1_250_000):
+        if probe_image is None and dm_image is None:
+            raise ValueError("the probe, the debug module, or both")
+        if probe_rx_image is not None and probe_image is None:
+            raise ValueError("the reader needs the probe's clock")
+        if dm_reply_image is not None and dm_image is None:
+            raise ValueError("the answers come with the debug module")
+        registers = {} if registers is None else dict(registers)
+        if not all(0 <= a <= 0x7F and 0 <= v <= 0xFFFFFFFF for a, v in registers.items()):
+            raise ValueError("an address is 0 to 0x7F and a register 32 bits")
+        div = pe.clkdiv_for(clock_hz, swclk_hz, 16)
+        self.chip = chip
+        self.probe = probe_image is not None
+        self.probe_rx = probe_rx_image is not None
+        self.dm = dm_image is not None
+        self.dm_reply = dm_reply_image is not None
+        self.registers = registers
+        self.writes = []  # (address, value) for every write the module took
+        self.reads = []   # the address of every read it saw
+        chip.stop()
+        threads, modes = [], {}
+        # auto: 1 autopull, 8 the CRC register follows IN's bits.
+        for t, image, auto, fields in (
+                (0, probe_image, 0, dict(out_base=1, set_base=1, sideset_base=0,
+                                         sideset_count=1, out_msb_first=True)),
+                (1, probe_rx_image, 8, dict(in_base=1, in_msb_first=True)),
+                (2, dm_image, 8, dict(in_base=3, in_msb_first=True)),
+                (3, dm_reply_image, 1 | 8, dict(out_base=3, set_base=3, in_base=3,
+                                                out_msb_first=True, in_msb_first=True))):
+            if image is None:
+                continue
+            chip.load(image, threads=(t,))
+            chip.configure(thread=t, threshold=16, auto=auto, clkdiv=div, **fields)
+            bank = chip.bank(t)
+            chip.write(pe.CRC_POLY + bank, 1)  # x + 1: bit 0 is the parity
+            chip.write(pe.CRC_POLY + bank + 1, 0)
+            chip.write(pe.CRC_INIT + bank, 0)
+            chip.write(pe.CRC_INIT + bank + 1, 0)
+            threads.append(t)
+        if self.probe:
+            modes[0], modes[1] = pe.PUSH_PULL, pe.OPEN_DRAIN
+        if self.dm:
+            modes[3] = pe.OPEN_DRAIN
+        chip.set_pin_modes(modes)
+        chip.run(threads=tuple(threads))
+
+    @staticmethod
+    def words(address, value=None):
+        """The probe's TX words: a read of [address] (0 to 0x7F) as one,
+        the address in bits 15-9; a write of [value] as three, bit 8 set,
+        then bits 31-16 and 15-0."""
+        if not 0 <= address <= 0x7F:
+            raise ValueError("an address is 0 to 0x7F")
+        if value is None:
+            return [address << 9]
+        if not 0 <= value <= 0xFFFFFFFF:
+            raise ValueError("a register is 32 bits")
+        return [(address << 9) | 0x100, value >> 16, value & 0xFFFF]
+
+    def _send(self, words):
+        if not self.probe:
+            raise ValueError("no probe on this chip")
+        for w in words:
+            while self.dm and self.chip.status(0)["tx_level"] >= pe.FIFO_DEPTH:
+                self.serve()
+            self.chip.push(w)
+
+    def write(self, address, value):
+        self._send(self.words(address, value))
+
+    def read(self, address):
+        """A register's value, or None if no answer came or its parity was
+        wrong."""
+        if not self.probe_rx:
+            raise ValueError("no reader on this chip")
+        self._send(self.words(address))
+        got = []
+        while len(got) < 3:
+            self.serve()
+            w = self.chip.try_pop(thread=1)
+            if w is not None:
+                got.append(w)
+        return None if got[2] else (got[0] << 16) | got[1]
+
+    def load(self, address, value=None):
+        """The answer to the next read, if it is of [address]: [value], or
+        the register's (0 if never written)."""
+        if not self.dm_reply:
+            raise ValueError("no answers on this chip")
+        if not 0 <= address <= 0x7F:
+            raise ValueError("an address is 0 to 0x7F")
+        value = self.registers.get(address, 0) if value is None else value
+        if not 0 <= value <= 0xFFFFFFFF:
+            raise ValueError("a register is 32 bits")
+        while self.chip.status(3)["tx_level"]:
+            self.serve()
+        for w in (address, value >> 16, value & 0xFFFF):
+            self.chip.push(w, thread=3)
+
+    def serve(self):
+        """The debug module's driver: stores each write it took and notes
+        each read. Returns at once when it has nothing to do."""
+        if not self.dm:
+            return
+        while True:
+            w = self.chip.try_pop(thread=2)
+            if w is None:
+                return
+            address = w >> 2
+            if w & 2:
+                value = (self.chip.pop(thread=2) << 16) | self.chip.pop(thread=2)
+                self.registers[address] = value
+                self.writes.append((address, value))
+            else:
+                self.reads.append(address)

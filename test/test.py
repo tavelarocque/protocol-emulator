@@ -6524,6 +6524,148 @@ async def test_svi2(dut):
         assert wrong == [swap.get(t, t) for t in want], wrong
 
 
+
+@cocotb.test(timeout_time=100, timeout_unit="ms")
+async def test_rvswd(dut):
+    """RVSWD, the two-wire debug interface of WCH's CH32V RISC-V chips,
+    with the chip at both ends on four threads: the probe's clock and
+    frames (thread 0) and its reader (thread 1) on pins 0 (SWCLK) and 1
+    (SWDIO, open-drain); the debug module's listener (thread 2) and its
+    answers (thread 3) on pins 2 (SWCLK in) and 3 (SWDIO, open-drain). The
+    test joins them as a board would: 0 to 2, 1 and 3 as one wired-AND
+    line. The chip is clocked at 10 MHz with CLKDIV 2: SWCLK is 16 ticks
+    of 200 ns, 312.5 kHz (designed for 40 MHz, where CLKDIV 2 makes 1.25
+    MHz). As minichlink halts a hart: DMCONTROL written; DMSTATUS read; a
+    command copying x8 to DATA0; ABSTRACTCS read; DATA0 written and read
+    back from the module's registers; 0x7F read with nothing loaded; and
+    DATA0 read with the reply loaded for DATA1, which is dropped. The
+    probe's host gets each value or None, the module's host each write and
+    the address of each read. SWCLK must be 16 samples low and 16 high
+    through each frame; SWDIO never changes in the same sample as SWCLK,
+    and changes while SWCLK is high only for 8 STARTs and 8 STOPs.
+
+    perigoso's RVSWD decoder (sigrok-rvswd; its repository's licence is
+    BSD-3-Clause, while its pd.py declares GPL-2.0 or later) reads every
+    frame exactly as expected: START, the 52 bits, its fields and STOP. Its
+    limits: it checks no parity and no timing; it names the 52 bits its
+    own way (bits 8-9 "PARITY HOST", so 2p + 1 with bit 9 let go; 10-13
+    "PADDING HOST", 0xc; 46-47 "PARITY TARGET", 2p + 1; 48-49 "STATUS";
+    50-51 "PADDING TARGET"), and calls the data of a write "DATA TARGET"
+    too; and it reports a frame of the wrong length or a stray STOP with
+    print(), not as an annotation. Then bit 22 of the DMSTATUS answer (a
+    1) is held low on the recording through its clock: the decoder must
+    read that bit as 0 and the data as 0x000c0382, and nothing else
+    differently."""
+    await reset(dut)
+    dut.dev_mode.value = 0
+    dut.uio_in.value = 0xFF
+
+    async def board():
+        """Pins 0 and 2 joined (SWCLK), 1 and 3 (SWDIO, low when either
+        pulls it)."""
+        while True:
+            await RisingEdge(dut.clk)
+            oe, out = int(dut.uio_oe.value), int(dut.uio_out.value)
+            swclk = (out & 1) if oe & 1 else 1
+            swdio = 0 if oe & ~out & 0x0A else 1
+            dut.uio_in.value = 0xF0 | swclk | (swdio << 1) | (swclk << 2) | (swdio << 3)
+
+    wired = cocotb.start_soon(board())
+    trace = sigrok.Trace(dut, {name: (lambda k=k: (int(dut.uio_in.value) >> k) & 1)
+                               for name, k in (("clk", 0), ("dio", 1))})
+    chip = pe.Chip(sim_port(dut))
+    got = {}
+
+    @bridge
+    def session():
+        r = link.Rvswd(chip, firmware("rvswd_probe"), firmware("rvswd_probe_rx"),
+                       firmware("rvswd_dm"), firmware("rvswd_dm_reply"),
+                       registers={0x11: 0x004C0382, 0x16: 0x08000302},
+                       clock_hz=10_000_000, swclk_hz=312_500)
+        values = []
+        r.write(0x10, 0x80000001)
+        r.load(0x11)
+        values.append(r.read(0x11))
+        r.write(0x17, 0x00221008)
+        r.load(0x16)
+        values.append(r.read(0x16))
+        r.write(0x04, 0x0000CAFE)
+        while len(r.writes) < 3:  # the module's register written...
+            r.serve()
+        r.load(0x04)  # ...is what it answers with
+        values.append(r.read(0x04))
+        values.append(r.read(0x7F))
+        r.load(0x05, 0x00000001)
+        values.append(r.read(0x04))
+        while len(r.reads) < 5:
+            r.serve()
+        got.update(values=values, writes=r.writes, reads=r.reads)
+
+    await session()
+    await ClockCycles(dut.clk, 200)
+    trace.stop()
+    wired.cancel()
+    assert got["values"] == [0x004C0382, 0x08000302, 0x0000CAFE, None, None], got
+    assert got["writes"] == [(0x10, 0x80000001), (0x17, 0x00221008), (0x04, 0x0000CAFE)], got
+    assert got["reads"] == [0x11, 0x16, 0x04, 0x7F, 0x04], got
+    # Samples are 0.1 us: through a frame SWCLK is 1.6 us low and 1.6 us
+    # high, 53 clocks a frame.
+    lows = trace.low_pulses("clk")
+    assert len(lows) == 8 * 53 and {b - a for a, b in lows} == {16}, sorted({b - a for a, b in lows})
+    for f in range(8):
+        falls = [a for a, _ in lows[53 * f:53 * f + 53]]
+        assert {b - a for a, b in zip(falls, falls[1:])} == {32}, (f, falls)
+    clk = trace.level("clk")
+    level = dict(clk)
+
+    def at(t):
+        return max((u, v) for u, v in level.items() if u <= t)[1]
+
+    starts = stops = 0
+    for t, v in trace.level("dio")[1:]:
+        assert t not in level, ("SWDIO changed with SWCLK", t)
+        if at(t):
+            starts += v == 0
+            stops += v == 1
+    assert (starts, stops) == (8, 8), (starts, stops)
+    if sigrok.extra_available():
+        dec = "rvswd:clk=clk:dio=dio"
+        found = trace.decode(dec, None, extra=True)
+
+        def parity(v):
+            return bin(v).count("1") & 1
+
+        def frame(address, write, data, answered=True):
+            header = (address << 1) | write
+            bits = [header >> (7 - k) & 1 for k in range(8)] + [parity(header), 1, 1, 1, 0, 0]
+            if answered:
+                bits += [data >> (31 - k) & 1 for k in range(32)] + [parity(data)]
+            else:  # SWDIO let go: all ones
+                bits += [1] * 33
+            bits += [1, 1, 1, 1, 0]
+            return (["START"] + ["BIT %d: %d" % (k, b) for k, b in enumerate(bits)]
+                    + ["ADDR HOST 0x%02x" % address, "OPERATION 0x%x" % write,
+                       "PARITY HOST 0x%x" % (2 * bits[8] + 1), "PADDING HOST 0xc",
+                       "DATA TARGET 0x%08x" % (data if answered else 0xFFFFFFFF),
+                       "PARITY TARGET 0x%x" % (2 * bits[46] + 1), "STATUS 0x3",
+                       "PADDING TARGET 0x2", "STOP"])
+
+        want = (frame(0x10, 1, 0x80000001) + frame(0x11, 0, 0x004C0382)
+                + frame(0x17, 1, 0x00221008) + frame(0x16, 0, 0x08000302)
+                + frame(0x04, 1, 0x0000CAFE) + frame(0x04, 0, 0x0000CAFE)
+                + frame(0x7F, 0, 0, answered=False) + frame(0x04, 0, 0, answered=False))
+        assert texts(found) == want, texts(found)
+        # The second frame's bit 23 is bit 22 of DMSTATUS, a 1: held low
+        # from just after the fall of SWCLK that starts it to just after
+        # the next, so that it changes only while SWCLK is low.
+        k = 62 + 1 + 23
+        a, b, text = found[k]
+        assert text == "BIT 23: 1", found[k]
+        wrong = texts(trace.forced("dio", a + 2, b + 2, 0).decode(dec, None, extra=True))
+        swap = {k: "BIT 23: 0", 62 + 1 + 52 + 4: "DATA TARGET 0x000c0382"}
+        assert want[62 + 1 + 52 + 4] == "DATA TARGET 0x004c0382", want[62:125]
+        assert wrong == [swap.get(i, t) for i, t in enumerate(want)], wrong
+
 # --- Devices on the engines the chip already had ------------------------------
 #
 # A device's own protocol on top of a bus: no new firmware, only what the

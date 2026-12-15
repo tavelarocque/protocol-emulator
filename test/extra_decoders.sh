@@ -43,6 +43,9 @@
 #   hdq              TI's HDQ (battery fuel gauges), by JJTech and Nicolas
 #                    Alvarez (nicolas17), a GitHub gist (GPL-2.0-or-later)
 #   svi2             SVI2, the serial VID interface 2.0, by himko9 (GPL-3.0)
+#   rvswd            WCH RVSWD, the CH32V debug wires, by Rafael Silva
+#                    (perigoso): its repository's licence is BSD-3-Clause, its
+#                    pd.py says GPL-2.0 or later; fetched, never copied
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$HERE/extra_decoders"
@@ -90,6 +93,7 @@ fetch mfm https://github.com/MajenkoProjects/sigrok-mfm 4b4c4e6f9ba9c9f2d3f6aae2
 fetch biss_gb16001 https://github.com/gb16001/pulseview-biss-c bdb4ef30208e7637f8c791a2eacbc2b93e845aa6
 fetch hdq https://gist.github.com/16e7b51ae861cce6000aa5904826168d.git c8ead52192a9820347ea60ee7df3acd82563907f
 fetch svi2 https://github.com/himko9/libsigrokdecode 8a4af177cca205365c23e1da7e8b0418255e1f48
+fetch rvswd https://github.com/perigoso/sigrok-rvswd 5d2e1d5ba1e10e70fdef293bdcf3b7d6c976f8af
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
@@ -138,6 +142,7 @@ copy_py mfm "$SRC/mfm/mfm"
 copy_py timsens_biss_c "$SRC/biss_gb16001/decoders/timsens_biss_c"
 copy_py hdq "$SRC/hdq"
 copy_py svi2 "$SRC/svi2/decoders/svi2"
+copy_py rvswd "$SRC/rvswd"
 
 # sigrok's IRMP decoder (ir_irmp) hands every sample to IRMP, a C library in
 # the same libsigrokdecode source, which the 0.5.3 package neither builds nor

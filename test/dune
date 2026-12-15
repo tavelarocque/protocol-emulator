@@ -810,3 +810,35 @@
   (with-stdout-to
    svi2_vr_svt.hex
    (run %{dep:../bin/firmware_hex.exe} svi2_vr_svt))))
+
+(rule
+ (targets rvswd_probe.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   rvswd_probe.hex
+   (run %{dep:../bin/firmware_hex.exe} rvswd_probe))))
+
+(rule
+ (targets rvswd_probe_rx.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   rvswd_probe_rx.hex
+   (run %{dep:../bin/firmware_hex.exe} rvswd_probe_rx))))
+
+(rule
+ (targets rvswd_dm.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   rvswd_dm.hex
+   (run %{dep:../bin/firmware_hex.exe} rvswd_dm))))
+
+(rule
+ (targets rvswd_dm_reply.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   rvswd_dm_reply.hex
+   (run %{dep:../bin/firmware_hex.exe} rvswd_dm_reply))))

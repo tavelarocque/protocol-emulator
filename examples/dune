@@ -781,3 +781,35 @@
   (with-stdout-to
    svi2_vr_svt.s
    (run %{dep:../bin/firmware_src.exe} svi2_vr_svt %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets rvswd_probe.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   rvswd_probe.s
+   (run %{dep:../bin/firmware_src.exe} rvswd_probe %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets rvswd_probe_rx.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   rvswd_probe_rx.s
+   (run %{dep:../bin/firmware_src.exe} rvswd_probe_rx %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets rvswd_dm.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   rvswd_dm.s
+   (run %{dep:../bin/firmware_src.exe} rvswd_dm %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets rvswd_dm_reply.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   rvswd_dm_reply.s
+   (run %{dep:../bin/firmware_src.exe} rvswd_dm_reply %{dep:../model/firmware.ml}))))

@@ -125,3 +125,63 @@ for _bad in [lambda: Hdq.command(0x80), lambda: Hdq.command(1, 256), lambda: Hdq
     except ValueError as e:
         print("hdq error:", e)
 _show("hdq", _chip)
+
+# RVSWD: both ends, a write, a read answered and one not, replies loaded
+# from the registers and given, what the debug module took and saw, each
+# end alone, the words, and what is refused.
+class _RvswdRecorder(_Recorder):
+    """With any thread's registers, status and FIFOs."""
+
+    def __init__(self, rx, **kw):
+        _Recorder.__init__(self, **kw)
+        self.rx = {t: list(words) for t, words in rx.items()}
+
+    def bank(self, thread):
+        return pe.BANK * (thread % 2)
+
+    def run(self, threads=(0,), chain=False):
+        self.log.append(("run", list(threads), chain))
+
+    def status(self, thread=0):
+        return {"pc": 0, "tx_level": 0}
+
+    def push(self, value, thread=0):
+        self.log.append(("push", thread, value))
+
+    def pop(self, thread=0):
+        return self.rx[thread].pop(0)
+
+    def try_pop(self, thread=0):
+        return self.rx[thread].pop(0) if self.rx.get(thread) else None
+
+
+_chip = _RvswdRecorder({1: [0x004C, 0x0382, 0, 0xFFFF, 0xFFFF, 1],
+                        2: [0x0042, 0x8000, 0x0001, 0x0044, 0x01FD, 0x0012, 0x0000, 0xCAFE]})
+_r = Rvswd(_chip, _image, _image, _image, _image, registers={0x11: 0x004C0382},
+           clock_hz=40_000_000)
+_r.write(0x10, 0x80000001)
+_r.load(0x11)
+print("rvswd read", hex(_r.read(0x11)), _r.read(0x7F))
+_r.load(0x04, 0xF00D)
+_r.serve()
+print("rvswd module", _r.writes, _r.reads, sorted(_r.registers.items()))
+_show("rvswd", _chip)
+_chip = _RvswdRecorder({})
+Rvswd(_chip, probe_image=_image)
+Rvswd(_chip, dm_image=_image, dm_reply_image=_image, clock_hz=10_000_000, swclk_hz=400_000)
+_show("rvswd alone", _chip)
+print("rvswd words", Rvswd.words(0x7F), Rvswd.words(0x04, 0xDEADBEEF), Rvswd.words(0, 0))
+for _bad in [lambda: Rvswd.words(0x80), lambda: Rvswd.words(0, 1 << 32), lambda: Rvswd(_chip),
+             lambda: Rvswd(_chip, probe_rx_image=_image, dm_image=_image),
+             lambda: Rvswd(_chip, _image, dm_reply_image=_image),
+             lambda: Rvswd(_chip, _image, registers={0x80: 0}),
+             lambda: Rvswd(_chip, dm_image=_image).write(0x10, 1),
+             lambda: Rvswd(_chip, _image).read(0x11),
+             lambda: Rvswd(_chip, _image, _image, _image).load(0x04),
+             lambda: Rvswd(_chip, dm_image=_image, dm_reply_image=_image).load(0x80),
+             lambda: Rvswd(_chip, dm_image=_image, dm_reply_image=_image).load(0, -1),
+             lambda: Rvswd(_chip, _image, clock_hz=10_000_000, swclk_hz=1)]:
+    try:
+        _bad()
+    except ValueError as e:
+        print("rvswd error:", e)
