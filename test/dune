@@ -706,3 +706,11 @@
   (with-stdout-to
    denon_tx.hex
    (run %{dep:../bin/firmware_hex.exe} denon_tx))))
+
+(rule
+ (targets lego_pf.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   lego_pf.hex
+   (run %{dep:../bin/firmware_hex.exe} lego_pf))))

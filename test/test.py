@@ -5816,6 +5816,78 @@ async def test_denon_sharp(dut):
         assert wrong == [want[0], want[2]], wrong
 
 
+def ir_marks(trace, name, period):
+    """The marks on the LED: (first rise, carrier periods), rises one
+    [period] apart belonging to one mark."""
+    rises = [t for t, v in trace.level(name) if v == 1][1:]  # [0]: before the pin drives
+    marks = [[rises[0], 1]]
+    for a, b in zip(rises, rises[1:]):
+        if b - a == period:
+            marks[-1][1] += 1
+        else:
+            marks.append([b, 1])
+    return [tuple(m) for m in marks]
+
+
+@cocotb.test(timeout_time=2000, timeout_unit="ms")
+async def test_lego_pf(dut):
+    """LEGO Power Functions IR from the chip as the remote (lego_pf): one
+    key on channel 2, Single output mode, output B forward at PWM step 5,
+    with the toggle bit set. The host gives the first three nibbles; the
+    chip makes the LRC, the 38 kHz carrier, every mark and pause, and the
+    five messages at the times LEGO's document gives for channel 2. The
+    chip is clocked at 1 MHz (CLKDIV 13, a 38.46 kHz carrier; 526 at
+    40 MHz gives 38.02 kHz), so the half second the five messages take is
+    500,000 cycles. From the document: every mark 6 periods; marks 45
+    periods apart after the start bit's, 16 after a 0 and 27 after a 1;
+    the messages 5, 5, 10 and 10 times 608 periods (tm, 16 ms) apart,
+    start to start. IRMP (sigrok's ir_irmp, a C library that knows about
+    50 infrared protocols) is given the LED as a receiver module would
+    report it, and must name LEGO and the command each time; it reads the
+    16 bits, checks the LRC, and gives the first 12 as the command, with
+    no address. Then one mark in the first message is blanked out, and
+    IRMP must no longer read that message."""
+    await reset(dut, period_ps=1_000_000)
+    trace = sigrok.Trace(dut, {"ir": ir_receiver(dut, 0, 39)}, clock_hz=1_000_000)  # 1.5 carrier periods
+    led = pin_trace(dut, led=0)
+    chip = pe.Chip(sim_port(dut))
+
+    @bridge
+    def play():
+        misc.LegoPfTx(chip, firmware("lego_pf"), clock_hz=1_000_000).send(2, 0b101, 0b0101)
+
+    await play()
+    await ClockCycles(dut.clk, 530_000)
+    trace.stop()
+    led.stop()
+    marks = ir_marks(led, "led", 26)  # 26 cycles: a period of 38.46 kHz
+    assert {n for _, n in marks} == {6}, marks
+    # Toggle 1, escape 0, channel 2 (01); address 0, single output, PWM,
+    # output B (0101); step 5 (0101); LRC 0xF ^ 9 ^ 5 ^ 5 = 6.
+    message = 0x9556
+    bits = [(message >> (15 - k)) & 1 for k in range(16)]
+    starts = [t for t, _ in marks]
+    assert len(starts) == 5 * 18, len(starts)
+    for m in range(5):
+        s = starts[18 * m:18 * m + 18]
+        gaps = [(b - a) / 26 for a, b in zip(s, s[1:])]
+        assert gaps == [45] + [27 if b else 16 for b in bits], (m, gaps)
+    firsts = starts[::18]
+    assert [(b - a) / (26 * 608) for a, b in zip(firsts, firsts[1:])] == [5, 5, 10, 10], firsts
+    if sigrok.irmp_available():
+        decoder = "ir_irmp:polarity=active-high"
+        found = trace.decode(decoder, extra=True)
+        # IRMP flags the four after the first as repeats of it.
+        want = ["Protocol: LEGO (29), Address 0x0000, Command: 0x0955, Flags: -"] + [
+            "Protocol: LEGO (29), Address 0x0000, Command: 0x0955, Flags: repeat"] * 4
+        assert texts(found) == want, texts(found)
+        # The first message's fifth data bit's mark blanked out: two bits
+        # run together, and IRMP reads only the other four messages.
+        a = starts[5]
+        wrong = trace.forced("ir", a, a + 6 * 26 + 39, 0).decode(decoder, extra=True)
+        assert [t for t, _, _ in wrong] == [t for t, _, _ in found][1:], wrong
+
+
 # --- Devices on the engines the chip already had ------------------------------
 #
 # A device's own protocol on top of a bus: no new firmware, only what the

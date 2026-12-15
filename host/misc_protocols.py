@@ -416,3 +416,55 @@ class DenonTx:
         for _ in range(repeat):
             for v in w:
                 self.chip.push(v)
+
+
+class LegoPfTx:
+    """LEGO Power Functions IR (lego_pf.hex), the speed remote's protocol,
+    with its 38 kHz carrier: an IR LED on pin 0, lit when high. For each
+    key press the host gives the first three nibbles; the firmware adds the
+    LRC (0xF xor the three) and sends the message five times at the times
+    LEGO's document gives for the channel. The driver keeps the toggle bit
+    and flips it for each new command, as a remote does."""
+
+    TV = 19  # Firmware.lego_pf_tv: the timeout vector
+    TIMEOUT = 1214  # a unit of 16 ms is this, a tick for the wait and one for the vector
+
+    def __init__(self, chip, image, clock_hz=10_000_000, carrier_hz=38_000):
+        self.chip = chip
+        self.toggle = 0
+        clkdiv = (clock_hz + carrier_hz) // (2 * carrier_hz)  # half a carrier period
+        chip.stop()
+        chip.load(image)
+        chip.configure(sideset_base=0, sideset_count=1, threshold=16, out_msb_first=True,
+                       in_msb_first=True, timeout_vector=self.TV, timeout=self.TIMEOUT,
+                       clkdiv=clkdiv)
+        chip.run()  # pins reset high: the firmware turns the LED off before the pin drives it
+        chip.set_pin_modes({0: pe.PUSH_PULL})
+
+    @staticmethod
+    def word(nibble1, nibble2, nibble3):
+        """The TX word for a key press: nibbles 1 to 3 in bits 15:4."""
+        if not all(0 <= n < 16 for n in (nibble1, nibble2, nibble3)):
+            raise ValueError("a nibble is 0 to 15")
+        return (nibble1 << 12) | (nibble2 << 8) | (nibble3 << 4)
+
+    def _send(self, first_bit, escape, channel, nibble2, nibble3):
+        if not 1 <= channel <= 4:
+            raise ValueError("the channel is 1 to 4")
+        self.chip.push(self.word((first_bit << 3) | (escape << 2) | (channel - 1), nibble2, nibble3))
+
+    def send(self, channel, mode, data, address=0):
+        """One command with the escape bit 0: [mode] is the 3-bit mode
+        (0 extended, 1 combo direct, 4 to 7 single output), [data] its 4
+        bits. Flips the toggle bit first."""
+        if not (0 <= mode < 8 and address in (0, 1)):
+            raise ValueError("the mode is 3 bits, the address bit 0 or 1")
+        self.toggle ^= 1
+        self._send(self.toggle, 0, channel, (address << 3) | mode, data)
+
+    def combo_pwm(self, channel, b, a, address=0):
+        """Combo PWM mode (escape 1): output B's and output A's 4-bit
+        speeds. The first bit is the address bit; there is no toggle bit."""
+        if address not in (0, 1):
+            raise ValueError("the address bit is 0 or 1")
+        self._send(address, 1, channel, b, a)

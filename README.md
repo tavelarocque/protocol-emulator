@@ -370,6 +370,7 @@ Hardcaml RTL against the reference model.
 | RailCom (RCN-217, DCC's way back) | the whole system on four threads: a command station that makes the cutout, a locomotive decoder that answers in it, a detector that reads the answers | 77 + 246 + 106 + 142 | a reader written from RCN-210, RCN-211 and RCN-217; sigrok's DCC decoder from pull request #129, which reads RailCom too, and littleyoda's for the track |
 | Kaseikyo infrared (Panasonic's 48-bit format) | transmitter, 37 kHz carrier included: leader, parity nibble, check byte and every bit made on the chip | 112 | a receiver written from the published format; sigrok's IRMP decoder |
 | Denon and Sharp infrared | transmitter, 38 kHz carrier included: both frames of a key press, the second inverted, made on the chip from one word | 32 | a receiver written from the published format; sigrok's IRMP decoder |
+| LEGO Power Functions IR | the speed remote: the LRC, the 38 kHz carrier and the five messages of a key at the channel's times, all made on the chip | 85 | a reader written from LEGO's protocol document (v1.20); sigrok's IRMP decoder |
 
 The "checked against" models are other people's wherever one exists. For
 SWD, PS/2 and CAN the device model is written here from the standard, so

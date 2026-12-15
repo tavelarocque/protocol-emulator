@@ -677,3 +677,11 @@
   (with-stdout-to
    denon_tx.s
    (run %{dep:../bin/firmware_src.exe} denon_tx %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets lego_pf.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   lego_pf.s
+   (run %{dep:../bin/firmware_src.exe} lego_pf %{dep:../model/firmware.ml}))))

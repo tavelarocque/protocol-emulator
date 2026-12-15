@@ -114,3 +114,21 @@ for _bad in [(32, 0, 0), (0, 256, 0), (0, 0, 2)]:
     except ValueError as e:
         print("denon error:", _bad, e)
 _show("denon", _chip)
+
+# LEGO Power Functions IR: set up at two clocks, commands that flip the
+# toggle bit, a Combo PWM command, the words, and what is refused.
+_chip = _Recorder()
+_l = LegoPfTx(_chip, _image)
+LegoPfTx(_chip, _image, clock_hz=1_000_000)
+_l.send(2, 0b101, 0b0101)
+_l.send(2, 0b101, 0b0101)
+_l.combo_pwm(4, 0b0000, 0b1111, address=1)
+print("lego_pf", LegoPfTx.word(1, 5, 5), LegoPfTx.word(0xF, 0xF, 0xF), _l.toggle)
+for _bad in [lambda: LegoPfTx.word(16, 0, 0), lambda: _l.send(0, 1, 0), lambda: _l.send(5, 1, 0),
+             lambda: _l.send(1, 8, 0), lambda: _l.send(1, 1, 0, address=2),
+             lambda: _l.combo_pwm(1, 0, 0, address=3)]:
+    try:
+        _bad()
+    except ValueError as e:
+        print("lego_pf error:", e)
+_show("lego_pf", _chip)
