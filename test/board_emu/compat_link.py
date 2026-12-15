@@ -185,3 +185,27 @@ for _bad in [lambda: Rvswd.words(0x80), lambda: Rvswd.words(0, 1 << 32), lambda:
         _bad()
     except ValueError as e:
         print("rvswd error:", e)
+
+# SWire: a write and a read with both ends here, the slave loaded from the
+# memory its driver keeps, a byte not answered, the frames the slave saw
+# made into transactions (a lone END, a dropped frame, a stray byte), the
+# divider for another clock, and what is refused.
+_chip = _HdqRecorder([0xDE, 0xFFFF], [0x1FF, 0x15A, 0x84, 0x00, 0x01, 0x00, 0xAD, 0x01, 0x1FF,
+                                      0x15A, 0x84, 0x00, 0x00, 0x80, 0x1FF, 0x200, 0x15A, 0x84, 0x200, 0x33])
+_s = Swire(_chip, _image, _image, memory={0x840000: 0xDE})
+_s.write(0x840001, [0xAD, 0x01])
+print("swire read", _s.read(0x840000, 2))
+_s.serve()
+print("swire slave", _s.transactions, sorted(_s.memory.items()))
+_s2 = Swire(_chip, master_image=_image, addr_bytes=2, clock_hz=10_000_000)
+print("swire 2", _s2.header(0x0602), _s2.header(0x7E, 5, read=True), _s2.bit_rate)
+_s3 = Swire(_chip, slave_image=_image, bit_rate=2_000_000)
+_s3.load([0x55, 0x02])
+for _bad in [lambda: Swire(_chip), lambda: Swire(_chip, _image, addr_bytes=4),
+             lambda: _s2.header(0x10000), lambda: _s.header(0, 128), lambda: _s.write(0, [256]),
+             lambda: _s.read(0, 0), lambda: _s3.write(0, [1]), lambda: _s2.load([1])]:
+    try:
+        _bad()
+    except ValueError as e:
+        print("swire error:", e)
+_show("swire", _chip)

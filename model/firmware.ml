@@ -11214,6 +11214,285 @@ let adat_words frames =
   |> List.map ~f:(fun q -> List.foldi (List.take (q @ [ 0; 0; 0 ]) 4) ~init:0 ~f:(fun i w n -> w lor (n lsl (12 - (4 * i)))))
 ;;
 
+(* Telink SWire, the single-wire debug and programming interface of
+   Telink's TLSR BLE SoCs (TLSR825x, TLSR826x and others): a master (SWM,
+   a programmer) reads and writes the memory and registers of a slave
+   (SWS, the SoC) over one open-drain wire pulled up, idle high. The
+   framing and timing follow Telink's description of SWM and SWS (chapter
+   7 of its TLSR datasheets, copied with its figure 7-1 in pvvx's TLSRPGM
+   repository, TelinkSWire) and pvvx's TlsrComProg825x, which makes the
+   master's frames from a UART (sws_code_blk). The chip can be both ends
+   at once: the master ([swire_master], thread 0, P0) and a slave
+   ([swire_slave], thread 1, P1), both open-drain. On a board P0 and P1
+   are the same wire, or each goes to a wire of its own.
+
+   Time is counted in units; a bit is 5 units, and always begins with the
+   line pulled low: a 0 is 1 unit low and 4 high, a 1 is 4 units low and 1
+   high. The master sends frames of ten such cells back to back: a cmd
+   bit (1 only in START and END), a byte, most significant bit first, and
+   the end, 1 unit low (TlsrComProg sends it as a 0 cell). A transaction
+   is START (cmd 1, 0x5A), the address, most significant byte first (2
+   bytes on TLSR826x, 3 on TLSR825x), RW_ID (bit 7 set for a read, bits
+   6-0 the slave's ID), then for a write the data bytes, written at the
+   address and on, and END (cmd 1, 0xFF). For a read, after RW_ID the
+   master pulls the line low for 1 unit and lets go; once the line has
+   been high longer than it was low, the slave sends a byte, 8 cells, and
+   1 unit low, and lets go. The master asks for each byte so, and ends
+   with END. Frames may have gaps between them; cells inside one may not.
+
+   A unit is 4 ticks, a bit 20: CLKDIV 2 at 40 MHz is 1 Mbit/s (a unit of
+   200 ns), CLKDIV 1 is Telink's fastest, 2 Mbit/s. Both ends read a bit
+   2 units after its fall, when any 0 has ended and no 1 has.
+
+   [swire_master] sends each frame its host gives exactly as above, and
+   for a read sends the trigger and reads the slave's byte, waiting up to
+   10 units ([timeout] 40 ticks) for each of its falls; if the slave does
+   not answer, or stops part way, the host is given 0xFFFF for that byte.
+   It leaves the line high a unit or more between a byte and the next
+   trigger. Frames whose words are in its FIFO follow each other 2 ticks
+   apart; while the host is late the line stays high, which SWire allows
+   between frames. The host makes the transactions
+   ([swire_master_words]), so the address width, the ID, and a lone END
+   or any other command are the host's to choose.
+
+   [swire_slave] is a slave with no memory of its own: its host keeps it.
+   It hands its host every frame the master sends, as the frame is (the
+   cmd bit in bit 8), START and END included, so the host sees where each
+   transaction begins and ends, its address, RW_ID and the bytes written;
+   and it answers reads with the bytes its host has given it, in order, or
+   not at all if there is none (a master then times out). It counts the
+   address bytes after START to know which frame is RW_ID; the host gives
+   that count (2 or 3) as its first word. A START anywhere begins a new
+   transaction; a frame that stops part way (no edge within 30 ticks,
+   [timeout]) is dropped: the slave gives its host 0x200 in its place and
+   waits for the line to go high ([swire_slave_lost]). It does not compare
+   RW_ID's ID with one of its own: it is the only slave on the wire. Its
+   host must take its words promptly: four frames fill its RX FIFO, and
+   while it is full the thread waits and misses cells. It keeps up with
+   frames sent back to back, as TlsrComProg sends them, at CLKDIV 1 and
+   up, and answers a trigger about 4 units after it ends.
+
+   Pins: P0 = the master's SWire, P1 = the slave's, both open-drain.
+   Config: [swire_master_config] and [swire_slave_config], the same
+   CLKDIV.
+
+   Host protocol:
+     master TX: one word a frame: bits 8-0 the cmd bit and the byte
+                ([swire_start] 0x15A, [swire_end] 0x1FF, a byte); or bit 9
+                set and bits 7-0 the number of bytes to read, less 1
+                ([swire_master_read]).
+     master RX: each byte read, or 0xFFFF where the slave did not answer.
+     slave TX : first the number of address bytes, 2 or 3; then each byte
+                to answer a read with, in bits 15-8 ([swire_slave_words]).
+     slave RX : every frame from the master, bits 8-0 as sent; 0x200 for
+                a frame dropped part way. *)
+let swire_master =
+  {|
+next:   pull                    ; a frame, or a read
+        out null, 6
+        out x, 1                ; bit 9: a read
+        jmp !x frame
+        out null, 1
+        out x, 8                ; how many bytes, less 1
+rbyte:  set pins, 0 [3]         ; 0..3: the read trigger, 1 unit low
+        set pins, 1             ; 4: let go
+        mov isr, null           ; 5
+        set y, 7                ; 6
+        wait 1 pin 0 timeout    ; 7: seen high again, through the synchroniser
+rbit:   wait 0 pin 0 timeout    ; s: the slave's bit; none within 10 units: [none]
+        nop [6]                 ; s+1..s+7
+        in pins, 1              ; s+8: 2 units in, high for a 0
+        wait 1 pin 0 timeout
+        jmp y-- rbit
+        wait 0 pin 0 timeout    ; its end, 1 unit low
+        wait 1 pin 0 timeout
+        mov y, isr              ; the byte, complemented
+        not y
+        mov isr, null
+        in y, 8
+        push                    ; the byte
+gap:    jmp x-- rbyte [3]       ; a unit or more high before the next trigger
+        jmp next
+frame:  mov y, osr              ; the cmd bit and the byte, on top
+        not y
+        mov osr, y              ; complemented: a 0 lets the line go; 1s after them
+        set y, 9                ; ten cells: cmd, the byte, the end (a 0 cell)
+cell:   set pins, 0 [3]         ; 0..3: every cell begins 1 unit low
+        out pins, 1 [11]        ; 4..15: a 1 holds it, 4 units in all
+        set pins, 1 [2]         ; 16..18
+        jmp y-- cell            ; 19
+        jmp next
+none:   mov y, null             ; the timeout vector: no byte, or part of one
+        not y
+        mov isr, null
+        in y, 16
+        push                    ; 0xFFFF
+        wait 1 pin 0            ; the line let go
+        jmp gap
+|}
+;;
+
+let swire_master_none = Asm.label swire_master "none"
+
+(* A unit of 4 ticks: [clkdiv] is the clock over 20 times the bit rate. *)
+let swire_master_config ~clkdiv =
+  { Isa.Thread_config.default with
+    out_base = 0
+  ; set_base = 0
+  ; set_count = 1
+  ; in_base = 0
+  ; threshold = 16
+  ; out_msb_first = true
+  ; in_msb_first = true
+  ; timeout = 40
+  ; timeout_vector = swire_master_none
+  ; clkdiv
+  }
+;;
+
+let swire_start = 0x15A
+let swire_end = 0x1FF
+
+(* The master's TX word for a read of [n] bytes, 1 to 256. *)
+let swire_master_read n =
+  assert (n >= 1 && n <= 256);
+  0x200 lor (n - 1)
+;;
+
+type swire_op =
+  | Swire_write of int list
+  | Swire_read of int
+
+(* A transaction's TX words for [swire_master]: START, [address] in
+   [addr_bytes] bytes, RW_ID with the slave's [id], the bytes written or
+   one read of [n], and END. *)
+let swire_master_words ?(id = 0) ~addr_bytes ~address op =
+  assert (addr_bytes >= 1 && addr_bytes <= 3 && address >= 0 && address < 1 lsl (8 * addr_bytes));
+  assert (id >= 0 && id < 128);
+  let header =
+    List.init addr_bytes ~f:(fun k -> (address lsr (8 * (addr_bytes - 1 - k))) land 0xFF)
+  in
+  let body =
+    match op with
+    | Swire_write data ->
+      assert (List.for_all data ~f:(fun b -> b >= 0 && b < 256));
+      id :: data
+    | Swire_read n -> [ 0x80 lor id; swire_master_read n ]
+  in
+  (swire_start :: header) @ body @ [ swire_end ]
+;;
+
+(* The slave: see [swire_master]. The OSR keeps the number of address
+   bytes, except while RW_ID or a byte to send is in it, when Y (and the
+   ISR) keep it. X says what the next frame is: 31 outside a transaction
+   or writing, all ones reading (a frame whose cmd bit is 0 is then a read
+   trigger), N to 1 address bytes still to come, 0 RW_ID next; 29 for a
+   command while its cells come in. Its timeout vector is in its second
+   page, which it reaches with PAGE still 0, so its jumps are to page 0. *)
+let swire_slave =
+  {|
+        pull                    ; the number of address bytes, kept in the OSR
+norm:   set x, 31               ; no transaction
+frame:  wait 0 pin 1            ; s: a frame's first cell, its cmd bit
+        mov isr, null [6]       ; s+1..s+7
+        in pins, 1              ; s+8: 2 units in, low for a 1: a command
+        mov y, isr              ; s+9
+        jmp !y cmd              ; s+10
+        not y, x                ; s+11: 0 while reading
+        jmp y-- cells           ; s+12: not reading: a frame
+        mov y, osr              ; s+13: a read trigger. The count aside
+        out null, 16            ; s+14: autopull: the next byte, if the host has given one
+        jmp !osre send          ; s+15
+        jmp back                ; none: no answer
+send:   mov x, osr              ; s+16: the byte in bits 15-8
+        not x                   ; s+17
+        mov osr, x              ; s+18: complemented: a 0 lets the line go
+        set x, 7                ; s+19
+sbit:   set pins, 0 [3]         ; s+20: 0..3: every cell begins 1 unit low
+        out pins, 1 [11]        ; 4..15: a 1 holds it, 4 units in all
+        set pins, 1 [2]         ; 16..18
+        jmp x-- sbit            ; 19: X all ones after the last: reading still
+        set pins, 0 [3]         ; the end, 1 unit low
+        set pins, 1
+back:   mov osr, y              ; the count back
+        jmp frame
+cmd:    set x, 29               ; a command
+cells:  wait 1 pin 1 timeout    ; the first cell's low over
+        set y, 7                ; the byte, most significant bit first
+bit:    wait 0 pin 1 timeout    ; s
+        nop [6]                 ; s+1..s+7
+        in pins, 1              ; s+8: high for a 0
+        wait 1 pin 1 timeout
+        jmp y-- bit
+        wait 0 pin 1 timeout    ; the end
+        mov y, isr              ; the frame, complemented
+        not y
+        mov isr, null
+        in y, 9                 ; the frame as sent
+        set y, 29
+        jmp x!=y data
+        mov y, isr              ; a command: to the host, whatever it is
+        push
+        set x, 21               ; 0b10101...
+        in x, 5
+        set x, 10               ; ...1010: 0x15A, START
+        in x, 4
+        mov x, isr
+        jmp x!=y norm           ; END, or another: the transaction is over
+        mov x, osr              ; START: the address bytes next
+        jmp frame
+data:   set y, 31
+        jmp x!=y head
+put:    push                    ; a byte written, or an address byte
+        jmp frame
+head:   jmp x-- put             ; an address byte
+        mov y, osr              ; X was 0, all ones now: RW_ID. The count aside
+        mov osr, isr
+        push
+        mov isr, y
+        out null, 8
+        out y, 1                ; bit 7: 1 for a read
+        mov osr, isr            ; the count back
+        jmp !y norm             ; a write: bytes to write next
+        jmp frame               ; a read: triggers next
+        .align
+        .page 0
+lost:   mov isr, null           ; the timeout vector: a frame stopped part way
+        set y, 1
+        in y, 1
+        in null, 9
+        push                    ; 0x200, for the host
+        wait 1 pin 1            ; the line high
+        jmp norm
+|}
+;;
+
+let swire_slave_lost = Asm.label swire_slave "lost"
+
+let swire_slave_config ~clkdiv =
+  { Isa.Thread_config.default with
+    out_base = 1
+  ; set_base = 1
+  ; set_count = 1
+  ; in_base = 1
+  ; threshold = 16
+  ; out_msb_first = true
+  ; in_msb_first = true
+  ; autopull = true
+  ; timeout = 30
+  ; timeout_vector = swire_slave_lost
+  ; clkdiv
+  }
+;;
+
+(* The slave's TX words: the number of address bytes, then the bytes to
+   answer reads with. *)
+let swire_slave_words ~addr_bytes bytes =
+  assert (addr_bytes = 2 || addr_bytes = 3);
+  assert (List.for_all bytes ~f:(fun b -> b >= 0 && b < 256));
+  addr_bytes :: List.map bytes ~f:(fun b -> b lsl 8)
+;;
+
 (* FrSky PXX1: two chained threads, zero host CRC work.
    Thread 0 (pxx1_crc, clkdiv=0, out_msb_first=false, in_msb_first=true,
    threshold=16, crc_poly=0x8408, crc_init=0, CHAIN=1) forwards each payload
@@ -11423,6 +11702,8 @@ let all =
   ; "keeloq_low", keeloq_low
   ; "adat_frame", adat_frame
   ; "adat_line", adat_line
+  ; "swire_master", swire_master
+  ; "swire_slave", swire_slave
   ; "rc6_tx", rc6_tx
   ; "em4100_tx", em4100_tx
   ; "qi_tx", qi_tx

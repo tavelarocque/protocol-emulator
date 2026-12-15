@@ -6875,6 +6875,149 @@ async def test_adat(dut):
         assert wrong == [swap.get(t, t) for t in want], wrong
 
 
+@cocotb.test(timeout_time=100, timeout_unit="ms")
+async def test_swire(dut):
+    """Telink SWire, the one-wire debug interface of Telink's TLSR chips,
+    with the chip at both ends: the master (a programmer) on thread 0, pin
+    0, and a slave on thread 1, pin 1, both open-drain and joined here as
+    one wire, low when either pulls. The slave's memory is kept by its
+    driver (link.Swire), which loads the slave with the bytes each read
+    asks for, at most four at a time, before the master triggers them.
+    The chip is clocked at 40 MHz with CLKDIV 2: a unit of 4 ticks is 200
+    ns, a bit of 5 units 1 us, 1 Mbit/s. The master writes the SWS speed
+    register (0x00B2) and reads it back, as TlsrComProg does first, writes
+    four bytes at 0x840000 with ID 5 and reads them back, reads two
+    bytes the slave's driver was given at 0x00007E, and reads six bytes
+    from 0x83FFFE, two the driver never had (0) and four written before,
+    in two loads of the slave. Every read gives back what was written,
+    through the slave: its driver stores what the slave saw written. Every
+    low on the wire is 200 ns (a 0, a frame's end, a trigger) or 800 ns
+    (a 1), every cell inside a frame or a slave's byte 1 us, every answer
+    falls 900 ns after its trigger ends (Telink asks only for more than
+    the trigger's 200), and the slave pulls the line for its answers only.
+    The SWire decoder for sigrok by Stefan Hacker (hacst), which this
+    project did not write (GPL-2.0-or-later by its headers; its repository
+    has no licence file), is given the bit rate, 1000000, and 3 address
+    bytes, and reads every bit, START, address, R/W and ID, byte written,
+    trigger, byte read and END. It checks only the length of each low
+    (0.5 to 1.5 units a 0, 3.5 to 4.5 a 1) and a gap of over 10 units in
+    a frame or before a slave's byte; it does not check that cells are 5
+    units apart, that a frame's end or a trigger is short (a 1 of 4 units
+    passes for either), that the slave's end is there at all as anything
+    but one more low, or who pulled the line, which the test does on the
+    recording. Then the first byte written, 0x32, has its first bit (a 0)
+    held low for 4 units: the decoder must read 0xB2."""
+    await reset(dut, period_ps=25_000)
+    dut.dev_mode.value = 0
+    dut.uio_in.value = 0xFF
+
+    def pulled(k):
+        return (int(dut.uio_oe.value) >> k) & 1 and not (int(dut.uio_out.value) >> k) & 1
+
+    async def wire():
+        """Pins 0 and 1 joined: the line is low when either pulls it."""
+        while True:
+            await RisingEdge(dut.clk)
+            level = 0 if pulled(0) or pulled(1) else 1
+            dut.uio_in.value = (int(dut.uio_in.value) & ~3) | (3 * level)
+
+    joined = cocotb.start_soon(wire())
+    trace = sigrok.Trace(dut, {"swire": lambda: int(dut.uio_in.value) & 1,
+                               "slave": lambda: int(not pulled(1))}, clock_hz=40_000_000)
+    chip = pe.Chip(sim_port(dut))
+
+    @bridge
+    def session():
+        sw = link.Swire(chip, firmware("swire_master"), firmware("swire_slave"), addr_bytes=3,
+                        memory={0x7E: 0x02, 0x7F: 0x55}, bit_rate=1_000_000, clock_hz=40_000_000)
+        sw.write(0x0000B2, [0x32])
+        got = [sw.read(0x0000B2, 1)]
+        sw.write(0x840000, [0xDE, 0xAD, 0x01, 0x7F], id=5)
+        got += [sw.read(0x840000, 4, id=5), sw.read(0x00007E, 2), sw.read(0x83FFFE, 6)]
+        while len(sw.transactions) < 6:
+            sw.serve()
+        return got, sw.transactions, sw.bit_rate
+
+    got, seen, bit_rate = await session()
+    await ClockCycles(dut.clk, 2_000)
+    trace.stop()
+    joined.cancel()
+    assert bit_rate == 1_000_000, bit_rate
+    assert got == [[0x32], [0xDE, 0xAD, 0x01, 0x7F], [0x02, 0x55], [0, 0, 0xDE, 0xAD, 0x01, 0x7F]], got
+    assert seen == [("write", 0xB2, 0, [0x32]), ("read", 0xB2, 0), ("write", 0x840000, 5, [0xDE, 0xAD, 0x01, 0x7F]),
+                    ("read", 0x840000, 5), ("read", 0x7E, 0), ("read", 0x83FFFE, 0)], seen
+    # Samples are 25 ns, a unit 8. The master's frames: START, 3 address
+    # bytes, RW_ID, a write's bytes, END, 10 lows each; a read's bytes: the
+    # master's trigger, then the slave's 8 bits and its end.
+    frames = [7, 10]  # the writes' frames
+    reads = [1, 4, 2, 6]  # the reads' bytes
+    lows = trace.low_pulses("swire")
+    assert sorted({b - a for a, b in lows}) == [8, 32], sorted({b - a for a, b in lows})
+    assert len(lows) == 10 * (sum(frames) + 6 * len(reads)) + 10 * sum(reads), len(lows)
+    slave = set(trace.low_pulses("slave"))
+    k, answers = 0, set()
+    for kind, n in [("w", 7), ("r", 1), ("w", 10), ("r", 4), ("r", 2), ("r", 6)]:
+        nframes = n if kind == "w" else 5
+        for f in range(nframes):
+            falls = [a for a, _ in lows[k:k + 10]]
+            assert {b - a for a, b in zip(falls, falls[1:])} == {40}, (k, falls)
+            assert lows[k + 9][1] - lows[k + 9][0] == 8, (k, lows[k + 9])
+            assert not any((a - 1, b - 1) in slave for a, b in lows[k:k + 10]), k
+            k += 10
+        for _ in range(n if kind == "r" else 0):
+            trig = lows[k]
+            assert trig[1] - trig[0] == 8 and (trig[0] - 1, trig[1] - 1) not in slave, trig
+            byte = lows[k + 1:k + 10]
+            answers.add(byte[0][0] - trig[1])
+            falls = [a for a, _ in byte]
+            assert {b - a for a, b in zip(falls, falls[1:])} == {40}, (k, falls)
+            assert byte[-1][1] - byte[-1][0] == 8, (k, byte[-1])
+            assert all((a - 1, b - 1) in slave for a, b in byte), (k, byte)
+            k += 10
+        if kind == "r":
+            falls = [a for a, _ in lows[k:k + 10]]  # END
+            assert {b - a for a, b in zip(falls, falls[1:])} == {40}, (k, falls)
+            k += 10
+    assert k == len(lows) and answers == {36}, (k, answers)
+    assert len(slave) == 9 * sum(reads), len(slave)
+    if sigrok.extra_available():
+        decoder = "swire:swire=swire:bitrate=1000000:addr_bytes=3"
+        found = trace.decode(decoder, extra=True)
+
+        def bits(byte):
+            return ["1" if byte >> (7 - k) & 1 else "0" for k in range(8)]
+
+        def frame(byte, cmd=0):
+            return [str(cmd)] + bits(byte) + [f"0x{byte:02X}"]
+
+        def head(address, id, read):
+            return (frame(0x5A, 1) + ["START"]
+                    + [t for k in (2, 1, 0) for t in frame((address >> (8 * k)) & 0xFF)]
+                    + [f"ADDR: 0x{address:06X}"]
+                    + frame((0x80 if read else 0) | id) + [f"{'R' if read else 'W'} ID:{id}"])
+
+        def write(address, data, id=0):
+            return (head(address, id, False) + [t for b in data for t in frame(b) + [f"0x{b:02X}"]]
+                    + frame(0xFF, 1) + ["END"])
+
+        def read(address, data, id=0):
+            return (head(address, id, True)
+                    + [t for b in data for t in ["Trigger"] + bits(b) + [f"0x{b:02X}"] * 2]
+                    + frame(0xFF, 1) + ["END"])
+
+        want = (write(0xB2, [0x32]) + read(0xB2, [0x32]) + write(0x840000, [0xDE, 0xAD, 0x01, 0x7F], 5)
+                + read(0x840000, [0xDE, 0xAD, 0x01, 0x7F], 5) + read(0x7E, [0x02, 0x55])
+                + read(0x83FFFE, [0, 0, 0xDE, 0xAD, 0x01, 0x7F]))
+        assert texts(found) == want, texts(found)
+        # The first byte written, 0x32: its first bit, a 0 (1 unit low),
+        # held low for 4 units, a 1.
+        a = lows[51][0]
+        wrong = texts(trace.forced("swire", a, a + 32, 0).decode(decoder, extra=True))
+        k = len(frame(0x5A, 1)) + 1 + 3 * len(frame(0)) + 1 + len(frame(0)) + 1
+        assert want[k:k + 11] == frame(0x32) + ["0x32"], want[k:k + 11]
+        assert wrong == want[:k] + frame(0xB2) + ["0xB2"] + want[k + 11:], wrong
+
+
 # --- Devices on the engines the chip already had ------------------------------
 #
 # A device's own protocol on top of a bus: no new firmware, only what the

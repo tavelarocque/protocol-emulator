@@ -53,6 +53,9 @@
 #                    cipher's WTFPL; fetched, never copied
 #   pr68             ADAT, the Alesis lightpipe bit stream (pull request 68,
 #                    Hans Baier; GPL-2.0-or-later)
+#   swire            Telink SWire, by Stefan Hacker (hacst); the repository
+#                    has no licence file, the decoder's header says
+#                    GPL-2.0 or later; fetched, never copied
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$HERE/extra_decoders"
@@ -104,6 +107,7 @@ fetch rvswd https://github.com/perigoso/sigrok-rvswd 5d2e1d5ba1e10e70fdef293bdcf
 fetch pr116 "$L" 8c5fccf584b7d54bbc00620adcacb538b89dd91a
 fetch keeloq_rogan https://github.com/RoganDawes/keeloq-pd 4820daeda672a0008a5dd6daca9a1a853dedd94f
 fetch pr68 "$L" 43e71773c441b6c9c920145075b9dbf243503d4c
+fetch swire https://github.com/hacst/swire 0a2a0cc9df16b49960173747d098099e51e5dab4
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
@@ -161,6 +165,7 @@ grep -q "id = 'keyloq'" "$OUT/keyloq/pd.py"
 copy_py keeloq "$SRC/keeloq_rogan"
 grep -q "id = 'keeloq'" "$OUT/keeloq/pd.py"
 copy_py adat "$SRC/pr68/decoders/adat"
+copy_py swire "$SRC/swire/swire"
 
 # sigrok's IRMP decoder (ir_irmp) hands every sample to IRMP, a C library in
 # the same libsigrokdecode source, which the 0.5.3 package neither builds nor

@@ -579,3 +579,192 @@ class Rvswd:
                 self.writes.append((address, value))
             else:
                 self.reads.append(address)
+
+
+class Swire:
+    """Telink SWire, the one-wire debug and programming interface of
+    Telink's TLSR chips: the chip as the master, a programmer
+    (swire_master.hex, thread 0, pin 0), and as a slave (swire_slave.hex,
+    thread 1, pin 1), or either alone. Both pins are open-drain, on a wire
+    pulled up; joined, the chip's master reads and writes its own slave.
+    A bit is 20 ticks (5 units of 4), so CLKDIV is the clock over 20 times
+    the bit rate, or the nearest slower rate the clock gives ([bit_rate]
+    is then the rate used): 1 Mbit/s at 40 MHz is CLKDIV 2. [addr_bytes]
+    is 3 for TLSR825x, 2 for TLSR826x.
+
+    The slave keeps no memory: [memory] (address to byte) is kept here,
+    from the writes serve() sees. A slave answers a read within a few
+    units of the master's trigger, far too soon for a host to look the
+    byte up, so it answers with bytes given to it beforehand, by load(),
+    in order, and does not answer at all when it has none. With both ends
+    on this chip and on one wire, read() waits until the slave has had
+    every frame before RW_ID and loads it from [memory] itself, at most
+    four bytes at a time (its FIFO), each four asked for by the master
+    once they are in. serve() must be called often while a slave is
+    working, for its RX FIFO holds four frames: write() and read() call
+    it while they wait, and a slave alone, on someone else's wire, needs a
+    loop that does little else. With both ends here and [joined] false
+    (each pin on a wire of its own), the two are driven apart: read()
+    leaves the slave to load()."""
+
+    MASTER_NONE = 34        # Firmware.swire_master_none
+    SLAVE_LOST = 64         # Firmware.swire_slave_lost
+    START = 0x15A           # Firmware.swire_start
+    END = 0x1FF             # Firmware.swire_end
+    NO_ANSWER = 0xFFFF
+    DROPPED = 0x200
+
+    def __init__(self, chip, master_image=None, slave_image=None, addr_bytes=3, memory=None,
+                 joined=True, bit_rate=1_000_000, clock_hz=40_000_000):
+        if master_image is None and slave_image is None:
+            raise ValueError("the master, the slave, or both")
+        if addr_bytes not in (2, 3):
+            raise ValueError("2 or 3 address bytes")
+        div = pe.clkdiv_for(clock_hz, bit_rate, 20)
+        self.bit_rate = clock_hz // (20 * max(div, 1))  # 0 is a divider of 1
+        self.chip = chip
+        self.addr_bytes = addr_bytes
+        self.master = master_image is not None
+        self.slave = slave_image is not None
+        self.joined = self.master and self.slave and joined
+        self.memory = dict(memory or {})
+        self.transactions = []  # what the slave saw: see serve()
+        self._frames = []
+        self._sent = 0  # frames the master was given
+        self._seen = 0  # words the slave gave, one for every frame it saw
+        chip.stop()
+        threads, modes = [], {}
+        if self.master:
+            chip.load(master_image, threads=(0,))
+            chip.configure(thread=0, out_base=0, set_base=0, in_base=0, threshold=16,
+                           out_msb_first=True, in_msb_first=True, timeout=40,
+                           timeout_vector=self.MASTER_NONE, clkdiv=div)
+            threads.append(0)
+            modes[0] = pe.OPEN_DRAIN
+        if self.slave:
+            chip.load(slave_image, threads=(1,))
+            chip.configure(thread=1, out_base=1, set_base=1, in_base=1, threshold=16,
+                           out_msb_first=True, in_msb_first=True, auto=1, timeout=30,
+                           timeout_vector=self.SLAVE_LOST, clkdiv=div)  # autopull
+            threads.append(1)
+            modes[1] = pe.OPEN_DRAIN
+        chip.run(threads=tuple(threads))
+        chip.set_pin_modes(modes)
+        if self.slave:
+            chip.push(addr_bytes, thread=1)
+
+    def header(self, address, id=0, read=False):
+        """The master's TX words that begin a transaction: START, the
+        address, most significant byte first, and RW_ID."""
+        if not 0 <= address < 1 << (8 * self.addr_bytes) or not 0 <= id <= 0x7F:
+            raise ValueError("an address of %d bytes and an ID of 0 to 127" % self.addr_bytes)
+        return ([self.START]
+                + [(address >> (8 * k)) & 0xFF for k in reversed(range(self.addr_bytes))]
+                + [(0x80 if read else 0) | id])
+
+    def _send(self, word):
+        if not self.master:
+            raise ValueError("no master on this chip")
+        while self.chip.status(0)["tx_level"] >= pe.FIFO_DEPTH:
+            self.serve()
+        self.chip.push(word)
+        if not word & 0x200:
+            self._sent += 1
+        self.serve()
+
+    def write(self, address, data, id=0):
+        """Write bytes at [address] and on."""
+        if not all(0 <= b <= 255 for b in data):
+            raise ValueError("bytes are 0 to 255")
+        for w in self.header(address, id) + list(data) + [self.END]:
+            self._send(w)
+
+    def _byte(self):
+        while True:
+            self.serve()
+            w = self.chip.try_pop(thread=0)
+            if w is not None:
+                return None if w == self.NO_ANSWER else w
+
+    def read(self, address, n, id=0):
+        """Read [n] bytes from [address] on: each a byte, or None where no
+        slave answered."""
+        if not 1 <= n:
+            raise ValueError("at least a byte")
+        header = self.header(address, id, read=True)
+        for w in header:
+            self._send(w)
+        while self.joined and self._seen < self._sent:
+            self.serve()  # what was written before is in [memory] once the slave has RW_ID
+        got = []
+        while len(got) < n:
+            k = min(n - len(got), pe.FIFO_DEPTH if self.joined else 256)
+            if self.joined:
+                a = address + len(got)
+                self.load([self.memory.get(a + j, 0) for j in range(k)])
+            self._send(0x200 | (k - 1))
+            got += [self._byte() for _ in range(k)]
+        self._send(self.END)
+        return got
+
+    def load(self, data):
+        """Bytes for the slave to answer the next reads with, in order."""
+        if not self.slave:
+            raise ValueError("no slave on this chip")
+        for b in data:
+            if not 0 <= b <= 255:
+                raise ValueError("bytes are 0 to 255")
+            self.chip.push(b << 8, thread=1)
+
+    def serve(self):
+        """The slave's driver: takes the frames it saw and makes them into
+        [transactions], each ("write", address, id, bytes), ("read",
+        address, id), ("command", frame) for a command outside a
+        transaction, ("stray", byte) for a byte outside one, ("short",
+        frames) for one that ended in its header, or ("dropped",) for a
+        frame stopped part way; writes go into [memory]. A transaction is
+        listed once it has ended. Returns at once when there is nothing to do."""
+        if not self.slave:
+            return
+        while True:
+            w = self.chip.try_pop(thread=1)
+            if w is None:
+                return
+            self._seen += 1
+            self._frame(w)
+
+    def _frame(self, w):
+        if self._frames and w > 0xFF:
+            self._close()  # by END, START, another command or a dropped frame
+            if w == self.END:
+                return
+        f = self._frames
+        if w == self.DROPPED:
+            self.transactions.append(("dropped",))
+        elif w == self.START:
+            f.append(w)
+        elif w > 0xFF:
+            self.transactions.append(("command", w))
+        elif not f:
+            self.transactions.append(("stray", w))
+        else:
+            f.append(w)
+            n = self.addr_bytes
+            if len(f) > n + 2 and not f[n + 1] & 0x80:
+                self.memory[self._address(f) + len(f) - n - 3] = w
+
+    def _address(self, f):
+        a = 0
+        for b in f[1:self.addr_bytes + 1]:
+            a = (a << 8) | b
+        return a
+
+    def _close(self):
+        f, self._frames = self._frames, []
+        n = self.addr_bytes
+        if len(f) < n + 2:
+            self.transactions.append(("short", f))  # cut short in its header
+        elif f[n + 1] & 0x80:
+            self.transactions.append(("read", self._address(f), f[n + 1] & 0x7F))
+        else:
+            self.transactions.append(("write", self._address(f), f[n + 1] & 0x7F, f[n + 2:]))

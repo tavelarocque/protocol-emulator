@@ -890,3 +890,19 @@
   (with-stdout-to
    adat_line.hex
    (run %{dep:../bin/firmware_hex.exe} adat_line))))
+
+(rule
+ (targets swire_master.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   swire_master.hex
+   (run %{dep:../bin/firmware_hex.exe} swire_master))))
+
+(rule
+ (targets swire_slave.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   swire_slave.hex
+   (run %{dep:../bin/firmware_hex.exe} swire_slave))))
