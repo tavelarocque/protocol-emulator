@@ -901,3 +901,19 @@
   (with-stdout-to
    tm1637_ctl.s
    (run %{dep:../bin/firmware_src.exe} tm1637_ctl %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets onkyo_ri_tx.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   onkyo_ri_tx.s
+   (run %{dep:../bin/firmware_src.exe} onkyo_ri_tx %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets onkyo_ri_rx.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   onkyo_ri_rx.s
+   (run %{dep:../bin/firmware_src.exe} onkyo_ri_rx %{dep:../model/firmware.ml}))))

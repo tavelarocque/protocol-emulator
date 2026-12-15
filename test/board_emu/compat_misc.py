@@ -167,3 +167,28 @@ for _bad in [lambda: MfmWriter(_chip, _image, _image, clock_hz=10_000_000),
     except ValueError as e:
         print("mfm error:", e)
 _show("mfm", _chip)
+
+# Onkyo RI: both ends, the sender alone at 40 MHz, codes sent, codes
+# received as the host sees them, and what is refused.
+class _RiRecorder(_Recorder):
+    def run(self, threads=(0,)):
+        self.log.append(("run", list(threads)))
+
+    def pop(self, thread=0):
+        self.log.append(("pop", thread))
+        return self.words.pop(0)
+
+
+_chip = _RiRecorder(words=[0xF02F, 0x0002, 0x0F1B, 0x0020])
+_o = OnkyoRi(_chip, _image, _image)
+_t = OnkyoRi(_chip, _image, clock_hz=40_000_000)
+_o.send(0x02F, 0x002, 0xFFF)
+print("onkyo_ri", _o.receive(), [_o.received() for _ in range(4)], OnkyoRi.words(0xABC))
+for _bad in [lambda: OnkyoRi.words(0x1000), lambda: OnkyoRi.words(-1),
+             lambda: OnkyoRi(_chip, _image, clock_hz=12_345_678), lambda: OnkyoRi(_chip),
+             lambda: _t.receive(), lambda: OnkyoRi(_chip, None, _image).send(1)]:
+    try:
+        _bad()
+    except ValueError as e:
+        print("onkyo_ri error:", e)
+_show("onkyo_ri", _chip)

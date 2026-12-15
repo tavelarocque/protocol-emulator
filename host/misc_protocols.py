@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Drivers for Sony SIRC, Kaseikyo and Denon/Sharp infrared remotes, SLE
-# 4442 memory cards and TI's BQ2022A (an SDQ part, on the 1-Wire engine). Each takes a Chip from
-# protocol_emulator.py and a firmware image, as the drivers there do.
+# 4442 memory cards, TI's BQ2022A (an SDQ part, on the 1-Wire engine) and
+# Onkyo RI. Each takes a Chip from protocol_emulator.py and a firmware
+# image, as the drivers there do.
 #
 # A module of its own for the reason extra_protocols.py is one: the Pico's
 # memory. Copy the files you use to the board.
@@ -588,3 +589,82 @@ class MfmWriter:
         self.chip.write(pe.BUF_PTR, 0)
         self.chip.write(pe.BUF_END, len(words) % pe.BUF_WORDS)
         self.chip.write(pe.BUF_CTRL, 1)  # play into thread 0
+
+
+ONKYO_RI_TMO = 24  # Firmware.onkyo_ri_rx_tmo: the receiver's timeout vector
+
+
+class OnkyoRi:
+    """Onkyo RI (Remote Interactive), the control link between Onkyo
+    audio components on a 3.5 mm jack (tip the signal, sleeve ground; 5 V
+    logic, low while idle): a 12-bit code a message, most significant bit
+    first, after a header (3 ms high, 1 ms low), each bit a 1 ms pulse and
+    then 1 ms low for a 0 or 2 ms for a 1, and a footer (a 1 ms pulse),
+    then 20 ms low. The chip is a component that sends codes
+    (onkyo_ri_tx.hex on thread 0, driving pin 0), one that takes them
+    (onkyo_ri_rx.hex on thread 1, reading pin 1), or both; give None for
+    the image of the end that is not wanted. The sender makes every edge
+    and the 20 ms after each message; the receiver checks each message's
+    times, its header and footer, and hands over only good codes. It holds
+    four for the host; while they wait, it misses what comes. A tick is
+    50 us: the clock must be a multiple of 20 kHz. What a code does
+    depends on the component that takes it (0x02F, for one, turns on an
+    amplifier)."""
+
+    def __init__(self, chip, tx_image=None, rx_image=None, clock_hz=10_000_000):
+        if clock_hz % 20_000 or not 0 < clock_hz // 20_000 < 65536:
+            raise ValueError("the clock must be a multiple of 20 kHz")
+        if tx_image is None and rx_image is None:
+            raise ValueError("the sender, the receiver, or both")
+        self.chip = chip
+        self.tx = tx_image is not None
+        self.rx = rx_image is not None
+        div = clock_hz // 20_000
+        chip.stop()
+        threads = []
+        if self.tx:
+            chip.load(tx_image, threads=(0,))
+            chip.configure(thread=0, set_base=0, set_count=1, threshold=16,
+                           out_msb_first=True, clkdiv=div)
+            threads.append(0)
+        if self.rx:
+            chip.load(rx_image, threads=(1,))
+            chip.configure(thread=1, in_base=1, threshold=16, in_msb_first=True,
+                           timeout_vector=ONKYO_RI_TMO, timeout=40, clkdiv=div)
+            threads.append(1)
+        chip.run(threads=tuple(threads))  # the sender drives its line low first
+        if self.tx:
+            chip.set_pin_modes({0: pe.PUSH_PULL})
+
+    @staticmethod
+    def words(code):
+        """A code's TX words: the code, 0 to 0xFFF."""
+        if not 0 <= code <= 0xFFF:
+            raise ValueError("a code is 12 bits, 0 to 0xFFF")
+        return [code]
+
+    def send(self, *codes):
+        """Queue codes to send, each a message of its own, 20 ms or more
+        apart."""
+        if not self.tx:
+            raise ValueError("no sender")
+        for c in codes:
+            for w in self.words(c):
+                self.chip.push(w)
+
+    def receive(self):
+        """The next code received. Waits for it."""
+        if not self.rx:
+            raise ValueError("no receiver")
+        return self.chip.pop(thread=1) & 0xFFF
+
+    def received(self):
+        """The codes received since the last look, oldest first."""
+        if not self.rx:
+            raise ValueError("no receiver")
+        out = []
+        while True:
+            w = self.chip.try_pop(thread=1)
+            if w is None:
+                return out
+            out.append(w & 0xFFF)

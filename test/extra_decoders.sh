@@ -61,6 +61,9 @@
 #                    bus, whose repository has no licence file (the source
 #                    says GPL-2.0 or later); both need three helpers from his
 #                    srdhelper, likewise; all fetched here, never copied
+#   pr65             Onkyo RI, the 3.5 mm link between Onkyo audio components,
+#                    by Janusz Kostorz (pull request 65, closed unmerged;
+#                    GPL-2.0-or-later)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$HERE/extra_decoders"
@@ -116,6 +119,7 @@ fetch swire https://github.com/hacst/swire 0a2a0cc9df16b49960173747d098099e51e5d
 fetch tm1637 https://github.com/mrkalePythonApp/tm1637 47c085324abea805ab626f2f4f45eea449d3bfd3
 fetch tmc https://github.com/mrkalePythonApp/tmc 937b1e515f143d7d12a9e2b6c0972e3c04dcea85
 fetch srdhelper https://github.com/mrkalePythonApp/srdhelper 0a9c743c455f325fead02277e6a46e294dbc7c51
+fetch pr65 "$L" d16a1490fb90e1f2be86d8d8b70a13fdb470a61c
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
@@ -182,6 +186,7 @@ copy_py tm1637 "$SRC/tm1637"
 # helpers are untouched.
 cp "$SRC/srdhelper/mod.py" "$OUT/common/srdhelper/mrkale.py"
 echo "from .mrkale import create_annots, compose_annot, format_data" >> "$OUT/common/srdhelper/__init__.py"
+copy_py onkyo_ri "$SRC/pr65/decoders/onkyo_ri"
 
 # sigrok's IRMP decoder (ir_irmp) hands every sample to IRMP, a C library in
 # the same libsigrokdecode source, which the 0.5.3 package neither builds nor

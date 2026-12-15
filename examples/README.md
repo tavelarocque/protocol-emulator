@@ -84,6 +84,7 @@ them, so they cannot drift.
 | [`adat_frame.s`](adat_frame.s), [`adat_line.s`](adat_line.s) | ADAT transmitter: the frames built on one thread, NRZI on the line on another | 63 + 5 |
 | [`swire_master.s`](swire_master.s), [`swire_slave.s`](swire_slave.s) | Telink SWire master (a programmer) and slave on the same wire | 41 + 71 |
 | [`tm1637_bus.s`](tm1637_bus.s), [`tm1637_regs.s`](tm1637_regs.s), [`tm1637_ctl.s`](tm1637_ctl.s) | TM1637 LED display driver (its two-wire interface and its command decoder) and the microcontroller that drives it, on one chip | 62 + 64 + 20 |
+| [`onkyo_ri_tx.s`](onkyo_ri_tx.s), [`onkyo_ri_rx.s`](onkyo_ri_rx.s) | Onkyo RI sender and receiver (the 3.5 mm link between Onkyo audio components), on one chip | 26 + 32 |
 | [`rc6_tx.s`](rc6_tx.s) | RC-6 infrared transmitter, the whole frame made on the chip | 118 |
 | [`em4100_tx.s`](em4100_tx.s) | EM4100 tag, parities made on the chip | 119 |
 | [`qi_tx.s`](qi_tx.s) | Qi packets, framing and checksum made on the chip | 105 |

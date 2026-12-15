@@ -930,3 +930,19 @@
   (with-stdout-to
    tm1637_ctl.hex
    (run %{dep:../bin/firmware_hex.exe} tm1637_ctl))))
+
+(rule
+ (targets onkyo_ri_tx.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   onkyo_ri_tx.hex
+   (run %{dep:../bin/firmware_hex.exe} onkyo_ri_tx))))
+
+(rule
+ (targets onkyo_ri_rx.hex)
+ (mode promote)
+ (action
+  (with-stdout-to
+   onkyo_ri_rx.hex
+   (run %{dep:../bin/firmware_hex.exe} onkyo_ri_rx))))

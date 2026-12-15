@@ -7191,6 +7191,104 @@ async def test_tm1637(dut):
         assert wrong == want[:at_8a + 1] + ["NACK"] + want[at_8a + 2:], wrong
 
 
+@cocotb.test(timeout_time=2000, timeout_unit="ms")
+async def test_onkyo_ri(dut):
+    """Onkyo RI, the 3.5 mm control link between Onkyo audio components,
+    with the chip at both ends: the sender (thread 0) drives P0 and the
+    receiver (thread 1) reads P1, and the test joins the two as one RI
+    cable would. The sender's host gives five codes (amplifier power on,
+    volume up, input CD, CD play, and 0xABC, which no list names); the
+    chip makes each message, a header of 3 ms high and 1 ms low, the 12
+    bits most significant first, each a 1 ms pulse and 1 ms low for a 0
+    or 2 ms for a 1, a footer pulse of 1 ms and then 20 ms low, the times
+    of docbender's OnkyoRI library for Arduino. The receiver checks each
+    message's times, header and footer, and its host must get the five
+    codes back. The chip is clocked at 100 kHz with CLKDIV 5, a 50 us
+    tick (CLKDIV 2000 at 40 MHz), so the times are the real ones and the
+    recording's samples are 10 us. Every pulse and low must be exactly
+    the library's, and the messages 20 ms apart.
+
+    Janusz Kostorz's Onkyo RI decoder (sigrok pull request 65, closed
+    unmerged) reads the line and gives exactly the annotations expected:
+    each message's start, its 12 bits, its code in hex, its stop, and the
+    code's name from its list (lists.py), "Unknown RI code" for 0xABC. It
+    reads the samplerate in start(), so it is given a session file. Its
+    polarity option is set to "active high"; its default, "active-high",
+    is not one of the values it offers ("auto", "active low", "active
+    high"), and works only because anything but "active low" counts as
+    active high; "auto" takes the level of the first sample as idle; with
+    "active low" it finds nothing here. Its limits, which this test does
+    not lean on: it times only from rise to rise (4 ms a header, 2 or 3 ms
+    a bit, 10% either way), so it checks no pulse's width; it ends a
+    message at the first edge after the 12th bit, whatever that is; it
+    checks no gap between messages (more than 7 ms low only starts it
+    afresh); and its stop annotation always ends 7 ms after the footer's
+    rise. Then the last bit of CD play, a 1, has its low cut to 1 ms on
+    the recording (the line held high 1 ms early): the decoder must read
+    0xF1A, CD 7, and nothing else differently."""
+    clock_hz = 100_000
+    await reset(dut, period_ps=1_000_000_000_000 // clock_hz)
+
+    def line():  # the RI line: P0 while the chip drives it, else low (idle)
+        return int(dut.uio_out.value) & int(dut.uio_oe.value) & 1
+
+    async def cable():  # P0 to P1
+        while True:
+            await RisingEdge(dut.clk)
+            dut.uio_in.value = line() << 1
+
+    wired = cocotb.start_soon(cable())
+    trace = sigrok.Trace(dut, {"ri": line}, clock_hz=clock_hz)
+    chip = pe.Chip(sim_port(dut))
+    codes = [0x02F, 0x002, 0x020, 0xF1B, 0xABC]
+
+    @bridge
+    def session():
+        ri = misc.OnkyoRi(chip, firmware("onkyo_ri_tx"), firmware("onkyo_ri_rx"), clock_hz=clock_hz)
+        ri.send(*codes)  # the FIFO holds four; the fifth waits for room
+        return [ri.receive() for _ in codes]
+
+    got = await session()
+    await ClockCycles(dut.clk, 100)
+    trace.stop()
+    wired.cancel()
+    assert got == codes, ["0x%03X" % c for c in got]
+    # Each message's pulses (rise, fall) and the lows between them, in
+    # samples of 10 us.
+    edges = trace.level("ri")
+    rises = [t for t, v in edges if v == 1]
+    falls = [t for t, v in edges if v == 0 and t > 0]
+    pulses = list(zip(rises, falls))
+    assert len(pulses) == 14 * len(codes), len(pulses)
+    for k, code in enumerate(codes):
+        p = pulses[14 * k:14 * k + 14]
+        assert [f - r for r, f in p] == [300] + [100] * 13, (k, p)
+        lows = [b[0] - a[1] for a, b in zip(p, p[1:])]
+        assert lows == [100] + [200 if (code >> (11 - i)) & 1 else 100 for i in range(12)], (k, lows)
+        if k:
+            assert p[0][0] - pulses[14 * k - 1][1] == 2000, "the gap is not 20 ms"
+    if sigrok.extra_available():
+        dec = "onkyo_ri:ri=ri:polarity=active high"
+        found = trace.decode(dec, None, extra=True, srzip=True)
+        names = {0x02F: "Amplifier power on", 0x002: "Amplifier volume up",
+                 0x020: "Amplifier input CD", 0xF1B: "CD play", 0xF1A: "CD 7",
+                 0xABC: "Unknown RI code"}
+
+        def message(code):
+            return (["Start", "Start"] + [str((code >> (11 - i)) & 1) for i in range(12)]
+                    + ["0x%03X" % code, "Stop", "Stop", names[code]])
+
+        want = [t for c in codes for t in message(c)]
+        assert texts(found) == want, texts(found)
+        # The start of each message is its header's rise.
+        assert [a for a, _, text in found if text == "Start"][::2] == [p[0] for p in pulses[::14]], found
+        # CD play's last bit: its pulse is the 13th of the 4th message;
+        # the line held high from 1 ms after its pulse ends to the footer.
+        _, f = pulses[14 * 3 + 12]
+        wrong = texts(trace.forced("ri", f + 100, f + 200, 1).decode(dec, None, extra=True, srzip=True))
+        assert wrong == [t for c in [0x02F, 0x002, 0x020, 0xF1A, 0xABC] for t in message(c)], wrong
+
+
 # --- Devices on the engines the chip already had ------------------------------
 #
 # A device's own protocol on top of a bus: no new firmware, only what the
