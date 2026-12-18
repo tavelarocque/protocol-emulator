@@ -1,3 +1,4 @@
+# Untested on hardware: no chip exists yet. Checked in simulation only.
 name: test
 on: [push, workflow_dispatch]
 jobs:
@@ -27,6 +28,12 @@ jobs:
       - name: The sigrok decoders the package does not ship, each at a fixed commit
         run: bash test/extra_decoders.sh
 
+      - name: Bring-up kit on RTL with the PC capture judges
+        working-directory: test
+        run: |
+          make COCOTB_TEST_MODULES=test_bringup COCOTB_RESULTS_FILE=bringup.xml
+          python -m cocotb_tools.check_results bringup.xml
+
       - name: Run tests
         env:
           REQUIRE_SIGROK: 1  # a missing sigrok-cli fails, not skips
@@ -52,3 +59,5 @@ jobs:
             test/tb.fst
             test/results.xml
             test/output/*
+            test/bringup.xml
+            test/sim_build/bringup/*
