@@ -54,6 +54,7 @@ anyone likes.
 | Two-flip-flop synchronisers on every protocol input, bypassable per pin | No synchronisers | Found in a review for silicon, which simulation cannot find (ISA v1.3). The bypass exists because side-set SPI samples MISO one clock after SCK falls, and a test shows it fails with the extra two cycles |
 | Shift direction per thread | Bit-reversal in the host | MSB-first protocols (SPI, I2C) take and return plain bytes, and one thread can bridge an MSB-first protocol into an LSB-first one |
 | 1-cycle bitwise ALU (`xor`, `and`, `or`, `not` on `x` and `y`) and on-chip RLE capture, one sample a clock, in `BUF_CTRL` mode 3 (v2.4) | Leave `pxx1` unsupported; add a dedicated capture SRAM | Opcode `111` had unused operand bits (`0xE000` stays `nop`), so adding four bitwise ops cost almost no area and unlocked FrSky PXX1's table-driven CRC-16 on-chip (68/68 catalogue coverage). Mode-3 capture reuses the existing 1024x16 SRAM buffer to record `{delta[7:0], pins[7:0]}` at 50 MHz with no new SRAM macros and both threads' FIFOs free |
+| An output injector: a second register in front of the pads that inverts one pin for a window of cycles after a counted edge (v2.6) | A second, deliberately broken firmware for each fault; an XOR after the pin register; nothing | One block damages any protocol's output with its firmware unchanged, so the check the firmware sends is the one it would really send. A register, and not an XOR after one, so the pad changes only on a clock edge. The threads, the capture and the CRC read the pin register and never see the damage. Off after reset, and proved to leave every pad as it was ([`v2.6/injector-spec.md`](v2.6/injector-spec.md)) |
 | Freeze the hardware at v1.4, and change it only when a protocol cannot be done without it: the memory (v2.0), the buffer and CRC register (v2.1), the bit sampler (v2.2), three settings for it (v2.3), and the bitwise ALU (v2.4). The exceptions, which no protocol needed, are v2.4's mode-3 capture and v2.6's output injector | Keep adding features | Every other change is firmware, tests or docs, so none of it can put the tapeout at risk. Each hardware change is off by default, leaves every earlier program running unchanged, and went in with its model, specifications, proofs and planted bugs. Earlier versions stay on their branches, laid out and passing, as fallbacks |
 
 Each ISA revision came from building something that did not fit. The I2C
@@ -305,7 +306,7 @@ types and constants (port records, the thread state record, the pin count).
 A bug in a shared interface definition would be on both sides.
 
 **Why the proof is not vacuous.** A proof that cannot fail proves nothing,
-so the suite plants bugs and requires each to break it. All 37 planted RTL
+so the suite plants bugs and requires each to break it. All 51 planted RTL
 bugs come back SAT with a counterexample, and so do the 2 planted in the
 host port and register file. So do 3 bugs planted in the specs
 themselves (CHAIN ignoring a full FIFO, STATUS levels swapped, RX popped by a
@@ -475,11 +476,11 @@ with planted bugs. Section 5 lists the layers that found real ones.
 ### Planted bugs
 
 Every layer keeps its planted bugs in the repository as code, and the suite
-fails if any survives. There are 741 in all:
+fails if any survives. There are 755 in all:
 
 | Layer | Planted bugs | Where |
 |---|---:|---|
-| core RTL | 37 | `Pe_core.Mutation`: lockstep and both core proofs. Thirteen from v1.4 and v2.0; eight for v2.1 (refill, CRC register, buffer); five for the bit sampler; seven for its prescaler, pin shift and stuff-bit removal; four for v2.4's bitwise ALU and capture |
+| core RTL | 51 | `Pe_core.Mutation`: lockstep and both core proofs. Thirteen from v1.4 and v2.0; eight for v2.1 (refill, CRC register, buffer); five for the bit sampler; seven for its prescaler, pin shift and stuff-bit removal; four for v2.4's bitwise ALU and capture; fourteen for v2.6's output injector |
 | specs | 3 | `Spec_top.Plant`, `Spec_core`: the proofs |
 | UART bring-up | 3 | `sim/test_uart_tx.ml` |
 | UART TX firmware | 2 | `sim/test_isa.ml` |
@@ -516,7 +517,7 @@ count as a catch. The host-port and register-file bugs are a parameter of
 `hw/top.ml`, off by default, following `hw/pe_core.ml`; the generated
 Verilog is byte-identical with or without the parameter in the source.
 
-All 741 are caught. Two candidates turned out not to be bugs, and the
+All 755 are caught. Two candidates turned out not to be bugs, and the
 reasons are informative:
 
 - Popping an empty RX FIFO: the proof showed the FIFO ignores that pop.

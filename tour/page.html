@@ -121,7 +121,7 @@ footer code { font-size: 12px; }
     <div>
       <h1>Protocol Emulator: a tour</h1>
       <p>A programmable I/O chip, an entry in the <a href="https://blog.janestreet.com/protocol-emulator-asic-competition/">Jane Street protocol emulator competition</a>: a four-thread CPU in the style of the RP2040's PIO, whose instructions read pins, write pins and count cycles, so every protocol it speaks is firmware loaded over SPI at run time. Written in Hardcaml.</p>
-      <p>This page says what the chip is, why to believe what is claimed for it, and where each proof is. The five-minute summary for judges is <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/submission.md"><code>docs/submission.md</code></a>.</p>
+      <p>This page says what the chip is, why to believe what is claimed for it, and where each proof is. The summary for judges is <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/submission.md"><code>docs/submission.md</code></a>.</p>
     </div>
     <div class="status">
       <b>Designed for tapeout</b>
@@ -158,9 +158,9 @@ footer code { font-size: 12px; }
         <span class="more">26 of 27 on protocols the outside lists chose. The two failures, FrSky PXX1 and low-speed USB, are reported in full. <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS2.md"><code>RESULTS2.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS3.md"><code>RESULTS3.md</code></a></span>
       </div>
       <div class="tile">
-        <span class="big">741 of 741</span>
+        <span class="big">755 of 755</span>
         <span class="what">planted bugs caught</span>
-        <span class="more">49 in the hardware, 3 in the specifications, 14 in host drivers and 675 in firmware, kept in the repository as code; the build fails if one survives. <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/verification-layers.md"><code>docs/verification-layers.md</code></a></span>
+        <span class="more">63 in the hardware, 3 in the specifications, 14 in host drivers and 675 in firmware, kept in the repository as code; the build fails if one survives. <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/verification-layers.md"><code>docs/verification-layers.md</code></a></span>
       </div>
     </div>
 
@@ -296,11 +296,11 @@ footer code { font-size: 12px; }
           <tr><td>Does the RTL match the specification?</td><td>Proven, for the whole chip: one clock of the top level equals one clock of an independent specification, for every state and every input</td><td>SAT equivalence (Hardcaml_verify and Z3): <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/sim/test_formal.ml"><code>sim/test_formal.ml</code></a> against <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/sim/spec_top.ml"><code>sim/spec_top.ml</code></a>; the argument: <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/design-and-verification.md#3-how-the-evidence-chains"><code>design-and-verification.md</code>, section 3</a></td></tr>
           <tr><td>Does the gate netlist match the RTL?</td><td>Proven, after every layout: 2,713 signals, every output, every flip-flop and every input of the five memories</td><td>Yosys: <a href="https://github.com/tavelarocque/protocol-emulator/tree/main/gl_equiv"><code>gl_equiv/</code></a>, run by the <code>gds</code> workflow</td></tr>
           <tr><td>Is the memory in the proofs the memory on the chip?</td><td>Proven against IHP's models of the SRAM macros</td><td>Yosys: <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/formal/sram_equiv.py"><code>formal/sram_equiv.py</code></a></td></tr>
-          <tr><td>Do the protocols work?</td><td>161 chip-level tests; 132 hand the recorded pins to a decoder this project did not write, and in 129 of those a fault forced on the wire must change its verdict</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/README.md#protocols">the protocols table</a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/test/test.py"><code>test/test.py</code></a></td></tr>
-          <tr><td>Would the tests notice a bug?</td><td>741 planted bugs, all caught; the build fails if one survives</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/verification-layers.md"><code>docs/verification-layers.md</code></a></td></tr>
+          <tr><td>Do the protocols work?</td><td>168 chip-level tests; 135 hand the recorded pins to a decoder this project did not write, and in 132 of those a fault on the wire must change its verdict</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/README.md#protocols">the protocols table</a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/test/test.py"><code>test/test.py</code></a></td></tr>
+          <tr><td>Would the tests notice a bug?</td><td>755 planted bugs, all caught; the build fails if one survives</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/verification-layers.md"><code>docs/verification-layers.md</code></a></td></tr>
           <tr><td>Can a program's timing be read off its listing?</td><td>Yes: a checker follows every path through a loop, tested against the reference model on 190,550 loop turns of 300 random programs</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/timing/timing.ml"><code>timing/timing.ml</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/examples/TIMING.md"><code>examples/TIMING.md</code></a></td></tr>
           <tr><td>Does the layout pass its checks?</td><td>Yes, at 40 MHz at every corner; Tiny Tapeout precheck passes</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/metrics.md"><code>docs/metrics.md</code></a>; the <a href="https://github.com/tavelarocque/protocol-emulator/actions/workflows/gds.yaml"><code>gds</code> workflow</a></td></tr>
-          <tr><td>What does it not show?</td><td>Nothing has run on an FPGA or on silicon, and 40 MHz rests on static timing analysis; the rest of the limits are listed</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/submission.md#3-the-numbers"><code>docs/submission.md</code>, section 3</a></td></tr>
+          <tr><td>What does it not show?</td><td>Nothing has run on an FPGA or on silicon, and 40 MHz rests on static timing analysis; the rest of the limits are listed</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/submission.md#4-how-it-was-verified"><code>docs/submission.md</code>, section 3</a></td></tr>
         </tbody>
       </table>
     </div>

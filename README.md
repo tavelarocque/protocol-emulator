@@ -2,199 +2,196 @@
 
 # protocol-emulator
 
-Tave La Rocque
+**One small chip, 100 protocols, none of them in the hardware.** Four CPU
+threads read pins, write pins and count clock cycles; UART, CAN, USB or
+10 Mbit Ethernet is a program loaded over SPI, at most 256 instructions to
+a thread, so a new protocol needs a new program and not a new chip. 100
+protocols have a program of their own here, and four can run at once, one
+to a thread. It is an entry for the
+[Jane Street protocol emulator competition](https://blog.janestreet.com/protocol-emulator-asic-competition/)
+by Tave La Rocque, written in Hardcaml and designed for tapeout through
+[Tiny Tapeout](https://tinytapeout.com) on IHP 130 nm CMOS5L (8x4 tiles).
+Timing closes at 40 MHz at every corner of the v2.5 layout; v2.6 adds the
+output injector below, and its layout is not signed off yet.
 
-A programmable I/O chip for the
-[Jane Street protocol emulator competition](https://blog.janestreet.com/protocol-emulator-asic-competition/):
-a four-thread CPU in the style of the RP2040's PIO, whose instructions read
-pins, write pins and count cycles, so every protocol it speaks is firmware
-loaded over SPI at run time. Written in Hardcaml and designed for tapeout
-through [Tiny Tapeout](https://tinytapeout.com) on IHP 130 nm CMOS5L (8x4
-tiles). It passes the Tiny Tapeout precheck. It declares a 40 MHz clock,
-and timing closes at 40 MHz at every corner, with 4.45 ns to spare at the
-slow one ([`docs/metrics.md`](docs/metrics.md)).
+**It can also be wrong on purpose.** The same firmware sends the same
+message; the chip inverts one chosen bit on its way to the pad; an outside
+decoder finds it.
 
-**Every protocol in two outside decoder catalogues that fits its 8 pins,
-68 of 68, runs as firmware on the chip in simulation**, each judged by
-the catalogue's own decoder; 34 of them have been written blind, in fresh
-sessions that had never seen this repository, plus 10 receivers written
-blind, counted separately.
+![An SBUS byte sent twice by the same firmware. Injector off, 0x37 is on the wire. Injector armed, one bit is inverted, 0x3F is on the wire, and sigrok reports a parity error](docs/img/glitch.svg)
 
-**A tour in one page:** [`docs/tour.html`](docs/tour.html) ([open it here](https://tavelarocque.github.io/protocol-emulator/tour.html)).
+**Judges: start with [`docs/submission.md`](docs/submission.md).** [A tour in one page](https://tavelarocque.github.io/protocol-emulator/tour.html)
+and [a playground that runs the firmware in your browser](https://tavelarocque.github.io/protocol-emulator/playground.html)
+show the rest.
 
-**Judges: start with [`docs/submission.md`](docs/submission.md)**, a
-five-minute summary in the order the competition weighs things, with
-every claim linked to its evidence.
+## What the competition asks for
 
-**What a program says is what the pins do.** For every program and every
-input, one clock of the chip's RTL equals one clock of an independent
-specification of its instruction set, proved with a SAT solver, and the
-gate netlist after layout equals the RTL, proved with Yosys after every
-layout. An instruction takes one tick plus its delay field unless it waits
-on a pin or a FIFO, so a program's timing can be read off its listing:
-`pe_sim timing` gives how long each loop takes (`y + 4` ticks for every
-UART data bit), and a comment `; @period y + 4` on the loop's label makes
-assembly fail if any path through the loop takes another time.
-[`examples/TIMING.md`](examples/TIMING.md) does this for all 113 programs in
-`model/firmware.ml`; the checker ([`timing/timing.ml`](timing/timing.ml)) is
-tested against the reference model on 190,550 loop turns of 300 random
-programs. The specification is written from the instruction-set document,
-separately from the RTL, and the proof is only as strong as it is
-([`docs/design-and-verification.md`](docs/design-and-verification.md),
-section 3).
+| | | Where |
+|---|---|---|
+| ✅ | RTL | [`hw/`](hw) (Hardcaml), [`src/`](src) (the Verilog it generates) |
+| ✅ | Tests | [`test/`](test) (chip level, on the RTL and the gates), [`sim/`](sim) (model, differential, proofs) |
+| ✅ | GDS, and the Tiny Tapeout precheck passing (v2.5 layout) | the [`gds` workflow](../../actions/workflows/gds.yaml); every figure in [`docs/metrics.md`](docs/metrics.md) |
+| ✅ | Architecture and instruction set | [below](#architecture), [`docs/isa.md`](docs/isa.md), datasheet in [`docs/info.md`](docs/info.md) |
+| ✅ | Assembler and simulator | [`model/asm.ml`](model/asm.ml), [`bin/pe_sim.ml`](bin/pe_sim.ml), and the [playground](https://tavelarocque.github.io/protocol-emulator/playground.html) |
+| ✅ | Example programs | [`examples/`](examples), one file to a protocol engine |
+| ✅ | Verification write-up | [`docs/submission.md`](docs/submission.md), [`docs/design-and-verification.md`](docs/design-and-verification.md) |
 
-## Every protocol in two outside catalogues
+## One wrong bit, on purpose
 
-sigrok and DreamSourceLab's DSView, two logic-analyser projects this one
-did not write, ship decoders for 72 protocols read from pins. Four are
-parallel buses of 11 to 16 lines, wider than the chip's 8 protocol pins. Of
-the other 68, **all 68 run on the chip as firmware, each judged by
-the catalogue's own decoder.** FrSky PXX1, the one catalogue protocol that
-failed in round 2 on v2.3 because its byte-at-a-time table CRC cannot be
-computed by the bit-serial CRC register alone ([`flex/pxx1_crc_search.py`](flex/pxx1_crc_search.py)),
-now runs across two chained threads (`pxx1_crc` and `pxx1_tx`) using v2.4's
-1-cycle `xor` instruction and passes DSView's `pxx1` decoder (`test_pxx1`).
-sigrok's IRMP infrared decoder, which needs a native library the sigrok
-package does not ship, has it built from sigrok's own source, and judges
-the chip's RC-5, SIRC, Kaseikyo, Denon and Sharp, LEGO Power Functions and
-RC-MM firmware.
-[`flex/COVERAGE.md`](flex/COVERAGE.md) lists all 72 with the evidence for
-each, and CI recomputes it from the repository on every push.
+Something that stands in for a device should also be able to misbehave like
+one, because that is how you test what is at the other end. v2.6's output
+injector takes a pin, an edge to count to and a window of clock cycles; for
+that window the pad shows the opposite of what the program wrote, once. The
+program cannot tell, so it goes on to send the check that was right for the
+data it meant, and the receiver's own error check has to find the damage.
 
-| Coverage ([`flex/COVERAGE.md`](flex/COVERAGE.md)) | |
-|---|---|
-| Protocols decoded from pins in sigrok's and DSView's catalogues | 72 |
-| Parallel buses wider than 8 pins (GPIB, IEEE-488, Z80, Intel 8048) | 4 |
-| Run on the chip, as firmware, judged by the catalogue's decoder | **68 of 68** |
-| Second tier, counted separately: protocols decoded on top of another one | 65 |
-| Of those, protocols (3 decode none of their own) that run, each judged by its stacked decoder | **61 of 62** (1 made by the chip's own program, 2 split between program and host driver, 58 framed by the host driver; the 62nd's decoder cannot judge a correct transaction) |
+| [`examples/glitch`](examples/glitch), unchanged firmware | Clean | Armed for one bit | Left alone |
+|---|---|---|---|
+| CAN frame, `01 02 03` | acknowledged, CRC right | `01 06 03` on the wire, CRC wrong, not acknowledged | acknowledged, CRC right |
+| SBUS message, 25 bytes | no error | byte 6 reads `3F` for `37`, one parity error | no error |
 
-34 of the 68 have been written blind, in fresh sessions with only the
-instruction-set document and the simulator: 29 on v2.3 (26 in the census, 3
-in its pilot) and 5 on v2.4 in round 3. Separately, 10 receivers were
-written blind in round 3's Part B; they are counted on their own, not in
-the 34.
-Across all 60 passing blind hand-ins, a session needed a median of 18
-simulator runs (6 to 46) to get from a task sheet to a program that passed a
-hidden test it never saw, and the programs ran a median of 62 instructions
-(13 to 247).
+sigrok judges SBUS. sigrok's CAN decoder reads the frame but does not check
+its CRC, so that verdict comes from the node on the bus and from a separate
+checker, [`flex/can_check`](flex/can_check). Both run on the chip's RTL
+through its SPI port (`test_glitch_can`, `test_glitch_sbus`), and
+`python3 examples/glitch/glitch.py` runs both on the reference model.
+
+## What is different about it
+
+It starts from the RP2040's PIO. A plain soft CPU toggling pins differs from
+it in six ways:
+
+- **A program's timing is in its text.** Every instruction takes one tick
+  plus its own delay field, unless it waits. Each thread has its own
+  program memory, so nothing contends: a thread's pin is the same, cycle by
+  cycle, alone or beside three busy threads
+  (`test_four_threads_timing_isolation`). A comment `; @period y + 4` on a
+  loop makes assembly fail if any path through it takes another time
+  ([`timing/timing.ml`](timing/timing.ml),
+  [`examples/TIMING.md`](examples/TIMING.md)).
+- **A wait can end.** PIO's `wait` blocks forever. Here it can run out, on
+  a counter of its own, and jump, so a wedged bus is reported and let go
+  (`sim/test_i2c.ml`), and "no edge came" is a branch that many of the
+  programs are built on.
+- **The work that needs every clock sits beside the shift registers.** A
+  CRC register with any polynomial follows the bits as they shift, the
+  registers refill themselves, and a 1024-word buffer plays into a thread
+  or records from it. That is what lets a 70-instruction program send
+  10 Mbit Ethernet at four clocks a bit (`test_ethernet`).
+- **Clock recovery is a part, not a protocol.** A bit sampler looks at a
+  pin on both clock edges and hands threads the recovered bits. Its timing
+  is in registers, so the same block serves Ethernet, CAN, DALI and RC-5
+  (`test_ethernet_receive`, `test_can`).
+- **The threads make one set of pins.** Their writes merge within the
+  cycle, highest thread last, into one register; each pin is push-pull,
+  open-drain or input in hardware. So threads can share a protocol: four
+  make RailCom's whole system, from the command station to the detector
+  (`test_railcom`), and one thread's output can feed the next with no host
+  between (`test_bridge`).
+- **The pads are a second register.** It loads the same value on the same
+  clock edge, except where the injector inverts it. Off, the pads are
+  proved to show the pin register in every cycle
+  ([`formal/legacy_mode.py`](formal/legacy_mode.py)); on, only the pads
+  see the fault, and the threads, FIFOs and CRC do not
+  (`test_output_injector`).
 
 ## Protocols nobody here chose
 
-Can the chip be programmed for protocols it was not designed for? To answer
-that without choosing the protocols, a census was run under rules pushed
-before it started ([`flex/PREREG.md`](flex/PREREG.md)). Twenty protocols
-were drawn from sigrok's decoder list, which this project did not write,
-leaving out those the chip already had, in an order set by a public
-randomness beacon. Each was written blind, in a fresh session that had
-never seen the project, with only a task sheet,
-[`docs/isa.md`](docs/isa.md) and the simulator. A hidden test the session
-never saw handed the recorded pins to sigrok's own decoder for that protocol
-and checked the timing limits the decoder does not. Who wrote the blind
-programs, and how each session was run, is set out in the census method in
+Can it be programmed for a protocol it was not designed for? Asking that of
+protocols we picked would prove little, so it was measured, as a
+verification method of its own: **a pre-registered blind census.**
+
+1. The rules, and the future drand beacon that would order each draw, were
+   pushed before the beacon existed and before any task sheet was written
+   ([`PREREG.md`](flex/PREREG.md), [`PREREG2.md`](flex/PREREG2.md),
+   [`PREREG3.md`](flex/PREREG3.md)). Protocols came from sigrok's and
+   DSView's decoder lists, which this project did not write, and in one
+   part from this repository's own.
+2. Each was written blind, in a fresh session that had never seen this
+   repository, from a task sheet, the instruction-set document and the
+   simulator alone.
+3. A hidden test handed the recorded pins to the outside decoder and
+   checked the timing the decoder does not. Each hidden test first had to
+   reject broken waveforms.
+
+| Blind census | Passed |
+|---|---|
+| Protocols the outside lists chose | **26 of 27** |
+| This repository's own protocols, rebuilt blind (CAN as a transmitter only) | 19 of 20 |
+| The 5 catalogue protocols no round had written blind | 5 of 5 |
+| 10 receivers drawn from 20 roles | 10 of 10 |
+| All hand-ins, three rounds | **60 of 62** |
+
+The two failures, FrSky PXX1 and low-speed USB, are reported in full
+([`RESULTS.md`](flex/RESULTS.md), [`RESULTS2.md`](flex/RESULTS2.md),
+[`RESULTS3.md`](flex/RESULTS3.md)). Who wrote the blind programs, and how
+each session was run, is set out in
 [`docs/submission.md`](docs/submission.md#1-flexibility-protocols-nobody-here-chose).
 
-| Census | |
-|---|---|
-| Drawn | 20 |
-| Out of reach: the Z80 and Intel 8048 memory buses need 11 and 14 parallel lines, and the chip has 8 protocol pins | 2 |
-| Attempted | 18 |
-| Passed, on the first and only hand-in | 18 of 18 |
-| Predicted before the draw | 12 to 16 of 20 |
-| Second question: the first 8 again, once on the full chip and twice each on chips without the delay field and without side-set | 40 of 40 pass |
+**Every protocol in both catalogues that fits 8 pins, 68 of 68, runs as
+firmware on the chip in simulation**, each judged by the catalogue's own
+decoder; the other 4 of the 72 are parallel buses of 11 to 16 lines. 34 of
+the 68 have been written blind. Separately, 10 receivers have been written
+blind; they are counted on their own, not in the 34.
+[`flex/COVERAGE.md`](flex/COVERAGE.md) lists all 72 with the evidence for
+each, and CI recomputes it on every push.
 
-Removing a feature never made a protocol impossible. Without the delay
-field some programs doubled in length; without side-set one protocol that
-moves two lines at once was 31 to 64 percent slower. The original sessions
-ran on the reference model; all 60 passing hand-ins of the three rounds,
-and the pilot's 3 programs, also run on the Hardcaml RTL in CI
-(`census_rtl`) through the SPI port and packet buffer, matching the reference model
-cycle-for-cycle on both pin events and RX words. The
-draw, every task sheet, hidden test and hand-in, and every departure from
-the rules are in [`flex/RESULTS.md`](flex/RESULTS.md).
+**The 100 are counted strictly**: one protocol per specification, and only
+where the chip runs a program of its own for it. 71 are in this
+repository's chip-level tests (5 of them since rebuilt blind) and 29 were
+first written blind. Another 51 device protocols, such as EEPROMs, radios
+and a TPM 2.0, run on the same engines with the framing in the host driver;
+they test those engines and are not in the 100.
 
-A second round ([`flex/RESULTS2.md`](flex/RESULTS2.md), rules pushed first
-in [`flex/PREREG2.md`](flex/PREREG2.md)) tried every protocol left on two
-larger outside decoder lists, 8 of the 9 attempted passing, so 26 of the 27
-protocols the outside lists chose have passed. It then rebuilt 20 of this
-repository's own protocols, drawn at random, blind, in fresh sessions that
-never saw its firmware: 19 of 20 passed, CAN as a transmitter only. The two
-failures, FrSky PXX1 and low-speed USB, are reported in full.
+## Verification in one table
 
-Round 3 ([`flex/RESULTS3.md`](flex/RESULTS3.md), rules in
-[`flex/PREREG3.md`](flex/PREREG3.md)): the 5 catalogue protocols no earlier
-round had written blind, each written from the documents alone, passed 5 of 5.
-Then 10 receivers, drawn from 20 receiving roles of this repository's
-protocols, passed 10 of 10 against a prediction of 6 to 9, the three named
-likeliest to fail (CAN, USB Power Delivery, S/PDIF) among them.
+<!-- summary:begin -->
+| What was checked | Result | Evidence |
+|---|---|---|
+| One clock of the chip's RTL equals one clock of an independent specification, for every state and every input | proved (SAT) | [`sim/test_formal.ml`](sim/test_formal.ml) |
+| The gate netlist equals the RTL, after layout | proved, 2,713 signals (v2.5 layout) | [`gl_equiv/`](gl_equiv) |
+| Chip-level tests through the SPI port and the pins, on the RTL | 168 | [`test/test.py`](test/test.py) |
+| Of those, judged by a decoder this project did not write | 135, and in 132 a fault on the wire must change the verdict | [`test/sigrok.py`](test/sigrok.py) |
+| The chip-level tests on the gate netlist | 161 of 161 (v2.5 layout; the 7 added since have not run there yet) | [`gl_test`](.github/workflows/gds.yaml) |
+| Tests with the layout's cell delays, at three corners | 33 of 33 (v2.5 layout) | [`gl_sdf`](.github/workflows/gds.yaml) |
+| Blind-written programs on the RTL, cycle for cycle against the reference model | 63 of 63 | [`test/test_census.py`](test/test_census.py) |
+| Bugs planted on purpose, all caught | 755: 63 hardware, 3 specification, 14 driver, 675 firmware | [`verification-layers.md`](docs/verification-layers.md) |
+| Setup slack at 40 MHz, slow corner | +4.45 ns (v2.5 layout) | [`metrics.md`](docs/metrics.md) |
+| Hold slack, fast corner | +0.094 ns (v2.5 layout) | [`metrics.md`](docs/metrics.md) |
+| DRC, LVS, antenna, slew and capacitance violations; Tiny Tapeout precheck | 0; passes (v2.5 layout) | [`metrics.md`](docs/metrics.md) |
+| v2.6's own layout, with the output injector | not signed off yet | [`v2.6/injector-spec.md`](docs/v2.6/injector-spec.md) |
+<!-- summary:end -->
 
-## What else runs
+The numbers are copied from [`docs/metrics.md`](docs/metrics.md) by a
+script, and CI fails if a copy or a count is wrong. How the layers join
+into one argument, the real bugs they found and what they cannot catch:
+[`docs/design-and-verification.md`](docs/design-and-verification.md),
+[`docs/verification-layers.md`](docs/verification-layers.md),
+[`docs/bug-ledger.md`](docs/bug-ledger.md).
 
-Counted strictly, one protocol per specification and only where the chip
-runs a program of its own for it, **100 protocols have firmware of their
-own**: 71 in this repository's chip-level tests (5 of them since rebuilt
-blind) and 29 first written blind in the census and its pilot. Apart from
-the census, 122 protocols run in the chip-level tests: those 71, and 51
-device protocols, MIDI, LIN, Modbus RTU and 48 devices (a TPM 2.0 among
-them), on the I2C, SPI, Microwire, UART,
-1-Wire, JTAG and MDIO engines with the framing in the driver. The 48
-devices are tests of those engines against real parts' maps, not protocols
-of their own. RC-6, Qi, EM4100 and Morse run twice: with the whole frame
-made on the chip, and framed by the driver on two senders that know no code.
-Of the 161 chip-level tests, 132 hand the recorded pins (or an on-chip
-RLE capture) to a protocol decoder this project did not write, and in
-129 of those a fault forced on the wire must change the decoder's verdict.
-Every protocol and its judge is in the [table below](#protocols).
+## What we don't claim
 
-**In five minutes:** [`docs/submission.md`](docs/submission.md) is the
-summary for judges. This page is the map.
+- **No silicon, no FPGA.** Everything here is simulation, formal proof, a
+  finished layout and an emulated demo board. 40 MHz rests on static timing
+  analysis.
+- **v2.6's layout is not signed off.** The layout figures are v2.5's. The
+  injector is proved and tested on the RTL only until its own layout
+  passes.
+- **The Ethernet receiver needs a clean, short link.** At 40 MHz it takes
+  every frame with each edge up to 6 ns from its place; the standard asks
+  for 13.5 ns. It has been tested only against a sender written here.
+- **The injector's specification is not blind.** The second description its
+  proofs compare with the RTL was written after reading the RTL. It is a
+  separate description, and the proof is only as strong as it is.
+- **The injector is digital.** One pin, one window of at most 255 clock
+  cycles at a time, in whole cycles; no voltages and no edge rates.
+- **MVB's 48 MHz is a check of one layout**, v2.5's, and not a clock
+  claimed.
+- **USB is low speed and host only**, and the CAN node sends no error
+  frames.
 
-> **This is v2.5.** Branches `v2.4`, `v2.3`, `v2.2`, `v2.1` and `v2` (v2.0) hold the
-> earlier versions, each a complete chip, laid out and passing its own
-> checks.
-
-## Status
-
-- **Complete chip, laid out.** Four threads, each with 256 words of program
-  memory in its own SRAM macro, a 1024-word packet buffer in a fifth, 8
-  protocol pins (input, push-pull or open-drain each), loaded over an SPI
-  host port. It passes LVS as well as the precheck; the layout's figures
-  are under [Metrics](#metrics) and in [`docs/metrics.md`](docs/metrics.md).
-- **Hardware that did not need to know the protocols.** Nine engines were
-  added to v1.4 with no RTL change. v2.0 changed one thing, the program
-  memory, and eleven more engines followed, again with no RTL change.
-  The hardware was frozen again at v2.3, and 64 of the 122 protocols
-  came on it, 29 of them with firmware of their own. v2.4 changed it
-  once more, adding bitwise ALU instructions so FrSky PXX1 runs on the chip,
-  and v2.5 doubled the threads to four with no instruction changed: four
-  protocols run at once, each judged by its own decoder. Twenty-one more
-  protocols, each with firmware of its own, came on v2.5 with no change
-  to the RTL; seven of them (ADB, RailCom, FDX-B, SVI2, WCH RVSWD, KeeLoq
-  and TM1637) use three or four threads at once.
-- **Ethernet is where the hardware had to grow, and it grew by parts that
-  are not Ethernet's.** A bit lasts four clocks, too few for a thread to
-  fetch its data, compute a CRC or time an edge. So v2.1 added a packet
-  buffer, automatic refill of the shift registers and a CRC register with
-  a programmable polynomial, and v2.2 a bit sampler that recovers a
-  sender's clock from samples on both clock edges. Each is configured by
-  registers and used by firmware: the preamble, the Manchester code, the
-  frame and its end are still programs, 70 instructions to send and 14 to
-  receive.
-- **CAN is a node.** It sends, with bit stuffing, CRC and arbitration done
-  on the chip, and it receives: it checks each frame's CRC and
-  acknowledges it. The receiver needed v2.3's three settings for the bit
-  sampler (a prescaler, a pin shift, stuff-bit removal), none of them
-  CAN's own. It sends no error frames.
-- **Three formal proofs.** The whole chip, pins in to pins out, equals an
-  independent specification; after every layout the gate netlist equals
-  the RTL; and the memories those proofs assume equal IHP's own models of
-  the SRAM macros.
-- **The real driver, unchanged**, runs against the chip in simulation and
-  in MicroPython on an emulated demo board.
-- **Not shown:** nothing has run on an FPGA or on silicon; and the
-  Ethernet receiver stands less jitter than the standard asks, so it
-  needs a short cable. The full list is "Limits" in
-  [`docs/submission.md`](docs/submission.md).
+The full list is section 7 of
+[`docs/design-and-verification.md`](docs/design-and-verification.md).
 
 ## See it run
 
@@ -252,6 +249,8 @@ The instruction set ([`docs/isa.md`](docs/isa.md)) follows the RP2040's PIO:
 - a bit sampler: clock recovery for one pin from samples on both clock
   edges, with its timing in registers, handing the threads recovered bits
   on two pins
+- an output injector that inverts one pad for a chosen window of cycles
+  after a chosen edge, once, without the program seeing it (v2.6)
 
 Three programs as the reference model runs them, drawn from its output by
 [`docs/figures.py`](docs/figures.py), which CI re-runs so the pictures cannot
@@ -276,7 +275,7 @@ It departs from PIO where PIO is weakest for protocol emulation:
 | CRC | in software on the host | a register per thread that follows the shifted bits |
 | Data faster than the host | DMA in the microcontroller | a 1024-word buffer, played and recorded by the chip |
 | Recovering a sender's clock | in the program, which needs many clocks to the bit | a bit sampler on both clock edges, for codes at four clocks to the bit |
-
+| A fault on the wire | a second program that sends it | the injector, with the program unchanged |
 
 Each revision of the instruction set came from writing a protocol and
 finding what was missing; [`docs/firmware.md`](docs/firmware.md) has the
@@ -405,9 +404,9 @@ the pins are also recorded and handed to sigrok's protocol decoders, which
 this project did not write ([`test/sigrok.py`](test/sigrok.py)). Every
 protocol from I2S down is judged the same way, by sigrok's decoder for it.
 The USB, 1-Wire and WS2812 recordings go to sigrok as well, beside the
-device models. In all but three of the 132 tests (DS1307, PWM and the
-on-chip capture) one bit is then forced on the recorded wire, and the
-decoder's verdict must change. Fifty-five of those protocols are judged
+device models. In all but three of those tests (DS1307, PWM and the
+on-chip capture) one bit is then wrong on the wire, forced on the recording
+or made by the output injector, and the decoder's verdict must change. Fifty-five of those protocols are judged
 by decoders the packaged sigrok-cli 0.7.2 does not ship: twenty-six from
 sigrok's own newer source, eleven from sigrok pull requests not merged
 (MIL-STD-1553, SpaceWire, TPM over SPI, SMPTE timecode, DCC, RailCom,
@@ -430,46 +429,25 @@ from sigrok's source at the same commit.
 Ethernet has only the receiver and sender written here from the standard,
 with the CRC-32 from `zlib`.
 
-## Verification
+## How the hardware changed
 
-[`docs/design-and-verification.md`](docs/design-and-verification.md) is the
-report: design decisions and their alternatives, how the layers of evidence
-chain into a claim about the chip, the real bugs found, and what is not
-covered. [`docs/verification-layers.md`](docs/verification-layers.md) has
-every layer and every planted bug, and [`docs/bug-ledger.md`](docs/bug-ledger.md)
-tells thirteen real bugs and which layer found each.
-
-The specification is executable: [`model/isa.ml`](model/isa.ml) is a
-reference model with no dependency on the hardware, so the two cannot share
-a bug.
-
-| Question | Answer | How |
-|---|---|---|
-| Does the RTL match the specification? | Proven, for the whole chip | SAT equivalence (Hardcaml_verify + Z3) of one clock of the top level against an independent spec, for every state and every input |
-| Does the gate netlist match the RTL? | Proven, after every layout | Yosys equivalence over every output, every flip-flop and every pin of the five memories ([`gl_equiv/`](gl_equiv)) |
-| Is the memory in the proofs the memory on the chip? | Proven against IHP's models of the macros | Yosys: the flip-flop description the tests and proofs use, at both sizes, equals IHP's behavioural model of each SRAM, tied off as the chip ties it ([`formal/`](formal)). That the silicon macros match IHP's models is IHP's to guarantee |
-| Is every instruction defined? | Yes, all 65,536 words | exhaustive round trips, and the spec's datapath matched on every word |
-| Do the protocols work? | Each judged by an independent oracle | third-party device models and sigrok's decoders in cocotb, on the RTL and the gate netlist |
-| Do the protocols hold up with post-layout cell delays? | 33/33 runs across 3 corners | 11 core protocol and driver tests annotated with extracted post-layout SDF cell `IOPATH` delays, the fast, slow and typical corners each compiled for its own delays (`gl_sdf`; runs before 3e1bfb6 repeated the fast corner, [`metrics.md`](docs/metrics.md)); wire delays and setup/hold are covered by OpenSTA |
-| Do the blind-census programs run on the RTL? | 63 of 63: 60 passing hand-ins and the pilot's 3 programs | every passing hand-in from the three rounds, and the pilot's programs, loaded over SPI into the Hardcaml RTL, matching the reference model cycle-for-cycle on pins and RX words (`census_rtl`) |
-| Does the host driver work? | The same file, unchanged | in cocotb, then in MicroPython on an emulated board (rp2040js) wired to the RTL |
-| Would the tests notice a bug? | 741 planted bugs, all caught | kept in the repo; the suite fails if one survives |
-| Did the random tests reach everything? | Coverage is counted | any instruction, stall or timeout never seen fails the build |
-
-Generated files cannot drift: CI regenerates the Verilog, the firmware
-images, the example programs and the timing diagrams, and fails if a
-committed copy differs.
-
-The hardware has changed six times since v1.4: the program memory
+The hardware has changed seven times since v1.4: the program memory
 (v2.0), the packet buffer, automatic refill and the CRC register (v2.1),
 the bit sampler (v2.2), three settings for it, a prescaler, a pin
 shift and stuff-bit removal (v2.3), the 1-cycle bitwise ALU plus
-on-chip RLE capture, one sample a clock, in `BUF_CTRL` mode 3 (v2.4), and
-four threads instead of two (v2.5). Each time the
+on-chip RLE capture, one sample a clock, in `BUF_CTRL` mode 3 (v2.4),
+four threads instead of two (v2.5), and the output injector (v2.6).
+Each time the
 model, both independent specifications, the proofs, the planted bugs and
 the coverage that the build requires were extended first, and every earlier
 program still runs unchanged. Everything else since v1.4 is firmware,
 testing and documentation, none of which can put the chip at risk.
+
+Generated files cannot drift: CI regenerates the Verilog, the firmware
+images, the example programs and the timing diagrams, and fails if a
+committed copy differs. Branches `v2.5`, `v2.4`, `v2.3`, `v2.2`, `v2.1` and
+`v2` (v2.0) hold the earlier versions, each a complete chip, laid out and
+passing its own checks.
 
 ## Repository
 
@@ -488,7 +466,8 @@ playground/ the playground's template, the reference model compiled to JavaScrip
          (pe_js.ml) and exact.js, which checks it against pe_sim
 tour/    the tour page's template (docs/tour.html, made by bin/tour_page.ml)
 examples/ one assembly file per protocol, generated from model/firmware.ml;
-         ws2812/: the blind firmware test, task, notes and hidden test
+         ws2812/: the blind firmware test, task, notes and hidden test;
+         glitch/: one wrong bit on purpose; selftest/: a self-test for a bare board
 timing/  the timing checker: how long each loop of a program takes, from the
          listing, tested against the reference model on random programs
 sim/     OCaml tests: ISA, lockstep harness, random and directed differential tests,
@@ -510,7 +489,8 @@ formal/  Yosys proof that the memories the tests and proofs use equal IHP's
          models of the SRAM macros (run in CI)
 flex/    the flexibility census: PREREG.md, RESULTS.md, PREREG2.md, RESULTS2.md,
          census/ and census2/ (every task sheet, hidden test and hand-in),
-         run_on_chip.py (RTL verification harness), pilot/
+         run_on_chip.py (RTL verification harness), pilot/;
+         can_check/ and ethernet_check/: frame checkers that share no code with the rest
 docs/    submission.md (the summary for judges), design-and-verification.md (the report),
          figures.py and img/ (diagrams drawn from the reference model),
          chip.html (the layout in 3D, one self-contained page),
@@ -548,23 +528,3 @@ then `cd test && make`. The RTL-to-netlist proof needs Yosys
 `python3 gl_equiv/check.py --netlist <netlist.v> --lib <cells.lib> --mutants --yosys yowasp-yosys`.
 The board emulation needs Verilator and Node 22: `make -C test/board_emu`,
 then `node run_usb.mjs` there (see `test/board_emu/README.md`).
-
-## Metrics
-
-The v2.5 layout, on Tiny Tapeout's ttihp27a flow (8x4 tiles, 25 ns
-target): 29,589 standard cells, 2,033 flip-flops and five SRAM macros,
-46.5% total utilisation (36.4% standard cells), 1.51 m of wire, setup and
-hold met at every corner with +4.45 ns slow setup slack and +0.094 ns fast
-hold slack, 6.37 mW typical power, 0 slew, capacitance, DRC, LVS and
-antenna violations, and the Tiny Tapeout precheck passing, laid out in
-about 80 to 105 minutes. Most
-chip-level tests clock the chip at 10 MHz; USB at 12 MHz, LFAST at
-25, Ethernet, ADAT, SWire and TM1637 at 40 and MVB at 48; KNX, SMPTE
-timecode, DCC, OpenTherm, ADB, Joybus, RailCom, Kaseikyo, Denon and
-Sharp, LEGO Power Functions, FDX-B, MFM, KeeLoq and Onkyo RI run below
-10, OpenTherm and Onkyo RI at 100 kHz.
-MVB's 48 MHz is checked by static timing analysis of the same layout, with
-+0.29 ns of setup slack at the slow corner; the claim stays 40 MHz (see
-[`docs/metrics.md`](docs/metrics.md)). The comparison with v1.4 and v2.0, the clock sweep, and the
-signoff warnings of the earlier layouts, what caused them and what
-repairing them cost: [`docs/metrics.md`](docs/metrics.md).

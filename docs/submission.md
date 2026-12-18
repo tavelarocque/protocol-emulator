@@ -2,34 +2,35 @@
 
 Tave La Rocque
 
-A programmable I/O chip: a four-thread CPU in the style of the RP2040's PIO,
-whose instructions read pins, write pins and count clock cycles. Nothing in
-the hardware knows what UART, SPI or I2C is; every protocol is a program,
-loaded over an SPI port at run time, driving 8 protocol pins that are each
-input, push-pull or open-drain. Each thread has 256 words of program memory
-in its own SRAM macro, and a fifth holds a 1024-word packet buffer. Beside
-PIO's side-set (pin writes made alongside another instruction) and
-per-instruction delay field, it adds waits that time out, a CRC register,
-a bit sampler that recovers a sender's clock, and CHAIN, which feeds thread
-0's output to thread 1. It is written in Hardcaml and designed for
-tapeout on Tiny Tapeout's IHP 130 nm CMOS5L process, 8x4 tiles; it passes
-the Tiny Tapeout precheck. It declares a 40 MHz clock, and timing closes
-at 40 MHz at every corner, with 4.45 ns to spare at the slow one; slack
-moves by about a nanosecond from one layout run to the next
-([`metrics.md`](metrics.md)). v2.4 claimed 50 MHz with two threads; four
-threads are laid out at 25 ns instead.
+**One small chip, 100 protocols, none of them in the hardware.** Four CPU
+threads read pins, write pins and count clock cycles. Nothing in the gates
+knows what UART, CAN or Ethernet is: each is a program, at most 256
+instructions to a thread, loaded over SPI at run time onto 8 pins that are
+each input, push-pull or open-drain. So the chip learns a protocol after it
+is made, and four can run at once. 100 protocols have a program of their own
+here. All 68 in sigrok's and DSView's catalogues that fit 8 pins run on it,
+and 34 of the 68 have been written blind, by AI agents given only a task
+sheet, the instruction-set document and a simulator. It is written in
+Hardcaml and designed for tapeout on Tiny Tapeout's IHP 130 nm CMOS5L
+process, 8x4 tiles. Timing closes at 40 MHz at every corner of the v2.5
+layout; v2.6 adds the output injector, and its layout is not signed off yet.
 
-![The chip: an SPI host port, four threads each with its own program memory and FIFOs, the packet buffer, the bit sampler and 8 protocol pins](img/architecture.svg)
+**The headline: it can also be wrong on purpose.** The same firmware sends
+the same message. The chip inverts one chosen bit on its way to the pad,
+and an outside decoder reports the error ([section 3](#3-one-wrong-bit-on-purpose)).
 
-This page takes five minutes. Every claim links to its evidence, and the
-full argument is in [`design-and-verification.md`](design-and-verification.md).
+![An SBUS byte sent twice by the same firmware. Injector off, 0x37 is on the wire. Injector armed, one bit is inverted, 0x3F is on the wire, and sigrok reports a parity error](img/glitch.svg)
 
-**What is new here.** Three methods, each described below: a
-pre-registered blind census that measures flexibility on protocols nobody
-here chose; outside decoders as judges, each required to change its
-verdict when one bit is forced wrong on the wire; and loop timing read off
-the listing, where a `; @period` comment makes assembly fail if any path
-through a loop takes another time.
+Every claim below links to its evidence, and the full argument is in
+[`design-and-verification.md`](design-and-verification.md).
+
+**What this project adds.** Four things: a pre-registered blind census that
+measures flexibility on protocols nobody here chose; outside decoders as
+judges, whose verdict must change when one bit is wrong on the wire; loop
+timing read off the listing, where a `; @period` comment makes assembly fail
+if any path through a loop takes another time; and a fault injector between
+the program and the pads, so unchanged firmware can test the error checks of
+whatever is at the other end.
 
 ## 1. Flexibility: protocols nobody here chose
 
@@ -38,20 +39,19 @@ protocols it was not designed for. Protocols this project picked cannot
 answer that, so the answer here comes from lists and judges it did not
 write.
 
-**A blind census.** Three pre-registered rounds, with rules fixed and pushed
-before each attempt and each draw ([`PREREG.md`](../flex/PREREG.md),
-[`PREREG2.md`](../flex/PREREG2.md), [`PREREG3.md`](../flex/PREREG3.md)),
-took protocols from sigrok's and
-DSView's decoder lists, and in one part from this repository's own, in an
-order set by a public randomness beacon wherever there was a draw. For
-each one, an AI examiner in a fresh session wrote a task sheet and a
-hidden test, and showed the test fails broken waveforms before any firmware
-existed. An AI programmer in another fresh session, never shown the
-repository, got only the task sheet, the instruction set
-([`isa.md`](isa.md)) and the simulator. The hidden test handed the
-recorded pins to the catalogue's own decoder and checked the timing limits
-the decoder does not. The agents stand in for a newcomer who has only the
-documents; section 4 says how they were run.
+**A blind census, used as a verification method.** Three pre-registered
+rounds. The rules, and the future drand beacon that would order each draw,
+were pushed before the beacon existed and before any task sheet was written
+([`PREREG.md`](../flex/PREREG.md), [`PREREG2.md`](../flex/PREREG2.md),
+[`PREREG3.md`](../flex/PREREG3.md)). Protocols came from sigrok's and
+DSView's decoder lists, and in one part from this repository's own. For each
+one, an AI examiner in a fresh session wrote a task sheet and a hidden test,
+and showed the test fails broken waveforms before any firmware existed. An
+AI programmer in another fresh session, never shown the repository, got only
+the task sheet, the instruction set ([`isa.md`](isa.md)) and the simulator.
+The hidden test handed the recorded pins to the catalogue's own decoder and
+checked the timing limits the decoder does not. The agents stand in for a
+newcomer who has only the documents; section 6 says how they were run.
 
 | Blind census ([`RESULTS.md`](../flex/RESULTS.md), [`RESULTS2.md`](../flex/RESULTS2.md), [`RESULTS3.md`](../flex/RESULTS3.md)) | Passed | Predicted in advance |
 |---|---|---|
@@ -102,24 +102,34 @@ The repository's own USB host passes its tests, but it leaves the CRCs, bit
 stuffing and NRZI to the host computer, and its test runs the device at
 exactly 8.00 clocks a bit, so whether the blind task fits is open.
 
-**Faults on demand (v2.6).** An emulator that can only behave well tests
-half of the device at the other end. v2.6 adds an output injector: the host
-names a pin, an edge to count to and a window of clock cycles, and the pad
-shows the opposite of what the program wrote for that window, once. The
-program is unchanged and cannot tell, so the firmware that sends a
-protocol right can also send it with one bit wrong or one edge late. In
-[`examples/glitch`](../examples/glitch), one data bit of a CAN frame is
-inverted on the wire: the other node leaves the frame unacknowledged and a
-separate checker finds the CRC wrong. One bit of an SBUS message is
-inverted the same way, and sigrok's decoder reports one parity error, on
-that byte. In both, the planned bit is the only one that differs, and the
-same message before and after decodes clean. The equivalence proofs cover
-the injector, and each of 14 bugs planted in it is caught by the proofs and
-by simulation. It moves in whole clock cycles, on one pin, for at most 255
-cycles at a time, and its layout is not signed off yet: the layout figures
-below are v2.5's.
+**How the 100 are counted.** One protocol per specification, and only where
+the chip runs a program of its own for it: 71 in the repository's tests (5
+of them since rebuilt blind) and 29 first written blind. The repository's
+chip-level tests run 122 protocols: those 71, and 51 devices such as
+EEPROMs, radios and sensors, driven through the same engines. A second tier
+is counted apart: of the 62 protocols the catalogues decode on top of
+another, 61 run, 1 made by the chip's program, 2 split and 58 framed by the
+host driver ([`COVERAGE.md`](../flex/COVERAGE.md#the-second-tier-protocols-stacked-on-another)).
 
-## 2. How it was designed and verified
+## 2. What is different in the hardware
+
+![The chip: an SPI host port, four threads each with its own program memory and FIFOs, the packet buffer, the bit sampler and 8 protocol pins](img/architecture.svg)
+
+It starts from the RP2040's PIO: one instruction a tick, a delay field on
+every instruction, and side-set, pin writes made alongside another
+instruction. A plain soft CPU toggling pins differs from this in six ways,
+each with its evidence:
+
+| | What it does | Evidence |
+|---|---|---|
+| Threads that do not disturb each other | Each has its own 256-word SRAM, FIFOs and clock divider and executes every cycle. A thread's pin is the same, cycle by cycle, alone or beside three busy threads, so its timing can be read from its listing alone | `test_four_threads_timing_isolation`, `test_four_protocols_four_threads`; [`TIMING.md`](../examples/TIMING.md) |
+| Waits that can end | A wait can run out on a counter of its own and jump. A wedged bus is reported and let go, and "no edge came" is a branch | [`test_i2c.ml`](../sim/test_i2c.ml), "a target that never releases SCL" |
+| A datapath for the bits, beside the program | Shift registers refill themselves, a CRC register with any polynomial follows the bits as they shift, and a 1024-word buffer plays into a thread or records from it. 70 instructions send 10 Mbit Ethernet at four clocks a bit | `test_ethernet`, [`test_ethernet.ml`](../sim/test_ethernet.ml) |
+| Clock recovery as a part, not a protocol | A bit sampler looks at one pin on both clock edges and hands threads the recovered bits. Its timing is in registers: one block serves Ethernet, CAN, DALI and RC-5 | `test_ethernet_receive`, `test_can` |
+| Threads that share pins, and protocols | All writes merge within the cycle, highest thread last; open-drain is a pin mode. Four threads make RailCom's whole system; CHAIN feeds thread 0's output to thread 1 with no host between | `test_railcom`, `test_bridge` |
+| Pads that are not the pin register | The pads have a register of their own, loaded with the same value on the same clock edge, except where the injector inverts it. Off, the pads are proved to show the pin register in every cycle. On, only the pads see the fault | [`legacy_mode.py`](../formal/legacy_mode.py), `test_output_injector` |
+
+The tests named here are in [`test/test.py`](../test/test.py).
 
 **After v1.4, the hardware changed only when a protocol could not be done
 without it, and then by a part that is not that protocol's**, with two
@@ -132,29 +142,57 @@ the pins into the packet buffer every clock cycle, so the chip can act as its
 own logic analyser, and v2.6's output injector. Every earlier program runs
 unchanged on every later version.
 
+## 3. One wrong bit, on purpose
+
+An emulator that can only behave well tests half of the device at the other
+end. The host gives the injector a pin, an edge to count to and a window of
+clock cycles. For that window the pad shows the opposite of what the
+program wrote, once. The program cannot tell, so it goes on to send the
+check that was right for the data it meant, and the receiver has to notice.
+[`examples/glitch`](../examples/glitch) sends each message three times with
+unchanged firmware:
+
+| | Clean | Armed for one bit | Left alone |
+|---|---|---|---|
+| CAN frame, data `01 02 03` | acknowledged, CRC right | `01 06 03` on the wire; CRC `0x1CB9` received, `0x428A` computed; not acknowledged | acknowledged, CRC right |
+| SBUS message, 25 bytes | no error | byte 6 reads `3F` for `37`; one parity error, on that byte's parity bit | no error |
+
+In both, the planned bit is the only one that differs. sigrok judges SBUS.
+sigrok's CAN decoder prints a CRC without checking it, so that verdict comes
+from the node on the bus and from [`flex/can_check`](../flex/can_check), a
+checker that shares no code with the firmware, the driver or the node. This
+runs on the chip's RTL through its SPI port (`test_glitch_can`,
+`test_glitch_sbus`) and on the reference model
+(`python3 examples/glitch/glitch.py`). The equivalence proofs cover the
+injector, and each of 14 bugs planted in it is caught by the proofs and by
+simulation. It also lets the chip test its own pads on a bare board: an
+open-drain pin the program has released, pulled low by the injector, can
+only be read as 0 through the pad ([`examples/selftest`](../examples/selftest)).
+
+## 4. How it was verified
+
 Four methods carry the verification; the first is the one this project
 adds.
 
-1. **The census as a verification method.** It measures flexibility
-   instead of asserting it, and its own instruments are checked: each hidden
-   test had to reject broken waveforms before use, and rounds 1 and 2's were
-   then run against mutated copies of the passing programs, rejecting 190 of
-   225 (84%), with every survivor traced. Predictions were recorded before
-   the results, rounds 2 and 3's transcripts were audited for reads outside
-   the kit, and an
-   ablation ran the first eight protocols five times each, once on the full
-   chip and twice each without the delay field and without side-set (40 of
-   40 passed, some programs at twice the length). Finally, all 60 passing
-   hand-ins of the three rounds, and the pilot's 3
-   programs, replay on the Hardcaml RTL through
-   the SPI port, matching the reference model cycle for cycle (63 of 63).
-2. **Judges this project did not write, with a planted fault.** Of 161
-   chip-level tests, 132 hand the recorded pins to an outside decoder
+1. **The census as a verification method.** It measures flexibility instead
+   of asserting it, and its own instruments are checked: each hidden test
+   had to reject broken waveforms before use, and rounds 1 and 2's were then
+   run against mutated copies of the passing programs, rejecting 190 of 225
+   (84%), with every survivor traced. Predictions were recorded before the
+   results, rounds 2 and 3's transcripts were audited for reads outside the
+   kit, and an ablation ran the first eight protocols five times each, once
+   on the full chip and twice each without the delay field and without
+   side-set (40 of 40 passed, some programs at twice the length). Finally,
+   all 60 passing hand-ins of the three rounds, and the pilot's 3 programs,
+   replay on the Hardcaml RTL through the SPI port, matching the reference
+   model cycle for cycle (63 of 63).
+2. **Judges this project did not write, with a fault on the wire.** Of 168
+   chip-level tests, 135 hand the recorded pins to an outside decoder
    (sigrok's, or for 55 protocols one it does not ship, fetched at a fixed
    commit), and device models by other people are used where they exist.
-   In 129 of the 132, one bit is then forced on the recorded wire and the
-   decoder's verdict must change, so a judge that passes everything is
-   caught.
+   In 132 of the 135, one bit is then wrong on the wire, forced on the
+   recording or made by the injector, and the decoder's verdict must
+   change, so a judge that passes everything is caught.
 3. **Proofs from the pins to the gates.** For every program and input, one
    clock of the whole chip's RTL equals one clock of an independent
    specification written from the instruction-set document (a SAT proof,
@@ -166,10 +204,10 @@ adds.
    follows every path through a loop and adds the ticks; a
    `; @period y + 4` comment (Y being a register the host loads) makes
    assembly fail if any path takes another time
-   ([`TIMING.md`](../examples/TIMING.md) covers all 113 programs). 741 bugs
+   ([`TIMING.md`](../examples/TIMING.md) covers all 113 programs). 755 bugs
    are planted as code, and the build fails if any survives
-   ([`verification-layers.md`](verification-layers.md)): 49 in the
-   hardware (37 in the core RTL, 5 in the gate netlist, 3 in the UART
+   ([`verification-layers.md`](verification-layers.md)): 63 in the
+   hardware (51 in the core RTL, 5 in the gate netlist, 3 in the UART
    bring-up, 2 in the SPI host port and 2 in the memory description), 3 in the
    specifications, 14 in host drivers and 675 in firmware. The AI
    assistant that wrote most of the RTL also chose the bugs planted in it.
@@ -178,45 +216,62 @@ Every real bug the checks found is listed, with the layer that found it, in
 section 5 of the report; [`bug-ledger.md`](bug-ledger.md) tells thirteen of
 them in full.
 
-## 3. The numbers
+<!-- summary:begin -->
+| What was checked | Result | Evidence |
+|---|---|---|
+| One clock of the chip's RTL equals one clock of an independent specification, for every state and every input | proved (SAT) | [`sim/test_formal.ml`](../sim/test_formal.ml) |
+| The gate netlist equals the RTL, after layout | proved, 2,713 signals (v2.5 layout) | [`gl_equiv/`](../gl_equiv) |
+| Chip-level tests through the SPI port and the pins, on the RTL | 168 | [`test/test.py`](../test/test.py) |
+| Of those, judged by a decoder this project did not write | 135, and in 132 a fault on the wire must change the verdict | [`test/sigrok.py`](../test/sigrok.py) |
+| The chip-level tests on the gate netlist | 161 of 161 (v2.5 layout; the 7 added since have not run there yet) | [`gl_test`](../.github/workflows/gds.yaml) |
+| Tests with the layout's cell delays, at three corners | 33 of 33 (v2.5 layout) | [`gl_sdf`](../.github/workflows/gds.yaml) |
+| Blind-written programs on the RTL, cycle for cycle against the reference model | 63 of 63 | [`test/test_census.py`](../test/test_census.py) |
+| Bugs planted on purpose, all caught | 755: 63 hardware, 3 specification, 14 driver, 675 firmware | [`verification-layers.md`](verification-layers.md) |
+| Setup slack at 40 MHz, slow corner | +4.45 ns (v2.5 layout) | [`metrics.md`](metrics.md) |
+| Hold slack, fast corner | +0.094 ns (v2.5 layout) | [`metrics.md`](metrics.md) |
+| DRC, LVS, antenna, slew and capacitance violations; Tiny Tapeout precheck | 0; passes (v2.5 layout) | [`metrics.md`](metrics.md) |
+| v2.6's own layout, with the output injector | not signed off yet | [`v2.6/injector-spec.md`](v2.6/injector-spec.md) |
+<!-- summary:end -->
 
-| Flexibility | |
-|---|---|
-| Catalogue protocols that fit 8 pins and run as firmware, judged by the catalogue's decoder | **68 of 68** (72 in the catalogues, 4 too wide) |
-| Second tier, counted separately: protocols the catalogues decode on top of another, judged by that decoder | 61 of 62 run (1 made by the chip's program, 2 split, 58 framed by the host driver; [`COVERAGE.md`](../flex/COVERAGE.md#the-second-tier-protocols-stacked-on-another)) |
-| Protocols with a program of their own on the chip, one per specification | 100 (71 in the repository's tests, 5 of them since rebuilt blind; 29 first written blind) |
-| Protocols in the repository's chip-level tests | 122 (those 71, and 51 devices such as EEPROMs, radios and sensors, driven through the same engines) |
-| Blind hand-ins passing | 26 of 27 on protocols the outside lists chose; 60 of 62 in all three rounds; 63 of 63 programs, with the pilot's 3, match the RTL cycle for cycle |
+The table is [`metrics.md`](metrics.md)'s, copied by a script; CI fails if
+a copy or a count is wrong. That file has every layout's figures: v2.5 is
+29,589 standard cells, 2,033 flip-flops and 5 SRAM macros, 46.5% utilised,
+6.37 mW typical.
 
-| Verification | |
-|---|---|
-| Chip-level cocotb tests | 161, of which 132 judged by an outside decoder, 129 with a forced fault |
-| Planted bugs | 741, all caught: 49 hardware, 3 specification, 14 driver, 675 firmware |
-| Hidden-test mutants rejected | 190 of 225 (84%) |
-| Timing checker against the reference model | 190,550 loop turns of 300 random programs |
-| Post-layout cell-delay simulation (`gl_sdf`) | 11 tests at 3 corners, 33 of 33 pass |
+## 5. What this project does not claim
 
-| Layout (v2.5, [`metrics.md`](metrics.md)) | |
-|---|---|
-| Area | 8x4 tiles; 29,589 standard cells, 2,033 flip-flops, 5 SRAM macros; 46.5% utilised |
-| Timing at a 25 ns target | met at every corner: +4.45 ns setup slack (slow), +0.094 ns hold slack (fast) |
-| Checks | 0 DRC, LVS, antenna, slew or capacitance violations; Tiny Tapeout precheck passes |
-| Power | 6.37 mW typical |
+- **Silicon.** Everything is simulation, formal proof, a finished layout
+  and an emulated board. Nothing has run on an FPGA or on a chip, and
+  40 MHz rests on static timing analysis. Slack moves by about a nanosecond
+  from one layout run to the next.
+- **A signed-off v2.6.** The layout figures are v2.5's. Until v2.6's own
+  layout passes every check, the injector is a feature of the RTL, and v2.5
+  is the design to judge for tapeout.
+- **More than 40 MHz.** v2.4 claimed 50 MHz with two threads; that is
+  retired. The MVB test clocks the chip at 48 MHz, which the same analysis
+  of v2.5's layout also meets, with 0.29 ns of setup slack at the slow
+  corner: a check of that layout, not a clock claimed.
+- **A 10BASE-T receiver to the standard.** At 40 MHz it takes every frame
+  with each edge up to 6 ns from its place, against the 13.5 ns the
+  standard asks, so it needs a clean, short link. It has been tested only
+  against a sender written here.
+- **A blind specification of the injector.** The description its proofs
+  compare with the RTL was written after reading the RTL. The rest of that
+  specification was written from the instruction-set document.
+- **Analogue faults.** The injector moves in whole clock cycles, on one
+  pin, for at most 255 cycles at a time.
+- **Every side of every protocol.** USB is low speed and host only, and the
+  CAN node sends no error frames. Receiving is the thinner side of the
+  blind evidence: 11 of the 62 hand-ins only receive, 9 of them from round
+  3's second part, ten receivers drawn at random from twenty roles this
+  project listed, all ten passing.
+- **That people would do as well as the census's programmers.** They were
+  AI agents, not people (section 6), and the census was judged on the
+  reference model; its passing programs replay on the RTL cycle for cycle.
 
-**What this does not show.** Everything is simulation, formal proof and an
-emulated board: nothing has run on an FPGA or on silicon, and 40 MHz rests
-on static timing analysis. The MVB test clocks the chip at 48 MHz, which the
-same analysis of the same layout also meets, with 0.29 ns of setup slack at
-the slow corner. The Ethernet receiver needs a clean, short link
-and has been tested only against a sender written here; USB is low speed
-and host only. Receiving was the thinner side of the blind evidence until
-round 3's second part: 11 of the 62 hand-ins only receive, 9 of them from
-that part, ten receivers drawn at random from twenty roles this project
-listed, all ten passing, and their programs replay on the RTL cycle for cycle. The census was judged on the reference model,
-and its programmers were AI agents, not people (section 4). The rest is in
-section 7 of the report.
+The rest is in section 7 of the report.
 
-## 4. How I used AI tools
+## 6. How I used AI tools
 
 Most of the RTL, firmware, tests and documents were written by Anthropic's
 Claude working as a coding assistant in this repository; about nine in

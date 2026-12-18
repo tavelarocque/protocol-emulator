@@ -1,5 +1,31 @@
 # Layout metrics
 
+## The numbers, in one table
+
+The README and [`submission.md`](submission.md) quote this table and no
+other: [`summary.py`](summary.py) copies it into both, and CI fails if a copy
+differs, if a test count is not what `test/test.py` holds, if the planted
+bugs do not add up, or if a layout figure is not in the tables below.
+
+<!-- summary:begin -->
+| What was checked | Result | Evidence |
+|---|---|---|
+| One clock of the chip's RTL equals one clock of an independent specification, for every state and every input | proved (SAT) | [`sim/test_formal.ml`](../sim/test_formal.ml) |
+| The gate netlist equals the RTL, after layout | proved, 2,713 signals (v2.5 layout) | [`gl_equiv/`](../gl_equiv) |
+| Chip-level tests through the SPI port and the pins, on the RTL | 168 | [`test/test.py`](../test/test.py) |
+| Of those, judged by a decoder this project did not write | 135, and in 132 a fault on the wire must change the verdict | [`test/sigrok.py`](../test/sigrok.py) |
+| The chip-level tests on the gate netlist | 161 of 161 (v2.5 layout; the 7 added since have not run there yet) | [`gl_test`](../.github/workflows/gds.yaml) |
+| Tests with the layout's cell delays, at three corners | 33 of 33 (v2.5 layout) | [`gl_sdf`](../.github/workflows/gds.yaml) |
+| Blind-written programs on the RTL, cycle for cycle against the reference model | 63 of 63 | [`test/test_census.py`](../test/test_census.py) |
+| Bugs planted on purpose, all caught | 755: 63 hardware, 3 specification, 14 driver, 675 firmware | [`verification-layers.md`](verification-layers.md) |
+| Setup slack at 40 MHz, slow corner | +4.45 ns (v2.5 layout) | [`metrics.md`](metrics.md) |
+| Hold slack, fast corner | +0.094 ns (v2.5 layout) | [`metrics.md`](metrics.md) |
+| DRC, LVS, antenna, slew and capacitance violations; Tiny Tapeout precheck | 0; passes (v2.5 layout) | [`metrics.md`](metrics.md) |
+| v2.6's own layout, with the output injector | not signed off yet | [`v2.6/injector-spec.md`](v2.6/injector-spec.md) |
+<!-- summary:end -->
+
+## Every layout
+
 From the GDS build reports. Timing is checked at each build's target clock
 at the worst (slow, hot) corner: 50 MHz (20 ns) for the 6x4 builds, 40 MHz
 (25 ns) for v1.4 on the ttihp27a flow, 50 MHz again from v2.0 to v2.4,

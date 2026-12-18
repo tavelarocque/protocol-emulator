@@ -78,7 +78,7 @@ def svg(title, note, changes, signals, start, end, marks, per_cycle):
         o.append('<polyline fill="none" stroke="%s" stroke-width="1.6" points="%s"/>'
                  % (INK, " ".join("%.1f,%d" % p for p in pts)))
     axis = bottom + 16
-    step = 10 if (end - start) <= 160 else 50
+    step = 10 if (end - start) <= 160 else 50 if per_cycle >= 1 else 100
     for c in range(start, end + 1, step):
         o.append('<line x1="%.1f" y1="%d" x2="%.1f" y2="%d" stroke="%s"/>'
                  % (x(c), axis - 4, x(c), axis, FAINT))
@@ -151,7 +151,34 @@ def ws2812():
                ch, [("P0 DIN", 0)], s - 6, s + 13 * 8 + 6, marks, 7)
 
 
-FIGURES = {"uart.svg": uart, "spi.svg": spi, "ws2812.svg": ws2812}
+def glitch():
+    """Byte 6 of the SBUS message of examples/glitch, sent twice."""
+    sys.path.insert(0, os.path.join(ROOT, "examples", "glitch"))
+    import glitch as g
+    run_sbus, settings, at, wire, bit, _, _ = g.sbus_case(PE_SIM)
+    clean, damaged = run_sbus(None), run_sbus(settings)
+    start = next(c for c, v in clean if v == 1) + 12 * g.SBUS_BYTE * bit
+    both = {}
+    for pin, changes in ((0, clean), (1, damaged)):
+        for c, v in changes:
+            both.setdefault(c, {})[pin] = v
+    ch, pins = [], 3
+    for c in sorted(both):
+        for pin, v in both[c].items():
+            pins = pins & ~(1 << pin) | v << pin
+        ch.append((c, pins))
+    byte = g.i2c2.SbusTx.message(g.SBUS_CHANNELS)[g.SBUS_BYTE]
+    marks = [(start, "start")]
+    marks += [(start + bit * (k + 1), "%d" % ((byte >> k) & 1)
+               + ("&#8594;%d" % (1 - ((byte >> k) & 1)) if k == g.SBUS_BIT else "")) for k in range(8)]
+    marks += [(start + bit * 9, "parity"), (start + bit * 10, "stop")]
+    return svg("One wrong bit, on purpose: an SBUS byte, the same firmware twice (examples/glitch)",
+               "0x%02X was sent. Injector armed, 0x%02X is on the wire, and sigrok reports a parity error."
+               % (byte, byte ^ (1 << g.SBUS_BIT)),
+               ch, [("off", 0), ("armed", 1)], start - 50, start + bit * 12, marks, 0.7)
+
+
+FIGURES = {"uart.svg": uart, "spi.svg": spi, "ws2812.svg": ws2812, "glitch.svg": glitch}
 
 if __name__ == "__main__":
     check = "--check" in sys.argv

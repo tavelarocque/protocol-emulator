@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""The one table of numbers, docs/metrics.md's summary, copied into the README
+and docs/submission.md, and checked against what can be counted.
+
+    python3 docs/summary.py            # copy the table
+    python3 docs/summary.py --check    # fail if a copy or a count is wrong
+"""
+import ast
+import os
+import re
+import sys
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+BEGIN, END = "<!-- summary:begin -->\n", "<!-- summary:end -->\n"
+# Tests whose decoder is handed an undamaged recording only.
+NO_FAULT = {"test_ds1307_clock", "test_pwm", "test_onchip_capture"}
+
+
+def read(path):
+    with open(os.path.join(ROOT, path), encoding="utf-8") as f:
+        return f.read()
+
+
+def block(text):
+    return text[text.index(BEGIN) + len(BEGIN):text.index(END)]
+
+
+def chip_tests():
+    """Every cocotb test, and those that hand a recording to a decoder of
+    sigrok's library, themselves or through a helper."""
+    tree = ast.parse(read("test/test.py"))
+    funcs = {n.name: n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+    uses = {k: {x.id for x in ast.walk(n) if isinstance(x, ast.Name)}
+            | {x.attr for x in ast.walk(n) if isinstance(x, ast.Attribute)}
+            for k, n in funcs.items()}
+    tests = [k for k, n in funcs.items() if n.decorator_list and k.startswith("test_")]
+
+    def reach(name):
+        seen, todo = set(), [name]
+        while todo:
+            k = todo.pop()
+            if k not in seen:
+                seen.add(k)
+                todo += [u for u in uses[k] if u in funcs]
+        return set().union(*(uses[k] for k in seen))
+
+    used = {k: reach(k) for k in tests}
+    judged = {k for k in tests if "sigrok" in used[k] and used[k] & {"decode", "ps2_frames"}}
+    return tests, judged
+
+
+def check(table):
+    errors = []
+
+    def want(number, where, pattern):
+        m = re.search(pattern, table)
+        got = m and m.group(1).replace(",", "")
+        if got != str(number):
+            errors.append("metrics.md says %s, %s has %s" % (got, where, number))
+
+    tests, judged = chip_tests()
+    want(len(tests), "test/test.py", r"on the RTL \| (\d+) \|")
+    want(len(judged), "test/test.py", r"did not write \| (\d+),")
+    if not NO_FAULT <= judged:
+        errors.append("NO_FAULT names a test that no decoder judges")
+    want(len(judged - NO_FAULT), "test/test.py", r"and in (\d+) a fault")
+    m = re.search(r"all caught \| (\d+): (\d+) hardware, (\d+) spec\w+, (\d+) driver, (\d+)", table)
+    total, *parts = map(int, m.groups())
+    report = read("docs/design-and-verification.md")
+    rows = report[report.index("### Planted bugs"):report.index("The driver bugs are planted by")]
+    listed = sum(int(n) for n in re.findall(r"^\|[^|]+\| (\d+) \|", rows, re.M))
+    if not total == sum(parts) == listed:
+        errors.append("planted bugs: %d said, parts add to %d, the report lists %d"
+                      % (total, sum(parts), listed))
+    layouts = read("docs/metrics.md").split("## Every layout")[1]
+    for text in ("2,713 signals", "161 of 161", "+4.45 ", "+0.094 "):
+        if text not in table or text not in layouts:
+            errors.append("%r is not in both the summary and the layout tables" % text)
+    return errors
+
+
+def main():
+    table = block(read("docs/metrics.md"))
+    errors = check(table)
+    for path in ("docs/submission.md", "README.md"):
+        text = read(path)
+        copy = table
+        if path == "README.md":  # links are relative to docs/
+            copy = re.sub(r"\]\((?!\.\./)", "](docs/", table).replace("](../", "](")
+        new = text[:text.index(BEGIN) + len(BEGIN)] + copy + text[text.index(END):]
+        if new != text:
+            if "--check" in sys.argv:
+                errors.append("%s's table is not metrics.md's (run docs/summary.py)" % path)
+            else:
+                with open(os.path.join(ROOT, path), "w", encoding="utf-8") as f:
+                    f.write(new)
+    if errors:
+        sys.exit("\n".join(errors))
+
+
+if __name__ == "__main__":
+    main()
