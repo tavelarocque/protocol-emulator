@@ -102,17 +102,35 @@ The repository's own USB host passes its tests, but it leaves the CRCs, bit
 stuffing and NRZI to the host computer, and its test runs the device at
 exactly 8.00 clocks a bit, so whether the blind task fits is open.
 
+**Faults on demand (v2.6).** An emulator that can only behave well tests
+half of the device at the other end. v2.6 adds an output injector: the host
+names a pin, an edge to count to and a window of clock cycles, and the pad
+shows the opposite of what the program wrote for that window, once. The
+program is unchanged and cannot tell, so the firmware that sends a
+protocol right can also send it with one bit wrong or one edge late. In
+[`examples/glitch`](../examples/glitch), one data bit of a CAN frame is
+inverted on the wire: the other node leaves the frame unacknowledged and a
+separate checker finds the CRC wrong. One bit of an SBUS message is
+inverted the same way, and sigrok's decoder reports one parity error, on
+that byte. In both, the planned bit is the only one that differs, and the
+same message before and after decodes clean. The equivalence proofs cover
+the injector, and each of 14 bugs planted in it is caught by the proofs and
+by simulation. It moves in whole clock cycles, on one pin, for at most 255
+cycles at a time, and its layout is not signed off yet: the layout figures
+below are v2.5's.
+
 ## 2. How it was designed and verified
 
 **After v1.4, the hardware changed only when a protocol could not be done
-without it, and then by a part that is not that protocol's**, with one
-exception below. For 10 Mbit Ethernet, simulated at 40 MHz, four clocks a
+without it, and then by a part that is not that protocol's**, with two
+exceptions below. For 10 Mbit Ethernet, simulated at 40 MHz, four clocks a
 bit, v2.1 and v2.2 added a packet buffer, self-refilling shift registers, a
 CRC register with any polynomial and a bit sampler that recovers a sender's
 clock; the frame is still a program. v2.4's ALU came from PXX1. The
-exception is v2.4's pin capture, which no protocol needed: it records the
-pins into the packet buffer every clock cycle, so the chip can act as its own logic
-analyser. Every earlier program runs unchanged on every later version.
+exceptions, which no protocol needed, are v2.4's pin capture, which records
+the pins into the packet buffer every clock cycle, so the chip can act as its
+own logic analyser, and v2.6's output injector. Every earlier program runs
+unchanged on every later version.
 
 Four methods carry the verification; the first is the one this project
 adds.
@@ -256,6 +274,15 @@ each protocol was relaunched as a fresh session with the same brief. The
 platform later revived the stopped USB Power Delivery session on its own,
 and that session's files were set aside unread and unjudged. Whether this
 repository is in Gemini's training data is not known.
+
+**v2.6's injector** was divided between two companies' models. Claude wrote
+its specification, OpenAI's GPT-6.3 (run through Codex) wrote the RTL, the
+reference model and the first tests from it, and Claude reviewed and
+integrated them, fixed one case (a window left armed for good when its
+timing was rewritten part way) and wrote the second description that the
+proofs compare the RTL with, after reading the RTL. The CAN checker that judges its demonstration was written by a
+separate GPT-6.3 session that saw none of the firmware, the driver or the
+tests.
 
 None of this asks you to trust the AI's judgement. The protocols are
 judged by decoders and device models other people wrote, and the proofs

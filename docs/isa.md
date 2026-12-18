@@ -1,4 +1,4 @@
-# Protocol emulator ISA, v2.5
+# Protocol emulator ISA, v2.6
 
 This document describes the instruction set in prose. The normative version
 is the executable model in `model/isa.ml`: where the two disagree, the model
@@ -332,6 +332,86 @@ It receives from a sender with clean edges over a short cable.
 `sim/test_ethernet_rx.ml` measures it: at 40 MHz every frame arrives with
 each edge up to 6 ns off, at 50 MHz up to 10 ns.
 
+### The output injector
+
+A fault on demand, for testing what is at the other end of the wire. The
+host names one pin, an edge on it to count to, and a window of clock cycles
+after that edge; during the window the pin's pad shows the opposite of what
+the program wrote. The program does not change and cannot tell.
+
+The thread's pin writes go to the pin register, as ever. The pads are driven
+from a second register, loaded on the same clock edge with the same value,
+except that the target pin is inverted while the window is open. So with the
+injector off the pads are what they were in v2.5, cycle for cycle, and an
+injected change starts and ends on a clock edge like any other pin change.
+
+`INJ_CTRL` (`0x65`) says where:
+
+| Bits | Field | Meaning |
+|---|---|---|
+| [2:0] | pin | the target pin |
+| [4:3] | edge | which edges count: 1 rising, 2 falling, 0 or 3 either |
+| [5] | arm | 1 arms, 0 disarms |
+| [7:6] | | reserved: read back as written, no effect |
+| [15:8] | K | which edge to act on, 1 to 255; 0 disarms |
+
+`INJ_TIME` (`0x66`) says when, in whole clock cycles: [7:0] D, how long the
+window is, and [15:8] O, how long after the edge it opens, each 0 to 255.
+Both are counted in clock cycles and not in the thread's ticks, whatever its
+clock divider.
+
+- **Arming.** Writing `INJ_CTRL` with arm set and K not 0 starts the count
+  again from K, clears the two flags below, and cancels a window that is
+  open. Edges are counted from the cycle after the write takes effect.
+- **Counting.** An edge is a change of the pin register, not of the pad, so
+  the injector never counts an edge it made itself, and an edge counts even
+  if the pin is an input at the time.
+- **The window.** If the K-th edge changes the pin register in cycle t, the
+  pad is inverted in cycles t + O to t + O + D - 1. With O = 0 that holds
+  the edge back by D cycles; with D one bit time, the bit that edge begins
+  goes out as its opposite. With O larger and D small it is a short glitch
+  inside a level. With D = 0 nothing is inverted, and the count still ends.
+- **One shot.** When the window closes the injector is disarmed, and it does
+  nothing more until `INJ_CTRL` is written again.
+- **Disarming** (arm 0, or K 0) puts the pad back at once, window or no
+  window, and keeps the flags and the count for the host to read.
+
+`INJ_STATUS` (`0x70`, read only): bit 0, armed (counting, waiting for the
+window, or in it); bit 1, the pad is inverted now; bit 2, fired, a window
+has run to its end since the last arming; bit 3, overlap, the pin register
+changed again between the K-th edge and the end of the window; [11:4], the
+edges still to count. Inside the window the pad is the opposite of the pin
+register, whatever that does, so a second edge there also comes out
+inverted. That is defined, but it is no longer one edge moved or one bit
+flipped, and overlap is how the host knows.
+
+**Writing `INJ_TIME` while armed.** The two numbers are read live: a write
+counts from the cycle in which it takes effect, and cycles already past are
+not taken back. Made longer, an open window stays open longer. Made so short
+that its end has already gone by, it closes at once, with fired set. (It
+closes on the first cycle at or after its end, not only on the exact one, so
+no write can leave it open or armed for good.) The host driver's
+`inject_arm` avoids the question: it disarms, writes `INJ_TIME`, then arms.
+
+**What sees the fault.** Only the pads, and whatever is connected to them.
+A thread reading a push-pull pin reads the pin register, and so does the
+on-chip capture, so neither sees it there; an open-drain pin is read from
+the line, so there they do. FIFOs, the CRC register and the timing of every
+thread are untouched. A push-pull pin shows the opposite level, an
+open-drain one is released where it would have pulled low and pulls low
+where it would have been released, and an input pin shows nothing.
+
+**Limits.** One pin and one window at a time. A window is at most 255
+cycles, so inverting a whole bit needs a bit time of at most 255 cycles: at
+40 MHz, 157 kbit/s or faster, and slower protocols need a slower clock. The
+window moves in steps of one clock cycle and is digital: no voltages, no
+edge rates, nothing shorter than a cycle.
+
+[`examples/glitch`](../examples/glitch) uses it on a CAN frame and an SBUS
+message. The definition down to each register's next value, which the
+equivalence proofs check, is in
+[`v2.6/injector-spec.md`](v2.6/injector-spec.md).
+
 ### Chaining threads
 
 With the host's CHAIN bit set, thread 0's RX FIFO feeds thread 1's TX FIFO:
@@ -644,6 +724,8 @@ the host:
 - sets the packet buffer capturing the pins (v2.4): which pins, and an
   optional trigger; it reads whether the capture has started and whether
   it is done, which `uo_out[7]` also shows
+- arms the output injector (v2.6): one pin, an edge to count to and a
+  window; it reads whether it has fired
 - reads status (FIFO levels, PCs)
 
 The register map is in `docs/info.md` and `hw/top.ml`.
@@ -787,6 +869,14 @@ rates.
   When several threads write one pin in the same cycle, the highest-numbered
   wins. The clock target is 40 MHz (25 ns), so the capture, which samples
   every clock cycle, resolves 25 ns.
+
+- **v2.6.** The output injector: three registers (`INJ_CTRL` at `0x65`,
+  `INJ_TIME` at `0x66`, `INJ_STATUS` at `0x70`) that held nothing before.
+  No instruction changed, and off after reset, it leaves every pad as in
+  v2.5 in every cycle (`formal/legacy_mode.py` proves it). No protocol
+  needed it. It is for the other use of a protocol emulator, testing the
+  device at the other end: what a receiver does with a wrong bit can only
+  be seen by sending it one.
 
 ## Open questions for review
 
