@@ -50,7 +50,9 @@ async def reset(dut, period_ps=100_000):
 
 
 async def transfer(dut, write, addr, data=0, *, half=HALF):
-    """One SPI mode-0 transaction, MSB first. Returns the 16 bits on MISO."""
+    """One SPI mode-0 transaction, MSB first. Returns the 16 bits on MISO,
+    or 0 for a write: MISO then shows what was there before, which is X in a
+    memory nobody has written yet."""
     word = (int(write) << 23) | (addr << 16) | (data & 0xFFFF)
     drive(dut, 0, 0, 0)
     await ClockCycles(dut.clk, half)
@@ -59,7 +61,7 @@ async def transfer(dut, write, addr, data=0, *, half=HALF):
         mosi = (word >> b) & 1
         drive(dut, 0, 0, mosi)
         await ClockCycles(dut.clk, half)
-        if b < 16:
+        if b < 16 and not write:
             read = (read << 1) | (int(dut.uo_out.value) & 1)
         drive(dut, 1, 0, mosi)
         await ClockCycles(dut.clk, half)
@@ -13260,6 +13262,95 @@ async def test_glitch_sbus(dut):
                       text, (a - starts[1]) / bit_cycles, (b - starts[1]) / bit_cycles, parity)
         assert text == "Parity error", errors
         assert abs(a - starts[1] - parity * bit_cycles) <= bit_cycles // 10, (errors, starts)
+
+
+class WordPort:
+    """Use the same SPI transfers as the register tests for the long SRAM sweeps."""
+
+    def __init__(self, dut):
+        self.dut = dut
+
+    @resume
+    async def transfer(self, word):
+        return await transfer(self.dut, word >> 23, (word >> 16) & 127, word, half=4)
+
+
+@cocotb.test(timeout_time=400, timeout_unit="ms")
+async def test_selftest(dut):
+    """The bare-board self-test a user would run (examples/selftest), through
+    the SPI port with nothing on the pins but pull-ups. All 16 parts pass on
+    a good chip. Then one fault at a time, each
+    made through the pins or the SPI port: a pad stuck high, a pad stuck low,
+    a buffer word corrupted, a program word corrupted. Each must fail its own
+    part and no other; the stuck-low pad reads as a missing pull-up, which is
+    not a pass. The faulty runs sweep 16 buffer words, the good one all 1024."""
+    # The CAN checker also has a selftest.py. Use the full module path.
+    sys.path.insert(0, os.path.join(HERE, ".."))
+    from examples.selftest import selftest
+
+    await reset(dut)
+    stuck = [0, 0]  # force high, force low
+
+    async def pullups():
+        while True:
+            out = int(dut.uio_out.value)
+            oe = int(dut.uio_oe.value)
+            dut.uio_in.value = ((out | ~oe | stuck[0]) & ~stuck[1]) & 0xFF
+            await cocotb.triggers.First(ValueChange(dut.uio_oe), ValueChange(dut.uio_out))
+
+    pins = cocotb.start_soon(pullups())
+
+    class FaultChip(pe.Chip):
+        # Corrupt the actual SRAMs by an extra host write. Works on GL too.
+        def load(self, words, origin=0, threads=(0, 1)):
+            super().load(words, origin, threads)
+            self.walking = len(words) == pe.PROGRAM_WORDS
+            if fault == "program" and self.walking:
+                super().load([words[137] ^ 0x200], origin=137, threads=(2,))
+
+        def stop(self):
+            if fault is None and self.walking:
+                # The last word stalls on PULL after the measured pulse.
+                assert [self.status(t)["pc"] for t in range(4)] == [255] * 4
+            super().stop()
+
+        def read(self, addr):
+            if fault == "buffer" and addr == pe.BUF_DATA and not self.corrupted:
+                self.corrupted = True
+                self.write(pe.BUF_PTR, 7)
+                word = super().read(pe.BUF_DATA)
+                self.write(pe.BUF_PTR, 7)
+                self.write(pe.BUF_DATA, word ^ 1)
+                self.write(pe.BUF_PTR, 0)
+            return super().read(addr)
+
+    for fault in (None, "pad 2", "pad 7", "buffer", "program"):
+        stuck[:] = [4 if fault == "pad 2" else 0, 128 if fault == "pad 7" else 0]
+        dut.uio_in.value = 0xFF ^ stuck[1]
+        chip = FaultChip(WordPort(dut))
+        chip.walking = chip.corrupted = False
+
+        @bridge
+        def exercise():
+            chip.write(pe.CLKDIV + chip.bank(3), 0xDEAD)
+            chip.write(pe.BUF_PTR, 789)
+            # Only the clean run needs the full 4096 buffer transactions.
+            results = selftest.run(chip) if fault is None else selftest._run(chip, 16)
+            assert chip.read(pe.PAIR) == chip.pair == 1
+            assert chip.read(pe.CLKDIV + pe.BANK) == 0xDEAD
+            assert chip.read(pe.BUF_PTR) == 789
+            return results
+
+        results = await exercise()
+        failures = [(name, detail) for name, ok, detail in results if not ok]
+        dut._log.info("selftest fault=%s: %d results, failures=%s", fault, len(results), failures)
+        assert len({name for name, _, _ in results}) == len(results) == 16
+        assert [name for name, _ in failures] == ([fault] if fault else []), results
+        if fault == "pad 2":
+            assert "sampled ffff" in failures[0][1]
+        if fault == "pad 7":
+            assert failures[0][1] == "not run: no pull-up"
+    pins.cancel()
 
 
 @cocotb.test(timeout_time=20, timeout_unit="ms")

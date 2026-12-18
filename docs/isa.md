@@ -534,6 +534,9 @@ per line. `pe_sim run FILE.s` runs the program on thread 0:
   `invert`, `sync_enable`, `misses`, `blank`, `sample`, `wrap`, `sync`,
   `prescale`, `shift`, `stuff`). Passing any non-empty list enables it
   unless `enable=0` is given.
+- `-inject pin=P,edge=E,count=K,offset=O,length=D` arms the output injector
+  at cycle 0. The `pins` lines then show the pads, damage included, and not
+  the output register.
 - `-thread1 FILE.s` runs a second program on thread 1, from its own
   program memory, with `-config1` and `-tx1`; its words print as
   `rx1 CYCLE WORD`.

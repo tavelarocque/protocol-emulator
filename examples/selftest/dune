@@ -1,0 +1,12 @@
+(executable
+ (name coverage)
+ (libraries core pe_model))
+
+(rule
+ (alias runtest)
+ (deps
+  (glob_files *.s)
+  (glob_files *.hex)
+  selftest.py
+  ../../host/protocol_emulator.py)
+ (action (run python3 %{dep:check.py} %{exe:../../bin/pe_sim.exe})))
