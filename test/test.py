@@ -49,24 +49,24 @@ async def reset(dut, period_ps=100_000):
     return clock
 
 
-async def transfer(dut, write, addr, data=0):
+async def transfer(dut, write, addr, data=0, *, half=HALF):
     """One SPI mode-0 transaction, MSB first. Returns the 16 bits on MISO."""
     word = (int(write) << 23) | (addr << 16) | (data & 0xFFFF)
     drive(dut, 0, 0, 0)
-    await ClockCycles(dut.clk, HALF)
+    await ClockCycles(dut.clk, half)
     read = 0
     for b in range(23, -1, -1):
         mosi = (word >> b) & 1
         drive(dut, 0, 0, mosi)
-        await ClockCycles(dut.clk, HALF)
+        await ClockCycles(dut.clk, half)
         if b < 16:
             read = (read << 1) | (int(dut.uo_out.value) & 1)
         drive(dut, 1, 0, mosi)
-        await ClockCycles(dut.clk, HALF)
+        await ClockCycles(dut.clk, half)
     drive(dut, 0, 0, 0)
-    await ClockCycles(dut.clk, HALF)
+    await ClockCycles(dut.clk, half)
     drive(dut, 0, 1, 0)
-    await ClockCycles(dut.clk, 2 * HALF)
+    await ClockCycles(dut.clk, 2 * half)
     return read
 
 
@@ -12804,6 +12804,205 @@ async def test_pxx1(dut):
             )
         )
         assert wrong != found, wrong
+
+
+# --- Output fault injection -------------------------------------------------
+
+async def injector_samples(dut, samples):
+    while True:
+        await FallingEdge(dut.clk)
+        samples.append((int(dut.uio_out.value), int(dut.uio_oe.value)))
+
+
+@cocotb.test(timeout_time=40, timeout_unit="ms")
+async def test_output_injector(dut):
+    """Predict the pads from a three-instruction loop and a concurrent UART."""
+    await reset(dut)
+    # SET pins, 0 / SET pins, 1 / JMP 0. Each period starts low for
+    # one clock and ends high for two. Firmware SRAM survives chip reset.
+    await write(dut, pe.LOAD, 0x10)
+    await load(dut, [0xC000, 0xC001, 0])
+    await write(dut, pe.LOAD, 0x20)
+    await load(dut, firmware("uart_tx"))
+
+    async def clear():
+        dut.rst_n.value = 0
+        await ClockCycles(dut.clk, 5)
+        dut.rst_n.value = 1
+        await ClockCycles(dut.clk, 4)
+        assert int(dut.uio_oe.value) == int(dut.uio_out.value) == 0
+
+    # Relative to the first falling-edge sample of the enable transfer:
+    # 48 half periods to the last SCK rise, two synchronizer stages,
+    # one cycle for the register write, one for the first instruction.
+    first = 48 * HALF + 4
+    divisor, byte = 20, 0xA6
+    frame = [0] + [(byte >> n) & 1 for n in range(8)] + [1]
+    cases = [
+        # pin, edge, count, offset, length, mode
+        (0, 2, 1, 0, 1, pe.PUSH_PULL),
+        (1, 1, 1, 0, 255, pe.PUSH_PULL),
+        (2, 0, 255, 255, 255, pe.PUSH_PULL),
+        (3, 3, 2, 0, 0, pe.PUSH_PULL),
+        (4, 1, 255, 0, 1, pe.PUSH_PULL),
+        (5, 2, 1, 255, 0, pe.PUSH_PULL),
+        (6, 2, 1, 0, 11, pe.OPEN_DRAIN),
+        (7, 3, 3, 7, 3, pe.PUSH_PULL),
+        (7, 0, 1, 0, 255, pe.INPUT),
+    ]
+    for pin, edge, count, offset, length, mode in cases:
+        await clear()
+        mask = 1 << pin
+        other = (pin + 1) % 8
+        await write(dut, SET_CFG, 0x10 | pin)
+        await write(dut, SET_CFG + BANK1, 0x10 | other)
+        await write(dut, OUT_CFG + BANK1, 0x10 | other)
+        await write(dut, TX_FIFO + BANK1, divisor - 4)
+        await write(dut, TX_FIFO + BANK1, byte)
+        await write(dut, PIN_MODES, 0x5555 ^ ((1 ^ mode) << (2 * pin)))
+        await write(dut, pe.PAIR, 1)
+        ctrl = (count << 8) | 0xE0 | (edge << 3) | pin  # both reserved bits set
+        await write(dut, pe.INJ_TIME, (offset << 8) | length)
+        await write(dut, pe.INJ_CTRL, ctrl)
+        await write(dut, pe.INJ_STATUS, 0xFFFF)
+        await write(dut, pe.PAIR, 0)
+        assert await read(dut, pe.INJ_CTRL) == ctrl
+        assert await read(dut, pe.INJ_TIME) == (offset << 8) | length
+        assert await read(dut, pe.INJ_STATUS) == (count << 4) | 1
+
+        # Index into the known periodic edges, independently of the DUT.
+        falls = range(first, first + 1500, 3)
+        rises = range(first + 1, first + 1500, 3)
+        edges = sorted([*falls, *rises])
+        eligible = {1: rises, 2: falls}.get(edge, edges)
+        trigger = eligible[count - 1]
+        end = trigger + offset + length
+        overlap = any(trigger < t < end for t in edges)
+        samples = []
+        watcher = cocotb.start_soon(injector_samples(dut, samples))
+        await write(dut, CTRL, 3)
+        if pin == 1:
+            assert await read(dut, pe.INJ_STATUS) == 0xB  # armed, active, overlap
+        await ClockCycles(dut.clk, max(300, end + 30 - len(samples)))
+        watcher.cancel()
+        assert len(samples) > end
+        for t, actual in enumerate(samples):
+            logical = 0xFF ^ (mask if t in falls else 0)
+            # The independent uart_tx starts on its fifth instruction.
+            bit = (t - first - 4) // divisor
+            if 0 <= bit < len(frame) and frame[bit] == 0:
+                logical ^= 1 << other
+            physical = logical ^ (mask if trigger + offset <= t < end else 0)
+            out, oe = physical, 0xFF
+            if mode != pe.PUSH_PULL:
+                out &= ~mask
+                if mode == pe.INPUT or physical & mask:
+                    oe &= ~mask
+            assert actual == (out, oe), (pin, t, actual, (out, oe))
+        assert await read(dut, pe.INJ_STATUS) == 4 | (int(overlap) << 3)
+
+    # At the minimum legal SCK half-period a whole write fits in 255 clocks.
+    # The second arm lands on a falling edge, which must not be counted.
+    await clear()
+    await write(dut, PIN_MODES, 1)
+    await write(dut, pe.INJ_TIME, 255)
+    await write(dut, pe.INJ_CTRL, 0x130)
+    samples = []
+    watcher = cocotb.start_soon(injector_samples(dut, samples))
+    await write(dut, CTRL, 1)
+    disarm = len(samples) + 48 * 4 + 3
+    await transfer(dut, True, pe.INJ_CTRL, 0, half=4)
+    rearm = len(samples) + 48 * HALF + 3
+    await write(dut, pe.INJ_CTRL, 0x130)
+    await ClockCycles(dut.clk, 50)
+    watcher.cancel()
+    assert first < disarm < first + 255
+    assert (rearm - first) % 3 == 0
+    for t, actual in enumerate(samples):
+        low = t >= first and (t - first) % 3 == 0
+        invert = first <= t < disarm or t >= rearm + 3
+        assert actual == (int(not low) ^ int(invert), 1), (t, actual, low, invert)
+    await clear()  # still inside the second window
+    for addr in (pe.INJ_CTRL, pe.INJ_TIME, pe.INJ_STATUS):
+        assert await read(dut, addr) == 0
+    await write(dut, PIN_MODES, 0x5555)
+    assert int(dut.uio_out.value) == 0xFF
+
+
+@cocotb.test(timeout_time=20, timeout_unit="ms")
+async def test_inject_uart(dut):
+    """Run the same UART image twice. Flip just data bit 3 on the pads."""
+    await reset(dut)
+    chip = pe.Chip(sim_port(dut))
+    divisor, byte = 20, 0x55
+    await load(dut, firmware("uart_tx"))
+    await write(dut, PIN_MODES, 1)
+    await write(dut, CTRL, 1)
+    await push(dut, divisor - 4)
+
+    @bridge
+    def configure(enabled):
+        if enabled:
+            chip.inject_arm(pin=0, edge=2, count=1, offset=4 * divisor, length=divisor)
+        else:
+            chip.inject_disarm()
+        return chip.inject_status()
+
+    @bridge
+    def status():
+        return chip.inject_status()
+
+    for enabled in (False, True):
+        before = await configure(enabled)
+        assert before["armed"] == enabled and before["remaining"] == int(enabled)
+        trace = pin_trace(dut, tx=0)
+        await push(dut, byte)
+        await ClockCycles(dut.clk, 12 * divisor)
+        trace.stop()
+        expected = byte ^ (8 if enabled else 0)
+        bits = [0] + [(expected >> n) & 1 for n in range(8)] + [1]
+        start = trace.low_pulses("tx")[0][0]
+        transitions = [(start + i * divisor, b) for i, b in enumerate(bits) if b != bits[i - 1]]
+        assert trace.level("tx") == [(0, 1)] + transitions
+        if sigrok.available():
+            decoded = [b for _, b in uart_bytes(trace, "tx", 10_000_000 // divisor)]
+            assert decoded == [expected], decoded
+            dut._log.info("sigrok UART, injection %s: 0x%02X", enabled, decoded[0])
+        assert await status() == {
+            "armed": False, "active": False, "remaining": 0,
+            "fired": enabled, "overlap": enabled,
+        }
+
+
+@cocotb.test(timeout_time=20, timeout_unit="ms")
+async def test_inject_spi_clock(dut):
+    """Delay the third rising SCK edge by two clocks in an unchanged SPI transfer."""
+    await reset(dut)
+    await load(dut, firmware("spi_controller"))
+    await write(dut, OUT_CFG, 0x31)
+    await write(dut, IN_BASE, 2)
+    await write(dut, PIN_MODES, 0b01_00_01_01)
+    await write(dut, CTRL, 1)
+    await push(dut, 4)
+    traces = []
+    for enabled in (False, True):
+        if enabled:
+            await write(dut, pe.INJ_TIME, 2)
+            await write(dut, pe.INJ_CTRL, 0x328)
+        trace = pin_trace(dut, sck=0, mosi=1, cs=3)
+        await push(dut, 0x1A5)
+        await ClockCycles(dut.clk, 300)
+        trace.stop()
+        traces.append(trace)
+        assert await pop(dut) == 0
+    clean, damaged = traces
+    for line in ("cs", "mosi"):
+        assert damaged.level(line) == clean.level(line)
+    edges = clean.level("sck")
+    assert len(edges) == 17 and edges[5][1] == 1
+    edges[5] = (edges[5][0] + 2, 1)
+    assert damaged.level("sck") == edges
+    assert await read(dut, pe.INJ_STATUS) == 4
 
 
 @cocotb.test(timeout_time=50, timeout_unit="ms")
