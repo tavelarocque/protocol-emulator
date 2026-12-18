@@ -1,4 +1,4 @@
-(* The protocol-emulator core: two threads of the ISA in docs/isa.md, each
+(* The protocol-emulator core: four threads of the ISA in docs/isa.md, each
    with its own program memory, sharing the 8 protocol pins.
 
    Every behaviour here is defined by the reference model in model/isa.ml,
@@ -11,8 +11,8 @@
    memory is an SRAM macro, which registers its address: it is given the pc
    the thread will have next cycle, so its output is always the instruction
    at the pc the thread has now (see [program_memory]). All reads of the pins see the levels at the
-   start of the cycle. Pin writes land at the clock edge; when two threads
-   write the same pin in the same cycle, the higher-numbered thread wins.
+   start of the cycle. Pin writes land at the clock edge; when several threads
+   write the same pin in the same cycle, the highest-numbered thread wins.
    That rule is built structurally: each thread's datapath takes the
    previous thread's next pin value as its starting point, exactly as the reference model threads one [pin_out]
    through the threads in order. *)
@@ -252,7 +252,7 @@ module Mutation = struct
     | Delay_field_ignored
     | Set_pins_count_off_by_one
     | Push_not_right_justified
-    | Pin_priority_inverted (* thread 0 wins a pin both threads write *)
+    | Pin_priority_inverted (* the lowest-numbered thread wins a pin several threads write *)
     | Fetch_port_crossed (* thread 1 fetches from thread 0's pc *)
     | Chain_ignores_full (* the chain moves a word into a full FIFO, losing it *)
     | Push_ignores_in_direction
@@ -337,13 +337,14 @@ let read_pins ~lines ~base ~count =
 (* A thread's architectural state and one step of its next-state function,
    as an interface. [create] normally uses [rtl_step] below; passing
    [~datapath] substitutes another implementation of the same step with
-   everything else (program memory, FIFOs, pins, the composition of the two
+   everything else (program memory, FIFOs, pins, the composition of the four
    threads) unchanged. The formal equivalence proof in sim/test_formal.ml
    uses this to compare this RTL against an independently written
    combinational spec.
 
    [pin_out] is the shared pin register as this thread sees it: the
-   register itself for thread 0, thread 0's result for thread 1. *)
+   register itself for thread 0, the previous thread's result for each
+   thread after it. *)
 module Thread_state = struct
   type 'a t =
     { pc : 'a [@bits pc_bits]
@@ -892,7 +893,7 @@ let create ?mutation ?datapath ?(memory = Memory.Model) (i : _ I.t) : _ O.t =
   let sync2 = reg sync_spec sync1 -- "pins_sync2" in
   let bypass = if is Sync_bypass_inverted then ~:(i.sync_bypass) else i.sync_bypass in
   let ext_in = (i.pins_in &: bypass) |: (sync2 &: ~:bypass) in
-  (* --- Pin levels seen by both threads this cycle. --- *)
+  (* --- Pin levels seen by all four threads this cycle. --- *)
   let mode p = select i.pin_modes ((2 * p) + 1) (2 * p) in
   (* --- The bit sampler. Two samples of its pin a cycle, half a cycle
      apart: the older from the synchroniser (the rising edge two cycles
@@ -946,7 +947,7 @@ let create ?mutation ?datapath ?(memory = Memory.Model) (i : _ I.t) : _ O.t =
          let out = bit pin_out p in
          mux (mode p) [ ext; out; out &: ext; ext ]))
   in
-  (* --- Pin levels seen by both threads this cycle. With the sampler on,
+  (* --- Pin levels seen by all four threads this cycle. With the sampler on,
      its two pins show what it has recovered. --- *)
   let lines =
     concat_lsb

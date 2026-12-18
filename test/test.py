@@ -5070,6 +5070,2225 @@ async def test_ltc_timecode(dut):
         assert wrong != texts(found) and "23:59:59:24" not in wrong, wrong
 
 
+@cocotb.test(timeout_time=200, timeout_unit="ms")
+async def test_dcc(dut):
+    """DCC, the track signal of a model railway (NMRA S-9.2), from the chip
+    as a command station's signal generator: an idle packet, locomotive 3
+    to full speed forward in 28 steps, its headlight and F1 on, and
+    locomotive 1234 (a long address) to step 100 of 128. The chip is clocked at
+    1 MHz with a 1 us tick (CLKDIV 1; 10 at 10 MHz, 40 at 40 MHz). It makes
+    the preamble, the start bits, the error detection byte, the end bit and
+    every half period; the host gives the bytes. Every half must be exactly
+    58 us (a 1) or 100 us (a 0) and the rails always opposite. Two DCC
+    decoders this project did not write read the rails: one from a sigrok
+    pull request (by ZIMO, a maker of DCC decoders), which checks each
+    packet's error detection byte and names the commands, and littleyoda's.
+    Then one half period is stretched on the P rail and the packet it is in
+    must no longer be read."""
+    await reset(dut, period_ps=1_000_000)
+    trace = sigrok.Trace(dut, {"p": lambda: int(dut.uio_out.value) & 1,
+                               "n": lambda: (int(dut.uio_out.value) >> 1) & 1}, clock_hz=1_000_000)
+    chip = pe.Chip(sim_port(dut))
+    packets = [rail.Dcc.IDLE, rail.Dcc.speed28(3, 28), rail.Dcc.functions(3, f0=True, f1=True),
+               rail.Dcc.speed128(1234, 100)]
+
+    @bridge
+    def session():
+        rail.Dcc(chip, firmware("dcc"), clock_hz=1_000_000).send(packets)
+
+    await session()
+    # The last packet's end bit, 16 more ones and the next start bit's
+    # first half, where the chip waits for a byte.
+    level = trace.level("p")
+    while trace.n - level[-1][0] < 3_000:
+        await ClockCycles(dut.clk, 500)
+        level = trace.level("p")
+    trace.stop()
+    edges = [t for t, _ in level][1:]  # the first: the pin made an output
+    halves = [b - a for a, b in zip(edges, edges[1:])]
+    assert set(halves) == {58, 100}, sorted(set(halves))
+    # From the first half period on, N changes exactly when P does.
+    n_edges = [t for t, _ in trace.level("n") if t >= edges[0]]
+    assert n_edges == edges, "the rails are not opposite"
+    if sigrok.extra_available():
+        zimo = "dcc:p=p:n=n"
+        rows = "dcc=idle_address:idle_instr:loco_address:loco_instr:frame_checksum"
+        found = texts(trace.decode(zimo, rows, extra=True))
+        assert found == [
+            "Idle", "Digital Decoder Idle", "Checksum \u2714", "Checksum \u2714",
+            "Basic Loco=3", "Speed and Direction: Direction=1 | Speed=28/28", "Checksum \u2714", "Checksum \u2714",
+            "Basic Loco=3", "Function Group - F0-F4: F0=1 | F1=1 | F2=0 | F3=0 | F4=0", "Checksum \u2714",
+            "Checksum \u2714",
+            "Extended Loco=1234", "Advanced Operations - 128 Speed Step Control", "Direction=1 | Speed=100/128",
+            "Checksum \u2714", "Checksum \u2714"], found
+        other = texts(trace.decode("dcc_littleyoda:data=p", "dcc_littleyoda=frame1:error", extra=True))
+        assert other.count("Checksum: OK") == 4 and "Checksum" not in other, other
+        # Stretch one half period of a 1 in the speed packet's instruction
+        # byte (0x7F, its bits 6-0 all 1s) by holding both rails where they
+        # are for 120 us: the packet must no longer be read.
+        speed = next(a for a, _, text in trace.decode(zimo, "dcc=loco_instr", extra=True)
+                     if text.startswith("Speed and Direction"))
+        start = next(t for t in edges if t > speed + 200)
+        lv = [v for t, v in level if t <= start][-1]
+        stretched = trace.forced("p", start, start + 120, lv).forced("n", start, start + 120, 1 - lv)
+        wrong = texts(stretched.decode(zimo, rows, extra=True))
+        assert "Speed and Direction: Direction=1 | Speed=28/28" not in wrong, wrong
+
+
+
+@cocotb.test(timeout_time=2000, timeout_unit="ms")
+async def test_opentherm(dut):
+    """OpenTherm v2.2, a room thermostat and a boiler on one chip: the
+    same program on two threads, the master (thread 0) driving P0 and
+    reading P1, the slave (thread 1) driving P1 and reading P0. The
+    thermostat's host asks for the boiler's status (giving its own:
+    heating and hot water on), the boiler water's temperature, writes a
+    setpoint of 55 C and asks for the boiler's configuration; the boiler's
+    host answers each request the slave hands it. The chip makes every
+    parity bit and the Manchester code, checks each frame it receives,
+    and keeps the protocol's times: the answer 20 to 800 ms after the
+    request, the next request 100 ms after the answer. It is clocked at 100 kHz
+    with CLKDIV 5, a 50 us tick (CLKDIV 2000 at 40 MHz). Every half bit
+    must be exactly 500 us, and every frame 34 bits.
+
+    An OpenTherm decoder this project did not write reads both lines:
+    sigrok pull request 120 (by MaxWolf), which checks each frame's
+    timing, start and stop bits and parity, and names the data-ids. It
+    reports a frame only when the next edge on its line arrives, so the
+    fourth exchange is there to close the third, and is not reported
+    itself. Two of its bugs show in what it says, and are asserted as it
+    says them: it never describes a WRITE-ACK (pd.py line 273 tests for
+    message type 1 where WRITE-ACK is 5), and its description of a
+    WRITE-DATA drops the value written (otdecoder.py line 512 replaces
+    the text that holds it); its frame row has the value either way. Then
+    one bit of the second request (bit 0 of its data-id) is turned over on
+    the recorded line, and the decoder must read another data-id and a
+    parity error."""
+    clock_hz = 100_000
+    await reset(dut, period_ps=1_000_000_000_000 // clock_hz)
+    trace = sigrok.Trace(dut, {"m": lambda: int(dut.uio_out.value) & 1,
+                               "s": lambda: (int(dut.uio_out.value) >> 1) & 1}, clock_hz=clock_hz)
+    chip = pe.Chip(sim_port(dut))
+    OT = rail.OpenTherm
+    requests = [(OT.READ_DATA, 0, 0x0300), (OT.READ_DATA, 25, 0), (OT.WRITE_DATA, 1, OT.f88(55)),
+                (OT.READ_DATA, 3, 0)]
+
+    def boiler(msg_type, data_id, value):
+        if msg_type == OT.READ_DATA and data_id == 0:  # its status after the master's: heating, flame on
+            return OT.READ_ACK, 0, (value & 0xFF00) | 0x0A
+        if msg_type == OT.READ_DATA and data_id == 25:  # the boiler water: 45.5 C
+            return OT.READ_ACK, 25, OT.f88(45.5)
+        if msg_type == OT.READ_DATA and data_id == 3:  # its configuration: hot water present
+            return OT.READ_ACK, 3, 0x0100
+        if msg_type == OT.WRITE_DATA:
+            return OT.WRITE_ACK, data_id, value
+        return OT.UNKNOWN_DATAID, data_id, value
+
+    @bridge
+    def session():
+        ot = OT(chip, firmware("opentherm"), clock_hz=clock_hz)
+        heard, answers, todo = [], [], list(requests)
+        for r in todo[:2]:  # two frames fill the master's FIFO
+            ot.send(*r)
+        todo = todo[2:]
+        while len(answers) < len(requests):
+            if ot.waiting(slave=True):
+                heard.append(ot.receive(slave=True))
+                ot.send(*boiler(*heard[-1]), slave=True)
+            if ot.waiting():
+                answers.append(ot.receive())
+                if todo:
+                    ot.send(*todo.pop(0))
+        return heard, answers
+
+    heard, answers = await session()
+    trace.stop()
+    assert heard == requests and answers == [boiler(*r) for r in requests], (heard, answers)
+
+    def frames(name):  # each frame's edges, (sample, level); a sample is 10 us
+        groups = [[]]
+        for t, v in trace.level(name)[1:]:
+            if groups[-1] and t - groups[-1][-1][0] > 200:
+                groups.append([])
+            groups[-1].append((t, v))
+        return [g for g in groups if len(g) > 1]  # not the line first driven low
+
+    sent, back = frames("m"), frames("s")
+    assert len(sent) == len(back) == 4, (len(sent), len(back))
+    for g in sent + back:
+        halves = {b - a for (a, _), (b, _) in zip(g, g[1:])}
+        assert g[0][1] == 1 and halves <= {50, 100} and g[-1][0] - g[0][0] == 3350, (g[0], halves)
+    for q, a in zip(sent, back):
+        assert 2_000 <= a[0][0] - (q[-1][0] + 50) <= 80_000, "an answer not 20 to 800 ms after its request"
+    for a, q in zip(back, sent[1:]):
+        assert q[0][0] - (a[-1][0] + 50) >= 10_000, "a request less than 100 ms after an answer"
+    if sigrok.extra_available():
+        rows = "opentherm=frame:otx:warnings:timing"
+        found = trace.decode("opentherm:ot=m", rows, extra=True)
+        assert texts(found) == [
+            "Frame M2S READ-DATA(0) 0/0x0 768/0x300",
+            "Descr:  Read input value: Master/slave status; +MS: CH enable; +MS: DHW enable;"
+            " -MS: Cooling enable; -MS: OTC active; -MS: CH2 enable; -MS: Summer mode; -MS: DHW blocked;"
+            " -MS: reserved",
+            "Frame M2S READ-DATA(0) 25/0x19 0/0x0", "Descr: Boiler flow water temperature",
+            "Frame M2S WRITE-DATA(1) 1/0x1 14080/0x3700",
+            "Descr: CH water temperature Setpoint: CH water temperature Setpoint"], texts(found)
+        found_s = texts(trace.decode("opentherm:ot=s", rows, extra=True))
+        assert found_s == [
+            "Frame S2M READ-ACK(4) 0/0x0 778/0x30a",
+            "Descr: Master/slave status Response: Master/slave status; +MS: CH enable; +MS: DHW enable;"
+            " -MS: Cooling enable; -MS: OTC active; -MS: CH2 enable; -MS: Summer/winter mode;"
+            " -MS: DHW blocking; -MS: reserved; -SS: Fault; +SS: CH mode; -SS: DHW mode; +SS: Flame on;"
+            " -SS: Cooling on; -SS: CH2 active; -SS: Diagnostic/service indication;"
+            " -SS: Electricity production",
+            "Frame S2M READ-ACK(4) 25/0x19 11648/0x2d80",
+            "Descr: Boiler flow water temperature Response: Boiler flow water temperature; 45.5°C",
+            "Frame S2M WRITE-ACK(5) 1/0x1 14080/0x3700"], found_s
+        # Bit 0 of the second request's data-id is its 17th bit (after the
+        # start bit and 15 more), a 1: high then low. Turned over, low then
+        # high, it makes the data-id 24 and the parity odd.
+        start = next(a for a, _, text in found if text.startswith("Frame M2S READ-DATA(0) 25/"))
+        bit = start + 16 * 100
+        wrong = texts(trace.forced("m", bit, bit + 50, 0).forced("m", bit + 50, bit + 100, 1)
+                      .decode("opentherm:ot=m", rows, extra=True))
+        assert ("Frame M2S READ-DATA(0) 25/0x19 0/0x0" not in wrong
+                and "Frame M2S READ-DATA(0) 24/0x18 0/0x0" in wrong and "ParityError" in wrong), wrong
+
+@cocotb.test(timeout_time=200, timeout_unit="ms")
+async def test_adb(dut):
+    """Apple Desktop Bus with the chip at both ends: the host on thread 0
+    (pin 0) and a keyboard at address 2 on threads 1 and 2 (pin 1, and pin
+    2 high while it holds a reply), both pins open-drain and joined here
+    as one wire, low when either pulls. The chip is clocked at 1 MHz with a 5 us
+    tick (CLKDIV 5; 50 at 10 MHz, 200 at 40 MHz). The keyboard is given H
+    and I going down, then both going up, then later Shift going down; the
+    host asks it four times for register 0 (the fourth time it has nothing
+    new and must not answer), asks address 3, where nothing is, lights the
+    keyboard's Caps Lock with Listen register 2, and ends with a Flush.
+    Every low on the wire is 800 us (an attention), 35 us (a 1) or 65 us (a
+    0), and each reply starts 200 us after its command's stop bit (140 to
+    260 allowed). tmk's ADB decoder for sigrok, which this project did not
+    write, reads the wire: every command, every attention, and each data
+    packet's bytes. It names the sync after an attention "Start(1)", marks
+    a stop bit only when the line next falls (so the last one is not
+    marked), and does not check the stop-to-start time or the timing
+    tolerances; it cannot tell the host's bits from a device's. Then one
+    bit of the first reply is held low 30 us longer on the wire, a 1 made
+    a 0, and the decoder must read that byte differently."""
+    await reset(dut, period_ps=1_000_000)
+    dut.dev_mode.value = 0
+    dut.uio_in.value = 0xFF
+
+    def pulled(k):
+        return (int(dut.uio_oe.value) >> k) & 1 and not (int(dut.uio_out.value) >> k) & 1
+
+    async def wire():
+        while True:
+            await RisingEdge(dut.clk)
+            bus = 0 if pulled(0) or pulled(1) else 1
+            dut.uio_in.value = (int(dut.uio_in.value) & ~3) | (3 * bus)
+
+    joined = cocotb.start_soon(wire())
+    trace = sigrok.Trace(dut, {"adb": lambda: int(dut.uio_in.value) & 1, "kbd": lambda: int(not pulled(1))},
+                         clock_hz=1_000_000)
+    chip = pe.Chip(sim_port(dut))
+
+    @bridge
+    def session():
+        adb = link.Adb(chip, firmware("adb_host"), firmware("adb_keyboard"), clock_hz=1_000_000)
+        adb.keys(0x04, 0x22)  # H and I down
+        adb.keys(0x84, 0xA2)  # both up
+        got = [adb.talk(2)]
+        adb.listen(2, 2, [0xFF, 0xFD])  # Caps Lock lit
+        got += [adb.talk(2), adb.talk(2), adb.talk(3)]
+        lights = adb.lights()
+        adb.keys(0x38)  # Shift down
+        got.append(adb.talk(2))
+        adb.flush(2)
+        return got, lights
+
+    got, lights = await session()
+    await ClockCycles(dut.clk, 3_000)
+    trace.stop()
+    joined.cancel()
+    assert got == [[0x04, 0x22], [0x84, 0xA2], None, None, [0x38, 0xFF]], got
+    assert lights == (0xFF, 0xFD), lights
+    lows = trace.low_pulses("adb")
+    assert sorted({b - a for a, b in lows}) == [35, 65, 800], sorted({b - a for a, b in lows})
+    # The keyboard's pulls: three replies of a start bit, 16 bits and a
+    # stop bit, each 200 us (a tick either way) after a stop bit.
+    kbd = trace.low_pulses("kbd")
+    assert len(kbd) == 3 * 18 and {b - a for a, b in kbd} <= {35, 65}, kbd
+    starts = [a for k, (a, _) in enumerate(kbd) if k % 18 == 0]
+    gaps = [s - max(b for a, b in lows if b < s) for s in starts]
+    assert all(195 <= g <= 205 for g in gaps), gaps
+    if sigrok.extra_available():
+        rows = "adb=attn:start:stop:data:flush:listen:talk"
+        found = trace.decode("adb:data=adb", rows, extra=True)
+
+        def command(text):
+            return ["Attn:800", "Start(1)", text, "Stop(0)"]
+
+        def packet(*data):
+            return ["Start(1)", *data, "Stop(0)"]
+
+        talk2 = command("Talk($2,r0) 2C")
+        want = (talk2 + packet("04", "22") + command("Listen($2,r2) 2A") + packet("FF", "FD")
+                + talk2 + packet("84", "A2") + talk2 + command("Talk($3,r0) 3C") + talk2
+                + packet("38", "FF") + ["Attn:800", "Start(1)", "Flush:21"])
+        assert texts(found) == want, texts(found)
+        # The first reply's first byte, 0x04: its bit 5 is a 1, and held
+        # low to 65 us it is a 0, so the decoder must read 0x00.
+        a = next(a for a, _, text in found if text == "04")
+        wrong = texts(trace.forced("adb", a + 5 * 100 + 35, a + 5 * 100 + 65, 0).decode("adb:data=adb", rows,
+                                                                                          extra=True))
+        assert wrong == want[:5] + ["00"] + want[6:], wrong
+
+
+@cocotb.test(timeout_time=60, timeout_unit="ms")
+async def test_joybus(dut):
+    """Joybus, the N64 and GameCube controller bus, with both ends on the
+    chip: a console on thread 0 (P0) and a wired GameCube controller on
+    thread 1 (P1), open-drain, joined here to the one line with its
+    pull-up. The console sends what a GameCube sends as it starts, in an
+    N64's 4 us bits: identify, origin, two polls (the second with the
+    rumble motor on), a reset; then an N64 button read, which a GameCube
+    controller does not answer. The test clocks the chip at 8 MHz, for a
+    0.25 us tick (CLKDIV 2; 10 at 40 MHz, the clock the chip is designed
+    for). Every low on the line must be 1 us (a 1, or the console's stop
+    bit), 3 us (a 0) or 2 us (the controller's stop bit), and every answer
+    must begin the same time after the console's stop bit. The host must
+    get each answer.
+
+    Two Joybus decoders this project did not write read the line. loopj's
+    (joybus) names each command from its table of lengths and reads every
+    byte of the command and the answer; for the N64 read it waits for the
+    4 bytes its table says and reports the timeout. kipcode66's (gamecube)
+    knows only the GameCube's commands and reads the buttons, sticks and
+    triggers from each poll and origin. It forgets a message when the line
+    is quiet for 10 us, so an answer must begin within 10 us of the
+    console's stop bit (5 us here). It calls a 0x41 answer's last two
+    bytes Origin X and Y, and does not name 0x01. Then the first bit of
+    the main stick's X in the first poll's answer (0xC0) is held low for
+    3 us, a 0: both must read 0x40, and nothing else may change."""
+    await reset(dut, period_ps=125_000)
+    dut.uio_in.value = 0xFF
+
+    async def line():  # low while either end pulls it: the wired AND
+        while True:
+            await RisingEdge(dut.clk)
+            low = int(dut.uio_oe.value) & ~int(dut.uio_out.value) & 3
+            dut.uio_in.value = (int(dut.uio_in.value) & ~3) | (0 if low else 3)
+
+    wire = cocotb.start_soon(line())
+    trace = sigrok.Trace(dut, {"si": lambda: int(dut.uio_in.value) & 1}, clock_hz=8_000_000)
+    chip = pe.Chip(sim_port(dut))
+    J = misc.Joybus
+    states = [J.state(), J.state(0x0180, stick=(0xC0, 0x80)),  # at rest; A, the stick right
+              J.state(0x1290, stick=(0x80, 0x20), triggers=(0x40, 0))]  # B, Start, Z, stick down, L
+
+    @bridge
+    def session():
+        j = J(chip, firmware("joybus_console"), firmware("joybus_controller"), clock_hz=8_000_000)
+        got = []
+        j.give(states[0])
+        got += [j.identify(), j.origin()]
+        j.give(states[1])
+        got.append(j.poll())
+        j.give(states[2])
+        got.append(j.poll(rumble=True))
+        j.give(J.state())  # the controller listens only with a state to give
+        got += [j.reset(), j.transfer([0x01], 4)]
+        return got
+
+    got = await session()
+    await ClockCycles(dut.clk, 400)
+    trace.stop()
+    wire.cancel()
+    assert got == [J.IDENTITY, states[0] + [0, 0], states[1], states[2], J.IDENTITY, None], got
+    pulses = trace.low_pulses("si")
+    assert {b - a for a, b in pulses} == {8, 16, 24}, sorted({b - a for a, b in pulses})
+    gaps = [b[0] - a[1] for a, b in zip(pulses, pulses[1:])]
+    assert len([g for g in gaps if 24 < g < 400]) == 5 and {g for g in gaps if 24 < g < 400} == {40}, gaps
+    if sigrok.extra_available():
+        loopj, rows = "joybus:si=si", "joybus=command:command_data_byte:response_data_byte:error"
+        found = texts(trace.decode(loopj, rows, extra=True))
+        data = lambda bs: ["Data: 0x%02X" % b for b in bs]  # noqa: E731
+        want = (["Command: Info"] + data(J.IDENTITY) + ["Command: Read Origin"] + data(states[0] + [0, 0])
+                + ["Command: Short Poll"] + data([0x03, 0x00] + states[1])
+                + ["Command: Short Poll"] + data([0x03, 0x01] + states[2])
+                + ["Command: Reset"] + data(J.IDENTITY) + ["Command: Controller State", "Response timeout"])
+        assert found == want, found
+        gc, gc_rows = "gamecube:data=si", "gamecube=cmd:resp:warning"
+        found2 = texts(trace.decode(gc, gc_rows, extra=True))
+        probe = ["Standard Wired GC Controller with Rumble", "Rumble mode:OFF;Poll mode:3"]
+        want2 = (["PROBE"] + probe
+                 + ["ORIGIN", "Buttons:", "Analog X: 0", "Analog Y: 0", "C-Stick X: 0", "C-Stick Y: 0",
+                    "L:0", "R:0", "Origin X: 0", "Origin Y: 0"]
+                 + ["STATUS", "Mode: 0x03", "Rumble: OFF", "Buttons: A", "Analog X: 64", "Analog Y: 0",
+                    "C-Stick X: 0", "C-Stick Y: 0", "L:0", "R:0"]
+                 + ["STATUS", "Mode: 0x03", "Rumble: ON", "Buttons: BSZ", "Analog X: 0", "Analog Y: -96",
+                    "C-Stick X: 0", "C-Stick Y: 0", "L:64", "R:0"]
+                 + ["RESET"] + probe)
+        assert found2 == want2, found2
+        # The stick's 0xC0: its first bit, a 1, held low for 3 us, a 0.
+        a = next(a for a, _, text in trace.decode(loopj, rows, extra=True) if text == "Data: 0xC0")
+        flipped = trace.forced("si", a, a + 24, 0)
+        wrong = texts(flipped.decode(loopj, rows, extra=True))
+        k = found.index("Data: 0xC0")
+        assert wrong == found[:k] + ["Data: 0x40"] + found[k + 1:], wrong
+        wrong2 = texts(flipped.decode(gc, gc_rows, extra=True))
+        k = found2.index("Analog X: 64")
+        assert wrong2 == found2[:k] + ["Analog X: -64"] + found2[k + 1:], wrong2
+
+
+@cocotb.test(timeout_time=100, timeout_unit="ms")
+async def test_iebus(dut):
+    """IEBus mode 2 (NEC's Inter Equipment Bus, between car audio units)
+    with the chip at both ends of one bus: the master on thread 0 and pin
+    0, a unit at address 0x123 on thread 1 and pin 1, both open-drain, the
+    bus their wired AND (low is the dominant level; on a car the pins go
+    to an IEBus driver and receiver). The chip at 10 MHz with a 1 us tick
+    (CLKDIV 10). Three frames from master 0x0A5: three bytes written to
+    the unit, which acknowledges every field; a byte to 0x456, which
+    nobody is, so the slave address is not acknowledged and the master
+    stops there; and two bytes broadcast, which the unit leaves alone. The
+    chip makes the start bit, the timing of every bit, the parity bits
+    and the ACK bits: as master it reads them, as the unit it sends them.
+    Each start bit must be exactly 170 us low, every bit 39 us from the
+    last, a 1 exactly 20 us low and a 0 exactly 32 us, and each of the
+    unit's ACKs 31.2 us. The IEBus decoder for sigrok from pull request
+    106 (by Maciej Grela) reads all three frames and checks each parity
+    bit. It reads each bit by the level 27 us after its falling edge and
+    checks no timing at all: a start bit is anything low 100 us or more,
+    and a bit of any length is read. That is why the timing is checked
+    here on the recording. It knows mode 2 only, shows ACK bits for
+    unicast frames only, and names control 0xE WRITE_CMD. Its error path
+    for an unknown bus polarity uses a name it never defines (unreachable
+    here: the option is one of its two values). Then the line is held low
+    through the release of a 1 in the first data byte (0x12): the decoder
+    must read 0x02 and find the parity wrong."""
+    await reset(dut)
+    dut.dev_mode.value = 0
+    dut.uio_in.value = 0xFF
+
+    async def bus():
+        """Pins 0 and 1 joined: the line is low when either pulls it."""
+        while True:
+            await RisingEdge(dut.clk)
+            oe, out = int(dut.uio_oe.value), int(dut.uio_out.value)
+            low = oe & ~out & 3
+            level = 0 if low else 1
+            dut.uio_in.value = (int(dut.uio_in.value) & ~3) | (level * 3)
+
+    wired = cocotb.start_soon(bus())
+    trace = sigrok.Trace(dut, {"bus": lambda: int(dut.uio_in.value) & 1})
+    chip = pe.Chip(sim_port(dut))
+    B = auto.IeBus
+    got = []
+
+    @bridge
+    def session():
+        iebus = B(chip, firmware("iebus_master"), firmware("iebus_slave"), unit=0x123)
+        got.append(iebus.send(0x0A5, 0x123, B.WRITE_DATA, [0x12, 0x34, 0xAB]))
+        got.append(iebus.send(0x0A5, 0x456, B.WRITE_COMMAND, [0x01]))
+        got.append(iebus.send(0x7FF, 0x123, B.WRITE_DATA, [0x00, 0xFF], broadcast=True))
+        got.append(iebus.received())
+
+    await session()
+    await ClockCycles(dut.clk, 500)
+    trace.stop()
+    wired.cancel()
+    assert got == [6, 0, 5, [(0x0A5, 0xF, [0x12, 0x34, 0xAB])]], got
+    # Samples are 0.1 us. A frame: the start bit, 170 us low and 20 us
+    # high, then a bit every 39 us until the next frame's start bit.
+    pulses = trace.low_pulses("bus")
+    starts = [k for k, (a, b) in enumerate(pulses) if b - a == 1700]
+    assert len(starts) == 3 and starts[0] == 0, [b - a for a, b in pulses]
+    # Every bit a 1 (20 us low) or a 0 (32 us), but the unit's six ACKs:
+    # 31.2 us, as it counts from the edge it saw through its pin.
+    bits = [b - a for a, b in pulses if b - a != 1700]
+    assert set(bits) == {200, 320, 312} and bits.count(312) == 6, bits
+    for k, s in enumerate(starts):
+        end = starts[k + 1] if k + 1 < len(starts) else len(pulses)
+        falls = [a for a, _ in pulses[s:end]]
+        assert falls == [falls[0] + (1900 + 390 * (j - 1) if j else 0) for j in range(len(falls))], falls
+    # Bits per frame: broadcast bit, master address and parity, slave
+    # address, parity and ACK, then 4, 8 and 8 bits with parity and ACK.
+    lengths = [(starts[k + 1] if k + 1 < len(starts) else len(pulses)) - s - 1 for k, s in enumerate(starts)]
+    assert lengths == [1 + 13 + 14 + 6 + 10 + 3 * 10, 1 + 13 + 14, 1 + 13 + 14 + 6 + 10 + 2 * 10], lengths
+    if sigrok.extra_available():
+        dec = "iebus:bus=bus:bus_polarity=idle-high"
+        rows = "iebus=start-bit:parity:ack:broadcast:maddr:saddr:control:datalen:byte:warning"
+        found = trace.decode(dec, rows, extra=True)
+        want = [
+            "Start bit", "Unicast", "Master: 0x0a5", "Parity", "Slave: 0x123", "Parity", "ACK",
+            "Parity", "ACK", "Control: WRITE_DATA", "Parity", "Data Length: 3", "ACK",
+            "Data: 0x12", "Parity", "ACK", "Data: 0x34", "Parity", "ACK", "Data: 0xab", "Parity", "ACK",
+            "Start bit", "Unicast", "Master: 0x0a5", "Parity", "Slave: 0x456", "Parity", "NAK",
+            "Start bit", "Broadcast", "Master: 0x7ff", "Parity", "Slave: 0x123", "Parity",
+            "Parity", "Control: WRITE_DATA", "Parity", "Data Length: 2",
+            "Data: 0x00", "Parity", "Data: 0xff", "Parity"]
+        assert texts(found) == want, texts(found)
+        # Bit 3 of 0x12 (a 1) held low from 20 us to 32 us after its edge:
+        # read as a 0 at 27 us, the byte 0x02 with the parity of 0x12.
+        a = next(a for a, _, text in found if text == "Data: 0x12")
+        falls = [p for p, _ in pulses]
+        edge = falls[falls.index(a) + 3]
+        wrong = texts(trace.forced("bus", edge + 200, edge + 320, 0).decode(dec, rows, extra=True))
+        assert "Data: 0x02" in wrong and "Data: 0x12" not in wrong and "Parity error" in wrong, wrong
+
+
+@cocotb.test(timeout_time=400, timeout_unit="ms")
+async def test_railcom(dut):
+    """RailCom (RCN-217), DCC's way back, with the whole system on the
+    chip's four threads: a command station that makes the cutout after
+    every packet (thread 0, P and N on P0 and P1), a locomotive decoder at
+    address 3 that reads the track (thread 1) and answers in the cutout on
+    the RailCom line P2 (thread 2, told by thread 1 on P3 and P4), and a
+    detector that reads that line (thread 3). The chip is clocked at 4 MHz:
+    a 1 us tick for the first three (CLKDIV 4; 40 at 40 MHz) and 0.25 us for
+    the detector (CLKDIV 1; 10 at 40 MHz). Five packets: idle, locomotive 3
+    at full speed, a POM read of 3's CV 8 (answered 145, the host's answer
+    given before it), locomotive 1234 at step 100, and 3's F0 and F1.
+
+    On the recording every half of a bit is 58 or 100 us with the rails
+    opposite, and after each end bit P stays on 29 us (TCS, 26 to 32) and
+    both rails are low to 471 us (TCE, 454 to 488). The decoder sends its
+    address in channel 1 after each of the four locomotive packets, ADR1
+    and ADR2 by turns, each byte starting 84 us after the end bit (80 us
+    at the soonest); and in channel 2 at 198 us (193 at the soonest),
+    after the three packets to 3, an ACK, the answer ID 0 = 145 filled up
+    with ACKs, and an ACK. After the idle packet it says nothing. The
+    detector hands the host exactly those codes. Every RailCom bit is 4
+    us.
+
+    Two DCC decoders this project did not write read the wires. sigrok's
+    from pull request #129 (by ZIMO, a maker of DCC decoders) reads P, N
+    and the RailCom line: every command, every checksum, the cutout's
+    timing, both channels and the datagrams in them. Its limits, as seen
+    here: it marks a cutout (Cutout Start, Channel 1 and 2, Cutout End,
+    and an empty mark it puts there on purpose) only when bytes were sent
+    in it, so the idle packet's cutout shows only in its timings; and it
+    keeps ADR1 and ADR2 from cutout to cutout, so the first ADR1, before
+    any ADR2, is read as "?". littleyoda's reads the track alone and finds
+    five good checksums and the preambles of 14 ones after the cutouts;
+    the first preamble, 16 whole ones here (the first of the 17 was cut
+    short by the pins becoming outputs), it counts as 15 while it is still
+    finding the bits ("sync in progress"). Then one bit of the first byte
+    of the answer (0xA9, its bit 0 a 1) is held low on the RailCom line:
+    the byte has three 1s, which ZIMO's decoder must call an invalid byte,
+    and CV 8's value must be gone."""
+    await reset(dut, period_ps=250_000)
+    trace = sigrok.Trace(dut, {"p": lambda: int(dut.uio_out.value) & 1,
+                               "n": lambda: (int(dut.uio_out.value) >> 1) & 1,
+                               "bidi": lambda: (int(dut.uio_out.value) >> 2) & 1}, clock_hz=4_000_000)
+    chip = pe.Chip(sim_port(dut))
+    R = rail.RailCom
+    packets = [rail.Dcc.IDLE, rail.Dcc.speed28(3, 28), R.pom_read(3, 8), rail.Dcc.speed128(1234, 100),
+               rail.Dcc.functions(3, f0=True, f1=True)]
+    cutouts = []
+
+    @bridge
+    def session():
+        r = R(chip, firmware("railcom_station"), firmware("railcom_decoder"), firmware("railcom_sender"),
+              firmware("railcom_detector"), address=3, clock_hz=4_000_000)
+        r.send(packets[:2])
+        cutouts.append(r.cutout())
+        r.send(packets[2:3])
+        cutouts.append(r.cutout())
+        r.answer(R.datagram(0, 145))  # CV 8's value, for the POM read
+        r.send(packets[3:4])
+        cutouts.append(r.cutout())
+        r.send(packets[4:])
+        cutouts.append(r.cutout())
+        cutouts.append(r.cutout())
+
+    await session()
+    level = trace.level("p")
+    while trace.n - level[-1][0] < 12_000:
+        await ClockCycles(dut.clk, 2000)
+        level = trace.level("p")
+    trace.stop()
+    A = R.ACK
+    assert cutouts == [([], []), ([0xA3, 0xAC], [A]), ([0x99, 0xA5], [0xA9, 0xB4, A, A, A, A]),
+                       ([0xA3, 0xAC], []), ([0x99, 0xA5], [A])], cutouts
+    assert [R.datagrams(c1) + R.datagrams(c2) for c1, c2 in cutouts] == [
+        [], [(1, 0), "ACK"], [(2, 3), (0, 145)] + ["ACK"] * 4, [(1, 0)], [(2, 3), "ACK"]], cutouts
+    # Samples are 0.25 us. The rails: P and N opposite, every half 58 or
+    # 100 us, but after each end bit P on for 29 us (TCS) and then both low
+    # for 442 us (TCE 471 us). The first change: the pins made outputs, in
+    # the middle of a half.
+    rails = []
+    for t, (p, n, _) in trace.changes:
+        if not rails or rails[-1][1] != (p, n):
+            rails.append((t, (p, n)))
+    rails = rails[2:]
+    runs = [(s, b - a) for (a, s), (b, _) in zip(rails, rails[1:])]
+    assert set(runs) == {((1, 0), 232), ((0, 1), 232), ((1, 0), 400), ((0, 1), 400),
+                         ((1, 0), 116), ((0, 0), 1768)}, sorted(set(runs))
+    zeros = [a - 116 for a, s in rails if s == (0, 0)]  # the end bits' last edges
+    assert len(zeros) == 5 and runs.count(((1, 0), 116)) == 5, zeros
+    # The RailCom line (the first low: before it was an output): every
+    # change between 80 and 454 us after an end bit, every bit 4 us; the
+    # first byte in channel 1 at 84 us, in channel 2 at 198 us.
+    pulses = trace.low_pulses("bidi")[1:]
+    cuts = [[(a - z, b - z) for a, b in pulses if z <= a < z + 2000] for z in zeros]
+    assert sum(len(c) for c in cuts) == len(pulses), pulses
+    assert all(320 <= a and b <= 1816 and (b - a) % 16 == 0 for c in cuts for a, b in c), cuts
+    firsts = [(min((a for a, _ in c if a < 708), default=None), min((a for a, _ in c if a >= 772), default=None))
+              for c in cuts]
+    assert firsts == [(None, None), (336, 792), (336, 792), (336, None), (336, 792)], firsts
+    if sigrok.extra_available():
+        zimo = "dcc:p=p:n=n:bidi=bidi"
+        start = rails[0][0]  # the first whole half
+        timings = texts(trace.decode(zimo, "dcc=timings", start=start, extra=True))
+        assert set(timings) == {"58\u00b5s", "100\u00b5s", "29\u00b5s", "442\u00b5s (cutout)"}, set(timings)
+        assert timings.count("29\u00b5s") == timings.count("442\u00b5s (cutout)") == 5, timings
+        rows = ("dcc=idle_address:idle_instr:loco_address:loco_instr:frame_checksum:"
+                "bidi_frames:bidi_datagrams:bidi_errors:errors")
+        found = texts(trace.decode(zimo, rows, start=start, extra=True))
+        ok = "Checksum \u2714"
+        cut = ["", "Cutout End", "Cutout Start", "Channel 1", "Channel 2"]
+        assert found == [
+            "Idle", "Digital Decoder Idle", ok, ok,
+            "Basic Loco=3", "Speed and Direction: Direction=1 | Speed=28/28", ok, ok,
+            *cut, "app:adr_high ID=1", "?", "ACK",
+            "Basic Loco=3", "CV Access - Long Form", "Verify CV8=0", ok, ok,
+            *cut, "app:adr_low ID=2", "Basic Loco=3", "app:pom ID=0", "CV=145", "ACK", "ACK", "ACK", "ACK",
+            "Extended Loco=1234", "Advanced Operations - 128 Speed Step Control", "Direction=1 | Speed=100/128",
+            ok, ok, *cut, "app:adr_high ID=1", "Basic Loco=3",
+            "Basic Loco=3", "Function Group - F0-F4: F0=1 | F1=1 | F2=0 | F3=0 | F4=0", ok, ok,
+            *cut, "app:adr_low ID=2", "Basic Loco=3", "ACK"], found
+        other = texts(trace.decode("dcc_littleyoda:data=p", "dcc_littleyoda=frame1:error", start=start, extra=True))
+        checks = [t for t in other if "Checksum" in t]
+        assert checks == ["Checksum: OK"] * 5, other
+        assert [t for t in other if t.startswith("Preamble")] == ["Preamble: 15 bits (sync in progress)"] + [
+            "Preamble: 14 bits"] * 4, other
+        # Bit 0 of the answer's first byte (0xA9) held low: 0xA8.
+        a = zeros[2] + 792 + 16
+        wrong = texts(trace.forced("bidi", a, a + 16, 0).decode(zimo, rows, start=start, extra=True))
+        assert "Invalid Byte" in wrong and "CV=145" not in wrong and wrong.count(ok) == 10, wrong
+
+
+def ir_bursts(trace, name, period):
+    """The bursts on the LED: (first rise, carrier periods), rises one
+    [period] apart belonging to one burst."""
+    rises = [t for t, v in trace.level(name) if v == 1][1:]  # [0]: before the pin drives
+    bursts = []
+    for a, b in zip([None] + rises, rises):
+        if a is not None and b - a == period:
+            bursts[-1][1] += 1
+        else:
+            bursts.append([b, 1])
+    return [tuple(x) for x in bursts]
+
+
+@cocotb.test(timeout_time=600, timeout_unit="ms")
+async def test_kaseikyo(dut):
+    """Kaseikyo, the 48-bit Japanese infrared format, with its 37 kHz
+    carrier as the LED is driven: a Panasonic TV's power key (maker code
+    0x2002, device 8, subdevice 0, function 0x3D), held for two frames.
+    The chip makes the leader, the parity nibble, the check byte (0xBD),
+    every bit and the 173 units dark after the stop bit; the host gives the
+    four fields. The chip is clocked at 2 MHz with a tick of half a
+    carrier period (CLKDIV 27: 37.04 kHz, a unit exactly 432 us; 135 at
+    10 MHz, 541 at 40 MHz). Every burst must be a whole number of units of
+    16 carrier periods and start where the published layout puts it. IRMP
+    (sigrok's ir_irmp) is given the LED as a receiver module would report
+    it, and must name KASEIKYO, the maker code as its address, and the
+    second frame as a repeat. IRMP's command is the device in bits 15:12
+    and the frame's bits 28 to 39 below it (the subdevice's high nibble,
+    then the function): 0x83D0. It keeps the subdevice's low nibble in
+    flag bits the decoder does not show, and it checks both the parity
+    nibble and the check byte. Then one burst of the function in the
+    first frame is blanked out: IRMP must find only the second frame, and
+    no longer as a repeat."""
+    clock_hz, period = 2_000_000, 54
+    await reset(dut, period_ps=500_000)
+    trace = sigrok.Trace(dut, {"ir": ir_receiver(dut, 0, 81)}, clock_hz=clock_hz)  # 1.5 carrier periods
+    led = pin_trace(dut, led=0)
+    chip = pe.Chip(sim_port(dut))
+    tx = misc.KaseikyoTx
+
+    @bridge
+    def play():
+        tx(chip, firmware("kaseikyo_tx"), clock_hz=clock_hz).send(tx.PANASONIC, 8, 0x00, 0x3D, repeat=2)
+
+    await play()
+    await ClockCycles(dut.clk, 380_000)
+    trace.stop()
+    led.stop()
+    # From the published layout: a leader of 8 units lit and 4 dark, then
+    # the bytes 02 20 80 00 3D BD least significant bit first, each bit a
+    # unit lit and one dark (0) or three (1), a stop bit, 173 units dark.
+    unit = 16 * period
+    frame, at = [(0, 8)], 12
+    for byte in (0x02, 0x20, 0x80, 0x00, 0x3D, 0xBD):
+        for k in range(8):
+            frame.append((at, 1))
+            at += 2 + 2 * ((byte >> k) & 1)
+    frame.append((at, 1))
+    length = at + 1 + 173
+    want = [(s, 16 * n) for s, n in frame] + [(s + length, 16 * n) for s, n in frame]
+    bursts = ir_bursts(led, "led", period)
+    t0 = bursts[0][0]
+    got = [((t - t0) // unit if (t - t0) % unit == 0 else (t - t0) / unit, n) for t, n in bursts]
+    assert got == want, got
+    if sigrok.irmp_available():
+        decoder = "ir_irmp:polarity=active-high"
+        found = texts(trace.decode(decoder, extra=True))
+        want = ["Protocol: KASEIKYO (5), Address 0x2002, Command: 0x83d0, Flags: -",
+                "Protocol: KASEIKYO (5), Address 0x2002, Command: 0x83d0, Flags: repeat"]
+        assert found == want, found
+        # The first frame's bit 32, the function's bit 0, a 1: its burst
+        # blanked out, as a receiver would see it.
+        start = t0 + frame[1 + 32][0] * unit
+        wrong = texts(trace.forced("ir", start, start + 2 * unit, 0).decode(decoder, extra=True))
+        assert wrong == want[:1], wrong
+
+
+@cocotb.test(timeout_time=800, timeout_unit="ms")
+async def test_denon_sharp(dut):
+    """Denon and Sharp infrared, 15-bit frames with their 38 kHz carrier as
+    the LED is driven: a Denon key (address 2, command 0xE1, extra bits 0)
+    held for two presses, then a Sharp key (address 1, command 0x11, extra
+    bits 1). The host gives one word a press; the chip sends each press as
+    two frames, the second with the command and the extra bits inverted,
+    each followed by 165 units dark, and makes every bit. The chip is
+    clocked at 2.5 MHz with a tick of half a carrier period (CLKDIV 33:
+    37.88 kHz, a unit of 10 periods exactly 264 us; 132 at 10 MHz, 526 at
+    40 MHz). Every burst must be a unit of 10 carrier periods and start
+    where the published layout puts it. IRMP (sigrok's ir_irmp) is given
+    the LED as a receiver module would report it and must find each press
+    once, the second as a repeat. IRMP reads this format most significant
+    bit first, against the published order: its address is the 5 bits
+    reversed (2 is 0x08, 1 is 0x10) and its command the command and the
+    extra bits reversed as 10 bits (0xE1 with 0 is 0x21C, 0x11 with 1 is
+    0x222). It calls both makers' frames DENON, and reports a press only
+    when the second frame is the first's inverse. Then one burst of the
+    first press's second frame is blanked out: IRMP must no longer find
+    that press."""
+    clock_hz, period = 2_500_000, 66
+    await reset(dut, period_ps=400_000)
+    trace = sigrok.Trace(dut, {"ir": ir_receiver(dut, 0, 99)}, clock_hz=clock_hz)  # 1.5 carrier periods
+    led = pin_trace(dut, led=0)
+    chip = pe.Chip(sim_port(dut))
+    presses = [(2, 0xE1, 0), (2, 0xE1, 0), (1, 0x11, 1)]
+
+    @bridge
+    def play():
+        tx = misc.DenonTx(chip, firmware("denon_tx"), clock_hz=clock_hz)
+        for address, command, extra in presses:
+            tx.send(address, command, extra)
+
+    await play()
+    # From the published layout: 15 bits least significant first, each a
+    # unit lit and three dark (0) or seven (1), a stop bit, 165 units dark;
+    # then the address again, the command and the extra bits inverted.
+    unit = 10 * period
+    frames = []
+    for address, command, extra in presses:
+        for word in (address | command << 5 | extra << 13, address | (~command & 0xFF) << 5 | (~extra & 3) << 13):
+            frames.append([4 + 4 * ((word >> k) & 1) for k in range(15)] + [1 + 165])
+    await ClockCycles(dut.clk, (sum(map(sum, frames)) - 160) * unit)
+    trace.stop()
+    led.stop()
+    want, at = [], 0
+    for f in frames:
+        for step in f:
+            want.append((at, 10))
+            at += step
+    bursts = ir_bursts(led, "led", period)
+    t0 = bursts[0][0]
+    got = [((t - t0) // unit if (t - t0) % unit == 0 else (t - t0) / unit, n) for t, n in bursts]
+    assert got == want, got
+    if sigrok.irmp_available():
+        decoder = "ir_irmp:polarity=active-high"
+        found = texts(trace.decode(decoder, extra=True))
+        want = ["Protocol: DENON (8), Address 0x0008, Command: 0x021c, Flags: -",
+                "Protocol: DENON (8), Address 0x0008, Command: 0x021c, Flags: repeat",
+                "Protocol: DENON (8), Address 0x0010, Command: 0x0222, Flags: -"]
+        assert found == want, found
+        # The first press's second frame: its third bit's burst blanked out.
+        start = t0 + sum(frames[0]) * unit + sum(frames[1][:2]) * unit
+        wrong = texts(trace.forced("ir", start, start + unit, 0).decode(decoder, extra=True))
+        assert wrong == [want[0], want[2]], wrong
+
+
+def ir_marks(trace, name, period):
+    """The marks on the LED: (first rise, carrier periods), rises one
+    [period] apart belonging to one mark."""
+    rises = [t for t, v in trace.level(name) if v == 1][1:]  # [0]: before the pin drives
+    marks = [[rises[0], 1]]
+    for a, b in zip(rises, rises[1:]):
+        if b - a == period:
+            marks[-1][1] += 1
+        else:
+            marks.append([b, 1])
+    return [tuple(m) for m in marks]
+
+
+@cocotb.test(timeout_time=2000, timeout_unit="ms")
+async def test_lego_pf(dut):
+    """LEGO Power Functions IR from the chip as the remote (lego_pf): one
+    key on channel 2, Single output mode, output B forward at PWM step 5,
+    with the toggle bit set. The host gives the first three nibbles; the
+    chip makes the LRC, the 38 kHz carrier, every mark and pause, and the
+    five messages at the times LEGO's document gives for channel 2. The
+    chip is clocked at 1 MHz (CLKDIV 13, a 38.46 kHz carrier; 526 at
+    40 MHz gives 38.02 kHz), so the half second the five messages take is
+    500,000 cycles. From the document: every mark 6 periods; marks 45
+    periods apart after the start bit's, 16 after a 0 and 27 after a 1;
+    the messages 5, 5, 10 and 10 times 608 periods (tm, 16 ms) apart,
+    start to start. IRMP (sigrok's ir_irmp, a C library that knows about
+    50 infrared protocols) is given the LED as a receiver module would
+    report it, and must name LEGO and the command each time; it reads the
+    16 bits, checks the LRC, and gives the first 12 as the command, with
+    no address. Then one mark in the first message is blanked out, and
+    IRMP must no longer read that message."""
+    await reset(dut, period_ps=1_000_000)
+    trace = sigrok.Trace(dut, {"ir": ir_receiver(dut, 0, 39)}, clock_hz=1_000_000)  # 1.5 carrier periods
+    led = pin_trace(dut, led=0)
+    chip = pe.Chip(sim_port(dut))
+
+    @bridge
+    def play():
+        misc.LegoPfTx(chip, firmware("lego_pf"), clock_hz=1_000_000).send(2, 0b101, 0b0101)
+
+    await play()
+    await ClockCycles(dut.clk, 530_000)
+    trace.stop()
+    led.stop()
+    marks = ir_marks(led, "led", 26)  # 26 cycles: a period of 38.46 kHz
+    assert {n for _, n in marks} == {6}, marks
+    # Toggle 1, escape 0, channel 2 (01); address 0, single output, PWM,
+    # output B (0101); step 5 (0101); LRC 0xF ^ 9 ^ 5 ^ 5 = 6.
+    message = 0x9556
+    bits = [(message >> (15 - k)) & 1 for k in range(16)]
+    starts = [t for t, _ in marks]
+    assert len(starts) == 5 * 18, len(starts)
+    for m in range(5):
+        s = starts[18 * m:18 * m + 18]
+        gaps = [(b - a) / 26 for a, b in zip(s, s[1:])]
+        assert gaps == [45] + [27 if b else 16 for b in bits], (m, gaps)
+    firsts = starts[::18]
+    assert [(b - a) / (26 * 608) for a, b in zip(firsts, firsts[1:])] == [5, 5, 10, 10], firsts
+    if sigrok.irmp_available():
+        decoder = "ir_irmp:polarity=active-high"
+        found = trace.decode(decoder, extra=True)
+        # IRMP flags the four after the first as repeats of it.
+        want = ["Protocol: LEGO (29), Address 0x0000, Command: 0x0955, Flags: -"] + [
+            "Protocol: LEGO (29), Address 0x0000, Command: 0x0955, Flags: repeat"] * 4
+        assert texts(found) == want, texts(found)
+        # The first message's fifth data bit's mark blanked out: two bits
+        # run together, and IRMP reads only the other four messages.
+        a = starts[5]
+        wrong = trace.forced("ir", a, a + 6 * 26 + 39, 0).decode(decoder, extra=True)
+        assert [t for t, _, _ in wrong] == [t for t, _, _ in found][1:], wrong
+
+
+@cocotb.test(timeout_time=2000, timeout_unit="ms")
+async def test_rc_mm(dut):
+    """RC-MM (Philips' remote protocol for multimedia remotes, keyboards
+    and mice) from the chip as the remote (rc_mm): a 12-bit keyboard code,
+    a 24-bit OEM code and a 32-bit code. The host gives each frame's length
+    and bits; the chip makes the 36 kHz carrier, lit a quarter of each
+    period, the header, each pair's mark and space, the last mark and the
+    frame period. On a 10 MHz clock (CLKDIV 69, 36.23 kHz; 278 at 40 MHz
+    gives 35.97 kHz). From the published description: the header 15
+    periods lit and 10 dark, each pair 6 lit and 10, 16, 22 or 28 dark, a
+    last mark of 6. IRMP is given the LED as a receiver module would report
+    it and must name RCMM12, RCMM24 and RCMM32 with their addresses and
+    commands. IRMP's RC-MM times (500 us for the header's mark, 230 us for
+    a pair's, 5% either way) were measured from a remote through a
+    receiver module, which lengthens each mark; the receiver here does the
+    same, holding its output for 3 periods after the carrier stops (a
+    mark 2.25 periods, 63 us, longer than sent: IRMP's 230 us for 167 us).
+    With the 1.5 periods of the other infrared tests IRMP misses the 24-bit
+    frame here: whether a mark is long enough for it then depends on where
+    its 50 us samples fall. Then a pair's mark in the 32-bit frame is
+    blanked out, and IRMP must no longer read that frame."""
+    await reset(dut)
+    trace = sigrok.Trace(dut, {"ir": ir_receiver(dut, 0, 828)})  # 3 carrier periods
+    led = pin_trace(dut, led=0)
+    chip = pe.Chip(sim_port(dut))
+
+    @bridge
+    def play():
+        tx = misc.RcMmTx(chip, firmware("rc_mm"))
+        tx.send(0x9A5)
+        tx.send(0x0E0123, bits=24)
+        tx.send(0x8E0A1234, bits=32)
+
+    await play()
+    await ClockCycles(dut.clk, 720_000)
+    trace.stop()
+    led.stop()
+    marks = ir_marks(led, "led", 276)  # 276 cycles: a period of 36.23 kHz
+    # Each frame: the header, a mark of 15 periods and 10 dark; each pair a
+    # mark of 6 and 10, 16, 22 or 28 dark; a last mark of 6. Every space is
+    # whole periods: one frame's marks start whole periods apart.
+    heads = [k for k, (_, n) in enumerate(marks) if n == 15]
+    assert len(heads) == 3, marks
+    values = []
+    for h, end in zip(heads, heads[1:] + [len(marks)]):
+        frame = marks[h:end]
+        assert all(n == 6 for _, n in frame[1:]), frame
+        dark = [(b[0] - a[0]) // 276 - a[1] for a, b in zip(frame, frame[1:])]
+        assert all((b[0] - a[0]) % 276 == 0 for a, b in zip(frame, frame[1:])), frame
+        assert dark[0] == 10 and all(d in (10, 16, 22, 28) for d in dark[1:]), dark
+        values.append((2 * len(dark[1:]), sum(((d - 10) // 6) << (2 * k) for k, d in enumerate(reversed(dark[1:])))))
+    assert values == [(12, 0x9A5), (24, 0x0E0123), (32, 0x8E0A1234)], values
+    # One length's frames start 1000 periods apart; a frame with more
+    # pairs than the one before starts 34 periods sooner for each.
+    firsts = [marks[h][0] for h in heads]
+    assert [b - a for a, b in zip(firsts, firsts[1:])] == [(1000 - 34 * 6) * 276, (1000 - 34 * 4) * 276], firsts
+    if sigrok.irmp_available():
+        decoder = "ir_irmp:polarity=active-high"
+        found = texts(trace.decode(decoder, extra=True))
+        # IRMP's 12-bit frame: a 4-bit address and 8 bits of command; its
+        # 24 and 32-bit frames: a 16-bit address, then a bit it leaves out
+        # (it takes it for a toggle bit) and the rest as the command.
+        want = ["Protocol: RCMM12 (38), Address 0x0009, Command: 0x00a5, Flags: -",
+                "Protocol: RCMM24 (37), Address 0x0e01, Command: 0x0023, Flags: -",
+                "Protocol: RCMM32 (36), Address 0x8e0a, Command: 0x1234, Flags: -"]
+        assert found == want, found
+        # The 32-bit frame's third pair's mark blanked out: that frame is
+        # not read; the others are.
+        a = marks[heads[2] + 3][0]
+        wrong = texts(trace.forced("ir", a, a + 6 * 276 + 828, 0).decode(decoder, extra=True))
+        assert wrong[:2] == want[:2] and want[2] not in wrong, wrong
+
+
+@cocotb.test(timeout_time=1000, timeout_unit="ms")
+async def test_fdxb(dut):
+    """FDX-B (ISO 11784/11785), the animal identification transponder,
+    with the chip as the tag and as a reader of it at once: the tag on
+    thread 2 drives P0, the reader on threads 0 and 1 (chained) reads it
+    back. The chip is clocked at 2.5498 MHz with CLKDIV 16, so that a bit
+    is 608 clocks, 238.45 us, 4194 bit/s, as at 40 MHz with CLKDIV 251. The
+    host gives each telegram's code and trailer; the chip makes the header,
+    every control bit, the CRC and every edge. Four telegrams back to back:
+    a cat in France twice, a dog in the United Kingdom, and a
+    manufacturer's tag (985) with the data block flag, reserved bits and a
+    trailer. Every edge must come 304 or 608 clocks after the one before,
+    and the reader must hand over all four, with nothing it found wrong.
+
+    swdee's FDX-B decoder for sigrok, which this project did not write,
+    reads the recording. It needs a 1 before a header, which in a stream of
+    telegrams is the last control bit of the one before, so it reads the
+    last three: the tag numbers, the data block flag and each CRC. It
+    checks none of the control bits (it only uses their places) and treats
+    an edge 180 to 324 us after a bit's first as a 1, so the times are
+    checked here on the recording. Some of its field labels use the wrong
+    annotation class (the national code is drawn as application data, the
+    country as the national code); only the values row is compared. It
+    looks for the fields that end at the last bit at every edge, the first
+    of a 0's two included, so a field followed by a 0 is drawn twice: here
+    the data block flag, where the first reserved bit is 0. Its "Invalid
+    Checksum: Got A, wanted B" gives as A the CRC it works out and as B
+    the one sent. Then
+    the middle edge of the first bit of the second telegram's national
+    code, a 0, is held back 12 ticks: the decoder must read that bit as a
+    1, the number one higher and the CRC wrong."""
+    clock_hz = 2_549_800  # 38 ticks of 16 clocks at 4193.75 bit/s
+    await reset(dut, period_ps=392_188)
+    # P0 as a reader sees it: high (pulled up) until the chip drives it.
+    trace = sigrok.Trace(dut, {"data": lambda: int(dut.uio_out.value) & 1 if int(dut.uio_oe.value) & 1 else 1},
+                         clock_hz=clock_hz)
+    chip = pe.Chip(sim_port(dut))
+    F = coded.Fdxb
+    cat, dog = (250, 269_500_001_234), (826, 98_100_000_123)
+    maker = dict(data_block=True, reserved=0x2A5, trailer=0x123456)
+    fdxb, got = [], []
+
+    @bridge
+    def session():
+        f = F(chip, firmware("fdxb"), clock_hz=clock_hz)
+        f.send(*cat, repeats=2)
+        f.send(*dog)
+        f.send(985, 1, **maker)
+        f.flush()
+        fdxb.append(f)
+
+    await session()
+    # The last telegram's last block and control bit, then quiet.
+    await ClockCycles(dut.clk, 12 * 608)
+
+    @bridge
+    def collect():
+        got.extend(fdxb[0].received())
+
+    await collect()
+    trace.stop()
+    assert got == [(250, 269_500_001_234, True, False, 0, 0)] * 2 + [
+        (826, 98_100_000_123, True, False, 0, 0), (985, 1, True, True, 0x2A5, 0x123456)], got
+    assert fdxb[0].bad == 0
+    # The line low from the tag's first instruction, then 4 x 128 bits:
+    # every edge 304 or 608 clocks after the one before.
+    edges = [t for t, _ in trace.level("data")][1:]
+    gaps = [b - a for a, b in zip(edges, edges[1:])]
+    assert set(gaps[1:]) == {304, 608}, sorted(set(gaps))
+    assert sum(gaps[1:]) + 608 == 4 * 128 * 608, sum(gaps[1:])
+    if sigrok.extra_available():
+        dec = "fdx-b:data=data"
+        rows = "fdx-b=id:extra-data-true:extra-data-false:valid-checksum:invalid-checksum"
+        found = trace.decode(dec, rows, extra=True)
+        # The data block flag is drawn twice where the bit after it is a 0.
+        assert texts(found) == [
+            "Tag ID: 250269500001234", "No Extra Data", "No Extra Data", "Valid Checksum: 0x4d7f",
+            "Tag ID: 826098100000123", "No Extra Data", "No Extra Data", "Valid Checksum: 0x26ca",
+            "Tag ID: 985000000000001", "Contains Extra Data", "Valid Checksum: 0xbc8e"], texts(found)
+        assert texts(trace.decode(dec, "fdx-b=header", extra=True)) == ["Header"] * 3
+        # The cat's first national code bit (0xD2: a 0) starts the Tag ID;
+        # its middle edge is held back from tick 19 to tick 31.
+        a = next(a for a, _, text in found if text.startswith("Tag ID"))
+        assert a in edges and edges[edges.index(a) + 1] == a + 304
+        level = [v for t, v in trace.level("data") if t <= a][-1]
+        wrong = texts(trace.forced("data", a + 304, a + 496, level).decode(dec, rows, extra=True))
+        assert wrong[:4] == ["Tag ID: 250269500001235", "No Extra Data", "No Extra Data",
+                             "Invalid Checksum: Got 0xccc0, wanted 0x4d7f"], wrong
+        assert wrong[4:] == texts(found)[4:], wrong
+
+
+@cocotb.test(timeout_time=100, timeout_unit="ms")
+async def test_mfm(dut):
+    """MFM, the code a PC's floppy controller writes on a disk (IBM System
+    34 format), from the chip as the controller's write side on two
+    chained threads: thread 0 turns the bytes the host gives into MFM
+    cells, writes the three A1 sync marks with their clock left out where
+    the host asks, and makes each field's CRC-16-CCITT (from 0xFFFF, over
+    the marks, the address mark and the bytes) on the CRC register; thread
+    1 puts the cells on P0, the drive's write data line, a pulse 250 ns
+    low for each flux transition. Two sectors of 128 bytes at 500 kbit/s
+    (a 1.44 MB disk's rate): cylinder 0, head 0, sector 1, and cylinder 79,
+    head 1, sector 18, each an ID field and a data field, with gaps shorter
+    than a formatted track's to keep the simulation short. The chip is
+    clocked at 8 MHz with a 125 ns tick (CLKDIV 1 on thread 1; 5 at 40
+    MHz); the host plays the words from the packet buffer, since the
+    simulated host port is slower than a word every 16 us.
+
+    On the recording every pulse is exactly 250 ns, transitions are 2, 3
+    or 4 us apart and nothing else, and the stream runs unbroken from the
+    first byte to the last. An MFM decoder for sigrok by David Wiens
+    (MajenkoProjects' sigrok-mfm; no licence file, GPL-2.0 or later in its
+    header) reads it, set for a floppy, 500 kbit/s, falling leading edges,
+    eight-byte ID headers, 128-byte sectors and 16-bit data CRCs. It finds
+    both ID fields with their cylinder, head, sector and length and both
+    data fields, and every CRC good. Its limits, none changed here: it
+    reads the sample rate in start(), so sigrok-cli 0.7.2 fails on a VCD
+    file and the trace is given to it as a session file; the sector length
+    is its option and not the ID's size code, and its data CRC is 32 bits
+    unless told 16; it annotates every A1's missing clock as a clock error
+    ("0 (clock error)" and "Err") even when it has taken the mark for one,
+    so there are 12 such errors, one in each mark; and two of its paths
+    call self.err_print, which it never defines (a second edge in one
+    window, or two intervals of 2 samples), so input like that would stop
+    it with an AttributeError; nothing here reaches them. It checks
+    intervals only to within a fifth of a quarter cell and no pulse width,
+    which the test does. Then the pulse of the first data byte's last bit
+    (0x01) is taken off the recording: the decoder must find that data
+    field's CRC wrong and the rest as before."""
+    await reset(dut, period_ps=125_000)
+    # The line as the drive sees it: pulled up, high until the pin drives it.
+    trace = sigrok.Trace(dut, {"wd": lambda: (int(dut.uio_out.value) | ~int(dut.uio_oe.value)) & 1},
+                         clock_hz=8_000_000)
+    chip = pe.Chip(sim_port(dut))
+    W = misc.MfmWriter
+    data1 = [0x01, 0x00, 0xA1, 0xFF, 0x4E, 0x80] + [(i * 37) & 0xFF for i in range(6, 128)]
+    data2 = list((b"Written on two threads of the protocol emulator. " * 3)[:128])
+    words = (W.sector(0, 0, 1, data1, gap=16, gap3=24) + W.sector(79, 1, 18, data2, gap=16, gap3=24))
+
+    @bridge
+    def session():
+        W(chip, firmware("mfm_encode"), firmware("mfm_write"), clock_hz=8_000_000).play(words)
+
+    await session()
+    # The line quiet for 200 us after its last pulse.
+    while not trace.low_pulses("wd") or trace.n - trace.level("wd")[-1][0] < 1600:
+        await ClockCycles(dut.clk, 1000)
+    trace.stop()
+    pulses = trace.low_pulses("wd")
+    assert {b - a for a, b in pulses} == {2}, sorted({b - a for a, b in pulses})
+    falls = [a for a, _ in pulses]
+    gaps = [b - a for a, b in zip(falls, falls[1:])]
+    assert set(gaps) == {16, 24, 32}, sorted(set(gaps))
+    # The first transition is the clock of the first gap byte's first bit
+    # (0x4E, after the line was idle), the last the data cell of the last
+    # gap byte's bit 1: 16 cells of 1 us to every byte in between, three
+    # for a word of marks and two for a CRC's.
+    n = sum(3 if w == W.MARKS else 2 if w == W.CRC else 1 for w in words)
+    assert falls[-1] - falls[0] == ((n - 1) * 16 + 13) * 8, (falls[0], falls[-1], n)
+    if sigrok.extra_available():
+        dec = ("mfm:data=wd:leading_edge=falling:data_rate=500000:type=FDD:header_bytes=8"
+               ":sect_len=128:data_crc_bits=16")
+        fields = trace.decode(dec, "mfm=fields", extra=True, srzip=True)
+        want = ["ID Address Mark", "ID Record: cyl=0, sid=0, sec=1, len=128", "CRC OK",
+                "Data Address Mark", "Data Record", "CRC OK",
+                "ID Address Mark", "ID Record: cyl=79, sid=1, sec=18, len=128", "CRC OK",
+                "Data Address Mark", "Data Record", "CRC OK"]
+        assert texts(fields) == want, texts(fields)
+        # Every data byte, as it shows them: hex, and the character if printable.
+        found = trace.decode(dec, "mfm=bytes", extra=True, srzip=True)
+        records = [(a, b) for a, b, text in fields if text == "Data Record"]
+        for (a, b), data in zip(records, [data1, data2]):
+            got = [text for s, e, text in found if a <= s and e <= b]
+            assert got == ["%02X '%c'" % (v, v) if 32 <= v < 127 else "%02X" % v for v in data], got
+        marks = [(a, b) for a, b, text in fields if text.endswith("Address Mark")]
+        errs = [a for a, _, text in trace.decode(dec, "mfm=errors", extra=True, srzip=True) if text == "Err"]
+        assert len(errs) == 12 and all(any(a <= t < b for a, b in marks) for t in errs), errs
+        # The first data byte's last bit, a 1: its pulse is in the data half
+        # of the byte's eighth cell.
+        a = records[0][0]
+        edge = next(t for t in falls if a + 120 <= t < a + 128)
+        wrong = texts(trace.forced("wd", edge, edge + 2, 1).decode(dec, "mfm=fields", extra=True, srzip=True))
+        assert wrong[:5] == want[:5] and wrong[5].startswith("CRC error") and wrong[6:] == want[6:], wrong
+
+
+@cocotb.test(timeout_time=100, timeout_unit="ms")
+async def test_bissc(dut):
+    """BiSS-C, the open interface of position encoders (iC-Haus), point to
+    point, with the chip at both ends: the master on thread 0 (MA on pin
+    0, SL read on pin 1) and a 26-bit single-turn encoder on thread 1 (MA
+    read on pin 2, SLO on pin 3), wired MA to MA and SLO to SL here, as on
+    a board. The chip at 10 MHz; MA at 625 kHz, the fastest at or below
+    1 MHz it gives (CLKDIV 2, 8 ticks a period). The encoder answers
+    1234567 with no flags, 2^26 - 1 with its warning bit and 2^25 (half a
+    turn) with its error bit; it makes the CRC-6 and sends it inverted, and
+    the master checks it and gives the host each position and flags. Every
+    period of MA is 1.6 us, half low and half high; SLO changes only while
+    MA is high; each frame is 39 rising edges (LAT, ACK, start, CDS, 28
+    bits of data channel, 6 of CRC, the stop bit), after which MA stays
+    high and SLO low for the encoder's timeout (20 us) before SLO goes
+    high. gb16001's BiSS-C decoder for sigrok (a PulseView decoder for
+    Timsens encoders) reads all three frames: the ACK, start and CDS bits,
+    the position, the flags, a good CRC and the angle; read again with its
+    options as 12 bits of turns and 14 of a turn, the same frames give
+    their turns. It is for one slave with CDS 0 and takes the first 0 in a
+    burst of clocks for the ACK, whatever came before it, so it would not
+    notice an ACK at LAT or a frame started while SLO was low; it checks no
+    stop bit, timeout or return of SLO to high, which the test does. Then
+    one bit of the first position is held at 0 on the recorded SLO: the
+    decoder must find the CRC wrong and withhold the angle."""
+    await reset(dut)
+    dut.uio_in.value = 0xFF
+
+    async def wires():
+        """MA (pin 0) to the encoder's pin 2, SLO (pin 3) to the master's pin 1."""
+        while True:
+            await RisingEdge(dut.clk)
+            out = int(dut.uio_out.value)
+            ma, slo = out & 1, (out >> 3) & 1
+            dut.uio_in.value = (int(dut.uio_in.value) & ~6) | (slo << 1) | (ma << 2)
+
+    wired = cocotb.start_soon(wires())
+    trace = sigrok.Trace(dut, {"clk": lambda: int(dut.uio_out.value) & 1,
+                               "data": lambda: (int(dut.uio_out.value) >> 3) & 1})
+    chip = pe.Chip(sim_port(dut))
+    answers = [(1234567, False, False), ((1 << 26) - 1, False, True), (1 << 25, True, False)]
+    got = []
+
+    @bridge
+    def session():
+        biss = motion.BissC(chip, firmware("bissc_master"), firmware("bissc_slave"))
+        got.append(biss.rate_hz)
+        # Each answer is given before the frame before it is read: the
+        # encoder takes the next at the end of its timeout, and until it
+        # has it holds SLO low. The fourth keeps the third frame's timeout
+        # its own.
+        biss.answer(*answers[0])
+        for a in answers[1:] + [(0, False, False)]:
+            biss.answer(*a)
+            got.append(biss.read())
+
+    await session()
+    await ClockCycles(dut.clk, 400)  # the last frame's timeout
+    trace.stop()
+    wired.cancel()
+    assert got == [625_000] + answers, got
+    # Samples are 0.1 us. MA's frames: falls and rises 8 samples apart.
+    ma = trace.level("clk")
+    ma = ma[[v for _, v in ma].index(1) + 1:]  # from the first fall, once the pin drives
+    slo = trace.level("data")
+    frames, cur = [], []
+    for (t, v), nxt in zip(ma, ma[1:] + [(trace.n, None)]):
+        cur.append((t, v))
+        if v == 1 and nxt[0] - t > 100:  # MA at rest: the frame's end
+            frames.append(cur)
+            cur = []
+    assert len(frames) == 3, len(frames)
+    for f in frames:
+        times = [t for t, _ in f]
+        assert [v for _, v in f] == [0, 1] * 39, f
+        assert {b - a for a, b in zip(times, times[1:])} == {8}, times
+        last = times[-1]
+        # SLO changes only while MA is high: between a rise and the next fall.
+        for t, _ in slo:
+            if times[0] <= t <= last:
+                k = max(i for i, x in enumerate(times) if x <= t)
+                assert f[k][1] == 1, (t, f[k])
+        # The stop bit: SLO low from just after the last rise for 20 us.
+        up = next(t for t, v in slo if t > last and v == 1)
+        before = [v for t, v in slo if t < last + 8][-1]
+        assert before == 0 and not [t for t, _ in slo if last + 8 <= t < up], (last, up)
+        assert 200 <= up - last <= 210, (last, up)
+    if sigrok.extra_available():
+        # From when MA is driven: before, the pin is an input and reads 0.
+        start = frames[0][0][0] - 100
+        dec = "timsens_biss_c:clk=clk:data=data"
+        found = texts(trace.decode(dec, start=start, extra=True))
+        want = [
+            "ACK / Start=1 / CDS=0", "Position 1234567 (0x12D687), turns 0", "nE=1 nW=1 (active low)",
+            "CRC OK: received 0x01 expected 0x01", "6.622733474 deg",
+            "ACK / Start=1 / CDS=0", "Position 67108863 (0x3FFFFFF), turns 0", "nE=1 nW=0 (active low)",
+            "CRC OK: received 0x21 expected 0x21", "359.999994636 deg [sensor error/warning]",
+            "ACK / Start=1 / CDS=0", "Position 33554432 (0x2000000), turns 0", "nE=0 nW=1 (active low)",
+            "CRC OK: received 0x2E expected 0x2E", "180.000000000 deg [sensor error/warning]"]
+        assert found == want, found
+        # The same frames read as 12 bits of turns and 14 of a turn.
+        multi = texts(trace.decode(dec + ":position_bits=14:multiturn_bits=12", "timsens_biss_c=position",
+                                   start=start, extra=True))
+        assert multi == ["Position 5767 (0x1687), turns 75", "Position 16383 (0x3FFF), turns 4095",
+                         "Position 0 (0x0), turns 2048"], multi
+        # Bit 20 of 1234567, a 1, held at 0 on SLO through the clock that
+        # reads it: 185991, and a CRC that does not match.
+        fall, rise = frames[0][20][0], frames[0][21][0]
+        wrong = texts(trace.forced("data", fall, rise + 1, 0).decode(dec, start=start, extra=True))
+        assert wrong == [
+            "ACK / Start=1 / CDS=0", "Position 185991 (0x2D687), turns 0 [UNVERIFIED]", "nE=1 nW=1 [UNVERIFIED]",
+            "CRC FAIL: received 0x01 expected 0x1D", "CRC FAIL - angle withheld"] + want[5:], wrong
+
+
+@cocotb.test(timeout_time=200, timeout_unit="ms")
+async def test_hdq(dut):
+    """TI's HDQ, the wire of battery fuel gauges, with the chip at both
+    ends: the host on thread 0 (pin 0) and a bq27000-like gauge on thread
+    1 (pin 1), both open-drain and joined here as one wire, low when either
+    pulls. The gauge's registers are kept by its driver (link.Hdq), which
+    the gauge asks for each command's register as soon as the address is
+    in. The chip is clocked at 10 MHz with a 5 us tick (CLKDIV 50; 200 at
+    40 MHz). The host reads RSOC (0x0B), VOLT as TI's data sheet says to
+    read a 16-bit value (high byte, low byte, high byte again), ID#2
+    (0x7E), writes the at-rate register (0x02 and 0x03) and reads 0x02
+    back. Every low on the wire is 250 us (a break), 40 us (a 1) or 115 us
+    (a 0), every cell 210 us, every break recovery 60 us, and each answer
+    falls exactly 300 us after its R/W bit (the data sheet allows 190 to
+    320). The HDQ decoder for sigrok by JJTech and Nicolas Alvarez
+    (nicolas17's gist), which this project did not write, reads every
+    break, bit, address, R/W bit and byte. It checks only the length of
+    each low (a break over 190 us, a 0 86 to 145, a 1 17 to 50) and drops
+    any other low without a word, so a pulse out of its windows only shows
+    as a transaction that goes missing or slips; it checks no cell time,
+    no break recovery and no response time, which the test does on the
+    recording. It cannot tell the host's bits from the gauge's: it reads
+    every transaction as 16 bits after a break. Its windows are not quite
+    the data sheet's: a gauge's 0 may be 80 us, which it drops, a host's
+    1 may be 0.5 us, which it drops below 17 us, and a break of exactly
+    190 us, the data sheet's least, is not over 190 and goes. Its decoder
+    metadata says MIT while its header says GPL-2.0-or-later, and it
+    prints INIT, RESET, METADATA, START and DECODE to stdout, which
+    sigrok.py's parser passes over. Then the first answer's first bit (a 1
+    of 0x55) is held low to 115 us on the wire: the decoder must read
+    0x54."""
+    await reset(dut)
+    dut.dev_mode.value = 0
+    dut.uio_in.value = 0xFF
+
+    def pulled(k):
+        return (int(dut.uio_oe.value) >> k) & 1 and not (int(dut.uio_out.value) >> k) & 1
+
+    async def wire():
+        """Pins 0 and 1 joined: the line is low when either pulls it."""
+        while True:
+            await RisingEdge(dut.clk)
+            level = 0 if pulled(0) or pulled(1) else 1
+            dut.uio_in.value = (int(dut.uio_in.value) & ~3) | (3 * level)
+
+    joined = cocotb.start_soon(wire())
+    trace = sigrok.Trace(dut, {"hdq": lambda: int(dut.uio_in.value) & 1, "gauge": lambda: int(not pulled(1))})
+    chip = pe.Chip(sim_port(dut))
+    registers = [0] * 128
+    for address, value in [(0x0B, 0x55), (0x08, 0x68), (0x09, 0x0F), (0x7E, 0xA5)]:
+        registers[address] = value
+
+    @bridge
+    def session():
+        hdq = link.Hdq(chip, firmware("hdq_host"), firmware("hdq_gauge"), registers=registers)
+        got = [hdq.read(0x0B), hdq.read_word(0x08), hdq.read(0x7E)]
+        hdq.write(0x02, 0x2C)
+        hdq.write(0x03, 0x01)
+        got.append(hdq.read(0x02))
+        return got, hdq.writes, hdq.registers[2:4]
+
+    got, writes, at_rate = await session()
+    await ClockCycles(dut.clk, 5_000)
+    trace.stop()
+    joined.cancel()
+    assert got == [0x55, 0x0F68, 0xA5, 0x2C], got
+    assert writes == [(0x02, 0x2C), (0x03, 0x01)] and at_rate == [0x2C, 0x01], (writes, at_rate)
+    # Samples are 0.1 us. Each transaction: a break, 8 command bits, and 8
+    # bits of a write's data or of the gauge's answer.
+    lows = trace.low_pulses("hdq")
+    assert sorted({b - a for a, b in lows}) == [400, 1150, 2500], sorted({b - a for a, b in lows})
+    breaks = [k for k, (a, b) in enumerate(lows) if b - a == 2500]
+    assert breaks == [17 * k for k in range(8)], breaks
+    for k in breaks:
+        assert lows[k + 1][0] - lows[k][1] == 600, lows[k:k + 2]
+        falls = [a for a, _ in lows[k + 1:k + 17]]
+        cells = [b - a for a, b in zip(falls, falls[1:])]
+        write = k // 17 in (5, 6)
+        assert cells == [2100] * 7 + [2100 if write else 3000] + [2100] * 7, (k, cells)
+    # The gauge pulled the line for the six answers' bits and nothing else
+    # (its pin a clock before the wire, which is joined a clock later).
+    gauge = trace.low_pulses("gauge")
+    answers = [lows[k + 9:k + 17] for k in breaks if k // 17 not in (5, 6)]
+    assert gauge == [(a - 1, b - 1) for bits in answers for a, b in bits], gauge
+    if sigrok.extra_available():
+        found = trace.decode("hdq:data=hdq", extra=True)
+
+        def bits(byte):
+            return ["1" if byte >> k & 1 else "0" for k in range(8)]
+
+        def transaction(address, data, write=False):
+            command = bits(address | (0x80 if write else 0))
+            return (["Reset"] + command[:7] + [f"Address: #0x{address:02x}"] + command[7:]
+                    + ["Write" if write else "Read"] + bits(data)
+                    + [f"Data {'to write' if write else 'read'}: 0x{data:x}",
+                       f"{'Write' if write else 'Read'} addr 0x{address:02x} data 0x{data:02x}"])
+
+        want = (transaction(0x0B, 0x55) + transaction(0x09, 0x0F) + transaction(0x08, 0x68)
+                + transaction(0x09, 0x0F) + transaction(0x7E, 0xA5) + transaction(0x02, 0x2C, write=True)
+                + transaction(0x03, 0x01, write=True) + transaction(0x02, 0x2C))
+        assert texts(found) == want, texts(found)
+        # The first answer's bit 0, a 1 (40 us low), held low to 115 us: a 0.
+        a = lows[9][0]
+        wrong = texts(trace.forced("hdq", a + 400, a + 1150, 0).decode("hdq:data=hdq", extra=True))
+        assert wrong == want[:11] + ["0"] + want[12:19] + ["Data read: 0x54", "Read addr 0x0b data 0x54"] \
+            + want[21:], wrong
+
+
+@cocotb.test(timeout_time=100, timeout_unit="ms")
+async def test_svi2(dut):
+    """SVI2, the serial VID interface 2.0 of AMD processors, with the chip
+    at both ends on four threads: the processor's clock and commands
+    (thread 0) and its telemetry reader (thread 1) on pins 0 (SVC), 1
+    (SVD, open-drain) and 2 (SVT); the voltage regulator's command
+    receiver (thread 2) and telemetry sender (thread 3) on pins 3, 4
+    (open-drain) and 5. The test joins them as a board would: 0 to 3, 1
+    and 4 as one wired-AND line, 5 to 2. The chip is clocked at 10 MHz
+    with CLKDIV 2: SVC is 16 ticks of 200 ns, 312.5 kHz. Three commands
+    (VDD1 to 1.15 V; VDD2 to 1.0 V in power state 0 with telemetry on;
+    both to 0.75625 V, the load line 20% steeper and 25 mV more), each
+    acknowledged in all three bytes and handed to the regulator's host
+    whole; while they go the regulator reports VDD1's voltage and
+    current, VDD2's, VOTF complete and both voltages, and the processor's
+    host gets each report. SVC must be 16 samples high and 16 low every
+    period; SVD and SVT never change in the same sample as SVC, and change
+    while SVC is high only for 3 STARTs and 3 STOPs on SVD and 4 of each
+    on SVT. himko9's SVI2 decoder reads the three wires and gives exactly
+    the annotations expected: each command's START, STOP, bytes, three
+    ACKs, fields, requested voltage and summary, each report's type,
+    voltages, current and summary, and VOTF complete, with no warning.
+    Its limits, none of which this test leans on: it checks no timing
+    (a bit is the level at SVC's rising edge, wherever the data changed),
+    which the test does; on SVT it accepts a STOP with or without the
+    clock with SVT low before it, where on SVD it insists on that clock;
+    and a telemetry voltage is read as 9 bits: up to 1.55 V a 1 and the
+    VID, above it codes below 0x100, the voltage rising 6.25 mV as the
+    code falls by one. That encoding is the decoder's, not checked here
+    against a published table (so 0x0F0 reads 1.65 V). Then VID bit 6 of
+    the first command (a 1) is held low on the recording through its
+    clock: the decoder must read byte 2 as 0x80 and the request as 1.55 V
+    (VID 0x00), and nothing else differently."""
+    await reset(dut)
+    dut.dev_mode.value = 0
+    dut.uio_in.value = 0xFF
+
+    async def board():
+        """Pins 0 and 3 joined (SVC), 1 and 4 (SVD, low when either
+        pulls it), 5 and 2 (SVT)."""
+        while True:
+            await RisingEdge(dut.clk)
+            oe, out = int(dut.uio_oe.value), int(dut.uio_out.value)
+            svc = (out & 1) if oe & 1 else 1
+            svd = 0 if oe & ~out & 0x12 else 1
+            svt = (out >> 5) & 1 if oe & 0x20 else 1
+            dut.uio_in.value = 0xC0 | svc | (svd << 1) | (svt << 2) | (svc << 3) | (svd << 4) | (svt << 5)
+
+    wired = cocotb.start_soon(board())
+    trace = sigrok.Trace(dut, {name: (lambda k=k: (int(dut.uio_in.value) >> k) & 1)
+                               for name, k in (("svc", 0), ("svd", 1), ("svt", 2))})
+    chip = pe.Chip(sim_port(dut))
+    got = {}
+
+    @bridge
+    def session():
+        s = i2c2.Svi2(chip, firmware("svi2_cpu"), firmware("svi2_cpu_svt"), firmware("svi2_vr"),
+                      firmware("svi2_vr_svt"), clock_hz=10_000_000, svc_hz=312_500)
+        s.report(False, 0x140, 0x80)
+        s.report(True, 0x158, 0x2A)
+        # Each end's host takes what its threads give as it goes: two
+        # reports or two commands fill an RX FIFO.
+        acks, took, reports = [], [], []
+        acks.append(s.command(0x40, vdd1=True))
+        took += s.commands()
+        reports += s.reports()
+        s.votf_complete()
+        s.report_voltages(0x17F, 0x0F0)
+        acks.append(s.command(0x58, vdd1=False, vdd2=True, psi0_l=False, tfn=True))
+        took += s.commands()
+        reports += s.reports()
+        acks.append(s.command(0x7F, vdd1=True, vdd2=True, load_line=4, offset=3))
+        while len(took) < 3 or len(reports) < 4:
+            took += s.commands()
+            reports += s.reports()
+        got.update(acks=acks, took=took, reports=reports)
+
+    await session()
+    await ClockCycles(dut.clk, 200)
+    trace.stop()
+    wired.cancel()
+    assert got["acks"] == [(True, True, True)] * 3, got
+    want_took = [dict(vdd1=True, vdd2=False, vid=0x40, psi0_l=True, psi1_l=True, tfn=False,
+                      load_line=3, offset=2),
+                 dict(vdd1=False, vdd2=True, vid=0x58, psi0_l=False, psi1_l=True, tfn=True,
+                      load_line=3, offset=2),
+                 dict(vdd1=True, vdd2=True, vid=0x7F, psi0_l=True, psi1_l=True, tfn=False,
+                      load_line=4, offset=3)]
+    assert got["took"] == want_took, got
+    assert got["reports"] == [("vdd1", 0x140, 0x80), ("vdd2", 0x158, 0x2A), ("votf",),
+                              ("voltages", 0x17F, 0x0F0)], got
+    # Samples are 0.1 us: SVC 1.6 us high and 1.6 us low, every period.
+    svc = trace.level("svc")
+    widths = [b[0] - a[0] for a, b in zip(svc[1:], svc[2:])]
+    assert widths and set(widths) == {16}, sorted(set(widths))
+    level = {name: dict(trace.level(name)) for name in ("svc", "svd", "svt")}
+
+    def at(name, t):
+        return max((u, v) for u, v in level[name].items() if u <= t)[1]
+
+    for name, n in (("svd", 3), ("svt", 4)):
+        starts = stops = 0
+        for t, v in trace.level(name)[1:]:
+            assert t not in level["svc"], (name, "changed with SVC", t)
+            if at("svc", t):
+                starts += v == 0
+                stops += v == 1
+        assert (starts, stops) == (n, n), (name, starts, stops)
+    if sigrok.extra_available():
+        dec = "svi2:svc=svc:svd=svd:svt=svt"
+        found = trace.decode(dec, None, extra=True)
+
+        def command(b1, b2, b3, domains, vid, psi0, psi1, tfn, ll, off, volts):
+            sel = "+".join(d for d, on in (("VDD1", b1 & 4), ("VDD2", b1 & 2)) if on)
+            return ["SVD START", "SVD STOP", "Byte 1: 0x%02X" % b1, "Byte 2: 0x%02X" % b2,
+                    "Byte 3: 0x%02X" % b3, "ACK1 (low)", "ACK2 (low)", "ACK3 (low)",
+                    "Fixed prefix: 11000", "Domains: " + domains, "Reserved: 0",
+                    "PSI0_L: %d" % psi0, "VID[7:1]: 0x%02X" % (vid >> 1), "VID[0]: %d" % (vid & 1),
+                    "PSI1_L: %d" % psi1, "TFN: %d" % tfn, "Load-line trim: %d" % ll,
+                    "Offset trim: %d" % off,
+                    "%s requested voltage: %s V (0x%02X)" % (sel, volts, vid),
+                    "SVI2 command %s VID=0x%02X PSI=%d/%d TFN=%d LL=%d OFFSET=%d"
+                    % (sel, vid, psi0, psi1, tfn, ll, off)]
+
+        def current(d, raw, v, i, volts):
+            return ["SVT START", "SVT STOP", "SVT type: {:02b} (VDD{} voltage/current)".format(d - 1, d),
+                    "VDD%d voltage: 0x%03X" % (d, v), "Reserved: 0", "VDD%d current: 0x%02X" % (d, i),
+                    "VDD%d measured voltage: %s V (0x%03X)" % (d, volts, v),
+                    "SVI2 telemetry 0x%05X: VDD%d V=%03X I=%02X" % (raw, d, v, i)]
+
+        want = (current(1, 0x28080, 0x140, 0x80, "1.15000")
+                + current(2, 0x6B02A, 0x158, 0x2A, "1.00000")
+                + command(0xC4, 0xA0, 0x4E, "VDD1=1 VDD2=0", 0x40, 1, 1, 0, 3, 2, "1.15000")
+                + ["SVT START", "SVT STOP", "VOTF complete",
+                   "SVT START", "SVT STOP", "SVT type: 11 (voltage-only)",
+                   "VDD1 voltage: 0x17F", "VDD2 voltage: 0x0F0",
+                   "VDD1 measured voltage: 0.75625 V (0x17F)",
+                   "VDD2 measured voltage: 1.65000 V (0x0F0)",
+                   "SVI2 telemetry 0xEFEF0: VDD1=17F VDD2=0F0"]
+                + command(0xC2, 0x2C, 0x6E, "VDD1=0 VDD2=1", 0x58, 0, 1, 1, 3, 2, "1.00000")
+                + command(0xC6, 0xBF, 0xD3, "VDD1=1 VDD2=1", 0x7F, 1, 1, 0, 4, 3, "0.75625"))
+        assert texts(found) == want, texts(found)
+        # VID bit 6 of the first command, a 1 and the third bit of byte 2,
+        # held low through its rising edge of SVC (and not across any
+        # edge of SVC): byte 2 reads 0x80, the VID 0x00, 1.55 V.
+        a = next(a for a, _, text in found if text == "Byte 2: 0xA0")
+        rises = [t for t, v in svc if v == 1]
+        r = rises[rises.index(a) + 2]
+        wrong = texts(trace.forced("svd", r - 10, r + 17, 0).decode(dec, None, extra=True))
+        swap = {"Byte 2: 0xA0": "Byte 2: 0x80", "VID[7:1]: 0x20": "VID[7:1]: 0x00",
+                "VDD1 requested voltage: 1.15000 V (0x40)": "VDD1 requested voltage: 1.55000 V (0x00)",
+                "SVI2 command VDD1 VID=0x40 PSI=1/1 TFN=0 LL=3 OFFSET=2":
+                    "SVI2 command VDD1 VID=0x00 PSI=1/1 TFN=0 LL=3 OFFSET=2"}
+        assert wrong == [swap.get(t, t) for t in want], wrong
+
+
+
+@cocotb.test(timeout_time=100, timeout_unit="ms")
+async def test_rvswd(dut):
+    """RVSWD, the two-wire debug interface of WCH's CH32V RISC-V chips,
+    with the chip at both ends on four threads: the probe's clock and
+    frames (thread 0) and its reader (thread 1) on pins 0 (SWCLK) and 1
+    (SWDIO, open-drain); the debug module's listener (thread 2) and its
+    answers (thread 3) on pins 2 (SWCLK in) and 3 (SWDIO, open-drain). The
+    test joins them as a board would: 0 to 2, 1 and 3 as one wired-AND
+    line. The chip is clocked at 10 MHz with CLKDIV 2: SWCLK is 16 ticks
+    of 200 ns, 312.5 kHz (designed for 40 MHz, where CLKDIV 2 makes 1.25
+    MHz). As minichlink halts a hart: DMCONTROL written; DMSTATUS read; a
+    command copying x8 to DATA0; ABSTRACTCS read; DATA0 written and read
+    back from the module's registers; 0x7F read with nothing loaded; and
+    DATA0 read with the reply loaded for DATA1, which is dropped. The
+    probe's host gets each value or None, the module's host each write and
+    the address of each read. SWCLK must be 16 samples low and 16 high
+    through each frame; SWDIO never changes in the same sample as SWCLK,
+    and changes while SWCLK is high only for 8 STARTs and 8 STOPs.
+
+    perigoso's RVSWD decoder (sigrok-rvswd; its repository's licence is
+    BSD-3-Clause, while its pd.py declares GPL-2.0 or later) reads every
+    frame exactly as expected: START, the 52 bits, its fields and STOP. Its
+    limits: it checks no parity and no timing; it names the 52 bits its
+    own way (bits 8-9 "PARITY HOST", so 2p + 1 with bit 9 let go; 10-13
+    "PADDING HOST", 0xc; 46-47 "PARITY TARGET", 2p + 1; 48-49 "STATUS";
+    50-51 "PADDING TARGET"), and calls the data of a write "DATA TARGET"
+    too; and it reports a frame of the wrong length or a stray STOP with
+    print(), not as an annotation. Then bit 22 of the DMSTATUS answer (a
+    1) is held low on the recording through its clock: the decoder must
+    read that bit as 0 and the data as 0x000c0382, and nothing else
+    differently."""
+    await reset(dut)
+    dut.dev_mode.value = 0
+    dut.uio_in.value = 0xFF
+
+    async def board():
+        """Pins 0 and 2 joined (SWCLK), 1 and 3 (SWDIO, low when either
+        pulls it)."""
+        while True:
+            await RisingEdge(dut.clk)
+            oe, out = int(dut.uio_oe.value), int(dut.uio_out.value)
+            swclk = (out & 1) if oe & 1 else 1
+            swdio = 0 if oe & ~out & 0x0A else 1
+            dut.uio_in.value = 0xF0 | swclk | (swdio << 1) | (swclk << 2) | (swdio << 3)
+
+    wired = cocotb.start_soon(board())
+    trace = sigrok.Trace(dut, {name: (lambda k=k: (int(dut.uio_in.value) >> k) & 1)
+                               for name, k in (("clk", 0), ("dio", 1))})
+    chip = pe.Chip(sim_port(dut))
+    got = {}
+
+    @bridge
+    def session():
+        r = link.Rvswd(chip, firmware("rvswd_probe"), firmware("rvswd_probe_rx"),
+                       firmware("rvswd_dm"), firmware("rvswd_dm_reply"),
+                       registers={0x11: 0x004C0382, 0x16: 0x08000302},
+                       clock_hz=10_000_000, swclk_hz=312_500)
+        values = []
+        r.write(0x10, 0x80000001)
+        r.load(0x11)
+        values.append(r.read(0x11))
+        r.write(0x17, 0x00221008)
+        r.load(0x16)
+        values.append(r.read(0x16))
+        r.write(0x04, 0x0000CAFE)
+        while len(r.writes) < 3:  # the module's register written...
+            r.serve()
+        r.load(0x04)  # ...is what it answers with
+        values.append(r.read(0x04))
+        values.append(r.read(0x7F))
+        r.load(0x05, 0x00000001)
+        values.append(r.read(0x04))
+        while len(r.reads) < 5:
+            r.serve()
+        got.update(values=values, writes=r.writes, reads=r.reads)
+
+    await session()
+    await ClockCycles(dut.clk, 200)
+    trace.stop()
+    wired.cancel()
+    assert got["values"] == [0x004C0382, 0x08000302, 0x0000CAFE, None, None], got
+    assert got["writes"] == [(0x10, 0x80000001), (0x17, 0x00221008), (0x04, 0x0000CAFE)], got
+    assert got["reads"] == [0x11, 0x16, 0x04, 0x7F, 0x04], got
+    # Samples are 0.1 us: through a frame SWCLK is 1.6 us low and 1.6 us
+    # high, 53 clocks a frame.
+    lows = trace.low_pulses("clk")
+    assert len(lows) == 8 * 53 and {b - a for a, b in lows} == {16}, sorted({b - a for a, b in lows})
+    for f in range(8):
+        falls = [a for a, _ in lows[53 * f:53 * f + 53]]
+        assert {b - a for a, b in zip(falls, falls[1:])} == {32}, (f, falls)
+    clk = trace.level("clk")
+    level = dict(clk)
+
+    def at(t):
+        return max((u, v) for u, v in level.items() if u <= t)[1]
+
+    starts = stops = 0
+    for t, v in trace.level("dio")[1:]:
+        assert t not in level, ("SWDIO changed with SWCLK", t)
+        if at(t):
+            starts += v == 0
+            stops += v == 1
+    assert (starts, stops) == (8, 8), (starts, stops)
+    if sigrok.extra_available():
+        dec = "rvswd:clk=clk:dio=dio"
+        found = trace.decode(dec, None, extra=True)
+
+        def parity(v):
+            return bin(v).count("1") & 1
+
+        def frame(address, write, data, answered=True):
+            header = (address << 1) | write
+            bits = [header >> (7 - k) & 1 for k in range(8)] + [parity(header), 1, 1, 1, 0, 0]
+            if answered:
+                bits += [data >> (31 - k) & 1 for k in range(32)] + [parity(data)]
+            else:  # SWDIO let go: all ones
+                bits += [1] * 33
+            bits += [1, 1, 1, 1, 0]
+            return (["START"] + ["BIT %d: %d" % (k, b) for k, b in enumerate(bits)]
+                    + ["ADDR HOST 0x%02x" % address, "OPERATION 0x%x" % write,
+                       "PARITY HOST 0x%x" % (2 * bits[8] + 1), "PADDING HOST 0xc",
+                       "DATA TARGET 0x%08x" % (data if answered else 0xFFFFFFFF),
+                       "PARITY TARGET 0x%x" % (2 * bits[46] + 1), "STATUS 0x3",
+                       "PADDING TARGET 0x2", "STOP"])
+
+        want = (frame(0x10, 1, 0x80000001) + frame(0x11, 0, 0x004C0382)
+                + frame(0x17, 1, 0x00221008) + frame(0x16, 0, 0x08000302)
+                + frame(0x04, 1, 0x0000CAFE) + frame(0x04, 0, 0x0000CAFE)
+                + frame(0x7F, 0, 0, answered=False) + frame(0x04, 0, 0, answered=False))
+        assert texts(found) == want, texts(found)
+        # The second frame's bit 23 is bit 22 of DMSTATUS, a 1: held low
+        # from just after the fall of SWCLK that starts it to just after
+        # the next, so that it changes only while SWCLK is low.
+        k = 62 + 1 + 23
+        a, b, text = found[k]
+        assert text == "BIT 23: 1", found[k]
+        wrong = texts(trace.forced("dio", a + 2, b + 2, 0).decode(dec, None, extra=True))
+        swap = {k: "BIT 23: 0", 62 + 1 + 52 + 4: "DATA TARGET 0x000c0382"}
+        assert want[62 + 1 + 52 + 4] == "DATA TARGET 0x004c0382", want[62:125]
+        assert wrong == [swap.get(i, t) for i, t in enumerate(want)], wrong
+
+@cocotb.test(timeout_time=1500, timeout_unit="ms")
+async def test_keeloq(dut):
+    """KeeLoq code hopping as the Microchip HCS301 encoder sends it (data
+    sheet DS21143), with the cipher computed on the chip, on four threads:
+    the high half of the cipher's state and each round's new bit (thread
+    0), the low half and the count of rounds (thread 3) and the 64-bit key
+    (thread 2), which show each other the state on pins 0 to 5, 36 cycles a
+    round; and the code word sender (thread 1, chained to thread 0) on pin
+    6. The chip is clocked at 1 MHz: the cipher threads at CLKDIV 1 (528
+    rounds in 19 ms; 0.48 ms at 40 MHz) and the sender with a 25 us tick
+    (CLKDIV 25; 1000 at 40 MHz), so TE is 400 us, BSL 00. The host gives
+    the key once, an encoder's key made by normal learning from a
+    manufacturer's key and the serial number, and four code words: the
+    synchronisation counter 5, 6, 7 and 8 with other buttons, VLOW once and
+    RPT once. The pin must be exactly the code words the host's own KeeLoq
+    gives, to the sample: 12 preamble pulses of 1 TE, a header of 10 TE,
+    each bit 1 TE high and 2 low or 2 high and 1 low, and 39 TE of guard
+    time between code words. The host's KeeLoq is checked against the
+    published test vector first.
+
+    Two KeeLoq decoders this project did not write read the pin. The one
+    from sigrok pull request 116 (by Andrea Orazi) gives each code word's
+    hopping code, serial number, each button bit, VLOW and RPT.
+    RoganDawes's gives the same and, given the manufacturer's key, works
+    out the encoder's key by normal learning and decrypts each hopping
+    code with a KeeLoq of its own: it must find the plaintext the host gave,
+    counter, discrimination value and buttons. It reports a code word at
+    the rising edge after it, so the fourth code word is there to close the
+    third. Then one bit of the second hopping code, a 1, is held high 1 TE
+    longer, which makes it a 0: both decoders must read that hopping code
+    with the bit cleared, and it no longer decrypts to the plaintext."""
+    K = coded.KeeLoq
+    assert K.encrypt(0xF741E2DB, 0x5CEC6701B79FD949) == 0xE44F4CDF
+    assert K.decrypt(0xE44F4CDF, 0x5CEC6701B79FD949) == 0xF741E2DB
+    await reset(dut, period_ps=1_000_000)
+    trace = sigrok.Trace(dut, {"rf": lambda: (int(dut.uio_out.value) & int(dut.uio_oe.value)) >> 6 & 1},
+                         clock_hz=1_000_000)
+    chip = pe.Chip(sim_port(dut))
+    mkey, serial = 0x5CEC6701B79FD949, 0x5A1C2E5
+    key = K.normal_key(serial, mkey)
+    words = [(0b0010, 5, False, False), (0b0010, 6, False, True), (0b1001, 7, True, False),
+             (0b0100, 8, False, False)]  # S3-S0, counter, VLOW, RPT
+    plains = [K.plaintext(b, c, serial & 0x3FF) for b, c, _, _ in words]
+    hops = [K.encrypt(p, key) for p in plains]
+
+    @bridge
+    def session():
+        kl = K(chip, firmware("keeloq_cipher"), firmware("keeloq_tx"), firmware("keeloq_key"),
+               firmware("keeloq_low"), key, clock_hz=1_000_000)
+        for b, c, vlow, rpt in words:
+            kl.send(serial, b, c, vlow=vlow, rpt=rpt)
+
+    await session()
+    # 12 + 66 rising edges a code word, then the last one's guard time.
+    while sum(v for _, v in trace.level("rf")) < 78 * len(words):
+        await ClockCycles(dut.clk, 10_000)
+    await ClockCycles(dut.clk, 20_000)
+    trace.stop()
+
+    def bits(hop, buttons, vlow, rpt):
+        s = [(buttons >> k) & 1 for k in range(4)]
+        return ([(hop >> i) & 1 for i in range(32)] + [(serial >> i) & 1 for i in range(28)]
+                + [s[3], s[0], s[1], s[2], int(vlow), int(rpt)])
+
+    te = 400  # samples of 1 us
+    want = []
+    for hop, (b, _, vlow, rpt) in zip(hops, words):
+        if want:
+            want[-1] += 39 * te  # the guard time
+        want += [te] * 23 + [10 * te]
+        for bit in bits(hop, b, vlow, rpt):
+            want += [te, 2 * te] if bit else [2 * te, te]
+    level = trace.level("rf")
+    changes = [t for t, v in level][next(i for i, (_, v) in enumerate(level) if v):]
+    got = [b - a for a, b in zip(changes, changes[1:])]
+    assert got == want[:-1], next((i, g, w) for i, (g, w) in enumerate(zip(got, want)) if g != w)
+    if sigrok.extra_available():
+        orazi, orazi_rows = "keyloq:pwm=rf", "keyloq=encryp_data:fixed_data"
+        rogan, rogan_rows = "keeloq:data=rf:mkey=%016x" % mkey, "keeloq=fields:decrypted"
+
+        def orazi_want(hops):
+            out = []
+            for hop, (b, _, vlow, rpt) in zip(hops, words):
+                s = [(b >> k) & 1 for k in range(4)]
+                out += ["0x%07X" % hop, "0x%07X" % serial, "S3 = %d" % s[3], "S0 = %d" % s[0],
+                        "S1 = %d" % s[1], "S2 = %d" % s[2], "Battery Low" if vlow else "Battery High",
+                        "Yes" if rpt else "No"]
+            return out
+
+        def rogan_want(hops, decrypted):
+            out = []
+            for hop, plain, (b, _, vlow, rpt) in list(zip(hops, decrypted, words))[:-1]:
+                s = [(b >> k) & 1 for k in range(4)]
+                out += ["Hop: 0x%08x" % hop, "Serial: %07x" % serial,
+                        "Buttons %x" % (s[3] | (s[0] << 1) | (s[1] << 2) | (s[2] << 3)),
+                        "Vlow: %d" % vlow, "Repeat: %d" % rpt, "Decrypted: 0x%08x" % plain]
+            return out
+
+        found = texts(trace.decode(orazi, orazi_rows, extra=True))
+        assert found == orazi_want(hops), found
+        found = texts(trace.decode(rogan, rogan_rows, extra=True))
+        assert found == rogan_want(hops, plains), found
+        # The second hopping code's lowest 1 held high from 1 TE to 2.
+        i = (hops[1] & -hops[1]).bit_length() - 1
+        rises = [t for t, v in level if v]
+        fall = rises[78 + 12 + i] + te
+        wrong = trace.forced("rf", fall, fall + te, 1)
+        bad = list(hops)
+        bad[1] &= ~(1 << i)
+        decrypted = list(plains)
+        decrypted[1] = K.decrypt(bad[1], key)
+        assert decrypted[1] != plains[1]
+        found = texts(wrong.decode(orazi, orazi_rows, extra=True))
+        assert found == orazi_want(bad), found
+        found = texts(wrong.decode(rogan, rogan_rows, extra=True))
+        assert found == rogan_want(bad, decrypted), found
+
+
+@cocotb.test(timeout_time=400, timeout_unit="ms")
+async def test_adat(dut):
+    """ADAT, the Alesis eight-channel digital audio interface (the
+    lightpipe bit stream), from the chip as its transmitter on two chained
+    threads: adat_frame (thread 0) builds each 256-bit frame from the
+    host's nibbles, with the sync's ten 0s and the 1 before the user bits
+    and before every nibble; adat_line (thread 1) puts it on P0, NRZI
+    coded, 5 ticks a bit. The chip is clocked at 40 MHz with CLKDIV 1: 8
+    Mbit/s and 31.25 kHz frames, not 48 kHz ADAT (12.288 Mbit/s, which is
+    not a whole number of 40 MHz clocks a bit; see AdatTx). The host plays
+    the frames from the packet buffer: three frames of known samples and
+    user bits (the extremes of a 24-bit sample, every nibble value, runs
+    of four 0s, every user bit), then one of silence: four frames are 49
+    words exactly, and where they end the line stops, after the silent
+    frame's last nibble and before the 1 that would end it.
+
+    On the recording every edge from the first is a whole number of bits
+    after it, 5 samples a bit, and 1 to 5 bits after the one before, or 11
+    at a sync. Hans Baier's ADAT decoder (sigrok pull request 68; GPL-2.0
+    or later), told the frame rate, reads the line and gives exactly the
+    annotations expected: for each of the three frames its sync, user
+    bits, and the eight samples in hex, then the samples as signed
+    decimals and the user bits again; for the silent frame its sync, user
+    bits and channels 0 to 6, since it reads a nibble only at an edge
+    after it and the last has none. Its limits, none of which this test
+    leans on: it checks no timing beyond rounding each interval to whole
+    bits, which the test does; it takes at most one nibble at each edge,
+    so nothing at the end of a recording is read without edges after it;
+    it starts by counting bits from the recording's start, so the
+    recording is given to it from just before the first edge; and it
+    needs a sample rate of at least 2.5 samples a bit. Then the line is
+    held at the other level for one bit time, the first bit of the third
+    nibble of the first frame's channel 4 (0x123456): the two edges this
+    makes turn its 0 0 1 1 into 1 1 1 1, and the decoder must read
+    0x12f456 there (+1242198), and nothing else differently."""
+    await reset(dut, period_ps=25_000)
+    trace = sigrok.Trace(dut, {"line": lambda: (int(dut.uio_out.value) | ~int(dut.uio_oe.value)) & 1},
+                         clock_hz=40_000_000)
+    chip = pe.Chip(sim_port(dut))
+    frames = [(0b0001, [0x000000, 0x7FFFFF, 0x800000, 0xFFFFFF, 0x123456, 0xABCDEF, 0x000001, 0x555555]),
+              (0b1010, [0x111111 * (i + 1) for i in range(8)]),
+              (0b1111, [0xF00000, 0x0F0000, 0x00F000, 0x000F00, 0x0000F0, 0x00000F, 0xFEDCBA, 0x010203]),
+              (0, [0] * 8)]
+
+    @bridge
+    def session():
+        coded.AdatTx(chip, firmware("adat_frame"), firmware("adat_line"), rate=31_250,
+                     clock_hz=40_000_000).play(frames)
+
+    await session()
+    # The line still for 100 bits after its last edge.
+    level = trace.level("line")
+    while len(level) < 3 or trace.n - level[-1][0] < 500:
+        await ClockCycles(dut.clk, 500)
+        level = trace.level("line")
+    trace.stop()
+    # The pin made an output (low: thread 1 set it so first), then the
+    # frames from the first rise on.
+    rises = [t for t, v in level if v == 1]
+    first = rises[1] if level[0][1] == 1 else rises[0]
+    edges = [t for t, _ in level if t >= first]
+    assert all((t - first) % 5 == 0 for t in edges), "an edge between bits"
+    gaps = [(b - a) // 5 for a, b in zip(edges, edges[1:])]
+    assert set(gaps) <= {1, 2, 3, 4, 5, 11} and gaps.count(11) == 4, sorted(set(gaps))
+    # Up to the 1 before the silent frame's last nibble: 3 frames and 251 bits.
+    assert (edges[-1] - first) // 5 == 3 * 256 + 251, (edges[-1] - first) // 5
+    if sigrok.extra_available():
+        dec = "adat:adat=line:samplerate=31250"
+        rows = "adat=fields:user-data:" + ":".join("channel%d" % k for k in range(8))
+        found = trace.decode(dec, rows, start=first - 1, extra=True)
+
+        def signed(v):
+            return "%+d" % (v - (1 << 24) if v & 0x800000 else v)
+
+        want = []
+        for user, samples in frames[:3]:
+            want += (["SYNC", "USER DATA: 0b{:04b}".format(user)]
+                     + ["Channel %d: 0x%06x" % (k, v) for k, v in enumerate(samples)]
+                     + [signed(v) for v in samples] + [bin(user)])
+        want += ["SYNC", "USER DATA: 0b0000"] + ["Channel %d: 0x000000" % k for k in range(7)]
+        assert texts(found) == want, texts(found)
+        # The first bit of channel 4's third nibble in frame 0: bit 16 + 5
+        # x (4 x 6 + 2) + 1 of the frame, counted from the 1 before its
+        # sync, held at the other level for one bit.
+        a = first + 5 * (16 + 5 * 26 + 1)
+        lv = [v for t, v in level if t <= a][-1]
+        wrong = texts(trace.forced("line", a, a + 5, 1 - lv).decode(dec, rows, start=first - 1, extra=True))
+        swap = {"Channel 4: 0x123456": "Channel 4: 0x12f456", "+1193046": "+1242198"}
+        assert wrong == [swap.get(t, t) for t in want], wrong
+
+
+@cocotb.test(timeout_time=100, timeout_unit="ms")
+async def test_swire(dut):
+    """Telink SWire, the one-wire debug interface of Telink's TLSR chips,
+    with the chip at both ends: the master (a programmer) on thread 0, pin
+    0, and a slave on thread 1, pin 1, both open-drain and joined here as
+    one wire, low when either pulls. The slave's memory is kept by its
+    driver (link.Swire), which loads the slave with the bytes each read
+    asks for, at most four at a time, before the master triggers them.
+    The chip is clocked at 40 MHz with CLKDIV 2: a unit of 4 ticks is 200
+    ns, a bit of 5 units 1 us, 1 Mbit/s. The master writes the SWS speed
+    register (0x00B2) and reads it back, as TlsrComProg does first, writes
+    four bytes at 0x840000 with ID 5 and reads them back, reads two
+    bytes the slave's driver was given at 0x00007E, and reads six bytes
+    from 0x83FFFE, two the driver never had (0) and four written before,
+    in two loads of the slave. Every read gives back what was written,
+    through the slave: its driver stores what the slave saw written. Every
+    low on the wire is 200 ns (a 0, a frame's end, a trigger) or 800 ns
+    (a 1), every cell inside a frame or a slave's byte 1 us, every answer
+    falls 900 ns after its trigger ends (Telink asks only for more than
+    the trigger's 200), and the slave pulls the line for its answers only.
+    The SWire decoder for sigrok by Stefan Hacker (hacst), which this
+    project did not write (GPL-2.0-or-later by its headers; its repository
+    has no licence file), is given the bit rate, 1000000, and 3 address
+    bytes, and reads every bit, START, address, R/W and ID, byte written,
+    trigger, byte read and END. It checks only the length of each low
+    (0.5 to 1.5 units a 0, 3.5 to 4.5 a 1) and a gap of over 10 units in
+    a frame or before a slave's byte; it does not check that cells are 5
+    units apart, that a frame's end or a trigger is short (a 1 of 4 units
+    passes for either), that the slave's end is there at all as anything
+    but one more low, or who pulled the line, which the test does on the
+    recording. Then the first byte written, 0x32, has its first bit (a 0)
+    held low for 4 units: the decoder must read 0xB2."""
+    await reset(dut, period_ps=25_000)
+    dut.dev_mode.value = 0
+    dut.uio_in.value = 0xFF
+
+    def pulled(k):
+        return (int(dut.uio_oe.value) >> k) & 1 and not (int(dut.uio_out.value) >> k) & 1
+
+    async def wire():
+        """Pins 0 and 1 joined: the line is low when either pulls it."""
+        while True:
+            await RisingEdge(dut.clk)
+            level = 0 if pulled(0) or pulled(1) else 1
+            dut.uio_in.value = (int(dut.uio_in.value) & ~3) | (3 * level)
+
+    joined = cocotb.start_soon(wire())
+    trace = sigrok.Trace(dut, {"swire": lambda: int(dut.uio_in.value) & 1,
+                               "slave": lambda: int(not pulled(1))}, clock_hz=40_000_000)
+    chip = pe.Chip(sim_port(dut))
+
+    @bridge
+    def session():
+        sw = link.Swire(chip, firmware("swire_master"), firmware("swire_slave"), addr_bytes=3,
+                        memory={0x7E: 0x02, 0x7F: 0x55}, bit_rate=1_000_000, clock_hz=40_000_000)
+        sw.write(0x0000B2, [0x32])
+        got = [sw.read(0x0000B2, 1)]
+        sw.write(0x840000, [0xDE, 0xAD, 0x01, 0x7F], id=5)
+        got += [sw.read(0x840000, 4, id=5), sw.read(0x00007E, 2), sw.read(0x83FFFE, 6)]
+        while len(sw.transactions) < 6:
+            sw.serve()
+        return got, sw.transactions, sw.bit_rate
+
+    got, seen, bit_rate = await session()
+    await ClockCycles(dut.clk, 2_000)
+    trace.stop()
+    joined.cancel()
+    assert bit_rate == 1_000_000, bit_rate
+    assert got == [[0x32], [0xDE, 0xAD, 0x01, 0x7F], [0x02, 0x55], [0, 0, 0xDE, 0xAD, 0x01, 0x7F]], got
+    assert seen == [("write", 0xB2, 0, [0x32]), ("read", 0xB2, 0), ("write", 0x840000, 5, [0xDE, 0xAD, 0x01, 0x7F]),
+                    ("read", 0x840000, 5), ("read", 0x7E, 0), ("read", 0x83FFFE, 0)], seen
+    # Samples are 25 ns, a unit 8. The master's frames: START, 3 address
+    # bytes, RW_ID, a write's bytes, END, 10 lows each; a read's bytes: the
+    # master's trigger, then the slave's 8 bits and its end.
+    frames = [7, 10]  # the writes' frames
+    reads = [1, 4, 2, 6]  # the reads' bytes
+    lows = trace.low_pulses("swire")
+    assert sorted({b - a for a, b in lows}) == [8, 32], sorted({b - a for a, b in lows})
+    assert len(lows) == 10 * (sum(frames) + 6 * len(reads)) + 10 * sum(reads), len(lows)
+    slave = set(trace.low_pulses("slave"))
+    k, answers = 0, set()
+    for kind, n in [("w", 7), ("r", 1), ("w", 10), ("r", 4), ("r", 2), ("r", 6)]:
+        nframes = n if kind == "w" else 5
+        for f in range(nframes):
+            falls = [a for a, _ in lows[k:k + 10]]
+            assert {b - a for a, b in zip(falls, falls[1:])} == {40}, (k, falls)
+            assert lows[k + 9][1] - lows[k + 9][0] == 8, (k, lows[k + 9])
+            assert not any((a - 1, b - 1) in slave for a, b in lows[k:k + 10]), k
+            k += 10
+        for _ in range(n if kind == "r" else 0):
+            trig = lows[k]
+            assert trig[1] - trig[0] == 8 and (trig[0] - 1, trig[1] - 1) not in slave, trig
+            byte = lows[k + 1:k + 10]
+            answers.add(byte[0][0] - trig[1])
+            falls = [a for a, _ in byte]
+            assert {b - a for a, b in zip(falls, falls[1:])} == {40}, (k, falls)
+            assert byte[-1][1] - byte[-1][0] == 8, (k, byte[-1])
+            assert all((a - 1, b - 1) in slave for a, b in byte), (k, byte)
+            k += 10
+        if kind == "r":
+            falls = [a for a, _ in lows[k:k + 10]]  # END
+            assert {b - a for a, b in zip(falls, falls[1:])} == {40}, (k, falls)
+            k += 10
+    assert k == len(lows) and answers == {36}, (k, answers)
+    assert len(slave) == 9 * sum(reads), len(slave)
+    if sigrok.extra_available():
+        decoder = "swire:swire=swire:bitrate=1000000:addr_bytes=3"
+        found = trace.decode(decoder, extra=True)
+
+        def bits(byte):
+            return ["1" if byte >> (7 - k) & 1 else "0" for k in range(8)]
+
+        def frame(byte, cmd=0):
+            return [str(cmd)] + bits(byte) + [f"0x{byte:02X}"]
+
+        def head(address, id, read):
+            return (frame(0x5A, 1) + ["START"]
+                    + [t for k in (2, 1, 0) for t in frame((address >> (8 * k)) & 0xFF)]
+                    + [f"ADDR: 0x{address:06X}"]
+                    + frame((0x80 if read else 0) | id) + [f"{'R' if read else 'W'} ID:{id}"])
+
+        def write(address, data, id=0):
+            return (head(address, id, False) + [t for b in data for t in frame(b) + [f"0x{b:02X}"]]
+                    + frame(0xFF, 1) + ["END"])
+
+        def read(address, data, id=0):
+            return (head(address, id, True)
+                    + [t for b in data for t in ["Trigger"] + bits(b) + [f"0x{b:02X}"] * 2]
+                    + frame(0xFF, 1) + ["END"])
+
+        want = (write(0xB2, [0x32]) + read(0xB2, [0x32]) + write(0x840000, [0xDE, 0xAD, 0x01, 0x7F], 5)
+                + read(0x840000, [0xDE, 0xAD, 0x01, 0x7F], 5) + read(0x7E, [0x02, 0x55])
+                + read(0x83FFFE, [0, 0, 0xDE, 0xAD, 0x01, 0x7F]))
+        assert texts(found) == want, texts(found)
+        # The first byte written, 0x32: its first bit, a 0 (1 unit low),
+        # held low for 4 units, a 1.
+        a = lows[51][0]
+        wrong = texts(trace.forced("swire", a, a + 32, 0).decode(decoder, extra=True))
+        k = len(frame(0x5A, 1)) + 1 + 3 * len(frame(0)) + 1 + len(frame(0)) + 1
+        assert want[k:k + 11] == frame(0x32) + ["0x32"], want[k:k + 11]
+        assert wrong == want[:k] + frame(0xB2) + ["0xB2"] + want[k + 11:], wrong
+
+
+@cocotb.test(timeout_time=100, timeout_unit="ms")
+async def test_tm1637(dut):
+    """The TM1637 LED display driver and the microcontroller that drives it,
+    on one chip: the controller (thread 2) on pins 2 (CLK) and 3 (DIO,
+    open-drain), the TM1637's serial interface (thread 0) on pins 0 (CLK in)
+    and 1 (DIO, open-drain) and its command decoder (thread 1), fed by
+    CHAIN. The test joins them as a board would: 2 to 0, and 1 and 3 as one
+    wired-AND line with a pull-up. The chip is clocked at 40 MHz (the clock
+    it is designed for) with CLKDIV 40: CLK is 8 ticks of 1 us, 125 kHz,
+    under the data sheet's 250 kHz for key reads. Eight transactions: three
+    write "12.34" to registers 0 to 3 (the data command 0x40, the address
+    command 0xC0 and four digits) and turn the display on at 4/16 (0x8A); a
+    key read (0x42) answers with K1 and SG3 down, the image the host gave
+    the TM1637 (0xF5); the fixed mode (0x44) writes "0" then "1" to register
+    5 (0xC5); display control turns the display off at 1/16 (0x80); and a
+    last key read, after the host gives no key, answers 0xFF. Every byte is
+    acknowledged, and the TM1637's host gets each register write and display
+    control in order. CLK is 4 us high (longer only around a START or STOP)
+    and at least 4 us low (the data sheet asks for 400 ns); DIO never
+    changes in the same sample as CLK, and changes while CLK is high only
+    for the 8 STARTs and 8 STOPs.
+
+    mrkalePythonApp's TM1637 decoder, stacked on his tmc decoder for the
+    bus, reads CLK and DIO and gives exactly the annotations expected: each
+    START, STOP, command and data byte with its ACK (tmc), and each
+    command's fields, the segments of each digit and the digits shown
+    ("Tubes", at STOP) (tm1637). Both use three helpers from his own
+    srdhelper module, which extra_decoders.sh sets beside sigrok's. Its
+    limits: it checks no timing (a bit is DIO as CLK rises, the ACK DIO
+    at the ninth clock); it numbers the registers from 1 ("Digit: 1" is
+    C0H); and it has no key scanning, so the byte a key read returns is
+    taken for display data: its set bits shown as segments, and 0xF5
+    shown as "?" and 0xFF as "8." in Tubes. The test asserts that as it
+    is. Then two faults are planted on the recording, each held only while
+    CLK is low or through one rising edge: the decimal point of the "2" (bit
+    7 of 0xDB) held low, which the decoder must read as 0x5B, with no dp
+    and "Tubes: 1234"; and DIO held high through the ACK of 0x8A, which
+    it must report as NACK. Nothing else may change."""
+    clock_hz = 40_000_000
+    await reset(dut, period_ps=25_000)
+    dut.dev_mode.value = 0
+    dut.uio_in.value = 0xFF
+
+    async def board():
+        """Pins 2 and 0 joined (CLK), 1 and 3 (DIO, low when either pulls
+        it)."""
+        while True:
+            await RisingEdge(dut.clk)
+            oe, out = int(dut.uio_oe.value), int(dut.uio_out.value)
+            clk = (out >> 2) & 1 if oe & 4 else 1
+            dio = 0 if oe & ~out & 0x0A else 1
+            dut.uio_in.value = 0xF0 | clk | (dio << 1) | (clk << 2) | (dio << 3)
+
+    wired = cocotb.start_soon(board())
+    trace = sigrok.Trace(dut, {name: (lambda k=k: (int(dut.uio_in.value) >> k) & 1)
+                               for name, k in (("clk", 0), ("dio", 1))}, clock_hz=clock_hz)
+    chip = pe.Chip(sim_port(dut))
+    got = {}
+
+    @bridge
+    def session():
+        t = i2c2.Tm1637(chip, firmware("tm1637_bus"), firmware("tm1637_regs"),
+                        firmware("tm1637_ctl"), clock_hz=clock_hz, clk_hz=125_000)
+        # The TM1637's host takes the updates as they come: 8 fill the FIFOs.
+        acks, keys, took = [], [], []
+        acks.append(t.display(i2c2.Tm1637.segments("12.34"), pulse=2))
+        took += t.updates()
+        t.key(i2c2.Tm1637.key_code(False, 3))
+        keys.append(t.read_keys())
+        acks.append(t.display(i2c2.Tm1637.segments("01"), address=5, fixed=True))
+        took += t.updates()
+        acks.append(t.brightness(0, on=False))
+        t.key(i2c2.Tm1637.NO_KEY)
+        keys.append(t.read_keys())
+        while len(took) < 8:
+            took += t.updates()
+        got.update(acks=acks, keys=keys, took=took, state=(t.registers, t.on, t.pulse))
+
+    await session()
+    await ClockCycles(dut.clk, 400)
+    trace.stop()
+    wired.cancel()
+    assert got["acks"] == [True] * 3, got
+    assert got["keys"] == [0xF5, 0xFF], got
+    assert got["took"] == [("digit", 0, 0x06), ("digit", 1, 0xDB), ("digit", 2, 0x4F),
+                           ("digit", 3, 0x66), ("display", True, 2), ("digit", 5, 0x3F),
+                           ("digit", 5, 0x06), ("display", False, 0)], got
+    assert got["state"] == ([0x06, 0xDB, 0x4F, 0x66, 0, 0x06], False, 0), got
+    # Samples are 25 ns: CLK 4 us high, and low 4 us or more (it waits low
+    # for the host's next byte).
+    # Every time CLK is high and DIO stays still (no START or STOP in it)
+    # is one clock's.
+    clk = trace.level("clk")
+    moves = [t for t, _ in trace.level("dio")[1:]]
+    spans = [(a, b, v) for (a, v), (b, _) in zip(clk, clk[1:]) if a > 0]
+    highs = [b - a for a, b, v in spans if v == 1 and not any(a < t < b for t in moves)]
+    lows = [b - a for a, b, v in spans if v == 0]
+    stops = 8
+    assert highs and set(highs) == {160}, sorted(set(highs))
+    assert lows and min(lows) == 160, sorted(set(lows))
+    level = {name: dict(trace.level(name)) for name in ("clk", "dio")}
+
+    def at(name, t):
+        return max((u, v) for u, v in level[name].items() if u <= t)[1]
+
+    starts = ends = 0
+    for t, v in trace.level("dio")[1:]:
+        assert t not in level["clk"], ("DIO changed with CLK", t)
+        if at("clk", t):
+            starts += v == 0
+            ends += v == 1
+    assert (starts, ends) == (stops, stops), (starts, ends)
+    if sigrok.extra_available():
+        dec, ann = "tmc:clk=clk:dio=dio,tm1637", "tmc=data,tm1637"
+        found = trace.decode(dec, ann, extra=True)
+        seg = "abcdefg" + "p"
+
+        def data(b, ack="ACK"):
+            return ([("dp" if i == 7 else seg[i]) for i in range(8) if b >> i & 1]
+                    + ["Data: 0x%02x" % b, ack])
+
+        def data_command(b):
+            return (["Data command", "Reserved", "Reserved", ("Normal", "Test")[b >> 3 & 1],
+                     ("AutoAddr", "FixedAddr")[b >> 2 & 1], ("Write", "Read")[b >> 1 & 1],
+                     "Reserved", "Command: 0x%02x" % b, "ACK"])
+
+        def address(b):
+            return (["Address command", "Reserved", "Reserved", "Reserved",
+                     "Digit: %d" % ((b & 7) + 1), "Command: 0x%02x" % b, "ACK"])
+
+        def control(b, ack="ACK"):
+            return (["Display command", "Reserved", "Reserved", ("OFF", "ON")[b >> 3 & 1],
+                     "Contrast: %d/16" % (1, 2, 4, 10, 11, 12, 13, 14)[b & 7],
+                     "Command: 0x%02x" % b, ack])
+
+        want = (["Start"] + data_command(0x40) + ["Stop"]
+                + ["Start"] + address(0xC0) + data(0x06) + data(0xDB) + data(0x4F) + data(0x66)
+                + ["Tubes: 12.34", "Stop"]
+                + ["Start"] + control(0x8A) + ["Stop"]
+                + ["Start"] + data_command(0x42) + data(0xF5) + ["Tubes: ?", "Stop"]
+                + ["Start"] + data_command(0x44) + ["Stop"]
+                + ["Start"] + address(0xC5) + data(0x3F) + data(0x06) + ["Tubes: 01", "Stop"]
+                + ["Start"] + control(0x80) + ["Stop"]
+                + ["Start"] + data_command(0x42) + data(0xFF) + ["Tubes: 8.", "Stop"])
+        assert texts(found) == want, texts(found)
+        rises = [t for t, v in clk if v == 1]
+        tick = 40
+
+        def nth_rise(text, k):
+            """The k-th rising edge of CLK from the start of [text]'s byte."""
+            a = next(a for a, _, x in found if x == text)
+            return rises[rises.index(a) + k]
+
+        # Bit 7 of 0xDB, its decimal point: held low from the middle of the
+        # low half before its rising edge to just after the next falling
+        # edge, before the TM1637 pulls DIO low for the ACK anyway.
+        r = nth_rise("Data: 0xdb", 7)
+        held = trace.forced("dio", r - 2 * tick, r + 4 * tick + 20, 0)
+        wrong = texts(held.decode(dec, ann, extra=True))
+        at_db = want.index("Data: 0xdb")
+        swap = want[:at_db - 6] + data(0x5B) + want[at_db + 2:]
+        swap[swap.index("Tubes: 12.34")] = "Tubes: 1234"
+        assert wrong == swap, wrong
+        # The ACK of 0x8A: DIO held high through the ninth clock, from the
+        # middle of its low half to just after it falls, where the TM1637
+        # lets go.
+        r = nth_rise("Command: 0x8a", 8)
+        held = trace.forced("dio", r - 2 * tick, r + 4 * tick + 20, 1)
+        wrong = texts(held.decode(dec, ann, extra=True))
+        at_8a = want.index("Command: 0x8a")
+        assert wrong == want[:at_8a + 1] + ["NACK"] + want[at_8a + 2:], wrong
+
+
+@cocotb.test(timeout_time=2000, timeout_unit="ms")
+async def test_onkyo_ri(dut):
+    """Onkyo RI, the 3.5 mm control link between Onkyo audio components,
+    with the chip at both ends: the sender (thread 0) drives P0 and the
+    receiver (thread 1) reads P1, and the test joins the two as one RI
+    cable would. The sender's host gives five codes (amplifier power on,
+    volume up, input CD, CD play, and 0xABC, which no list names); the
+    chip makes each message, a header of 3 ms high and 1 ms low, the 12
+    bits most significant first, each a 1 ms pulse and 1 ms low for a 0
+    or 2 ms for a 1, a footer pulse of 1 ms and then 20 ms low, the times
+    of docbender's OnkyoRI library for Arduino. The receiver checks each
+    message's times, header and footer, and its host must get the five
+    codes back. The chip is clocked at 100 kHz with CLKDIV 5, a 50 us
+    tick (CLKDIV 2000 at 40 MHz), so the times are the real ones and the
+    recording's samples are 10 us. Every pulse and low must be exactly
+    the library's, and the messages 20 ms apart.
+
+    Janusz Kostorz's Onkyo RI decoder (sigrok pull request 65, closed
+    unmerged) reads the line and gives exactly the annotations expected:
+    each message's start, its 12 bits, its code in hex, its stop, and the
+    code's name from its list (lists.py), "Unknown RI code" for 0xABC. It
+    reads the samplerate in start(), so it is given a session file. Its
+    polarity option is set to "active high"; its default, "active-high",
+    is not one of the values it offers ("auto", "active low", "active
+    high"), and works only because anything but "active low" counts as
+    active high; "auto" takes the level of the first sample as idle; with
+    "active low" it finds nothing here. Its limits, which this test does
+    not lean on: it times only from rise to rise (4 ms a header, 2 or 3 ms
+    a bit, 10% either way), so it checks no pulse's width; it ends a
+    message at the first edge after the 12th bit, whatever that is; it
+    checks no gap between messages (more than 7 ms low only starts it
+    afresh); and its stop annotation always ends 7 ms after the footer's
+    rise. Then the last bit of CD play, a 1, has its low cut to 1 ms on
+    the recording (the line held high 1 ms early): the decoder must read
+    0xF1A, CD 7, and nothing else differently."""
+    clock_hz = 100_000
+    await reset(dut, period_ps=1_000_000_000_000 // clock_hz)
+
+    def line():  # the RI line: P0 while the chip drives it, else low (idle)
+        return int(dut.uio_out.value) & int(dut.uio_oe.value) & 1
+
+    async def cable():  # P0 to P1
+        while True:
+            await RisingEdge(dut.clk)
+            dut.uio_in.value = line() << 1
+
+    wired = cocotb.start_soon(cable())
+    trace = sigrok.Trace(dut, {"ri": line}, clock_hz=clock_hz)
+    chip = pe.Chip(sim_port(dut))
+    codes = [0x02F, 0x002, 0x020, 0xF1B, 0xABC]
+
+    @bridge
+    def session():
+        ri = misc.OnkyoRi(chip, firmware("onkyo_ri_tx"), firmware("onkyo_ri_rx"), clock_hz=clock_hz)
+        ri.send(*codes)  # the FIFO holds four; the fifth waits for room
+        return [ri.receive() for _ in codes]
+
+    got = await session()
+    await ClockCycles(dut.clk, 100)
+    trace.stop()
+    wired.cancel()
+    assert got == codes, ["0x%03X" % c for c in got]
+    # Each message's pulses (rise, fall) and the lows between them, in
+    # samples of 10 us.
+    edges = trace.level("ri")
+    rises = [t for t, v in edges if v == 1]
+    falls = [t for t, v in edges if v == 0 and t > 0]
+    pulses = list(zip(rises, falls))
+    assert len(pulses) == 14 * len(codes), len(pulses)
+    for k, code in enumerate(codes):
+        p = pulses[14 * k:14 * k + 14]
+        assert [f - r for r, f in p] == [300] + [100] * 13, (k, p)
+        lows = [b[0] - a[1] for a, b in zip(p, p[1:])]
+        assert lows == [100] + [200 if (code >> (11 - i)) & 1 else 100 for i in range(12)], (k, lows)
+        if k:
+            assert p[0][0] - pulses[14 * k - 1][1] == 2000, "the gap is not 20 ms"
+    if sigrok.extra_available():
+        dec = "onkyo_ri:ri=ri:polarity=active high"
+        found = trace.decode(dec, None, extra=True, srzip=True)
+        names = {0x02F: "Amplifier power on", 0x002: "Amplifier volume up",
+                 0x020: "Amplifier input CD", 0xF1B: "CD play", 0xF1A: "CD 7",
+                 0xABC: "Unknown RI code"}
+
+        def message(code):
+            return (["Start", "Start"] + [str((code >> (11 - i)) & 1) for i in range(12)]
+                    + ["0x%03X" % code, "Stop", "Stop", names[code]])
+
+        want = [t for c in codes for t in message(c)]
+        assert texts(found) == want, texts(found)
+        # The start of each message is its header's rise.
+        assert [a for a, _, text in found if text == "Start"][::2] == [p[0] for p in pulses[::14]], found
+        # CD play's last bit: its pulse is the 13th of the 4th message;
+        # the line held high from 1 ms after its pulse ends to the footer.
+        _, f = pulses[14 * 3 + 12]
+        wrong = texts(trace.forced("ri", f + 100, f + 200, 1).decode(dec, None, extra=True, srzip=True))
+        assert wrong == [t for c in [0x02F, 0x002, 0x020, 0xF1A, 0xABC] for t in message(c)], wrong
+
+
 # --- Devices on the engines the chip already had ------------------------------
 #
 # A device's own protocol on top of a bus: no new firmware, only what the

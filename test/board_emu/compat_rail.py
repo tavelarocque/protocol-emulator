@@ -47,3 +47,76 @@ for _bad in [lambda: Ltc.words(24, 0, 0, 0), lambda: Ltc.words(0, 0, 0, 25), lam
     except ValueError as e:
         print("ltc error:", e)
 _show("ltc", _chip)
+
+# DCC: an idle packet, three commands, and what is refused.
+_chip = _Recorder()
+_d = Dcc(_chip, _image)
+Dcc(_chip, _image, clock_hz=1_000_000)
+_d.idle()
+_d.send([Dcc.speed28(3, 28), Dcc.functions(3, f0=True, f1=True), Dcc.speed128(1234, 100)])
+print("dcc words", Dcc.words(Dcc.speed28(127, 1, forward=False)), Dcc.speed28(3, 0), Dcc.speed128(10239, 126))
+for _bad in [lambda: Dcc.speed28(0, 5), lambda: Dcc.speed28(3, 29), lambda: Dcc.speed128(127, 1),
+             lambda: Dcc.words([1]), lambda: Dcc(_chip, _image, clock_hz=12_500_000)]:
+    try:
+        _bad()
+    except ValueError as e:
+        print("dcc error:", e)
+_show("dcc", _chip)
+
+# OpenTherm: both ends, a read, a write and a missing answer as the
+# master's host sees them, a request as the slave's does, the words, and
+# what is refused.
+class _OtRecorder(_Recorder):
+    def status(self, thread=0):
+        self.log.append(("status", thread))
+        return {"rx_level": len(self.words)}
+
+    def pop(self, thread=0):
+        self.log.append(("pop", thread))
+        return self.words.pop(0)
+
+
+_chip = _OtRecorder(words=[0x4019, 0x2D80, 0x5001, 0x3700, 0xFFFF, 0xFFFF, 0x0019, 0x0000])
+_o = OpenTherm(_chip, _image)
+OpenTherm(_chip, _image, master=False, clock_hz=40_000_000)
+print("opentherm read", _o.read(25), _o.write(1, OpenTherm.f88(55)), _o.read(3))
+print("opentherm request", _o.waiting(slave=True), _o.receive(slave=True), _o.waiting(slave=True))
+_o.send(OpenTherm.READ_ACK, 25, OpenTherm.f88(45.5), slave=True)
+print("opentherm words", OpenTherm.words(OpenTherm.UNKNOWN_DATAID, 255, 0xFFFF), OpenTherm.f88(-1.5),
+      OpenTherm.from_f88(0xFE80), OpenTherm.frame(0x7FFF, 1))
+for _bad in [lambda: OpenTherm.words(8, 0, 0), lambda: OpenTherm.words(0, 256, 0), lambda: OpenTherm.f88(128),
+             lambda: OpenTherm(_chip, _image, clock_hz=12_345_678), lambda: OpenTherm(_chip, _image, False, False)]:
+    try:
+        _bad()
+    except ValueError as e:
+        print("opentherm error:", e)
+_show("opentherm", _chip)
+
+# RailCom: all four threads at 40 MHz, an answer, a POM read, the words
+# of an address and an answer, a cutout as the detector gives it, codes
+# read back, and what is refused.
+class _FourThreads(_Recorder):
+    """The detector's words come from thread 3."""
+
+    def pop(self, thread=0):
+        self.log.append(("pop", thread))
+        return self.line
+
+
+_chip = _FourThreads(line=0xACA3)
+_r = RailCom(_chip, _image, _image, _image, _image, address=1234)
+RailCom(_chip, None, _image, None, None, address=3, clock_hz=4_000_000)
+_r.answer(RailCom.datagram(0, 145))
+_r.send([RailCom.pom_read(3, 8), RailCom.pom_read(1234, 1000)])
+print("railcom words", RailCom.decoder_word(3), RailCom.decoder_word(1234), RailCom.address_words(3),
+      RailCom.address_words(1234), RailCom.answer_words([RailCom.NAK]))
+print("railcom cutout", _r.cutout(), RailCom.datagrams([0xA3, 0xAC, 0x0F, 0xA9, 0xB4, 0x3C, 0x00, 0x12]),
+      [RailCom.decode(c) for c in (0xF0, 0x3C, 0x47, 0x00)])
+for _bad in [lambda: RailCom.code(64), lambda: RailCom.datagram(16, 0), lambda: RailCom.answer_words([]),
+             lambda: RailCom.pom_read(3, 1025), lambda: RailCom(_chip, _image, None, None, None, clock_hz=10_000_000),
+             lambda: RailCom(_chip, None, None, None, None), lambda: RailCom.decoder_word(10240)]:
+    try:
+        _bad()
+    except ValueError as e:
+        print("railcom error:", e)
+_show("railcom", _chip)

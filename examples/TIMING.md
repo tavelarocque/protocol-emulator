@@ -23,7 +23,7 @@ A comment `; @period EXPR` on a label's line declares that loop's time, and
 `pe_sim asm` then refuses the program if any path disagrees. The checker is
 tested against the reference model on 300 random programs (timing.ml).
 
-69 programs, 277 loops: 57 fixed, 12 varying, 46 not fixed, and 162 counted loops.
+113 programs, 460 loops: 90 fixed, 25 varying, 75 not fixed, and 270 counted loops.
 
 ## uart_tx
 
@@ -348,6 +348,241 @@ tested against the reference model on 300 random programs (timing.ml).
 |---|---|
 | `bit` | not fixed: contains a loop it cannot count |
 | `bo` | fixed: 200 ticks |
+
+## dcc
+
+| Loop | One turn |
+|---|---|
+| `pre` | not fixed: contains a loop it cannot count |
+| `sb2` | not fixed: contains a loop it cannot count |
+| `nxt` | varies: 116, 200 ticks |
+
+## opentherm
+
+| Loop | One turn |
+|---|---|
+| `hi` | fixed: 3 ticks |
+| `lo` | fixed: 3 ticks |
+| `bit` | fixed: 20 ticks |
+| `mgap` | fixed: 514 ticks |
+
+## adb_host
+
+| Loop | One turn |
+|---|---|
+| `bit` | varies: 20, 73, 78 ticks |
+
+## adb_keyboard
+
+| Loop | One turn |
+|---|---|
+| `bit` | not fixed: waits for a pin |
+| `zero` | not fixed: waits for a pin |
+| `more` | not fixed: waits for a pin |
+
+## joybus_console
+
+| Loop | One turn |
+|---|---|
+| `cbit` | fixed: 16 ticks |
+| `pad` | fixed: 3 ticks |
+
+## joybus_controller
+
+| Loop | One turn |
+|---|---|
+| `sbit` | fixed: 16 ticks |
+| `ibit` | fixed: 16 ticks |
+
+## iebus_master
+
+| Loop | One turn |
+|---|---|
+| `next` | not fixed: contains a loop it cannot count |
+
+## railcom_station
+
+| Loop | One turn |
+|---|---|
+| `pre` | not fixed: contains a loop it cannot count |
+| `sb2` | not fixed: contains a loop it cannot count |
+| `nxt` | varies: 116, 200 ticks |
+
+## railcom_detector
+
+| Loop | One turn |
+|---|---|
+| `bit` | fixed: 16 ticks |
+| `bit2` | fixed: 16 ticks |
+
+## kaseikyo_tx
+
+| Loop | One turn |
+|---|---|
+| `b0` | varies: 64, 128 ticks |
+| `b1` | varies: 64, 128 ticks |
+| `b2` | varies: 64, 128 ticks |
+| `lo` | fixed: 178 ticks |
+
+## denon_tx
+
+| Loop | One turn |
+|---|---|
+| `bit` | not fixed: contains a loop it cannot count |
+| `lo` | fixed: 173 ticks |
+
+## lego_pf
+
+| Loop | One turn |
+|---|---|
+| `start` | not fixed: waits for a pin |
+| `tv` | not fixed: waits for a pin |
+| `nx` | varies: 32, 54 ticks |
+| `zc` | varies: 14, 36 ticks |
+
+## rc_mm
+
+| Loop | One turn |
+|---|---|
+| `next` | varies: 64, 88, 112, 136 ticks |
+| `lb` | fixed: 24 ticks |
+| `fx` | fixed: 129 ticks |
+
+## fdxb
+
+| Loop | One turn |
+|---|---|
+| `zero` | fixed: 38 ticks |
+| `data` | varies: 38, 76 ticks |
+| `frame` | not fixed: contains a loop it cannot count |
+| `hunt` | not fixed: contains a loop it cannot count |
+| `fbit` | not fixed: contains a loop it cannot count |
+| `fok` | not fixed: contains a loop it cannot count |
+| `f9` | not fixed: contains a loop it cannot count |
+| `fcrc` | not fixed: contains a loop it cannot count |
+| `fkeep` | not fixed: contains a loop it cannot count |
+| `fnext` | not fixed: contains a loop it cannot count |
+| `hz` | not fixed: contains a loop it cannot count |
+| `hz0` | not fixed: contains a loop it cannot count |
+
+## mfm_encode
+
+| Loop | One turn |
+|---|---|
+| `next` | not fixed: contains a loop it cannot count |
+| `r1` | fixed: 3 ticks |
+| `r2` | fixed: 3 ticks |
+| `c1` | fixed: 7 ticks |
+| `bit` | fixed: 7 ticks |
+| `a1` | not fixed: contains a loop it cannot count |
+| `a2` | fixed: 2 ticks |
+
+## mfm_write
+
+| Loop | One turn |
+|---|---|
+| `cell` | fixed: 8 ticks |
+
+## bissc_master
+
+| Loop | One turn |
+|---|---|
+| `ackl` | fixed: 8 ticks |
+| `strl` | fixed: 8 ticks |
+
+## hdq_host
+
+| Loop | One turn |
+|---|---|
+| `bit` | varies: 42, 84, 86 ticks |
+
+## hdq_gauge
+
+| Loop | One turn |
+|---|---|
+| `poll` | fixed: 5 ticks |
+
+## svi2_cpu
+
+| Loop | One turn |
+|---|---|
+| `idle` | not fixed: contains a loop it cannot count |
+| `second` | fixed: 16 ticks |
+
+## rvswd_probe
+
+| Loop | One turn |
+|---|---|
+| `idle` | not fixed: contains a loop it cannot count |
+| `wl` | fixed: 16 ticks |
+
+## keeloq_cipher
+
+| Loop | One turn |
+|---|---|
+| `low` | not fixed: waits for a pin |
+
+## keeloq_tx
+
+| Loop | One turn |
+|---|---|
+| `bit` | fixed: 48 ticks |
+
+## keeloq_key
+
+| Loop | One turn |
+|---|---|
+| `back` | not fixed: waits for a pin |
+
+## keeloq_low
+
+| Loop | One turn |
+|---|---|
+| `round` | fixed: 36 ticks |
+| `send` | fixed: 3 ticks |
+
+## adat_frame
+
+| Loop | One turn |
+|---|---|
+| `block` | fixed: 56 ticks |
+
+## adat_line
+
+| Loop | One turn |
+|---|---|
+| `bit` | fixed: 5 ticks |
+
+## swire_master
+
+| Loop | One turn |
+|---|---|
+| `next` | not fixed: waits for a pin |
+
+## tm1637_bus
+
+| Loop | One turn |
+|---|---|
+| `fresh` | fixed: 3 ticks |
+
+## tm1637_regs
+
+| Loop | One turn |
+|---|---|
+| `next` | varies: 8, 11, 15, 19, 22, 23, 25, 28 ticks |
+
+## tm1637_ctl
+
+| Loop | One turn |
+|---|---|
+| `idle` | not fixed: contains a loop it cannot count |
+
+## onkyo_ri_tx
+
+| Loop | One turn |
+|---|---|
+| `gap` | fixed: 79 ticks |
+| `pulse` | varies: 40, 60 ticks |
 
 ## rc6_tx
 

@@ -6546,6 +6546,5405 @@ let ltc_words ?(user = List.init 8 ~f:(fun _ -> 0)) ?(colour = false) ~hours ~mi
   ]
 ;;
 
+(* DCC (NMRA S-9.2), the track signal of a model railway: the chip as the
+   command station's signal generator. The rails carry the signal and the
+   power at once, as a square wave whose half periods carry the bits: a 1
+   is two halves of 58 us, a 0 two halves of 100 us (S-9.2 allows 55 to 61
+   and 95 to 9900; the decoders in the locomotives take 52 to 64 and 90 to
+   10000). A packet is a preamble of at least 14 ones, then each byte after
+   a 0 start bit, most significant bit first, then a 0, the error detection
+   byte (the exclusive or of every byte before it) and a 1, the packet end
+   bit, which may count as the next preamble's first.
+
+   The host gives the bytes of each packet; the firmware makes the
+   preamble (17 ones, the end bit and 16 more), the start bits, the error
+   detection byte and the end bit, and every half period. The exclusive or
+   runs in the ISR, one [xor] a byte: the host puts each byte in bits 15-8
+   of its word, the shift order of OUT with [out_msb_first], and sets bit 0
+   of the last byte's word, so after that byte the ISR's bit 0 is set and
+   its high byte is the error detection byte, sent through the same path
+   as the data. A full ISR marks that byte, so that after it the preamble
+   follows.
+
+   Every bit is timed from its first edge: each half is a [set pins] and a
+   loop on X, and the work between bits (the next bit from the OSR, the
+   count of bits left in Y, the next byte from the host, the exclusive or)
+   is done inside the halves, every path the same length.
+
+   A command station must never leave the track without packets: when it
+   has nothing to say it sends idle packets (0xFF 0x00 0xFF). Here that is
+   the host's part: it keeps the TX FIFO fed ([Dcc] in
+   host/rail_protocols.py sends idle packets between commands). If it does
+   not, the firmware waits for the next byte with the track held at one
+   polarity, which a locomotive reads as DC.
+
+   P0 and P1 are the two rails' signals, always opposite (P high in the
+   first half of every bit). They drive a motor driver's two inputs (an
+   H bridge such as a DRV8871 or an L298), which drives the track.
+
+   Pins: P0 = P, P1 = N, push-pull. Config: [dcc_config]: set_base 0,
+   set_count 2; threshold 16; out most significant bit first; a tick of
+   1 us (CLKDIV 40 at 40 MHz, 10 at 10 MHz, 1 at 1 MHz).
+
+   Host protocol on the TX FIFO: each byte of a packet in bits 15-8 of a
+   word, bit 0 set on the packet's last byte ([dcc_words]); 2 to 5 bytes, the
+   error detection byte left out. A word is taken in the start bit before
+   its byte, so the host has a byte's time (about 1 ms) to send the next. *)
+let dcc =
+  {|
+start:  set y, 16               ; 17 ones before the first packet
+        jmp pre
+bdone:  jmp !isrf bdd           ; -8: a byte has gone; was it the checksum?
+        set y, 16 [4]           ; -7..-3: yes: the end bit and 16 preamble ones
+        jmp pre [1]             ; -2..-1
+bdd:    mov x, isr              ; -7: bit 0 is set once the last byte is in
+        set y, 1                ; -6
+        and x, y                ; -5
+        jmp !x bdm [2]          ; -4..-2
+        jmp sbc                 ; -1: a start bit, then the checksum
+bdm:    jmp sbd                 ; -1: a start bit, then the next byte
+pre:    set pins, 1 [14]        ; a 1 of the preamble: 0..14
+        set x, 6                ; 15
+p1:     jmp x-- p1 [5]          ; 16..57
+        set pins, 2 [14]        ; s0..14
+        set x, 5                ; s15
+p2:     jmp x-- p2 [5]          ; s16..51
+        jmp y-- prg [4]         ; s52..56
+        jmp sbd                 ; s57: the first byte's start bit
+prg:    jmp pre                 ; s57
+sbc:    set pins, 1             ; the start bit before the checksum: 0
+        mov osr, isr            ; 1: the checksum, in the high byte
+        mov isr, null           ; 2
+        in null, 16             ; 3: a full ISR marks the checksum byte
+        set y, 7                ; 4: eight bits
+        set x, 30               ; 5
+c1:     jmp x-- c1 [2]          ; 6..98
+        jmp sb2                 ; 99
+sbd:    set pins, 1             ; the start bit before a byte: 0
+        pull                    ; 1: the byte in bits 15-8, bit 0 set if it is the last
+        mov x, osr              ; 2
+        mov y, isr              ; 3
+        xor y, x                ; 4: the checksum, in the high byte
+        mov isr, y              ; 5
+        set y, 7                ; 6: eight bits
+        set x, 22               ; 7
+d1:     jmp x-- d1 [3]          ; 8..99
+sb2:    set pins, 2 [14]        ; s0..14
+        set x, 26               ; s15
+d2:     jmp x-- d2 [2]          ; s16..96
+        jmp nxt                 ; s97
+nxt:    out x, 1                ; -2: the next bit, most significant first
+        jmp !x zero             ; -1
+one:    set pins, 1 [14]        ; 0..14
+        set x, 6                ; 15
+o1:     jmp x-- o1 [5]          ; 16..57
+        set pins, 2 [14]        ; s0..14
+        set x, 4                ; s15
+o2:     jmp x-- o2 [5]          ; s16..45
+        jmp y-- ogo [2]         ; s46..48
+        jmp bdone               ; s49: bdone at s50
+ogo:    nop [5]                 ; s49..54
+        jmp nxt                 ; s55
+zero:   set pins, 1 [14]        ; 0..14
+        set x, 13               ; 15
+z1:     jmp x-- z1 [5]          ; 16..99
+        set pins, 2 [14]        ; s0..14
+        set x, 11               ; s15
+z2:     jmp x-- z2 [5]          ; s16..87
+        jmp y-- zgo [2]         ; s88..90
+        jmp bdone               ; s91: bdone at s92
+zgo:    nop [5]                 ; s91..96
+        jmp nxt                 ; s97
+|}
+;;
+
+let dcc_config ~clkdiv =
+  { Isa.Thread_config.default with
+    set_base = 0
+  ; set_count = 2
+  ; threshold = 16
+  ; out_msb_first = true
+  ; clkdiv
+  }
+;;
+
+(* A packet's TX words: each byte in bits 15-8, bit 0 set on the last. *)
+let dcc_words bytes =
+  assert (List.length bytes >= 2 && List.length bytes <= 5);
+  List.mapi bytes ~f:(fun i b ->
+    assert (b >= 0 && b < 256);
+    (b lsl 8) lor Bool.to_int (i = List.length bytes - 1))
+;;
+
+(* OpenTherm (Protocol Specification v2.2), between a room thermostat (the
+   master) and a boiler (the slave): both ends at once, on two threads
+   running this one program from different start addresses. A frame is
+   Manchester coded (bi-phase-L) at 1000 bit/s: a bit is two halves of
+   500 us, a 1 high then low and a 0 low then high, on a line that is low
+   while idle. It is a start bit (1), 32 bits most significant first and a
+   stop bit (1). The 32 bits are the parity bit, which makes the number of
+   1s in all 32 even, the message type (3 bits: 0 READ-DATA, 1 WRITE-DATA,
+   2 INVALID-DATA from the master; 4 READ-ACK, 5 WRITE-ACK, 6 DATA-INVALID,
+   7 UNKNOWN-DATAID from the slave), 4 spare bits (0), the data-id (8 bits)
+   and the data-value (16 bits). The master sends a request at least once
+   a second; the slave answers 20 to 800 ms after the request ends; the
+   master waits 100 ms after the answer before its next request.
+
+   Sending is the same at both ends: the host gives a frame's two 16-bit
+   halves and the program makes the parity bit, the start and stop bits
+   and the halves of every bit. The parity runs in the CRC register
+   (polynomial 1, which keeps the parity of the bits it is given; it
+   follows IN): each of bits 30-0 goes out of the OSR into X and in again
+   to the ISR, which leaves the high half put back together in the ISR
+   and the parity in the register. Then the high half is built with the
+   parity bit on top and the bits go out through X, [mov pins, x] for the
+   first half and again after [not x] for the second. The ISR's count
+   tells the high half from the low one, and Y counts the stop bit.
+
+   What comes after a frame is sent depends on who sent it, which the
+   frame says: bit 30, the top of the message type, is 0 in a request and
+   1 in an answer. After a request the thread listens for the answer, on
+   the slave's line; after an answer, for the next request, on the
+   master's. Each listener is a page of its own, as [wait] names its pin.
+
+   Receiving: the listener waits for the line to rise from idle (the
+   start bit) and for the start bit's middle. From each middle it waits
+   700 us, into the first half of the next bit, which is the bit's value:
+   it takes it with [in pins] (the CRC register keeps the parity of what
+   IN takes) and with [mov x, pins] masked by Y to know which way the
+   middle will go, and waits for that edge, so every bit is timed from
+   the middle of the one before. After 32 bits it checks the stop bit's
+   first half is high, waits for its middle, and reads the parity: 0 is a
+   good frame, which goes to the host with its parity bit cleared. Every
+   wait inside a frame has a time limit, [timeout] ticks, after which the
+   frame is dropped.
+
+   The master listens for the answer for 32 waits of [timeout] + 1 ticks
+   (TIMEOUT 500, 25 ms: 808 ms in all), then gives up; it gives the host
+   0xFFFF 0xFFFF for a missing answer or one that is not a good frame,
+   then waits 103 ms and sends the next request when the host has given
+   it. The slave ignores a request that is not a good frame, as the
+   specification asks, and answers a good one after 21 ms (and the 5 ms
+   its parity takes), or later if the host is slower.
+
+   The line itself is 24 V, the master signalling with voltage and the
+   slave with current: each pin needs an OpenTherm interface (the
+   thermostat side for the master, the boiler side for the slave). The
+   pins are the logic levels: high is the line's high (active) state.
+
+   Pins: P0 = the master's line (requests), P1 = the slave's (answers).
+   The master drives P0 and reads P1; the slave drives P1 and reads P0.
+   On one chip both ends talk to each other with no wiring; a chip that
+   is only the thermostat has P1 as an input from its interface, one that
+   is only the boiler P0. Config: [opentherm_config]: master: start 0,
+   out_base 0, in_base 1, timeout_vector [opentherm_late]; slave: start
+   [opentherm_slave], out_base 1, in_base 0, timeout_vector
+   [opentherm_hunt]; both: out_count 1; threshold 16; in and out most
+   significant bit first; crc_poly 1, crc_init 0, crc_in; timeout 500; a
+   tick of 50 us (CLKDIV 2000 at 40 MHz, 500 at 10 MHz). Enable the
+   threads before making the pins push-pull: the program drives them low.
+
+   Host protocol, the same at both ends: TX, two words a frame to send:
+   bits 31-16 (bits 14-12 the message type, 7-0 the data-id; bit 15, the
+   parity bit, is the chip's) and bits 15-0 (the data-value)
+   ([opentherm_words]). RX, two words a frame received, the same way
+   with bit 15 clear; from the master 0xFFFF 0xFFFF where no good answer
+   came. *)
+let opentherm =
+  {|
+master: mov pins, null          ; the master's line idle (low)
+send:   pull                    ; bits 31-16 of the frame to send
+        out null, 1             ; bit 31, the parity bit: the chip's
+        mov crc, null           ; the parity, from 0
+        mov isr, null
+hi:     out x, 1                ; bits 30-16, one at a time...
+        in x, 1                 ; ...into the ISR, and the CRC register
+        jmp !osre hi
+        mov y, isr              ; bits 30-16
+        pull                    ; bits 15-0
+lo:     out x, 1
+        in x, 1
+        jmp !osre lo
+        mov x, isr              ; bits 15-0
+        mov isr, crc            ; the parity bit: 1 if bits 30-0 have an odd number of 1s
+        in y, 15                ; and below it bits 30-16: the ISR's count is 15
+        mov osr, isr            ; the high half, as it is sent
+        mov y, x                ; the low half
+        set x, 1                ; the start bit
+bit:    mov pins, x [8]         ; 0..8: the first half is the bit
+        not x                   ; 9
+        mov pins, x [2]         ; 10..12: the second half its opposite
+        jmp !osre more          ; 13: bits left in this half
+        jmp !isrf low           ; 14: the high half has gone
+        jmp y-- stop            ; 15: the low half has gone (Y = 1)
+        mov osr, isr            ; 16: the stop bit has gone: bit 30, now on top
+        out x, 1                ; 17
+        jmp !x req              ; 18: a request
+        set page, 2             ; an answer: listen for the next request
+        jmp hunt
+.page 0
+req:    set page, 1             ; listen for the answer
+        jmp answer
+.page 0
+low:    mov osr, y              ; 15: the low half
+        set y, 1                ; 16: then the stop bit
+        in null, 1              ; 17: the ISR full
+        out x, 1                ; 18
+        jmp bit                 ; 19
+stop:   set x, 1 [2]            ; 16..18: the stop bit
+        jmp bit                 ; 19
+more:   out x, 1 [4]            ; 14..18: the next bit
+        jmp bit                 ; 19
+.align
+answer: set x, 31               ; the master: 32 tries of TIMEOUT + 1 ticks
+mtry:   set y, 0                ; no frame yet (for late)
+        wait 0 pin 1 timeout    ; the slave's line idle
+        wait 1 pin 1 timeout    ; a start bit
+        set y, 2                ; P1, in [mov x, pins]
+        mov crc, null           ; the parity of the 32 bits, from 0
+        mov isr, null
+        mov osr, null
+        out null, 16            ; the OSR empty: no half yet
+        wait 0 pin 1 timeout [1] ; 0..1: the start bit's middle
+        jmp mwait               ; 2
+mbit:   in pins, 1              ; 14: the bit is its first half
+        mov x, pins             ; 15
+        and x, y                ; 16
+        jmp !x m0               ; 17
+        wait 0 pin 1 timeout    ; 0: a 1 falls in its middle
+        jmp mnext               ; 1
+m0:     wait 1 pin 1 timeout [1] ; 0..1: a 0 rises
+mnext:  jmp !isrf mwait         ; 2
+        jmp !osre mstop         ; 3: 32 bits
+        mov osr, isr            ; 4: 16: the high half, kept in the OSR
+        mov isr, null [7]       ; 5..12
+        jmp mbit                ; 13
+mwait:  nop [9]                 ; 3..12
+        jmp mbit                ; 13
+mstop:  nop [9]                 ; 4..13
+        mov x, pins             ; 14: the stop bit's first half
+        and x, y
+        jmp !x mbad             ; low: not a stop bit
+        wait 0 pin 1 timeout    ; its middle: the line idle again
+        mov x, crc              ; 0: an even number of 1s
+        jmp !x mgood
+mbad:   mov x, null             ; no good answer: 0xFFFF 0xFFFF
+        not x
+        mov y, x
+        jmp mpush
+mgood:  mov y, isr              ; bits 15-0
+        out null, 1             ; the parity bit: not the host's
+        out x, 15               ; bits 30-16
+mpush:  in x, 16
+        push
+        in y, 16
+        push
+        set y, 3                ; 103 ms before the next request
+mgap:   set x, 31
+mg:     jmp x-- mg [15]         ; 512 ticks
+        jmp y-- mgap
+        set page, 0
+        jmp send
+.page 1
+late:   jmp !y mmore            ; a wait has timed out: before a frame, the master tries again
+        jmp mbad                ; in a frame: it is dropped
+mmore:  jmp x-- mtry
+        jmp mbad                ; 808 ms and no answer
+.align
+slave:  mov pins, null          ; the slave's line idle (low)
+hunt:   wait 0 pin 0            ; the master's line idle
+        wait 1 pin 0            ; a start bit
+        set y, 1                ; P0, in [mov x, pins]
+        mov crc, null
+        mov isr, null
+        mov osr, null
+        out null, 16
+        wait 0 pin 0 timeout [1] ; 0..1: the start bit's middle
+        jmp swait               ; 2
+sbit:   in pins, 1              ; 14
+        mov x, pins             ; 15
+        and x, y                ; 16
+        jmp !x s0               ; 17
+        wait 0 pin 0 timeout    ; 0
+        jmp snext               ; 1
+s0:     wait 1 pin 0 timeout [1] ; 0..1
+snext:  jmp !isrf swait         ; 2
+        jmp !osre sstop         ; 3
+        mov osr, isr            ; 4
+        mov isr, null [7]       ; 5..12
+        jmp sbit                ; 13
+swait:  nop [9]                 ; 3..12
+        jmp sbit                ; 13
+sstop:  nop [9]                 ; 4..13
+        mov x, pins             ; 14
+        and x, y
+        jmp !x hunt             ; not a stop bit: no request, no answer
+        wait 0 pin 0 timeout
+        mov x, crc
+        jmp !x sgood
+        jmp hunt                ; a parity error: no answer
+sgood:  mov y, isr
+        out null, 1
+        out x, 15
+        in x, 16
+        push                    ; the request, to the host
+        in y, 16
+        push
+        set x, 25               ; 21 ms before the answer
+sg:     jmp x-- sg [15]
+        set page, 0
+        jmp send                ; the answer, from the host
+|}
+;;
+
+let opentherm_slave = Asm.label opentherm "slave"
+let opentherm_late = Asm.label opentherm "late"
+let opentherm_hunt = Asm.label opentherm "hunt"
+
+(* Thread 0 the master, thread 1 the slave. *)
+let opentherm_config ~clkdiv ~master =
+  { Isa.Thread_config.default with
+    start = (if master then 0 else opentherm_slave)
+  ; out_base = (if master then 0 else 1)
+  ; out_count = 1
+  ; in_base = (if master then 1 else 0)
+  ; threshold = 16
+  ; out_msb_first = true
+  ; in_msb_first = true
+  ; crc_poly = 1
+  ; crc_init = 0
+  ; crc_in = true
+  ; timeout = 500
+  ; timeout_vector = (if master then opentherm_late else opentherm_hunt)
+  ; clkdiv
+  }
+;;
+
+(* A frame's TX words: the message type, the data-id, the data-value. *)
+let opentherm_words ~msg_type ~id ~value =
+  assert (msg_type >= 0 && msg_type < 8 && id >= 0 && id < 256 && value >= 0 && value < 65536);
+  [ (msg_type lsl 12) lor id; value ]
+;;
+
+(* Apple Desktop Bus (ADB), the keyboard and mouse bus of the Apple IIGS
+   and of Macintoshes until USB took its place, from Apple's ADB
+   specification (Guide to the Macintosh Family Hardware, chapter on the
+   Apple Desktop Bus): one wire, open collector, pulled up, idle high.
+   The chip can be both ends of it at once: the host ([adb_host], thread
+   0, P0) and a keyboard ([adb_keyboard], threads 1 and 2, P1 and P2). On
+   a board P0 and P1 are the same wire, or each goes to a bus of its own.
+
+   Every exchange is the host's. It holds the line low for an attention
+   (800 us), lets it go for a sync (65 us), and sends a command byte and a
+   stop bit. The byte is an address (bits 7-4), a command (bits 3-2:
+   Talk 11, Listen 10; 0001 Flush, 0000 SendReset) and a register (bits
+   1-0). Each bit is a cell of 100 us that begins with the line low: a 0
+   is 65 us low and 35 high, a 1 35 low and 65 high; the stop bit is a 0.
+   Then, after a stop-to-start time (Tlt) of 140 to 260 us, a data packet
+   may follow: a start bit (a 1), 2 to 8 bytes, most significant bit
+   first, and a stop bit. After a Talk the device addressed sends it, or
+   nothing if it has nothing new; after a Listen the host does. The host
+   keeps its timing to 3%, a device to 30%.
+
+   A tick is 5 us (CLKDIV 200 at 40 MHz, 50 at 10 MHz, 5 at 1 MHz), and
+   every time above is a whole number of ticks: the attention is 160, the
+   sync 13, a cell 20, a 1's low 7 and a 0's 13. Both programs send a bit
+   the same way: each cell is timed from its first edge, its two halves
+   set by the bit in X, and the next bit is taken in its high half, so
+   every path through a cell is 20 ticks. Both read a bit the same way:
+   from its fall, seen up to a tick late, they look at the line 9 ticks
+   later, 45 to 50 us into the cell, when a 1 (35 us low) has ended and a
+   0 (65 us) has not.
+
+   Neither takes part in a service request (a device holding the stop bit
+   low for 300 us to ask to be polled), and the keyboard keeps the address
+   it was built for: it does not answer Talk register 3 or move on Listen
+   register 3, so a Macintosh would not find it at start-up as it is.
+
+   The host, [adb_host]. Pins: P0 = the bus, open-drain. Config:
+   [adb_host_config]: set_base 0; in_base 0; threshold 8; out and in most
+   significant bit first; autopull and autopush; timeout 60 ticks (300 us)
+   to [adb_host_tmo].
+
+   Host protocol, every byte in bits 15-8 of its word ([adb_host_words]):
+     TX : the command byte; a control byte, 0x80 for a Talk (whose reply
+          is read), the Listen data's bit count (8 a byte, 16 to 64) for
+          a Listen, 0 otherwise; then a Listen's data bytes. The words are
+          taken as the bits go, so the next must be there in time (a byte
+          lasts 800 us); a late one stretches a bit.
+     RX : after a Talk, the reply's bytes, one a word, and then the end
+          word, 0xFFFF less the number of bit cells read after the
+          command: 0xFFFF if nothing answered within 300 us of the stop
+          bit, 0xFFFD - 8n for a reply of n bytes (its start bit and stop
+          bit counted). A reply has ended when the line has been high
+          300 us.
+   After an exchange with no reply the host leaves the bus idle 300 us
+   before the next attention, as it does after a reply. *)
+let adb_host =
+  {|
+cmd:    mov isr, null           ; (after a Listen it holds 1)
+        out x, 1                ; the command's first bit; waits for a command
+        set pins, 0 [8]         ; 0..8: the attention, 800 us low
+        set y, 14               ; 9
+att:    jmp y-- att [9]         ; 10..159
+        set pins, 1 [10]        ; 160..170: the sync, 65 us high
+        set y, 7 [1]            ; 171..172: seven bits after this one
+bit:    set pins, 0 [5]         ; 0..5: every cell begins low
+        jmp !x zero             ; 6
+        set pins, 1 [5]         ; 7..12: a 1, 35 us low
+        jmp more                ; 13
+zero:   nop [5]                 ; 7..12
+        set pins, 1             ; 13: a 0, 65 us low
+more:   jmp !y done             ; 14: was that the last bit?
+        out x, 1 [2]            ; 15..17: no: the next
+        jmp y-- bit [1]         ; 18..19
+done:   nop [4]                 ; 15..19
+        set pins, 0 [12]        ; 0..12: the stop bit, a 0
+        set pins, 1             ; 13: the line up at 14
+        mov x, isr              ; 14: 1 if that ended a Listen's data
+        jmp !x ctrl             ; 15
+idle:   set y, 29               ; the bus idle 300 us before the next command
+il:     jmp y-- il [1]
+        jmp cmd
+ctrl:   out x, 1                ; 16: the control byte: 1 for a Talk
+        jmp !x lsn              ; 17
+        out null, 7             ; 18: the rest of it
+        set y, 0                ; 19: Y counts the reply's cells down from 0
+        wait 0 pin 0 timeout    ; the reply's start bit, within 300 us
+        jmp y-- rs
+rs:     wait 1 pin 0 timeout
+rb:     wait 0 pin 0 timeout    ; each bit's fall; none in 300 us: the end
+        jmp y-- rd [7]
+rd:     in pins, 1              ; 45 to 50 us after it: high for a 1
+        wait 1 pin 0 timeout
+        jmp rb
+lsn:    out y, 7                ; 18: a Listen's data bits, 8 a byte; 0: none
+        jmp !y idle             ; 19
+        set x, 1                ; 20: the start bit, a 1
+        mov isr, x              ; 21: after the data, the next command
+        nop [15]                ; 22..37
+        jmp bit [14]            ; 38..52: it falls 200 us after the stop bit
+tmo:    jmp y-- fin             ; the timeout vector: Y = 0xFFFF less the cells
+fin:    in y, 16                ; pushed at once, after the reply's bytes
+        jmp cmd
+|}
+;;
+
+let adb_host_tmo = Asm.label adb_host "tmo"
+
+(* A tick of 5 us: [clkdiv] is the clock over 200 kHz. *)
+let adb_host_config ~clkdiv =
+  { Isa.Thread_config.default with
+    set_base = 0
+  ; in_base = 0
+  ; threshold = 8
+  ; out_msb_first = true
+  ; in_msb_first = true
+  ; autopull = true
+  ; autopush = true
+  ; timeout = 60
+  ; timeout_vector = adb_host_tmo
+  ; clkdiv
+  }
+;;
+
+(* The host's TX words for one command: the command byte, the control
+   byte and a Listen's data, each in bits 15-8. *)
+let adb_host_words ?(data = []) command =
+  assert (command >= 0 && command < 256);
+  let listen = command land 0x0C = 0x08 in
+  let talk = command land 0x0C = 0x0C in
+  let n = List.length data in
+  assert (if listen then n >= 2 && n <= 8 else n = 0);
+  List.map ((command :: (if talk then 0x80 else 8 * n) :: data)) ~f:(fun b ->
+    assert (b >= 0 && b < 256);
+    b lsl 8)
+;;
+
+(* A keyboard on the Apple Desktop Bus ([adb_host] describes the bus),
+   [adb_keyboard ~address] (test/adb_keyboard.hex: address 2, a
+   keyboard's own). Thread 1 watches the bus, P1, open-drain: a low
+   of more than 500 us is an attention, and it then reads the command.
+   To Talk register 0 at its address it answers with the two bytes its
+   driver gave it, 200 us after the stop bit, or does not answer if it has
+   none, as a keyboard with nothing new must not. Listen register 2 at
+   its address (the lights: Num Lock in bit 0, Caps Lock in bit 1, Scroll
+   Lock in bit 2, 0 for lit) it reads, two bytes, and gives to its driver.
+   Anything else it leaves alone.
+
+   A keyboard cannot wait for its driver: it must answer within 260 us or
+   not at all. A thread cannot ask whether its TX FIFO holds a word
+   without stopping until one comes, so a second thread does that for it:
+   thread 2 (the five words at [mbox], the start of the same image) waits
+   on its own TX FIFO, and holds P2 high while a reply is waiting. The
+   driver gives a reply's two bytes to thread 1 first, then any word to
+   thread 2. Thread 1 looks at P2, and if it is high takes the bytes and
+   sets P2 low (its out pin), and thread 2 then waits for the next word.
+
+   Config: [adb_keyboard_config]: start [adb_keyboard_start]; set_base 1;
+   out_base 2, out_count 1; in_base 1; threshold 16; out and in most
+   significant bit first; timeout 100 ticks (500 us) to [adb_keyboard_attn].
+   [adb_mailbox_config]: start 0; set_base 2. Pins: P1 open-drain, P2
+   push-pull (driven; leave it unconnected, or use it as a light).
+
+   Keyboard protocol ([adb_keyboard_words]):
+     TX (thread 1): a reply, its first byte in bits 15-8 and its second
+          in bits 7-0. An ADB keyboard's register 0 is two key
+          transitions: bit 7 set when the key goes up, the key's code in
+          bits 6-0, 0xFF for no second key.
+     TX (thread 2): one word, any value, after each reply.
+     RX (thread 1): each Listen register 2, its two bytes, the first in
+          bits 15-8. *)
+let adb_keyboard ~address =
+  assert (address >= 0 && address < 16);
+  sprintf
+    {|
+mbox:   set pins, 0             ; thread 2: P2 low, no reply waiting
+mb:     pull                    ; a word from the driver: a reply is waiting
+        set pins, 1             ; P2 high
+        wait 0 pin 2            ; until thread 1 takes the reply
+        jmp mb
+start:  wait 0 pin 1            ; thread 1: a fall on the bus
+        wait 1 pin 1 timeout    ; up again within 500 us: not an attention
+        jmp start
+attn:   wait 1 pin 1            ; the timeout vector: an attention; now the sync
+        mov isr, null
+        set y, 7
+cb:     wait 0 pin 1            ; each bit of the command
+        nop [8]
+        in pins, 1              ; 45 to 50 us after its fall: high for a 1
+        wait 1 pin 1
+        jmp y-- cb
+        wait 0 pin 1            ; the stop bit
+        wait 1 pin 1            ; 0: its end
+        mov x, isr              ; 1: the command
+        mov isr, null           ; 2
+        set y, %d               ; 3: this keyboard's address
+        in y, 4                 ; 4
+        set y, 12               ; 5: Talk, register 0
+        in y, 4                 ; 6
+        mov y, isr              ; 7
+        jmp x!=y other          ; 8
+        mov x, pins             ; 9: Talk 0: is a reply waiting (P2 high)?
+        set y, 4                ; 10
+        and x, y                ; 11
+        jmp !x start            ; 12: no: no answer
+        pull                    ; 13: the reply's two bytes
+        mov pins, null          ; 14: P2 low: taken
+        set y, 16               ; 15: 16 bits after the start bit
+        set x, 1 [15]           ; 16..31: the start bit, a 1
+        jmp bit [6]             ; 32..38: it falls 200 us after the stop bit
+bit:    set pins, 0 [5]         ; 0..5: every cell begins low
+        jmp !x zero             ; 6
+        set pins, 1 [5]         ; 7..12: a 1, 35 us low
+        jmp more                ; 13
+zero:   nop [5]                 ; 7..12
+        set pins, 1             ; 13: a 0, 65 us low
+more:   jmp !y done             ; 14
+        out x, 1 [2]            ; 15..17: the next bit
+        jmp y-- bit [1]         ; 18..19
+done:   nop [4]                 ; 15..19
+        set pins, 0 [12]        ; 0..12: the stop bit, a 0
+        set pins, 1             ; 13
+        jmp start
+other:  xor y, x                ; the command against Talk 0
+        set x, 6                ; Listen 2 differs in 0xA against 0xC
+        jmp x!=y start          ; anything else is not for this keyboard
+        set y, 15               ; 16 bits after the start bit
+        wait 0 pin 1            ; the start bit
+        wait 1 pin 1
+lb:     wait 0 pin 1            ; each bit, as the command's
+        nop [8]
+        in pins, 1
+        wait 1 pin 1
+        jmp y-- lb
+        push                    ; the two bytes, the first in bits 15-8
+        jmp start
+|}
+    address
+;;
+
+let adb_keyboard_start = Asm.label (adb_keyboard ~address:2) "start"
+let adb_keyboard_attn = Asm.label (adb_keyboard ~address:2) "attn"
+
+let adb_keyboard_config ~clkdiv =
+  { Isa.Thread_config.default with
+    start = adb_keyboard_start
+  ; set_base = 1
+  ; out_base = 2
+  ; out_count = 1
+  ; in_base = 1
+  ; threshold = 16
+  ; out_msb_first = true
+  ; in_msb_first = true
+  ; timeout = 100
+  ; timeout_vector = adb_keyboard_attn
+  ; clkdiv
+  }
+;;
+
+let adb_mailbox_config ~clkdiv =
+  { Isa.Thread_config.default with set_base = 2; clkdiv }
+
+(* A reply for the keyboard: the word for thread 1, then thread 2's. *)
+let adb_keyboard_words first second =
+  assert (first >= 0 && first < 256 && second >= 0 && second < 256);
+  (first lsl 8) lor second, 0
+;;
+
+(* Joybus, the serial bus between a Nintendo 64 or GameCube console and its
+   controllers: both ends, one on each of two threads, on one wire. The
+   wire is open-drain with a pull-up, and a bit is a cell of 4 us that
+   starts with the line pulled low: a 0 is 3 us low then 1 us high, a 1 is
+   1 us low then 3 us high, most significant bit first. Every message ends
+   with a stop bit: the console's is 1 us low, the controller's 2 us. The
+   console sends a command (0x00 identify, 0x01 the N64's buttons, 0x40
+   0x03 0x00 the GameCube's poll, 0x41 the GameCube's origin, 0xFF reset)
+   and the controller answers within a few microseconds; nothing else ever
+   drives the line. A tick is 0.25 us: CLKDIV 10 at 40 MHz, 2 at 8 MHz.
+
+   [joybus_console] (thread 0, P0) sends any command of 1 to 4 bytes and
+   reads an answer of 1 to 16 bytes. It reads each bit 1.75 us after it
+   sees the line fall, and gives up when the line does not fall within 50 us (its
+   [timeout]): before the answer, or in the middle of it.
+
+   [joybus_controller] (thread 1, P1) is a wired GameCube controller. It
+   reads a command's first byte 2 us into each bit, which takes a console's
+   4 us bits and a GameCube's 5 us ones alike, and answers as a controller
+   does, knowing each command's length: 0x00 (identify) and 0xFF (reset)
+   with its identity, 0x09 0x00 0x03 (a standard wired controller), made on
+   the chip; 0x41 (origin) with the 8 bytes of the next state the host gave
+   it and two bytes of 0; and 0x40 (poll), after counting the edges of its
+   two more bytes and the stop bit, with the 8 bytes of the next state
+   (buttons, the two sticks, the two triggers). It does not answer anything
+   else, and waits for the line to be quiet. Each answer starts 22 ticks
+   (5.5 us) after it sees the fall of the console's stop bit, whatever the
+   command: about 5 us after the stop bit ends. X holds 0x40, built in the ISR,
+   to tell the commands apart: the exclusive or with it is 0 for a poll,
+   and 1 for origin; the byte inverted and shifted up a byte is 0 only for
+   0xFF. The first word of the next state is pulled while the line is idle,
+   so a controller the host has not given a state is deaf, never late; an
+   identity answer puts that word aside in X and gives it back. The
+   identity is sent from page 1. Any wait that lasts 6 us ([timeout]) ends
+   at [idle].
+
+   Every bit is timed from its falling edge, each path the same length;
+   the thread lets the line go at the end of each message and waits a
+   microsecond before it listens, for the synchroniser to see it high.
+
+   Pins: P0 = the console's end, P1 = the controller's, both open-drain;
+   on a board they are wired together to the one line, with a pull-up
+   (1 kohm to 3.3 V on a GameCube). Config: [joybus_console_config] and
+   [joybus_controller_config].
+
+   Host protocol, console (thread 0):
+     TX : a header, then the command, two bytes a word, first byte in
+          bits 15-8 ([joybus_console_words]). The header is the command's
+          bits less one in bits 15-11, the answer's bits less one in bits
+          10-4, and in bits 3-0 the zeros that fill the answer's last word.
+     RX : the answer in whole words, two bytes a word, first byte in bits
+          15-8, then a status word: 0 if every bit came, 1 if the
+          controller stopped (or never began), with 0 for every bit after
+          the last one read. Answers over 8 bytes need the host to read
+          while they arrive: the RX FIFO holds four words.
+   Host protocol, controller (thread 1):
+     TX : each state as four words, two bytes a word
+          ([joybus_controller_words]). A state is taken by one poll or
+          origin command, so the host keeps the next one queued; the first
+          word is taken when the last answer is done, the rest during the
+          answer that sends them. *)
+let joybus_console =
+  {|
+next:   pull                    ; the header
+        out y, 5                ; the command's bits, less one
+        out x, 7                ; the answer's bits, less one,
+        mov isr, x              ; kept in the ISR while the command goes out
+        out x, 4                ; X: the zeros that fill the answer's last word
+        pull                    ; the command's first 16 bits
+cbit:   set pins, 0             ; 0: a bit begins: the line pulled low
+        jmp !osre cb [1]        ; 1..2
+        pull                    ; 3: the command's next 16 bits
+cout:   out pins, 1 [7]         ; 4..11: a 1 lets the line go, a 0 holds it
+        set pins, 1             ; 12: let go for the bit's last microsecond
+        jmp y-- cbit [2]        ; 13..15
+        set pins, 0             ; 16: the stop bit, 1 us low
+        mov y, isr              ; 17: the answer's bits, less one
+        mov isr, null [1]       ; 18..19
+        set pins, 1 [3]         ; 20: let go, and wait to see the line high
+rfall:  wait 0 pin 0 timeout    ; a bit of the answer begins, or [fail]
+        nop [5]
+        in pins, 1              ; 1.75 us after the fall is seen: low for a 0
+        jmp y-- rhigh
+        set y, 0 [15]           ; every bit read: past the controller's stop bit,
+        jmp pad [3]             ; and a status of 0
+rhigh:  wait 1 pin 0 timeout
+        jmp rfall
+cb:     jmp cout                ; 3
+fail:   in null, 1              ; the controller stopped: 0 for each bit not read
+        jmp y-- fail
+        set y, 1                ; and a status of 1
+pad:    jmp !x stat             ; zeros to the end of the last word
+        in null, 1
+        jmp x-- pad
+stat:   in y, 16                ; the status
+        jmp next
+|}
+;;
+
+let joybus_controller =
+  {|
+idle:   jmp !osre ready         ; the next state's first word is here,
+        pull                    ; or wait for the host to give one
+ready:  set x, 2
+        mov isr, x
+        in null, 5
+        mov x, isr              ; X: 0x40, to tell the commands apart
+        mov isr, null
+        set y, 7                ; the command's first eight bits
+        wait 0 pin 1            ; 0: a command begins
+        nop                     ; 1
+cbit:   nop [4]                 ; 2..6
+        in pins, 1              ; 7: low for a 0, high for a 1
+        wait 1 pin 1 timeout
+        wait 0 pin 1 timeout    ; 0: the next bit begins, or the stop bit
+        jmp y-- cbit            ; 1
+        mov y, isr              ; 2: the command's first byte
+        jmp !y idn              ; 3: 0x00, identify
+        xor y, x                ; 4
+        jmp !y poll             ; 5: 0x40, poll
+        jmp y-- k1              ; 6: Y is not 0: one less
+k1:     jmp !y orig             ; 7: 0x41, origin
+        mov y, isr              ; 8
+        not y                   ; 9
+        mov isr, y              ; 10
+        in null, 8              ; 11: the byte inverted, shifted up: 0 for 0xFF
+        mov y, isr              ; 12
+        jmp !y rst              ; 13: 0xFF, reset
+skip:   wait 1 pin 1 timeout    ; anything else: to [idle] once the line is quiet
+        wait 0 pin 1 timeout
+        jmp skip
+idn:    set page, 1 [9]         ; 4..13
+rst:    set page, 1             ; 14
+        jmp ident               ; 15
+        .page 0
+orig:   mov isr, null           ; 8: the ISR not full: 16 zero bits follow the state
+        jmp state               ; 9
+poll:   set y, 15               ; 6: the rest of its 16 bits, then the stop bit
+pch:    wait 1 pin 1 timeout
+        wait 0 pin 1 timeout    ; 0: a bit begins, the last the stop bit
+        jmp y-- pch             ; 1
+        in null, 16 [7]         ; 2..9: the ISR full: nothing follows the state
+state:  set x, 3                ; 10: three more words from the host
+        set y, 15               ; 11
+        nop [9]                 ; 12..21
+sbit:   set pins, 0 [3]         ; 22, then 0..3: a bit begins: low for 1 us
+        out pins, 1             ; 4: a 1 lets the line go, a 0 holds it
+        jmp y-- smid            ; 5
+        jmp x-- sword           ; 6: the word is sent: another from the host?
+        jmp !isrf szero         ; 7: or the zeros of an origin answer?
+        nop [3]                 ; 8..11
+        set pins, 1 [3]         ; 12..15
+stop:   set pins, 0 [7]         ; 0..7: the stop bit, 2 us low
+        set pins, 1 [3]         ; let go, and wait to see the line high
+        jmp idle
+sword:  pull [2]                ; 7..9: the next word
+        set y, 15               ; 10
+        jmp shigh               ; 11
+szero:  mov osr, null           ; 8: 16 zero bits,
+        in null, 16             ; 9: then nothing more
+        set y, 15               ; 10
+        set x, 0                ; 11
+shigh:  set pins, 1 [2]         ; 12..14
+        jmp sbit                ; 15
+smid:   nop [4]                 ; 6..10
+        jmp shigh               ; 11
+        .align
+ident:  mov x, osr              ; 16: the host's word, put aside
+        set y, 9
+        mov osr, y
+        out null, 8             ; 0x0900: the identity's first two bytes
+        mov isr, null           ; the ISR not full: the third byte to follow
+        set y, 15               ; 21
+ibit:   set pins, 0 [3]         ; 22, then 0..3: a bit begins: low for 1 us
+        out pins, 1             ; 4: a 1 lets the line go, a 0 holds it
+        jmp y-- imid            ; 5
+        jmp !isrf iword         ; 6: the third byte still to send?
+        mov osr, x [4]          ; 7..11: the host's word back
+        set pins, 1 [1]         ; 12..13
+        set page, 0             ; 14
+        jmp stop                ; 15
+        .page 1
+imid:   nop [4]                 ; 6..10
+        jmp ihigh               ; 11
+iword:  set y, 3                ; 7
+        mov osr, y
+        out null, 8             ; 9: 0x0300: the third byte
+        in null, 16             ; 10: the ISR full: nothing after it
+        set y, 7                ; 11
+ihigh:  set pins, 1 [2]         ; 12..14
+        jmp ibit                ; 15
+|}
+;;
+
+(* Where each thread goes when its wait times out; the host needs both, and
+   sim/test_joybus.ml checks them against the programs' labels. *)
+let joybus_console_fail = 25
+let joybus_controller_idle = 0
+
+let joybus_console_config ~clkdiv =
+  { Isa.Thread_config.default with
+    set_base = 0
+  ; set_count = 1
+  ; out_base = 0
+  ; out_count = 1
+  ; in_base = 0
+  ; threshold = 16
+  ; out_msb_first = true
+  ; in_msb_first = true
+  ; autopush = true
+  ; timeout = 200
+  ; timeout_vector = joybus_console_fail
+  ; clkdiv
+  }
+;;
+
+let joybus_controller_config ~clkdiv =
+  { Isa.Thread_config.default with
+    set_base = 1
+  ; set_count = 1
+  ; out_base = 1
+  ; out_count = 1
+  ; in_base = 1
+  ; threshold = 16
+  ; out_msb_first = true
+  ; in_msb_first = true
+  ; timeout = 24
+  ; timeout_vector = joybus_controller_idle
+  ; clkdiv
+  }
+;;
+
+(* Bytes two to a word, the first in bits 15-8. *)
+let joybus_pack bytes =
+  List.map (List.chunks_of bytes ~length:2) ~f:(function
+    | [ a; b ] -> (a lsl 8) lor b
+    | [ a ] -> a lsl 8
+    | _ -> assert false)
+;;
+
+(* The console's TX words for [command] (1 to 4 bytes) with an answer of
+   [answer] bytes (1 to 16). *)
+let joybus_console_words ~command ~answer =
+  let c = 8 * List.length command
+  and a = 8 * answer in
+  assert (c >= 8 && c <= 32 && a >= 8 && a <= 128);
+  List.iter command ~f:(fun b -> assert (b >= 0 && b < 256));
+  (((c - 1) lsl 11) lor ((a - 1) lsl 4) lor ((16 - (a % 16)) % 16)) :: joybus_pack command
+;;
+
+(* The answer's bytes from the console's RX words, and whether every bit
+   came. *)
+let joybus_console_answer ~answer words =
+  let n = (answer + 1) / 2 in
+  let data = List.take words n in
+  let bytes = List.concat_map data ~f:(fun w -> [ w lsr 8; w land 0xFF ]) in
+  List.take bytes answer, [%equal: int option] (List.nth words n) (Some 0)
+;;
+
+(* A state's four TX words for the controller: buttons (two bytes), the
+   main stick's X and Y, the C stick's X and Y, the left and right
+   triggers. *)
+let joybus_controller_words state =
+  assert (List.length state = 8);
+  List.iter state ~f:(fun b -> assert (b >= 0 && b < 256));
+  joybus_pack state
+;;
+
+(* IEBus (NEC's Inter Equipment Bus, the car audio bus between many head
+   units, changers and amplifiers; Toyota's AVC-LAN is built on it), mode
+   2: the master's side, on
+   thread 0, beside [iebus_slave] on thread 1, so the chip can be both
+   ends of one bus. The bus is differential; its logic level has one
+   dominant state that wins over the other, so it is a wired AND here, low
+   for dominant, and a released line is a logical 1.
+
+   Every bit starts with the line driven: a 1 is 20 us driven, then
+   released; a 0 is 32 us driven; a bit is 39 us (about 26 kbit/s). A
+   frame starts with a start bit, the line driven for 170 us and released
+   for 20, then the broadcast bit (0 for a broadcast), the master address
+   (12 bits and a parity bit), the slave address (12 bits, parity, ACK),
+   the control field (4 bits, parity, ACK), the message length (8 bits,
+   parity, ACK) and that many data bytes (8 bits, parity, ACK each), all
+   most significant bit first. Parity is even: the parity bit makes the
+   field's 1s an even number. In an ACK bit the master sends a 1 and the
+   slave, if it accepts the field, holds the line for a 0.
+
+   The host gives the fields; the firmware makes the start bit, every bit's
+   timing, each parity bit on the CRC register (polynomial 1, so its bit 0
+   is the parity of the bits sent since it was last started), and reads
+   every ACK. The OSR holds the field. X is 0 while the master address
+   goes out (it has no ACK bit), then counts the fields that have gone
+   through, down from 0xFFFF. The ISR's count says whether the frame is a
+   broadcast: empty for one, full otherwise; in a broadcast no one
+   acknowledges, and the ACK bits are not looked at. An ACK is read with
+   [wait 0 pin 0 timeout] at 28 us into its bit: with a timeout of 0, a
+   line that is not held goes straight to [done], and the frame stops
+   there, as an IEBus master stops at a NAK (a real controller may then
+   repeat the frame; here that is the host's choice). The host gets one
+   word per frame and the master leaves whatever the host gave for the
+   rest of a frame cut short: it takes words until the next frame's first.
+
+   It writes: it sends the data bytes whatever the control field says, so
+   the host gives a write's control code (0xA, 0xB, 0xE or 0xF); in an
+   IEBus read the slave would send them, which is not done here. It does
+   not listen before it sends, so it neither waits for a quiet bus nor
+   takes part in IEBus's arbitration: it is the only master here. After
+   each frame the line is quiet for 100 us before the host is given the
+   frame's word, so a host that waits for that word before the next frame
+   keeps the frames apart. After
+   each frame the line is quiet for 100 us or more.
+
+   Pins: P0 = the bus, open-drain (on a board, through an IEBus driver and
+   receiver). Config: [iebus_master_config]: out_base 0, set_base 0,
+   set_count 1; threshold 16; out most significant bit first; crc_poly 1,
+   crc_init 0; timeout_vector [iebus_master_done], timeout 0; a tick of
+   1 us (CLKDIV 40 at 40 MHz, 10 at 10 MHz, 1 at 1 MHz).
+
+   Host protocol on the TX FIFO ([iebus_master_words]):
+     a frame's first word: bits 15 and 14 set, bit 12 the broadcast bit
+       (1 for a frame to one unit), bits 11-0 the master address;
+     then a word per field: its length less one in bits 15-12 (11 for the
+       slave address, 3 for the control field, 7 for the length and each
+       data byte), its bits from bit 11 down, and in the bit after them a
+       1 on the frame's last field. A field's word is taken in its first
+       bit, so the host has the field before's time to give it.
+   RX: one word per frame: the number of fields that went through, from
+   the slave address on: 3 more than the message length if the slave
+   acknowledged every field (and for any broadcast); fewer if it did not,
+   the field it did not acknowledge being the next. *)
+let iebus_master =
+  {|
+next:   pull                    ; a frame's first word
+        out y, 2
+        set x, 3
+        jmp x!=y next           ; not one: what is left of a frame cut short
+        out null, 1
+        out x, 1                ; the broadcast bit
+        mov isr, null           ; ISR empty: a broadcast, which no one acknowledges
+        jmp !x start
+        in null, 16             ; ISR full: to one unit, which must acknowledge
+start:  set pins, 0             ; 0: the start bit
+        set y, 20               ; 1
+sl:     jmp y-- sl [7]          ; 2..169
+        set pins, 1 [15]        ; 170..185: released for 20 us
+        mov crc, null           ; 186: the master address's parity from here
+        set y, 11 [2]           ; 187..189: its 12 bits
+        set pins, 0 [15]        ; 0..15: the broadcast bit
+        nop [3]                 ; 16..19
+        mov pins, x [11]        ; 20..31: a 1 lets go, a 0 holds the line
+        set pins, 1 [3]         ; 32..35
+        mov x, null [1]         ; 36..37: X: 0 for the master address
+        jmp bit                 ; 38: the master address
+mnext:  not x                   ; 38: X counts the fields that go through, down from 0xFFFF
+first:  set pins, 0             ; 0: a field's first bit
+        pull                    ; 1: the field
+        out y, 4                ; 2: its length less one
+        mov crc, null [15]      ; 3..18: its parity from here
+        nop                     ; 19
+        out pins, 1 [11]        ; 20..31: its first bit
+        set pins, 1 [4]         ; 32..36
+        jmp y-- bit [1]         ; 37..38
+bit:    set pins, 0 [15]        ; 0..15: every bit starts with the line driven
+        nop [3]                 ; 16..19
+        out pins, 1 [11]        ; 20..31: the bit: a 1 lets go, a 0 holds
+        set pins, 1 [4]         ; 32..36
+        nop                     ; 37
+        jmp y-- bit             ; 38
+        set pins, 0 [15]        ; 0..15: the parity bit
+        nop [3]                 ; 16..19
+        mov pins, crc [11]      ; 20..31: even: the CRC register's bit 0
+        set pins, 1 [4]         ; 32..36
+        jmp !x mnext            ; 37: after the master address, which has no ACK
+        nop                     ; 38
+        set pins, 0 [15]        ; 0..15: the ACK bit
+        nop [3]                 ; 16..19
+        set pins, 1 [6]         ; 20..26: a 1; a slave that accepts holds the line
+        jmp !isrf bcast         ; 27: a broadcast: no one answers
+        wait 0 pin 0 timeout    ; 28: held: acknowledged; let go: to [done]
+        jmp x-- went            ; 29: one more field through
+went:   out y, 1                ; 30: the bit after the field: 1 after the last
+        jmp !y first [7]        ; 31..38
+done:   not y, x                ; the fields that went through
+        in y, 16
+        set y, 24
+quiet:  jmp y-- quiet [3]       ; 100 us of quiet bus
+        push                    ; then the host is told
+        jmp next
+bcast:  jmp x-- went [1]        ; 28..29
+|}
+;;
+
+let iebus_master_done = Asm.label iebus_master "done"
+
+let iebus_master_config ~clkdiv =
+  { Isa.Thread_config.default with
+    out_base = 0
+  ; set_base = 0
+  ; set_count = 1
+  ; threshold = 16
+  ; out_msb_first = true
+  ; crc_poly = 1
+  ; crc_init = 0
+  ; timeout_vector = iebus_master_done
+  ; timeout = 0
+  ; clkdiv
+  }
+;;
+
+(* A frame's TX words for [iebus_master]: the master address and the
+   broadcast bit, then the slave address, the control field, the message
+   length and the data, each with its length less one in bits 15-12 and
+   its bits from bit 11 down; the last data byte marked. *)
+let iebus_master_words ?(broadcast = false) ~master ~slave ~control data =
+  let n = List.length data in
+  assert (master >= 0 && master < 0x1000 && slave >= 0 && slave < 0x1000);
+  assert (control >= 0 && control < 16 && n >= 1 && n <= 128);
+  let field bits v ~last = ((bits - 1) lsl 12) lor (v lsl (12 - bits)) lor if last then 1 lsl (11 - bits) else 0 in
+  [ 0xC000 lor ((if broadcast then 0 else 1) lsl 12) lor master
+  ; field 12 slave ~last:false
+  ; field 4 control ~last:false
+  ; field 8 n ~last:false
+  ]
+  @ List.mapi data ~f:(fun i b ->
+    assert (b >= 0 && b < 256);
+    field 8 b ~last:(i = n - 1))
+;;
+
+(* IEBus mode 2, a slave unit's side, on thread 1 beside [iebus_master]
+   (see there for the bus and its bits), on a pin of its own wired to the
+   same bus. It answers to one slave address, the host's, in frames to one
+   unit (a broadcast it leaves alone). It reads every bit 27 us after the
+   edge that starts it, as an IEBus receiver does; a line driven for more
+   than 100 us is a start bit, wherever it comes, and the [wait 1 pin 1
+   timeout] that finds one goes to [sstart]. It checks each field's even
+   parity on the CRC register, which follows the bits IN takes, and its
+   ACK holds the line from just after the master's edge to 32 us: for the
+   slave address if the frame is to this unit and the master address and
+   slave address have the right parity, and for the control field, the
+   message length and each data byte if their parity is right. Without an
+   ACK the master stops, and the slave goes back to waiting for a start
+   bit; otherwise it takes data bytes until the next start bit.
+
+   The times in the comments, e+n, are n us after the edge that starts
+   the bit, as at 1 MHz, where the input synchroniser shows an edge 2 us
+   late; at 10 or 40 MHz it is less than a tick late.
+
+   X holds the unit's address. The ISR takes the bits; it is full at 12,
+   and a shorter field is padded with zeros to that. The OSR is where a
+   field waits for its ACK, and while the slave address is read it holds
+   the master address; while the master address is read it is empty.
+
+   Pins: P1 = the bus, open-drain, read on P1. Config:
+   [iebus_slave_config]: set_base 1, set_count 1, in_base 1; threshold 12;
+   in most significant bit first; crc_poly 1, crc_init 0, crc_in;
+   timeout_vector [iebus_slave_start], timeout 100; CLKDIV as thread 0's.
+
+   Host protocol: TX: the unit's address, once. RX, for each frame it
+   acknowledges, a word for each field it acknowledged: 0x1000 with the
+   master address in bits 11-0, then the control field, the message length
+   and each data byte. A frame stopped at a NAK gives fewer. The host
+   driver records them in the packet buffer, so that the host can read
+   them later. *)
+let iebus_slave =
+  {|
+        pull                    ; this unit's address
+        mov x, osr
+look:   wait 0 pin 1            ; a bit, or a start bit
+        wait 1 pin 1 timeout    ; let go within 100 us: a bit; still held: a start bit, to [sstart]
+        jmp look
+sstart: wait 1 pin 1            ; the end of the start bit
+        mov isr, null
+        wait 0 pin 1            ; e+2: the broadcast bit
+        out null, 16 [15]       ; e+3..e+18: the OSR empty: the master address comes first
+        nop [7]                 ; e+19..e+26
+        in pins, 1              ; e+27: every bit is read 27 us in
+        wait 1 pin 1 timeout
+        mov y, isr
+        jmp !y look             ; a broadcast: not taken here
+        jmp addr
+apar:   wait 0 pin 1            ; an address's parity bit
+        mov y, isr [15]         ; the address
+        nop [7]
+        in pins, 1
+        wait 1 pin 1 timeout
+        jmp !osre sa            ; the OSR holds the master address: this was the slave address
+        mov osr, y              ; the master address, kept; the OSR is no longer empty
+        mov y, crc              ; 0 if the parity is right
+        jmp y-- look
+addr:   mov isr, null           ; an address: 12 bits
+        mov crc, null
+abit:   wait 0 pin 1
+        nop [15]
+        nop [7]
+        in pins, 1
+        wait 1 pin 1 timeout    ; let go by 32 us
+        jmp !isrf abit
+        jmp apar
+sa:     wait 0 pin 1            ; e+2: the ACK bit
+        jmp x!=y look           ; e+3: another unit's frame
+        mov y, crc
+        jmp y-- look            ; e+5: a parity error: no ACK
+        set pins, 0             ; e+6: ACK: the line held
+        set y, 1
+        in y, 4
+        mov y, osr
+        in y, 12                ; 0x1000 and the master address
+        push [15]               ; e+11..e+26
+        nop [4]                 ; e+27..e+31
+        set pins, 1             ; e+32: let go
+        mov isr, null           ; the control field: 4 bits, after 8 of padding
+        in null, 4
+        jmp pad
+field:  mov isr, null           ; the message length, then each data byte: 8 bits after 4
+pad:    in null, 4
+        mov crc, null
+fbit:   wait 0 pin 1
+        nop [15]
+        nop [7]
+        in pins, 1
+        wait 1 pin 1 timeout
+        jmp !isrf fbit
+        wait 0 pin 1            ; its parity bit
+        mov osr, isr [15]       ; the field
+        nop [7]
+        in pins, 1
+        wait 1 pin 1 timeout
+        wait 0 pin 1            ; e+2: the ACK bit
+        mov y, crc
+        jmp y-- look            ; e+4: a parity error: no ACK
+        set pins, 0             ; e+5: ACK
+        mov y, osr
+        in y, 16
+        push [15]               ; e+8..e+23
+        nop [7]                 ; e+24..e+31
+        set pins, 1             ; e+32
+        jmp field
+|}
+;;
+
+let iebus_slave_start = Asm.label iebus_slave "sstart"
+
+let iebus_slave_config ~clkdiv =
+  { Isa.Thread_config.default with
+    set_base = 1
+  ; set_count = 1
+  ; in_base = 1
+  ; threshold = 12
+  ; in_msb_first = true
+  ; crc_poly = 1
+  ; crc_init = 0
+  ; crc_in = true
+  ; timeout_vector = iebus_slave_start
+  ; timeout = 100
+  ; clkdiv
+  }
+;;
+
+(* RailCom (RCN-217), DCC's way back: after every packet the command
+   station cuts the power for about 450 us (the cutout) and the decoders
+   in the locomotives answer in it, as bytes at 250 kbit/s that detectors
+   on the track pick up. The four threads are the whole system: thread 0
+   a command station that makes the cutout, threads 1 and 2 a locomotive
+   decoder that answers in it, thread 3 a detector. On a layout they are
+   three devices; here each thread uses only its own pins, so any of them
+   can be used alone.
+
+   Times are from the end bit's last edge (time 0). The station drives
+   the track on to 26..32 us (TCS), then both rails low, not driven, to
+   454..488 us (TCE), then the next preamble. In the cutout, channel 1,
+   80 to 177 us, holds two bytes and channel 2, 193 to 454 us, up to six.
+   Each byte is a start bit (0), eight bits least significant first and
+   a stop bit (1), on a line idle at 1, and is one of the 4-of-8 codes of
+   table 2: 64 for six bits each, ACK (0x0F, 0xF0) and NAK (0x3C). A 12-bit
+   datagram is two of them: a 4-bit ID and 8 bits of data.
+
+   A locomotive decoder answers after every good packet to any locomotive
+   (a short address, 1 to 127, or a long one, first byte 0xC0 to 0xE7),
+   in channel 1, with its own address: ADR1 (ID 1) and ADR2 (ID 2) by
+   turns (table 11), so that a detector learns which locomotive is on its
+   section. After a good packet to its own address it answers in channel
+   2 too, with what its host gives (a POM read, say) or else an ACK. After
+   anything else (the idle packet, the broadcast address, an accessory, a
+   bad checksum, fewer than three bytes) it says nothing.
+
+   [railcom_station] (thread 0) is [dcc] with the cutout: after each
+   packet's end bit it holds P on to 29 us, drives both rails low to 471
+   us, then sends 14 preamble ones (RCN-217 2.4 asks for 12 after a
+   cutout); 17 before the first packet. Its pins, config and host protocol
+   are [dcc]'s.
+
+   [railcom_decoder] (thread 1) reads the track as a decoder does: each
+   bit from P's rise, a 1 if P falls within 78 us (the wait's timeout),
+   else a 0. It needs ten preamble ones, then takes the bytes into the ISR
+   (8-bit threshold, most significant first) and their exclusive or into
+   the CRC register (polynomial 0x80 and CRC_IN: an 8-bit rotation, 0 at
+   the end of a good packet). Its state is the page: page 0 the preamble,
+   page 3 the first byte (and a long address's second), page 1 a packet to
+   another locomotive, page 2 one to its own address. Page 3 sorts the
+   first byte by its bits, as RCN-211 table 1 does, and compares the
+   address with Y, which holds the decoder's own. The OSR counts the
+   bytes still needed for a whole packet. Every page has its timeout
+   vector's jump at the same place, so one vector serves all four. At
+   the end bit of a good packet it raises P3 (another locomotive's) or P3
+   and P4 (its own) at time 0, until the next bit.
+
+   [railcom_sender] (thread 2) answers on the RailCom line, P2: at P3's
+   rise it waits to 84 us and sends channel 1's datagram, then swaps it
+   for the other; if P4 is up, it waits to 198 us and sends channel 2:
+   three words from its TX FIFO if the host has given an answer, an ACK
+   if not. Every bit is 4 ticks of 1 us. The 4-of-8 coding is the host's:
+   with no table lookup the chip would need a tree of compares for 64
+   codes, more words than the thread has.
+
+   [railcom_detector] (thread 3) finds the cutout as P falling with N
+   low, then reads the RailCom line as a UART, each bit at its middle, in
+   ticks of 0.25 us: two bytes in channel 1, while up to 90 us of waiting
+   last (from TCS, so to about 119 us when nothing comes), then six in
+   channel 2, while up to 320 us of waiting last. A byte not sent is 0.
+   It pushes four words a cutout: channel 1's two bytes, channel 2's six,
+   two to a word, the first in the low byte. The codes stay as they are;
+   the host decodes them.
+
+   Pins: P0 = P, P1 = N (the station drives them; the decoder and the
+   detector read them, through a track interface such as an
+   optocoupler); P2 = the RailCom line, idle high (the sender drives it,
+   to a current source onto the track; the detector reads it, from a
+   RailCom detector's comparator); P3, P4 = the decoder's signals to the
+   sender. Configs: [railcom_station_config] ([dcc_config]),
+   [railcom_decoder_config] (set_base 3, set_count 2; CRC as above;
+   timeout 77 to [railcom_decoder_vector]), [railcom_sender_config]
+   (out_base 2, set_base 2, threshold 16, autopull; timeout 0 to
+   [railcom_sender_idle]: no answer wanted, back to idle),
+   [railcom_detector_config] (in_base 2, threshold 16, autopush; timeout
+   38 to [railcom_detector_vector]). Ticks: 1 us for the station, the
+   decoder and the sender (CLKDIV 40 at 40 MHz), 0.25 us for the detector
+   (CLKDIV 10).
+
+   Host protocol. Thread 0: [dcc_words]. Thread 1: one word, the decoder's
+   address as a packet starts with it ([railcom_decoder_word]: the short
+   address, or 0xC0 or its high bits in bits 15-8 and its low byte).
+   Thread 2: first channel 1's two datagrams, ADR1 and ADR2
+   ([railcom_sender_words]); then each answer in channel 2 as three words,
+   six codes filled up with ACK, as RCN-217 section 3 allows
+   ([railcom_answer_words], [railcom_datagram12]). An answer goes with the
+   next packet to the decoder's own address. Thread 3: four words after
+   every cutout, which the host takes before the next (cutouts are 5 ms
+   apart at least).
+
+   Limits: the decoder answers but does not hand the packets to its host
+   (a decoder that acts on them would need a fifth thread); the
+   detector's channel windows count only its waiting, not the bytes it
+   reads, and it waits for each stop bit without a timeout, so a line
+   held low stops it until the line rises. *)
+let railcom_station =
+  {|
+start:  set y, 16               ; 17 ones before the first packet
+        jmp pre
+bdone:  jmp !isrf bdd           ; -8: a byte has gone; was it the checksum?
+        set y, 13 [3]           ; -7..-4: yes: after the cutout, 14 preamble ones
+        set page, 1 [1]         ; -3..-2
+        jmp endb                ; -1: the end bit, then the cutout
+.page 0
+bdd:    mov x, isr              ; -7: bit 0 is set once the last byte is in
+        set y, 1                ; -6
+        and x, y                ; -5
+        jmp !x bdm [2]          ; -4..-2
+        jmp sbc                 ; -1: a start bit, then the checksum
+bdm:    jmp sbd                 ; -1: a start bit, then the next byte
+pre:    set pins, 1 [14]        ; a 1 of the preamble: 0..14
+        set x, 6                ; 15
+p1:     jmp x-- p1 [5]          ; 16..57
+        set pins, 2 [14]        ; s0..14
+        set x, 5                ; s15
+p2:     jmp x-- p2 [5]          ; s16..51
+        jmp y-- prg [4]         ; s52..56
+        jmp sbd                 ; s57: the first byte's start bit
+prg:    jmp pre                 ; s57
+sbc:    set pins, 1             ; the start bit before the checksum: 0
+        mov osr, isr            ; 1: the checksum, in the high byte
+        mov isr, null           ; 2
+        in null, 16             ; 3: a full ISR marks the checksum byte
+        set y, 7                ; 4: eight bits
+        set x, 30               ; 5
+c1:     jmp x-- c1 [2]          ; 6..98
+        jmp sb2                 ; 99
+sbd:    set pins, 1             ; the start bit before a byte: 0
+        pull                    ; 1: the byte in bits 15-8, bit 0 set if it is the last
+        mov x, osr              ; 2
+        mov y, isr              ; 3
+        xor y, x                ; 4: the checksum, in the high byte
+        mov isr, y              ; 5
+        set y, 7                ; 6: eight bits
+        set x, 22               ; 7
+d1:     jmp x-- d1 [3]          ; 8..99
+sb2:    set pins, 2 [14]        ; s0..14
+        set x, 26               ; s15
+d2:     jmp x-- d2 [2]          ; s16..96
+        jmp nxt                 ; s97
+nxt:    out x, 1                ; -2: the next bit, most significant first
+        jmp !x zero             ; -1
+one:    set pins, 1 [14]        ; 0..14
+        set x, 6                ; 15
+o1:     jmp x-- o1 [5]          ; 16..57
+        set pins, 2 [14]        ; s0..14
+        set x, 4                ; s15
+o2:     jmp x-- o2 [5]          ; s16..45
+        jmp y-- ogo [2]         ; s46..48
+        jmp bdone               ; s49: bdone at s50
+ogo:    nop [5]                 ; s49..54
+        jmp nxt                 ; s55
+zero:   set pins, 1 [14]        ; 0..14
+        set x, 13               ; 15
+z1:     jmp x-- z1 [5]          ; 16..99
+        set pins, 2 [14]        ; s0..14
+        set x, 11               ; s15
+z2:     jmp x-- z2 [5]          ; s16..87
+        jmp y-- zgo [2]         ; s88..90
+        jmp bdone               ; s91: bdone at s92
+zgo:    nop [5]                 ; s91..96
+        jmp nxt                 ; s97
+.align
+endb:   set pins, 1 [14]        ; the packet end bit: 0..14
+        set x, 6                ; 15
+e1:     jmp x-- e1 [5]          ; 16..57
+        set pins, 2 [14]        ; s0..14
+        set x, 6                ; s15
+e2:     jmp x-- e2 [5]          ; s16..57
+        set pins, 1 [15]        ; 0..15: the end bit's last edge, time 0
+        nop [12]                ; 16..28
+        set pins, 0 [15]        ; 29..44: the cutout, both rails low
+        set x, 25               ; 45
+cut:    jmp x-- cut [15]        ; 46..461
+        set page, 0 [7]         ; 462..469
+        jmp pre                 ; 470: the preamble again at 471
+|}
+;;
+
+let railcom_station_config = dcc_config
+
+let railcom_decoder =
+  {|
+bit:    wait 1 pin 0            ; a bit begins: P rises
+        set pins, 0             ; the signal to the sender ends (page 0)
+half:   wait 0 pin 0 timeout    ; P falls within 79 us: a 1; later: a 0
+        jmp one
+vec:    jmp zero                ; the timeout vector: this page's 0
+zero:   wait 0 pin 0            ; the 0's middle
+        jmp !x go               ; a 0 after ten ones: the packet's first start bit
+        set x, 10
+        jmp bit
+one:    jmp !x bit              ; the preamble: ten ones or more
+        jmp x-- bit
+go:     mov crc, null           ; the exclusive or of the bytes, from 0
+        mov isr, null
+        mov osr, null           ; the first byte to come
+        set page, 3
+        jmp bit3
+.page 0
+start:  pull                    ; the address
+        mov y, osr
+        set x, 10
+        jmp bit
+.align
+bit1:   wait 1 pin 0
+        set pins, 0
+half1:  wait 0 pin 0 timeout
+        jmp one1
+vec1:   jmp zero1
+zero1:  wait 0 pin 0
+        jmp !isrf d01
+        mov isr, isr            ; a start bit: another byte
+        jmp !osre n1            ; counted in the OSR, a quarter each
+        jmp bit1
+n1:     out null, 4
+        jmp bit1
+d01:    in null, 1
+        jmp bit1
+one1:   jmp !isrf d11           ; a data bit
+        jmp !osre drop1         ; the end bit: too few bytes?
+        mov x, crc              ; was the packet whole?
+        jmp !x good1
+        jmp drop1
+d11:    set x, 1
+        in x, 1
+        jmp bit1
+good1:  wait 1 pin 0            ; the end bit's last edge: time 0
+        set pins, 1             ; channel 1
+        set x, 10
+        set page, 0
+        jmp half
+drop1:  set x, 10
+        set page, 0
+        jmp bit
+.align
+bit2:   wait 1 pin 0
+        set pins, 0
+half2:  wait 0 pin 0 timeout
+        jmp one2
+vec2:   jmp zero2
+zero2:  wait 0 pin 0
+        jmp !isrf d02
+        mov isr, isr
+        jmp !osre n2
+        jmp bit2
+n2:     out null, 4
+        jmp bit2
+d02:    in null, 1
+        jmp bit2
+one2:   jmp !isrf d12
+        jmp !osre drop2
+        mov x, crc
+        jmp !x good2
+        jmp drop2
+d12:    set x, 1
+        in x, 1
+        jmp bit2
+good2:  wait 1 pin 0
+        set pins, 3             ; channels 1 and 2
+        set x, 10
+        set page, 0
+        jmp half
+drop2:  set x, 10
+        set page, 0
+        jmp bit
+.align
+bit3:   wait 1 pin 0
+        set pins, 0
+half3:  wait 0 pin 0 timeout
+        jmp one3
+vec3:   jmp zero3
+zero3:  wait 0 pin 0
+        jmp !isrf d03
+        mov isr, isr            ; keep the first byte, for a long address
+        jmp bit3
+d03:    in null, 1
+        jmp !isrf bit3
+        jmp byte3
+one3:   jmp !isrf d13
+        jmp drop3               ; the end bit after one or two bytes: too short
+d13:    set x, 1
+        in x, 1
+        jmp !isrf bit3
+byte3:  mov x, osr
+        jmp !x first
+        out null, 4             ; a long address: one more byte at least
+        mov x, isr              ; its two bytes
+        jmp x!=y other
+        jmp mine
+first:  mov osr, isr
+        out null, 7
+        out x, 1                ; bit 7
+        jmp !x short
+        mov osr, isr
+        out null, 6
+        out x, 1                ; bit 6
+        jmp !x drop3            ; 10xxxxxx: an accessory decoder's
+        mov osr, isr
+        out null, 3
+        out x, 3                ; bits 5-3
+        mov osr, x
+        out x, 2                ; bits 4-3
+        jmp !x long             ; 0xC0-0xC7, 0xE0-0xE7
+        out x, 1                ; bit 5
+        jmp !x long             ; 0xC8-0xDF
+        jmp drop3               ; 0xE8-0xFF: reserved, and the idle packet
+long:   set x, 1
+        mov osr, x              ; the second byte to come
+        jmp bit3
+short:  mov osr, null            ; a short address: two more bytes at least
+        mov x, isr
+        jmp !x drop3            ; the broadcast address
+        jmp x!=y other
+mine:   set page, 2
+        jmp bit2
+other:  set page, 1
+        jmp bit1
+drop3:  set x, 10
+        set page, 0
+        jmp bit
+|}
+;;
+
+let railcom_sender =
+  {|
+start:  set pins, 1             ; the line idle
+        pull                    ; channel 1's datagrams, coded
+        mov y, osr
+        pull
+        mov isr, osr
+        mov osr, null
+idle:   wait 0 pin 3
+        wait 1 pin 3            ; a packet to a locomotive has ended
+        set x, 18 [2]
+dly:    jmp x-- dly [3]
+        mov osr, y              ; channel 1: this time's datagram
+        set pins, 0 [2]         ; a start bit
+        set x, 6
+a1:     out pins, 1 [2]
+        jmp x-- a1
+        out pins, 1 [3]
+        set pins, 1 [3]         ; the stop bit
+        set pins, 0 [2]
+        set x, 6
+a2:     out pins, 1 [2]
+        jmp x-- a2
+        mov pins, osr [3]       ; the 16th bit, not emptying the OSR
+        set pins, 1             ; the stop bit
+        mov x, isr              ; the other datagram next time
+        mov isr, y
+        mov y, x
+        wait 1 pin 4 timeout    ; addressed to this decoder? if not, idle
+        set x, 5 [3]
+dly2:   jmp x-- dly2 [3]
+        mov osr, null
+        out null, 16            ; the OSR empty: autopull takes an answer if there is one
+        jmp !osre ans
+        set x, 15               ; none: an ACK
+        mov osr, x
+        set pins, 0 [2]
+        set x, 6
+k1:     out pins, 1 [2]
+        jmp x-- k1
+        out pins, 1 [3]
+        set pins, 1
+        jmp idle
+ans:    set page, 1
+        jmp w1
+.align
+w1:     set pins, 0 [2]
+        set x, 6
+b1:     out pins, 1 [2]
+        jmp x-- b1
+        out pins, 1 [3]
+        set pins, 1 [3]
+        set pins, 0 [2]
+        set x, 6
+b2:     out pins, 1 [2]
+        jmp x-- b2
+        out pins, 1 [3]         ; the 16th bit: the OSR refills
+        set pins, 1 [2]
+        jmp !osre w2
+        jmp done
+w2:     set pins, 0 [2]
+        set x, 6
+b3:     out pins, 1 [2]
+        jmp x-- b3
+        out pins, 1 [3]
+        set pins, 1 [3]
+        set pins, 0 [2]
+        set x, 6
+b4:     out pins, 1 [2]
+        jmp x-- b4
+        out pins, 1 [3]
+        set pins, 1 [2]
+        jmp !osre w3
+        jmp done
+w3:     set pins, 0 [2]
+        set x, 6
+b5:     out pins, 1 [2]
+        jmp x-- b5
+        out pins, 1 [3]
+        set pins, 1 [3]
+        set pins, 0 [2]
+        set x, 6
+b6:     out pins, 1 [2]
+        jmp x-- b6
+        mov pins, osr [3]       ; the last bit, not emptying the OSR
+        set pins, 1
+done:   set page, 0
+        jmp idle
+|}
+;;
+
+let railcom_detector =
+  {|
+hunt:   wait 1 pin 0
+        wait 0 pin 0            ; P falls: the middle of a bit, or the cutout
+        mov x, pins
+        set y, 2
+        and x, y
+        jmp !x cut              ; N low too: the cutout
+        jmp hunt
+cut:    set x, 8                ; channel 1: 9 tries of 10 us
+        set y, 1                ; two bytes
+        set page, 1
+        jmp poll
+.align
+poll:   wait 0 pin 2 timeout    ; a start bit
+        mov osr, null [15]      ; d+1..16: eight bits to count
+        nop [6]                 ; d+17..23
+bit:    in pins, 1 [13]         ; d+24: the middle of each bit
+        out null, 2
+        jmp !osre bit
+        wait 1 pin 2            ; the stop bit
+        jmp y-- poll
+        jmp next
+vec:    jmp x-- poll            ; the timeout vector: the channel's time goes on
+over:   in null, 8              ; its time is over: the bytes not sent are 0
+        jmp y-- over
+next:   set x, 31               ; channel 2: 32 tries
+        set y, 5                ; six bytes
+        set page, 2
+        jmp poll2
+.align
+poll2:  wait 0 pin 2 timeout
+        mov osr, null [15]
+        nop [6]
+bit2:   in pins, 1 [13]
+        out null, 2
+        jmp !osre bit2
+        wait 1 pin 2
+        jmp y-- poll2
+        jmp next2
+vec2:   jmp x-- poll2
+over2:  in null, 8
+        jmp y-- over2
+next2:  set page, 0
+        jmp hunt
+|}
+;;
+
+let railcom_decoder_vector = Asm.label railcom_decoder "vec"
+let railcom_decoder_start = Asm.label railcom_decoder "start"
+let railcom_sender_idle = Asm.label railcom_sender "idle"
+let railcom_detector_vector = Asm.label railcom_detector "vec"
+
+let railcom_decoder_config ~clkdiv =
+  { Isa.Thread_config.default with
+    start = railcom_decoder_start
+  ; set_base = 3
+  ; set_count = 2
+  ; threshold = 8
+  ; in_msb_first = true
+  ; crc_poly = 0x80
+  ; crc_init = 0
+  ; crc_in = true
+  ; timeout = 77
+  ; timeout_vector = railcom_decoder_vector
+  ; clkdiv
+  }
+;;
+
+let railcom_sender_config ~clkdiv =
+  { Isa.Thread_config.default with
+    out_base = 2
+  ; out_count = 1
+  ; set_base = 2
+  ; set_count = 1
+  ; threshold = 16
+  ; autopull = true
+  ; timeout = 0
+  ; timeout_vector = railcom_sender_idle
+  ; clkdiv
+  }
+;;
+
+let railcom_detector_config ~clkdiv =
+  { Isa.Thread_config.default with
+    in_base = 2
+  ; threshold = 16
+  ; autopush = true
+  ; timeout = 38
+  ; timeout_vector = railcom_detector_vector
+  ; clkdiv
+  }
+;;
+
+(* RCN-217 table 2: the 4-of-8 code of each 6-bit value, and the ACK and
+   NAK codes. *)
+let railcom_code =
+  [| 0xAC; 0xAA; 0xA9; 0xA5; 0xA3; 0xA6; 0x9C; 0x9A; 0x99; 0x95; 0x93; 0x96; 0x8E; 0x8D; 0x8B; 0xB1
+   ; 0xB2; 0xB4; 0xB8; 0x74; 0x72; 0x6C; 0x6A; 0x69; 0x65; 0x63; 0x66; 0x5C; 0x5A; 0x59; 0x55; 0x53
+   ; 0x56; 0x4E; 0x4D; 0x4B; 0x47; 0x71; 0xE8; 0xE4; 0xE2; 0xD1; 0xC9; 0xC5; 0xD8; 0xD4; 0xD2; 0xCA
+   ; 0xC6; 0xCC; 0x78; 0x17; 0x1B; 0x1D; 0x1E; 0x2E; 0x36; 0x3A; 0x27; 0x2B; 0x2D; 0x35; 0x39; 0x33
+  |]
+;;
+
+let railcom_ack = 0x0F
+let railcom_nak = 0x3C
+
+(* A 12-bit datagram, coded: the identifier and 8 bits of data. *)
+let railcom_datagram12 ~id data =
+  assert (id >= 0 && id < 16 && data >= 0 && data < 256);
+  [ railcom_code.((id lsl 2) lor (data lsr 6)); railcom_code.(data land 0x3F) ]
+;;
+
+(* Coded bytes two to a word, the first in the low byte. *)
+let railcom_pack bytes =
+  let rec go = function
+    | [] -> []
+    | [ a ] -> [ a ]
+    | a :: b :: rest -> (a lor (b lsl 8)) :: go rest
+  in
+  go bytes
+;;
+
+(* The sender's first two words: channel 1's datagrams for [address]
+   (RCN-217 table 11), app:adr_high (ID 1) and app:adr_low (ID 2). *)
+let railcom_sender_words address =
+  assert (address >= 1 && address <= 10239);
+  let high, low = if address < 128 then 0, address else 0x80 lor (address lsr 8), address land 0xFF in
+  railcom_pack (railcom_datagram12 ~id:1 high @ railcom_datagram12 ~id:2 low)
+;;
+
+(* An answer in channel 2: up to six coded bytes, filled up with ACKs. *)
+let railcom_answer_words bytes =
+  assert (List.length bytes <= 6);
+  railcom_pack (bytes @ List.init (6 - List.length bytes) ~f:(fun _ -> railcom_ack))
+;;
+
+(* The decoder's address word: the address as it is in a packet, one
+   byte for 1 to 127, two for 128 to 10239. *)
+let railcom_decoder_word address =
+  assert (address >= 1 && address <= 10239);
+  if address < 128 then address else ((0xC0 lor (address lsr 8)) lsl 8) lor (address land 0xFF)
+;;
+
+(* Kaseikyo infrared transmitter (the Japanese 48-bit format of Panasonic,
+   Denon, JVC and others, also called the AEHA format), the carrier
+   included, so the pin drives an IR LED. The program makes the whole
+   frame from the fields: the leader, every bit, the parity nibble, the
+   check byte, the stop bit and the silence after it.
+
+   The format, as DecodeIR gives it for Panasonic,
+   {37k,432}<1,-1|1,-3>(8,-4,2:8,32:8,D:8,S:8,F:8,(D^S^F):8,1,-173)+, with
+   any maker code in place of 2 and 32 and the low nibble of the third
+   byte the parity nibble of DecodeIR's Kaseikyo entry. A unit is 432 us,
+   16 periods of the 37 kHz carrier (36.7 kHz in other descriptions). The
+   leader is 8 units lit and 4 dark; then 48 bits, least significant first, each a unit lit
+   and a unit dark for a 0 or three for a 1; then a unit lit (the stop
+   bit) and 173 units dark. The 48 bits are six bytes: the maker code (16
+   bits: 0x2002 is Panasonic's, sent as 0x02 then 0x20); the parity
+   nibble X, the exclusive-or of the maker code's four nibbles; the device
+   D (4 bits); the subdevice S and the function F (8 bits each); and the
+   check byte C, the exclusive-or of the three bytes before it (X and D
+   together, S, and F). A remote held down sends the frame again, each
+   173 units after the last one's stop bit.
+
+   Timing: a tick is half a carrier period, a unit 32 ticks, and every
+   burst and silence is a whole number of units: the frame is exact in
+   carrier periods. A burst alternates the LED every tick, starting lit.
+   The work between words (the next word, X, C) is done in the dark unit
+   at the end of a word's last bit, every path through it the same
+   length, and X during the leader's dark.
+
+   The chip works out X and C: X during the leader, from the maker code,
+   with [xor] on the code shifted down 8 and then 4 through the ISR, which
+   keeps it until the second word; C from the second word (X and D, S)
+   folded to a byte the same way and kept in the ISR's high byte, then
+   with F. Which word is being sent is the page: the maker code's bits in
+   page 0, the rest in page 1, the loops the same but for what they do at
+   the end of a word.
+
+   Pins: P0 = the LED, push-pull, high = lit (side-set). Config:
+   [kaseikyo_tx_config]: sideset_base 0, sideset_count 1; threshold 16;
+   shifts least significant bit first; CLKDIV makes a tick half a carrier
+   period: 135 for 37.04 kHz at 10 MHz (a unit then exactly 432 us), 27 at
+   2 MHz, 541 at 40 MHz (36.97 kHz).
+
+   Host protocol, three TX words a frame ([kaseikyo_tx_words]):
+     word 0 : the maker code, 16 bits
+     word 1 : the device in bits 7:4 and the subdevice in bits 15:8,
+              bits 3:0 zero (the chip puts X there)
+     word 2 : the function in bits 7:0, bits 15:8 zero (the chip puts C
+              there)
+   Word 0 is taken as the leader starts, word 1 and 2 at the end of the
+   word before, so all three should be in the FIFO before the frame
+   begins. *)
+let kaseikyo_tx =
+  {|
+        .side_set 1
+start:  pull                side 0        ; word 0: the maker code
+        set x, 31           side 0
+hm:     nop                 side 1        ; the leader: 8 units lit, 32 x 8 ticks
+        nop                 side 0
+        nop                 side 1
+        nop                 side 0
+        nop                 side 1
+        nop                 side 0
+        nop                 side 1
+        jmp x-- hm          side 0
+        mov x, osr          side 0        ; then 4 units dark, 128 ticks: t1
+        mov isr, x          side 0        ; t2: X, the exclusive-or of the
+        in null, 8          side 0        ; t3   maker code's nibbles: the
+        mov y, isr          side 0        ; t4   code shifted down 8
+        xor x, y            side 0        ; t5   (in the ISR), then 4
+        mov isr, x          side 0        ; t6
+        in null, 4          side 0        ; t7
+        mov y, isr          side 0        ; t8
+        xor x, y            side 0        ; t9
+        set y, 15           side 0        ; t10
+        and x, y            side 0        ; t11
+        mov isr, x          side 0        ; t12: X, kept in the ISR
+        set y, 27           side 0        ; t13
+hs:     jmp y-- hs          side 0 [3]    ; t14..t125
+        jmp b0              side 0 [2]    ; t126..t128
+b0:     out x, 1            side 1        ; a bit: a unit lit, t1
+        set y, 13           side 0        ; t2
+bm0:    nop                 side 1        ; t3..t30
+        jmp y-- bm0         side 0
+        nop                 side 1        ; t31
+        jmp !x z0           side 0        ; t32
+        set y, 30           side 0        ; a 1: two units more dark, s1
+o0:     jmp y-- o0          side 0 [1]    ; s2..s63
+        nop                 side 0        ; s64
+z0:     jmp !osre n0        side 0        ; the last unit dark: t1; bits left?
+        pull                side 0        ; t2: word 1, device and subdevice
+        mov y, osr          side 0        ; t3
+        mov x, isr          side 0        ; t4: X
+        or x, y             side 0        ; t5: bytes 2 and 3
+        mov osr, x          side 0        ; t6
+        mov isr, x          side 0        ; t7: the two folded into one
+        in null, 8          side 0        ; t8
+        mov y, isr          side 0        ; t9
+        xor y, x            side 0        ; t10: byte 2 ^ byte 3 in bits 7:0
+        mov isr, null       side 0        ; t11
+        in y, 8             side 0 [7]    ; t12..t19: kept in bits 15:8
+        set page, 1         side 0 [7]    ; t20..t27
+        jmp b1              side 0 [4]    ; t28..t32
+.page 0
+n0:     set y, 28           side 0        ; t2
+l0:     jmp y-- l0          side 0        ; t3..t31
+        jmp b0              side 0        ; t32
+
+.align
+b1:     out x, 1            side 1        ; page 1: the same bit, t1
+        set y, 13           side 0
+bm1:    nop                 side 1
+        jmp y-- bm1         side 0
+        nop                 side 1
+        jmp !x z1           side 0
+        set y, 30           side 0
+o1:     jmp y-- o1          side 0 [1]
+        nop                 side 0
+z1:     jmp !osre n1        side 0        ; t1
+        pull                side 0        ; t2: word 2, the function
+        mov y, osr          side 0        ; t3: F
+        mov x, isr          side 0        ; t4: (byte 2 ^ byte 3) << 8
+        mov isr, null       side 0        ; t5
+        in y, 8             side 0        ; t6
+        mov y, isr          side 0        ; t7: F << 8
+        xor x, y            side 0        ; t8: C, in bits 15:8
+        mov y, osr          side 0        ; t9
+        or x, y             side 0        ; t10: F, then C
+        mov osr, x          side 0 [7]    ; t11..t18
+        nop                 side 0 [5]    ; t19..t24
+        jmp b2              side 0 [7]    ; t25..t32
+n1:     set y, 28           side 0        ; t2
+l1:     jmp y-- l1          side 0        ; t3..t31
+        jmp b1              side 0        ; t32
+b2:     out x, 1            side 1        ; the last word's bits, t1
+        set y, 13           side 0
+bm2:    nop                 side 1
+        jmp y-- bm2         side 0
+        nop                 side 1
+        jmp !x z2           side 0
+        set y, 30           side 0
+o2:     jmp y-- o2          side 0 [1]
+        nop                 side 0
+z2:     set y, 29           side 0        ; t1
+l2:     jmp y-- l2          side 0        ; t2..t31
+        jmp !osre b2        side 0        ; t32: bits left?
+        set y, 13           side 1        ; the stop bit, a unit lit: t1
+        nop                 side 0        ; t2
+sm:     nop                 side 1        ; t3..t30
+        jmp y-- sm          side 0
+        nop                 side 1        ; t31
+        set y, 30           side 0        ; t32
+lo:     set x, 21           side 0        ; then 173 units dark, 5536 ticks to
+li:     jmp x-- li          side 0 [7]    ;   the next leader: 31 x 178 here,
+        jmp y-- lo          side 0        ;   8 + 8 below, and 2 at start
+        set page, 0         side 0 [7]
+        jmp start           side 0 [7]
+|}
+;;
+
+let kaseikyo_tx_config ~clkdiv =
+  { Isa.Thread_config.default with sideset_base = 0; sideset_count = 1; threshold = 16; clkdiv }
+;;
+
+(* A frame's TX words: the maker code (16 bits), the device (4 bits), the
+   subdevice and the function (8 bits each). The parity nibble and the
+   check byte are the chip's. *)
+let kaseikyo_tx_words ~maker ~device ~subdevice ~function_ =
+  assert (maker >= 0 && maker < 0x10000 && device >= 0 && device < 16);
+  assert (subdevice >= 0 && subdevice < 256 && function_ >= 0 && function_ < 256);
+  [ maker; (device lsl 4) lor (subdevice lsl 8); function_ ]
+;;
+
+(* Denon and Sharp infrared transmitter (one format, the two makers'
+   remotes differing in two bits), the carrier included, so the pin drives
+   an IR LED. The program makes both frames of a key press from one word:
+   every bit, the stop bits, the second frame with the command and extra
+   bits inverted, and the silences.
+
+   The format, as DecodeIR gives it: Denon
+   {38k,264}<1,-3|1,-7>(D:5,F:8,0:2,1,-165,D:5,~F:8,3:2,1,-165)+ and Sharp
+   the same with 1:2 and 2:2 for the extra bits. A unit is 264 us, 10
+   periods of the 38 kHz carrier. A frame is 15 bits, least significant
+   first, each a unit lit and three dark for a 0 or seven for a 1: the
+   address (5 bits), the command (8) and two extra bits (Denon 0, Sharp 1,
+   with the expansion bit first: the second, Sharp's check bit, is 0 in
+   the first frame and 1 in the second); then a unit lit (the stop bit)
+   and 165 units (43.6 ms) dark. Then the same again with the command and
+   the extra bits inverted, the address as it was. A frame takes 16 to
+   32 ms by its bits, so the second starts 60 to 75 ms after the first.
+   Either frame alone carries the key; a receiver checks one against the
+   other. A remote held down sends both again.
+
+   Timing: a tick is half a carrier period, a unit 20 ticks, and every
+   burst and silence is a whole number of units, exact in carrier periods.
+   The second frame is made on the chip: the word with bits 15:5
+   exclusive-ored (0xFFE0, from [not] of 31), kept in the ISR while the
+   first is sent; bit 15 is never sent. Which frame has ended is the
+   ISR's count: 0 after [mov isr] as a press starts, 16 after [in null,
+   16] as the second frame starts.
+
+   Pins: P0 = the LED, push-pull, high = lit (side-set). Config:
+   [denon_tx_config]: sideset_base 0, sideset_count 1; threshold 15 (a
+   frame's bits); shifts least significant bit first; CLKDIV makes a tick
+   half a carrier period: 132 for 37.88 kHz at 10 MHz (a unit then exactly
+   264 us), 33 at 2.5 MHz, 526 at 40 MHz (38.02 kHz).
+
+   Host protocol, one TX word a key press ([denon_tx_words]): the address
+   in bits 4:0, the command in bits 12:5, the extra bits in 14:13 (0 for
+   Denon, 1 for Sharp). It is taken as the first frame starts. *)
+let denon_tx =
+  {|
+        .side_set 1
+next:   pull                side 0        ; a key press: address, command, extra bits
+        mov x, osr          side 0
+        set y, 31           side 0
+        not y               side 0        ; 0xFFE0
+        xor x, y            side 0        ; the second frame: command and extra bits inverted
+        mov isr, x          side 0        ; kept; the ISR's count 0: the first frame
+bit:    out x, 1            side 1        ; a bit: a unit lit, t1
+        set y, 7            side 0        ; t2
+bm:     nop                 side 1        ; t3..t18
+        jmp y-- bm          side 0
+        nop                 side 1        ; t19
+        jmp !x zero         side 0        ; t20
+        set y, 18           side 0 [3]    ; a 1: four units more dark, s1..s4
+one:    jmp y-- one         side 0 [3]    ; s5..s80
+zero:   set y, 27           side 0 [1]    ; three units dark: t1, t2
+zl:     jmp y-- zl          side 0 [1]    ; t3..t58
+        nop                 side 0        ; t59
+        jmp !osre bit       side 0        ; t60: bits left?
+        set y, 7            side 1        ; the stop bit, a unit lit: t1
+        nop                 side 0        ; t2
+sm:     nop                 side 1        ; t3..t18
+        jmp y-- sm          side 0
+        nop                 side 1        ; t19
+        set y, 18           side 0        ; t20
+lo:     set x, 20           side 0 [3]    ; then 165 units dark, 3300 ticks to
+li:     jmp x-- li          side 0 [7]    ;   the next frame's first bit:
+        jmp y-- lo          side 0        ;   19 x 173 here, and 13 below
+        jmp !isrf again     side 0 [5]    ; the first frame?
+        jmp next            side 0        ; no: the next key press
+again:  mov osr, isr        side 0        ; yes: the second frame
+        in null, 16         side 0 [4]    ; the ISR full: the second frame
+        jmp bit             side 0
+|}
+;;
+
+let denon_tx_config ~clkdiv =
+  { Isa.Thread_config.default with sideset_base = 0; sideset_count = 1; threshold = 15; clkdiv }
+;;
+
+(* A key press's TX word: the address (5 bits), the command (8 bits) and
+   the extra bits (2 bits: 0 for Denon, 1 for Sharp). The second frame is
+   the chip's. *)
+let denon_tx_words ~address ~command ~extra =
+  assert (address >= 0 && address < 32 && command >= 0 && command < 256 && extra >= 0 && extra < 4);
+  [ address lor (command lsl 5) lor (extra lsl 13) ]
+;;
+
+(* LEGO Power Functions IR, the speed remote's protocol (LEGO's document
+   "LEGO Power Functions RC", version 1.20): the chip as the remote. A
+   message is a start bit, 16 bits most significant first and a stop bit,
+   each a mark of 6 cycles of a 38 kHz carrier and a pause after it: 10
+   cycles for a 0, 21 for a 1, 39 for the start and stop bits, so a 0 is 16
+   cycles from mark to mark (421 us), a 1 27 (711 us), the start and stop
+   bits 45 (1184 us). The 16 bits are four nibbles: the toggle bit, the
+   escape bit and the channel (0 to 3 for channels 1 to 4); the address
+   bit and the mode; the data; and the LRC, 0xF xor the first three
+   nibbles. In Combo PWM mode (escape 1) the first bit is the address bit
+   and nibbles 2 and 3 are outputs B and A; the LRC is the same.
+
+   A key press sends the message five times, at times that depend on the
+   channel Ch (1 to 4), in units of tm = 16 ms, the longest a message can
+   be: (4 - Ch) tm after the key, then 5 tm start to start, 5 tm again,
+   then (6 + 2 Ch) tm and (6 + 2 Ch) tm. The firmware makes all of it from
+   the host's 12 bits: the LRC, the five messages, every mark and pause,
+   and the waits between, with the channel read from the message itself.
+   The toggle bit is the host's to flip for each new command.
+
+   The carrier: a tick is half a period of 38 kHz, the LED lit for one tick
+   and dark for the next, so every mark is 6 whole periods and every time
+   is a whole number of periods (tm is 608 of them). CLKDIV 526 at 40 MHz
+   (38.02 kHz, 0.05% fast), 132 at 10 MHz (37.88 kHz), 13 at 1 MHz.
+
+   Timing. Each bit is a block that starts with its mark and ends, in its
+   last four ticks, with fetching the next bit and jumping to its block;
+   the one for a 0 is entered a tick early (the conditional jump), through
+   a dark tick of its own. After the stop bit's mark the dark time to the
+   next message is the period less the message, and the message is longer
+   by 11 periods for every 1 in it: so the firmware reads the 16 bits again
+   and waits 11 periods more for every 0, then a fixed time, then whole
+   units of tm. A unit is one [wait] on the LED, which is dark, so it
+   always times out: [lego_pf_config]'s timeout makes it 1215 ticks, and
+   the timeout vector ([tv]) counts the units in X and takes the next
+   message's first tick. The ISR counts the messages: it starts with 11 of
+   16 bits shifted in and a 1 in bit 13, gains a bit a message, holds the 1
+   after the first two (5 tm to the next) but not the third and fourth
+   ((6 + 2 Ch) tm), and is full after the fifth. The long wait is made in
+   two runs, 7 units and then 2 CC (the channel bits doubled, put in the
+   OSR's last three bits), because there is no adder. Page 1 holds the
+   time after the stop bit.
+
+   Pins: P0 = the LED, push-pull, high = lit (side-set). Config:
+   [lego_pf_config]: sideset_base 0, sideset_count 1; threshold 16; out and
+   in most significant bit first; timeout 1214 and timeout_vector [tv];
+   CLKDIV makes a tick half a period of 38 kHz.
+
+   Host protocol: one TX word a key press ([lego_pf_words]): nibbles 1 to
+   3 in bits 15:4, bits 3:0 zero. The first message starts (4 - Ch) tm and
+   21 ticks after the word is taken; the next word is taken 1197 ticks
+   (15.75 ms) after the fifth message starts. *)
+let lego_pf =
+  {|
+        .side_set 1
+start:  pull                side 0      ; nibbles 1 to 3 in bits 15:4
+        mov isr, osr        side 0
+        set y, 15           side 0
+        out x, 4            side 0
+        xor y, x            side 0
+        out x, 4            side 0
+        xor y, x            side 0
+        out x, 4            side 0
+        xor y, x            side 0      ; Y: the LRC, 0xF xor the nibbles
+        mov x, isr          side 0
+        or y, x             side 0      ; Y: the message
+        set x, 4            side 0      ; the ISR counts the messages:
+        mov isr, x          side 0      ;   11 bits in, a 1 in bit 13
+        in null, 11         side 0
+        not x, y            side 0
+        mov osr, x          side 0
+        out null, 2         side 0
+        out x, 2            side 0      ; X: 3 - CC = 4 - Ch units before
+        out null, 12        side 0      ; the first message; OSR empty
+tv:     jmp x-- wt          side 0      ; the timeout vector: units left?
+        jmp !osre more      side 0      ; the long wait's second run
+send:   mov osr, y          side 1      ; the start bit: t0
+        set x, 4            side 0      ; t1
+sm:     nop                 side 1      ; t2..t11: a mark of 6 periods
+        jmp x-- sm          side 0
+        set x, 17           side 0 [1]  ; t12, t13
+sp:     jmp x-- sp          side 0 [3]  ; t14..t85
+        jmp nx              side 0      ; t86
+one:    set x, 4            side 1      ; a 1: t0
+o1:     nop                 side 0      ; t1..t10
+        jmp x-- o1          side 1
+        set x, 8            side 0 [2]  ; t11..t13
+o2:     jmp x-- o2          side 0 [3]  ; t14..t49
+        jmp !osre nx        side 0      ; t50: bits left?
+        jmp sp1             side 0      ; t51
+nx:     out x, 1            side 0      ; the next bit: t-3
+        jmp !x zp           side 0      ; t-2
+        jmp one             side 0      ; t-1
+zp:     nop                 side 0      ; t-1
+zero:   set x, 4            side 1      ; a 0: t0
+z1:     nop                 side 0      ; t1..t10
+        jmp x-- z1          side 1
+        set x, 4            side 0 [1]  ; t11, t12
+z2:     jmp x-- z2          side 0 [2]  ; t13..t27
+        jmp !osre nx        side 0      ; t28: bits left?
+        jmp sp1             side 0      ; t29
+sp1:    nop                 side 0 [1]  ; t-2, t-1
+stop:   set x, 4            side 1      ; the stop bit: t0
+s1:     nop                 side 0      ; t1..t10
+        jmp x-- s1          side 1
+        set page, 1         side 0      ; t11
+        jmp gap             side 0      ; t12
+.page 0
+more:   out x, 3            side 0      ; 2 CC units more
+        jmp tv              side 0
+wt:     wait 1 pin 0 timeout side 0     ; a unit: the LED is dark
+.align
+gap:    mov osr, y          side 0      ; t13: the message again
+zc:     out x, 1            side 0 [7]  ; 14 ticks a 1,
+        jmp !x zz           side 0
+        jmp !osre zc        side 0 [4]
+        jmp zend            side 0
+zz:     set x, 6            side 0      ; 36 a 0
+zl:     jmp x-- zl          side 0 [2]
+        jmp !osre zc        side 0 [4]
+        nop                 side 0
+zend:   in null, 1          side 0      ; one more message sent
+        jmp !isrf go        side 0
+        set page, 0         side 0      ; five: the next key
+        jmp start           side 0
+.page 1
+go:     mov x, isr          side 0
+        jmp !x long         side 0
+        set x, 4            side 0 [7]  ; after the first two: 4 units
+        set page, 0         side 0 [7]
+        jmp tv              side 0
+.page 1
+long:   set x, 3            side 0      ; after the third and fourth:
+        mov osr, x          side 0      ;   7 + 2 CC units
+        out null, 12        side 0
+        mov x, osr          side 0      ; 0x3000
+        and x, y            side 0      ; the channel bits
+        mov osr, x          side 0
+        out x, 5            side 0      ; 2 CC
+        mov osr, x          side 0
+        out null, 13        side 0      ; ...in the OSR's last 3 bits
+        set x, 7            side 0 [1]  ; 7 units first
+        set page, 0         side 0
+        jmp tv              side 0
+|}
+;;
+
+let lego_pf_tv = Asm.label lego_pf "tv"
+
+let lego_pf_config ~clkdiv =
+  { Isa.Thread_config.default with
+    sideset_base = 0
+  ; sideset_count = 1
+  ; threshold = 16
+  ; out_msb_first = true
+  ; in_msb_first = true
+  ; timeout = 1214
+  ; timeout_vector = lego_pf_tv
+  ; clkdiv
+  }
+;;
+
+(* The TX word for a key press: nibble 1 (toggle, escape, the channel 0 to
+   3), nibble 2 (address bit and mode) and nibble 3 (data). *)
+let lego_pf_words ~toggle ~escape ~channel ~nibble2 ~nibble3 =
+  assert (channel >= 0 && channel < 4 && nibble2 >= 0 && nibble2 < 16 && nibble3 >= 0 && nibble3 < 16);
+  [ (Bool.to_int toggle lsl 15)
+    lor (Bool.to_int escape lsl 14)
+    lor (channel lsl 12)
+    lor (nibble2 lsl 8)
+    lor (nibble3 lsl 4)
+  ]
+;;
+
+(* RC-MM, Philips' infrared protocol for multimedia remotes, keyboards and
+   mice, as SB-Projects and others describe it in public (Philips' own
+   specification was not available): the chip as the remote. A 36 kHz
+   carrier, lit a quarter of each period (the duty cycle described is 1:3
+   or 1:4). A frame is a header, a mark of 15 periods (416.7 us) and a
+   space of 10; then the bits two at a time, most significant first, each
+   pair a mark of 6 periods (166.7 us) and a space of 10, 16, 22 or 28
+   periods (277.8, 444.4, 611.1, 777.8 us) for 00, 01, 10 and 11; then a
+   last mark of 6 periods, which ends the last pair's space. A frame is 12
+   bits (a mode, an address and 8 bits of data), 24 (the extended modes,
+   a customer's OEM codes among them) or 32. Frames should repeat no more
+   often than 36 a second, 27.778 ms (1000 periods) apart, which leaves
+   room for other remotes; that is this program's period.
+
+   The firmware makes the carrier, every mark and space, and the period:
+   frames of the same length start exactly 1000 periods apart. A frame of n
+   pairs lasts 31 + 34 n - 6 S periods, where S is the sum over its pairs
+   of 3 less the pair, so the time the frame owes the period is made in
+   three parts: 34 periods for each of the 16 - n pairs the frame leaves
+   out of 16, before it; 6 periods for each unit of S, counted as the
+   pairs go; and a fixed time. Y counts S down from 0xFFFF, a [jmp y--] in
+   each pair's space for each unit. The ISR counts the pairs: the 34-period
+   turns before the frame each shift a bit into it, so it fills after the
+   frame's last pair. Each 34-period turn is one [wait] on the LED, which
+   is dark, so it always times out ([rc_mm_config]'s timeout, 131 ticks),
+   to the loop's head ([fill], the timeout vector). Page 1 holds the last
+   mark and the time after it.
+
+   A tick is a quarter of a period: the LED is lit for one tick and dark
+   for three. Each pair is a block that starts with its mark; the block
+   for the next pair is chosen in the last ticks of the space before it,
+   and blocks the choice reaches sooner start with a longer dark wait, so
+   every mark starts on time. CLKDIV 278 at 40 MHz (35.97 kHz, 0.08% slow),
+   69 at 10 MHz (36.23 kHz).
+
+   Pins: P0 = the LED, push-pull, high = lit (side-set). Config:
+   [rc_mm_config]: sideset_base 0, sideset_count 1; threshold 16; out most
+   significant bit first; timeout 131 and timeout_vector [fill]; CLKDIV
+   makes a tick a quarter of a period of 36 kHz.
+
+   Host protocol, a frame at a time ([rc_mm_words]):
+     TX word 0 : the number of bits: 12, 24 or 32
+     TX word 1 : the frame's first 16 bits, the first in bit 15 (a 12-bit
+                 frame in bits 15:4)
+     TX word 2 : (24 and 32 bits) the rest, from bit 15 down
+   Word 1 is taken in the header's space and word 2 after the 8th pair, so
+   a frame's words should be in the FIFO together. *)
+let rc_mm =
+  {|
+        .side_set 1
+start:  pull                side 0      ; the number of bits
+        out null, 10        side 0
+        out y, 6            side 0
+        jmp y-- y1          side 0      ; Y: bits - 1
+y1:     set x, 31           side 0      ; X: 31, 29, ... down to Y,
+        mov isr, null       side 0      ;   16 - bits / 2 turns
+fill:   jmp x!=y skip       side 0      ; the timeout vector
+        jmp frame           side 0
+skip:   in null, 1          side 0      ; a pair the frame leaves out:
+        jmp x-- s1          side 0      ;   34 periods
+s1:     jmp x-- s2          side 0
+s2:     wait 1 pin 0 timeout side 0     ; the LED is dark: to fill
+frame:  mov y, null         side 0      ; Y: S counted down from 0xFFFF
+        not y               side 0
+        set x, 14           side 0
+hm:     nop                 side 1      ; the header: 15 periods lit, t0..t59
+        jmp x-- hm          side 0 [2]
+        set x, 6            side 0 [1]  ; and 10 dark: t60, t61
+hs:     jmp x-- hs          side 0 [3]  ; t62..t89
+        jmp next            side 0      ; t90
+tail:   in null, 1          side 0      ; a pair sent: e+1
+        jmp !isrf next      side 0      ; e+2: was it the last?
+        set page, 1         side 0      ; e+3
+        jmp post            side 0      ; e+4
+.page 0
+next:   jmp !osre have      side 0      ; g-3
+        pull                side 0      ; g-2: the next 16 bits
+got:    out x, 2            side 0      ; g-1: the next pair
+        jmp !x p0           side 0      ; g
+        jmp x-- d1          side 0      ; g+1
+d1:     jmp !x p1           side 0      ; g+2
+        jmp x-- d2          side 0      ; g+3
+d2:     jmp !x p2           side 0      ; g+4
+        set x, 5            side 0      ; g+5
+m3:     nop                 side 1      ; 11: 6 periods lit, t0..t23
+        jmp x-- m3          side 0 [2]
+        set x, 11           side 0 [3]  ; 28 dark: t24..t27
+l3:     jmp x-- l3          side 0 [7]  ; t28..t123
+        jmp tail            side 0      ; t124 = e
+have:   jmp got             side 0      ; g-2
+p2:     set x, 5            side 0      ; 10: g+5
+m2:     nop                 side 1
+        jmp x-- m2          side 0 [2]
+        jmp y-- k2          side 0      ; one unit of S
+k2:     set x, 8            side 0 [2]
+l2:     jmp x-- l2          side 0 [7]
+        jmp tail            side 0
+p1:     set x, 5            side 0 [2]  ; 01: g+3..g+5
+m1:     nop                 side 1
+        jmp x-- m1          side 0 [2]
+        jmp y-- k1          side 0      ; two units
+k1:     jmp y-- j1          side 0
+j1:     set x, 11           side 0 [1]
+l1:     jmp x-- l1          side 0 [3]
+        jmp tail            side 0
+p0:     set x, 5            side 0 [4]  ; 00: g+1..g+5
+m0:     nop                 side 1
+        jmp x-- m0          side 0 [2]
+        jmp y-- k0          side 0      ; three units
+k0:     jmp y-- j0          side 0
+j0:     jmp y-- i0          side 0
+i0:     set x, 7            side 0
+l0:     jmp x-- l0          side 0 [2]
+        jmp tail            side 0
+.align
+post:   set x, 5            side 0 [6]  ; the last mark: e+5..e+11
+lm:     nop                 side 1      ; 6 periods lit
+        jmp x-- lm          side 0 [2]
+        not x, y            side 0      ; X: S
+lb:     jmp x-- lbb         side 0      ; 6 periods for each unit of S
+        set y, 12           side 0 [7]  ; then the fixed time
+fx:     set x, 30           side 0
+fl:     jmp x-- fl          side 0 [3]
+        jmp y-- fx          side 0 [3]
+        set page, 0         side 0
+        jmp start           side 0
+.page 1
+lbb:    nop                 side 0 [7]
+        nop                 side 0 [7]
+        nop                 side 0 [5]
+        jmp lb              side 0
+|}
+;;
+
+let rc_mm_fill = Asm.label rc_mm "fill"
+
+let rc_mm_config ~clkdiv =
+  { Isa.Thread_config.default with
+    sideset_base = 0
+  ; sideset_count = 1
+  ; threshold = 16
+  ; out_msb_first = true
+  ; timeout = 131
+  ; timeout_vector = rc_mm_fill
+  ; clkdiv
+  }
+;;
+
+(* A frame's TX words: [bits] is 12, 24 or 32, [value] the frame's bits. *)
+let rc_mm_words ~bits value =
+  assert ((bits = 12 || bits = 24 || bits = 32) && value >= 0 && value < 1 lsl bits);
+  let v = value lsl (32 - bits) in
+  bits :: (v lsr 16) :: (if bits > 16 then [ v land 0xFFFF ] else [])
+;;
+
+(* FDX-B (ISO 11784 and ISO 11785), the animal identification transponder
+   of a pet's microchip or a cow's ear tag: the tag's answer to a reader's
+   134.2 kHz field, and a reader of it, on three threads. A tag sends its
+   telegram over and over, back to back, while it is in the field: 128
+   bits at 134.2 kHz / 32, 4194 bit/s (a bit of 238.45 us), in
+   differential bi-phase: the line changes at the start of every bit, and
+   in the middle of a 0 as well. The telegram is a header of ten 0s and a
+   1, then thirteen blocks of 8 bits, least significant first, each
+   followed by a control bit of 1: the 64-bit identification code in
+   eight blocks, a CRC of it in two, and 24 bits of trailer (more data if
+   the code says so, otherwise 0) in three. The code, in the order sent:
+   the national identification code (38 bits), the country (10 bits, an
+   ISO 3166 number, or 900 to 998 for a manufacturer's code), the data
+   block flag (1: the trailer carries data), 14 reserved bits, and the
+   animal application flag. The CRC is ISO 11785's CRC-CCITT of the 64
+   bits: polynomial x^16 + x^12 + x^5 + 1 from 0, the bits taken in the
+   order sent, sent least significant bit first (the CRC some call
+   Kermit).
+
+   The tag (thread 2, from [tag]) makes all of it but the code and the
+   trailer, which the host gives a byte at a time: the header, each
+   control bit, the CRC, on the CRC register, and every edge. The register
+   (polynomial 0x8408, from 0) takes the first bit of every OUT, one OUT a
+   bit, so it takes the code's 64 bits; reading it after the eighth byte
+   freezes it, and its two bytes go out through the OSR like the host's.
+   Every bit is 38 ticks and every edge a [mov pins, x] at its tick 0, or
+   at tick 19 in a 0. The level is kept in the ISR: X takes it, inverted,
+   back to the ISR and onto the pin, in the three ticks before each edge.
+   Y counts the header's 0s, then the blocks left; the OSR's count
+   (threshold 8) says when a block's bits are done.
+
+   The reader is two chained threads. The line thread (thread 0, from
+   [line]) turns the line back into bits: from each bit's first edge it
+   looks again 28 ticks later, three quarters of the way through, and a
+   level that has changed since the edge is a 0, one that has not a 1.
+   Then it waits for the next bit's first edge, which after a 1 takes the
+   line away from the level the bit had and after a 0 brings it back to
+   it, and times the next bit from that edge. It hands each bit on as a
+   word (0 or 1), and 2 when that edge is a bit's time late, through its
+   wait's timeout ([fdxb_lost]): the line is lost. With CHAIN set, the words
+   reach the framing thread (thread 1, from [frame]), which needs no
+   timing and runs every clock. It waits for ten 0s and a 1, then takes
+   thirteen blocks of 8 bits, each into the ISR (threshold 8) and, with
+   [crc_in], into its CRC register (the same polynomial), each block
+   followed by a 1. After the tenth block the register has taken the 64
+   bits and the CRC sent with them, and holds 0 if they agree. It hands
+   the host the code's eight bytes and the trailer's three, then 0xFFFF;
+   at a control bit of 0, a CRC that does not agree or the line lost, it
+   stops, gives 0xFFFE instead and looks for the next header. A byte the
+   host gets is only part of a telegram once 0xFFFF follows.
+
+   A tag's pin switches its load across its coil (through a transistor);
+   a reader's pin is its demodulator's output. P0 is both here: on one chip the
+   reader reads the tag with no wiring, a chip that is only a tag drives
+   P0, and one that is only a reader has P0 as an input.
+
+   Pins: P0 = the tag's signal, push-pull, and the reader's input.
+   Config: [fdxb_config]: the tag: start [fdxb_tag], out_base 0,
+   out_count 1, threshold 8, crc_poly 0x8408, crc_init 0; the line:
+   start [fdxb_line], timeout 38, timeout_vector [fdxb_lost]; both a tick
+   of 1/38 of a bit: CLKDIV 251 at 40 MHz (half a bit is 4769 clocks,
+   19 x 251). The framer: start [fdxb_frame], threshold 8, crc_poly
+   0x8408, crc_init 0, crc_in, CLKDIV 0; CHAIN set. Enable the tag before
+   making P0 push-pull: it drives the line low until the first telegram.
+
+   Host protocol: the tag's TX FIFO, eleven words a telegram
+   ([fdxb_words]), a byte each in bits 7-0: the code's eight bytes, then
+   the trailer's three. A telegram follows the last with no gap while the
+   host keeps up (a byte every 2.1 ms); with none to send the line rests
+   after the last control bit. The framer's RX FIFO: a telegram's eleven
+   bytes and 0xFFFF, or 0xFFFE after what was not a telegram. *)
+let fdxb =
+  {|
+tag:    mov pins, null          ; the line low until the first telegram
+        mov isr, null           ; the line's level, kept in the ISR
+        jmp next
+zero:   mov x, isr              ; -3: a 0 of the header
+        not x                   ; -2
+        mov isr, x              ; -1
+        mov pins, x [15]        ; 0..15: its first edge
+        mov x, isr              ; 16
+        not x                   ; 17
+        mov isr, x              ; 18
+        mov pins, x [14]        ; 19..33: its middle edge
+        jmp y-- zero            ; 34: ten in all
+        mov x, isr              ; -3: the header's last bit, a 1
+        not x                   ; -2
+        mov isr, x              ; -1
+        mov pins, x [15]        ; 0..15
+        set y, 12 [15]          ; 16..31: thirteen blocks
+        nop [1]                 ; 32..33
+        jmp data                ; 34
+data:   mov x, isr              ; -3: a bit of a block
+        not x                   ; -2
+        mov isr, x              ; -1
+        mov pins, x             ; 0: its first edge
+        out x, 1 [13]           ; 1..14: least significant first; the CRC takes it
+        jmp !x dz               ; 15
+        nop [3]                 ; 16..19: a 1: no edge in the middle
+        jmp dmore               ; 20
+dz:     mov x, isr              ; 16: a 0
+        not x                   ; 17
+        mov isr, x              ; 18
+        mov pins, x [1]         ; 19..20: its middle edge
+dmore:  jmp !osre dnext         ; 21: bits left in the block?
+        nop [11]                ; 22..33
+        jmp ctl                 ; 34: no: its control bit
+dnext:  nop [11]                ; 22..33
+        jmp data                ; 34
+ctl:    mov x, isr              ; -3: a control bit, a 1
+        not x                   ; -2
+        mov isr, x              ; -1
+        mov pins, x             ; 0
+        jmp !y next             ; 1: the thirteenth block has gone
+        jmp y-- c1              ; 2: Y: the blocks after the next
+c1:     set x, 4                ; 3
+        jmp x!=y c2             ; 4
+        mov osr, crc [15]       ; 5..20: block 8, the CRC's low byte; the read freezes it
+        nop [12]                ; 21..33
+        jmp data                ; 34
+c2:     set x, 3                ; 5
+        jmp x!=y c3             ; 6
+        mov osr, osr [15]       ; 7..22: block 9, its high byte, now at the bottom
+        nop [10]                ; 23..33
+        jmp data                ; 34
+c3:     pull [15]               ; 7..22: the next byte from the host
+        nop [10]                ; 23..33
+        jmp data                ; 34
+next:   pull                    ; 2: the next telegram's first byte (until it comes, the line rests)
+        mov crc, null           ; 3: the CRC from 0
+        set y, 9 [15]           ; 4..19: ten 0s
+        nop [13]                ; 20..33
+        jmp zero                ; 34
+.align
+line:   mov osr, pins           ; the line's level
+        out y, 1                ; Y: P0
+        jmp !y lrise
+        wait 0 pin 0            ; an edge, however long it takes
+        jmp at0
+lrise:  wait 1 pin 0
+        jmp at1
+lost:   set x, 2                ; no edge for a bit's time: the line is lost
+        in x, 16
+        push
+        jmp line
+at0:    set y, 0 [15]           ; 2..17: a bit's first edge was seen at 0; the line is now Y
+        jmp look                ; 18
+at1:    set y, 1 [15]           ; 2..17
+        nop                     ; 18
+look:   nop [8]                 ; 19..27
+        mov osr, pins           ; 28: three quarters of the way through
+        out x, 1                ; 29: the level now
+        jmp x!=y lzero          ; 30: changed in the middle: a 0
+        set x, 1                ; 31: a 1
+        in x, 16                ; 32
+        push                    ; 33
+        jmp !y w1               ; 34: the next edge takes the line away from Y
+        wait 0 pin 0 timeout
+        jmp at0
+w1:     wait 1 pin 0 timeout
+        jmp at1
+lzero:  in null, 16             ; 31: a 0
+        push                    ; 32
+        jmp !y w0               ; 33: the next edge brings the line back to Y
+        wait 1 pin 0 timeout
+        jmp at1
+w0:     wait 0 pin 0 timeout
+        jmp at0
+.align
+frame:  set y, 10               ; 0s still wanted before a header's 1
+hunt:   pull                    ; a bit from the line thread
+        out x, 1
+        jmp !x hz
+        jmp y-- frame           ; a 1 too soon: start again
+        mov crc, null           ; a 1 after ten 0s: a header; the CRC from 0
+        mov isr, null
+        set y, 12               ; thirteen blocks
+fbit:   pull                    ; a bit of a block
+        out x, 1
+        in x, 1                 ; least significant first, into the byte and the CRC
+        out x, 1                ; 2: the line lost
+        jmp !x fok
+        jmp bad
+fok:    jmp !isrf fbit          ; eight bits
+        pull                    ; the control bit
+        out x, 1
+        jmp !x bad              ; a 0 (or the line lost): not a telegram
+        set x, 4
+        jmp x!=y f9
+        mov isr, null           ; block 8, the CRC's first byte: not the host's
+        jmp fnext
+f9:     set x, 3
+        jmp x!=y fkeep
+        mov x, crc              ; block 9: the 80 bits leave 0 if the CRC agrees
+        jmp !x fcrc
+        jmp bad
+fcrc:   mov isr, null
+        jmp fnext
+fkeep:  push                    ; a byte of the code or the trailer, to the host
+fnext:  jmp y-- fbit
+        set x, 0                ; thirteen blocks, all good
+        not x
+        in x, 16
+        push                    ; 0xFFFF: a telegram
+        jmp frame
+hz:     out x, 1                ; a 0, or the line lost
+        jmp !x hz0
+        jmp frame
+hz0:    jmp !y hunt             ; ten 0s or more: wait for the 1
+        jmp y-- hunt
+bad:    set x, 1
+        not x
+        in x, 16
+        push                    ; 0xFFFE: what came since the last mark is not a telegram
+        jmp frame
+|}
+;;
+
+let fdxb_tag = Asm.label fdxb "tag"
+let fdxb_line = Asm.label fdxb "line"
+let fdxb_lost = Asm.label fdxb "lost"
+let fdxb_frame = Asm.label fdxb "frame"
+
+(* Thread 0 the line, thread 1 the framer (CHAIN), thread 2 the tag. *)
+let fdxb_config ~clkdiv role =
+  let d = Isa.Thread_config.default in
+  match role with
+  | `Tag ->
+    { d with start = fdxb_tag; out_base = 0; out_count = 1; threshold = 8; crc_poly = 0x8408; crc_init = 0; clkdiv }
+  | `Line -> { d with start = fdxb_line; timeout = 38; timeout_vector = fdxb_lost; clkdiv }
+  | `Frame -> { d with start = fdxb_frame; threshold = 8; crc_poly = 0x8408; crc_init = 0; crc_in = true }
+;;
+
+(* A telegram's eleven TX words: the identification code's eight bytes
+   (the national code, the country, the data block flag, the reserved
+   bits and the animal flag, from bit 0), then the trailer's three. *)
+let fdxb_words ?(data_block = false) ?(animal = true) ?(reserved = 0) ?(trailer = 0) ~country ~id () =
+  assert (id >= 0 && id < 1 lsl 38 && country >= 0 && country < 1024);
+  assert (reserved >= 0 && reserved < 1 lsl 14 && trailer >= 0 && trailer < 1 lsl 24);
+  (* bits 0 to 55; bit 63, the animal flag, is past an OCaml int *)
+  let low = id lor (country lsl 38) lor (Bool.to_int data_block lsl 48) lor ((reserved land 0x7F) lsl 49) in
+  List.init 7 ~f:(fun k -> (low lsr (8 * k)) land 0xFF)
+  @ [ (reserved lsr 7) lor (Bool.to_int animal lsl 7) ]
+  @ List.init 3 ~f:(fun k -> (trailer lsr (8 * k)) land 0xFF)
+;;
+
+(* MFM, the code a floppy disk controller (WD1772, uPD765, Intel 82077)
+   writes on a disk, in the IBM System 34 format of PC floppies: the chip
+   as the controller's write side, on two chained threads. This is
+   [mfm_encode], on thread 0: the bytes the host gives into MFM cells,
+   with the sync marks and both CRCs made here; [mfm_write] on thread 1
+   puts the cells on the drive's write data line.
+
+   Every data bit is a cell of two halves, a clock position and a data
+   position, written most significant bit first. A 1 is a flux transition
+   in the data position. A transition goes in the clock position only
+   between two 0s, so transitions are 2, 3 or 4 half cells apart. At
+   500 kbit/s (a 1.44 MB disk) a half cell is 1 us; at 250 kbit/s (720
+   KB) 2 us.
+
+   A sector is two fields, each after a gap of 0x4E bytes and 12 bytes of
+   0x00: the ID field, three A1 sync marks, the ID address mark 0xFE, the
+   cylinder, head, sector and size code (128 << N bytes) and a CRC; then
+   the data field, three A1 marks, the data address mark 0xFB, the data
+   and a CRC. An A1 mark is 0xA1 with the clock between its bits 3 and 2
+   left out: the cells 0x4489, which no byte makes, so a reader finds a
+   field's start by it. The CRC is CRC-16-CCITT (x^16 + x^12 + x^5 + 1)
+   from 0xFFFF over the three A1s, the address mark and the bytes after
+   it, sent high byte first.
+
+   The host gives every byte of the track: gaps, sync zeros, address
+   marks, IDs and data. The firmware writes three A1 marks where the host
+   asks for them, restarting the CRC register from 0xFFFF and passing the
+   marks through it, and the CRC where the host asks for it. The CRC
+   register (0x1021 reversed, 0x8408) takes every data bit as OUT shifts
+   it, most significant first, so it holds the CRC bit-reversed, its
+   first bit to send in bit 0; reading it freezes it until the next
+   marks, and its 16 bits are turned round through the ISR, which shifts
+   the other way, then sent through the same path as a byte.
+
+   Each byte's 16 cells go to thread 1 in a word, the first cell lowest,
+   each cell 0 for a transition and 1 for none (the line's level: the
+   write data line is low for a pulse). A clock cell is the or of the bit
+   before and this one, a data cell the bit inverted; X holds the last
+   bit sent from one byte to the next, Y the bit being sent. The kind of
+   each host word is taken from its bits 1-0 through the ISR, which
+   leaves X alone.
+
+   Pins: none (thread 1 drives P0). Config: [mfm_encode_config]:
+   threshold 8; out most significant bit first; crc_poly 0x8408, crc_init
+   0xFFFF; no clock divider (every cycle); CHAIN set, so its RX FIFO feeds
+   thread 1.
+
+   Host protocol on the TX FIFO ([mfm_words]), a word for each byte or
+   mark:
+     a byte: in bits 15-8, bits 1-0 zero;
+     1: three A1 marks, the CRC started over;
+     2: the CRC, two bytes.
+   Between the host and the line the FIFOs hold a dozen words, 192 us at
+   500 kbit/s. The host must keep thread 0 fed while a track is
+   written, or the line pauses where a word was missing (where a WD1772
+   would report lost data). The host driver plays up to 1024 words from
+   the packet buffer, or pushes them at the host's own speed. *)
+let mfm_encode =
+  {|
+next:   pull                    ; a byte, the marks or the CRC
+        mov y, osr
+        in y, 2
+        in null, 14             ; bits 1-0 alone
+        mov y, isr
+        mov isr, null
+        jmp !y bit              ; 0: a byte
+        jmp y-- k1
+k1:     jmp !y marks            ; 1: the marks
+crc:    mov osr, crc            ; 2: the CRC, its first bit to send in bit 0
+r1:     out y, 1                ; reversed through the ISR, a byte at a time
+        in y, 1
+        jmp !osre r1
+        mov osr, osr
+r2:     out y, 1
+        in y, 1
+        jmp !osre r2
+        mov osr, isr            ; the CRC, high byte first, MSB first
+        mov isr, null
+c1:     out y, 1                ; its high byte, as a byte below
+        or x, y
+        in x, 1
+        not x, y
+        in x, 1
+        mov x, y
+        jmp !osre c1
+        push
+        mov osr, osr            ; then its low byte
+bit:    out y, 1                ; the next bit, most significant first, into the CRC
+        or x, y                 ; the clock cell: 0, a transition, only between two 0s
+        in x, 1
+        not x, y                ; the data cell: 0 for a 1
+        in x, 1
+        mov x, y                ; the bit, for the next clock
+        jmp !osre bit
+        push                    ; the byte's 16 cells to thread 1
+        jmp next
+marks:  mov crc, null           ; the CRC from 0xFFFF, the marks through it
+        set y, 2                ; three marks
+a1:     set x, 1
+        in x, 4
+        set x, 10
+        in x, 4                 ; 0xA1 in bits 15-8
+        mov osr, isr
+        mov isr, null
+a2:     out null, 1             ; into the CRC
+        jmp !osre a2
+        set x, 13
+        in x, 4
+        in x, 4
+        set x, 14
+        in x, 4
+        set x, 6
+        in x, 4                 ; 0x6EDD: the cells 0x4489, first lowest, inverted
+        push
+        jmp y-- a1
+        set x, 1                ; an A1 ends with a 1
+        jmp next
+|}
+;;
+
+let mfm_encode_config =
+  { Isa.Thread_config.default with
+    threshold = 8
+  ; out_msb_first = true
+  ; crc_poly = 0x8408
+  ; crc_init = 0xFFFF
+  }
+;;
+
+(* MFM, the write data line ([mfm_encode] on thread 0 makes the cells):
+   each word from thread 0 is 16 cells, the first lowest, 0 for a flux
+   transition. A cell is 8 ticks; a transition is a pulse of 2 ticks low,
+   as a floppy drive's write data input takes it (it is active low and
+   reverses the head's current at each pulse's leading edge). Between
+   transitions the line is high, and so it stays when thread 0 has no
+   word ready.
+
+   Pins: P0 = the write data line, push-pull (to the drive through a
+   non-inverting open-collector buffer such as a 7407, as the drive's
+   input is pulled up). Config: [mfm_write_config]: out_base 0, set_base 0, set_count 1;
+   threshold 16; autopull; a tick of an eighth of a half cell: 125 ns at
+   500 kbit/s (CLKDIV 5 at 40 MHz, 1 at 8 MHz), 250 ns at 250 kbit/s
+   (CLKDIV 10 at 40 MHz). *)
+let mfm_write =
+  {|
+cell:   out pins, 1 [1]         ; 0..1: a transition is a pulse low
+        set pins, 1 [4]         ; 2..6
+        jmp cell                ; 7
+|}
+;;
+
+let mfm_write_config ~clkdiv =
+  { Isa.Thread_config.default with
+    out_base = 0
+  ; set_base = 0
+  ; set_count = 1
+  ; threshold = 16
+  ; autopull = true
+  ; clkdiv
+  }
+;;
+
+(* The TX words for [mfm_encode]: [`Byte b], [`Marks] (three A1 sync
+   marks, which start the CRC) and [`Crc]. *)
+let mfm_words items =
+  List.map items ~f:(function
+    | `Byte b ->
+      assert (b >= 0 && b < 256);
+      b lsl 8
+    | `Marks -> 1
+    | `Crc -> 2)
+;;
+
+(* A field as a controller writes it: 12 bytes of 0x00, the marks, the
+   address mark, the bytes and the CRC. *)
+let mfm_field ~mark bytes =
+  List.init 12 ~f:(fun _ -> `Byte 0) @ [ `Marks; `Byte mark ] @ List.map bytes ~f:(fun b -> `Byte b) @ [ `Crc ]
+;;
+
+let mfm_gap n = List.init n ~f:(fun _ -> `Byte 0x4E)
+
+(* A sector: a gap, the ID field (0xFE), 22 bytes of gap, the data field
+   (0xFB) and a gap after it. [data] is 128 << [size] bytes. *)
+let mfm_sector ?(gap = 50) ?(gap3 = 54) ~cylinder ~head ~sector ~size data =
+  assert (List.length data = 128 lsl size);
+  mfm_gap gap
+  @ mfm_field ~mark:0xFE [ cylinder; head; sector; size ]
+  @ mfm_gap 22
+  @ mfm_field ~mark:0xFB data
+  @ mfm_gap gap3
+;;
+
+(* BiSS-C (the open BiSS C protocol of iC-Haus and the BiSS Association,
+   for position encoders), point to point: the master's side, on thread 0,
+   beside [bissc_slave] on thread 1, so that the chip can be both ends of
+   one link. The master clocks MA; the slave answers on SLO. Both rest
+   high. A frame starts with a falling edge of MA; the slave latches its
+   position at the first rising edge (LAT), and changes SLO just after
+   every rising edge after that, once a bit: the ACK (0) at the second,
+   then 0s while it is busy, the start bit (1), the CDS bit (control data
+   from the slave, 0 here), the data channel (the position, multi-turn
+   bits first if there are any, then the error bit and the warning bit,
+   both active low), and its CRC (6 bits, polynomial x^6 + x + 1, 0x43,
+   from 0, over the position and the two flags, sent inverted), all most
+   significant bit first. At the next rising edge (STP) the slave sends a
+   0 and holds it: MA then stays at rest, high for a CDM bit of 0 (CDM is
+   sent inverted), and when MA has not changed for the slave's timeout
+   (12.5 to 40 us) SLO goes high, the sign that the slave is ready for the
+   next frame.
+
+   The master here samples SL a quarter period before each rising edge of
+   MA, so it reads there the bit the slave sent after the edge before. It
+   goes on clocking until it reads the ACK and then the start bit, up to a
+   limit the host gives: a slave further away (a long cable, a line
+   driver) answers whole clocks later and is still read, as the BiSS
+   description's master does by inserting clocks into the header; the
+   sample point within the period is not moved. It reads CDS, the data
+   channel and the CRC, and checks the CRC on the CRC register, which
+   follows the bits IN takes: after the data channel and the CRC as sent,
+   inverted, it holds the remainder of (x^5 + ... + 1) x^6, which is x,
+   0x10 in the register's order, if the frame is good. It does not start
+   a frame until SL is high, and if SL stays low for the host's time, it
+   reports the slave not ready without clocking. No register
+   communication: CDM is always 0 and CDS is passed on as read.
+
+   A period of MA is 8 ticks, 4 low and 4 high: CLKDIV 5 at 40 MHz is
+   1 MHz, CLKDIV 2 2.5 MHz (BiSS allows 80 kHz to 10 MHz). SL is sampled
+   6 ticks after the rising edge before; with [bissc_slave] on the same
+   chip its answer takes 6 to 8 clock cycles to come back through the two
+   input synchronisers, so there CLKDIV is 2 or more.
+
+   Pins: P0 = MA, push-pull; P1 = SL, an input. On a board they go to the
+   encoder through RS-422 transceivers. Config: [bissc_master_config]:
+   set_base 0, set_count 1, in_base 1; threshold 16; in most significant bit
+   first, autopush; crc_poly 0x30 (0x43 written low power first), crc_init
+   0, crc_in; timeout_vector [bissc_master_notready], timeout: how long
+   to wait for SL high, in ticks.
+
+   Host protocol: TX, one word per frame ([bissc_master_words]): the number
+   of bits in the data channel less one (N - 1, the two flags included,
+   N up to 54) in bits 15-10, and the most clocks the header may take before
+   the start bit in bits 9-0. RX: the frame's N + 9 bits, 16 to a word, the
+   last word the bits left over (none: a word of 0): CDS, the data channel,
+   the 6 CRC bits as sent, then two status bits: 00 read and the CRC right,
+   01 read and the CRC wrong, 10 no ACK or no start bit within the limit,
+   11 the slave not ready; after 10 and 11 the bits before are 0. *)
+let bissc_master =
+  {|
+next:   pull                    ; a frame: N-1 in bits 15-10, the limit in bits 9-0
+        out y, 10               ; the most clocks before the start bit
+        wait 1 pin 1 timeout    ; SL high: the slave is ready; if not in time, to [notready]
+ackl:   set pins, 0             ; 0: MA falls
+        mov isr, null [1]       ; 1..2
+        in pins, 1              ; 3: SL, a quarter period before the rising edge
+        set pins, 1             ; 4: MA rises (the first time: LAT)
+        mov x, isr              ; 5
+        jmp !x strl             ; 6: the ACK, a 0: now the start bit
+        jmp y-- ackl            ; 7
+        jmp noans               ; no ACK in time
+strl:   jmp y-- strt            ; 7
+        jmp noans               ; no start bit in time
+strt:   set pins, 0             ; 0
+        mov isr, null [1]       ; 1..2
+        in pins, 1              ; 3
+        set pins, 1             ; 4
+        mov x, isr              ; 5
+        jmp !x strl             ; 6: still 0: the slave is busy
+        out y, 6                ; 7: the start bit: N-1 data channel bits to come
+        set pins, 0             ; 0: the CDS bit
+        mov isr, null           ; 1: the start bit dropped
+        set x, 5                ; 2: six CRC bits after the data
+        in pins, 1              ; 3: CDS, the first bit to the host
+        set pins, 1             ; 4
+        mov crc, null [2]       ; 5..7: the CRC from the first data bit
+data:   set pins, 0 [2]         ; 0..2
+        in pins, 1              ; 3: a data bit; each 16 go to the host
+        set pins, 1 [2]         ; 4..6
+        jmp y-- data            ; 7
+cbit:   set pins, 0 [2]         ; 0..2
+        in pins, 1              ; 3: a CRC bit, as sent
+        set pins, 1 [2]         ; 4..6: after the sixth (STP), MA stays high: CDM 0
+        jmp x-- cbit            ; 7
+        mov x, crc              ; 0x10 if the CRC is right
+        set y, 16
+        in null, 1              ; the frame was read
+        jmp x!=y wrong
+        in null, 1              ; and its CRC is right
+        jmp done
+wrong:  set y, 1
+        in y, 1                 ; or wrong
+done:   push                    ; the bits left over
+        jmp next
+noans:  set x, 0                ; no ACK or no start bit
+        jmp fill
+notready: set x, 1              ; the timeout vector: SL stayed low
+fill:   mov isr, null
+        out y, 6                ; N-1
+        in null, 7              ; no CDS, no CRC
+zero:   in null, 1              ; and no data
+        jmp y-- zero
+        set y, 1
+        in y, 1                 ; the frame was not read
+        in x, 1                 ; and why
+        push
+        jmp next
+|}
+;;
+
+let bissc_master_notready = Asm.label bissc_master "notready"
+
+let bissc_master_config ~clkdiv ~ready =
+  { Isa.Thread_config.default with
+    set_base = 0
+  ; set_count = 1
+  ; in_base = 1
+  ; threshold = 16
+  ; in_msb_first = true
+  ; autopush = true
+  ; crc_poly = 0x30
+  ; crc_init = 0
+  ; crc_in = true
+  ; timeout_vector = bissc_master_notready
+  ; timeout = ready
+  ; clkdiv
+  }
+;;
+
+(* A frame's TX word for [bissc_master]: [bits] in the data channel, the
+   flags included, and the header's limit in clocks. *)
+let bissc_master_words ~bits ~limit =
+  assert (bits >= 3 && bits <= 54 && limit >= 3 && limit < 1024);
+  ((bits - 1) lsl 10) lor limit
+;;
+
+(* BiSS-C, the slave's side: an encoder, on thread 1 beside [bissc_master]
+   (see there for the frame), with pins of its own. It changes SLO one
+   clock tick after it sees each rising edge of MA: the ACK at the second,
+   the start bit at the third (its processing time is the least BiSS
+   allows, two periods), CDS (0) at the fourth, then the data channel the
+   host gave, and the CRC, made on the CRC register from the bits OUT sends
+   and read inverted, its first bit in bit 0. Then the stop bit, a 0, at
+   every rising edge after that. Every wait for an edge after the first is
+   a [wait ... timeout]: when MA has not changed for the timeout, at the end
+   of a frame or in the middle of one the master gave up, the wait goes to
+   [frame], where the slave takes the host's next answer and then sets SLO
+   high, ready. So SLO stays low after a frame until the host has given the
+   next answer: a master waits for it. CDM is not read.
+
+   Pins: P2 = MA, an input; P3 = SLO, push-pull. Config:
+   [bissc_slave_config]: out_base 3, set_base 3, set_count 1; threshold 16;
+   out most significant bit first; crc_poly 0x30, crc_init 0, crc_invert;
+   timeout_vector [bissc_slave_frame], timeout: the BiSS timeout, 12.5 to
+   40 us, in ticks. A tick should be a clock cycle (CLKDIV 1): the slave
+   must answer within the master's three quarters of a period.
+
+   Host protocol: TX: first, once, the number of bits in the data channel
+   less one (N - 1, the flags included, up to 53). Then for each frame
+   ([bissc_slave_words]) the data channel's N bits, most significant first,
+   16 to a word from bit 15, the last word padded with 0s: the position,
+   then the error bit and the warning bit, 1 for none. The first word is
+   taken before SLO goes high, the others during the frame, so the host
+   gives a frame's words together. *)
+let bissc_slave =
+  {|
+        set pins, 0             ; not ready
+        pull                    ; N-1
+        mov x, osr
+frame:  set pins, 0             ; the timeout vector: SLO low until there is an answer
+        pull                    ; the next answer's first word
+        set pins, 1             ; ready
+        wait 0 pin 2            ; the master's first falling edge, whenever it comes
+        wait 1 pin 2 timeout    ; LAT: the answer given is the one latched
+        wait 0 pin 2 timeout
+        wait 1 pin 2 timeout
+        set pins, 0             ; the ACK
+        mov y, x
+        mov crc, null
+        wait 0 pin 2 timeout
+        wait 1 pin 2 timeout
+        set pins, 1             ; the start bit
+        wait 0 pin 2 timeout
+        wait 1 pin 2 timeout
+        set pins, 0             ; CDS, 0
+bit:    wait 0 pin 2 timeout
+        wait 1 pin 2 timeout
+        out pins, 1             ; a data bit, into the CRC
+        jmp !y csum
+        jmp y-- more
+more:   jmp !osre bit
+        pull                    ; the next 16 bits
+        jmp bit
+csum:   mov isr, crc            ; the CRC, inverted, its first bit in bit 0
+        set y, 5
+cbit:   wait 0 pin 2 timeout
+        wait 1 pin 2 timeout
+        mov pins, isr           ; a CRC bit
+        in null, 1              ; the next to bit 0
+        jmp y-- cbit
+stop:   wait 0 pin 2 timeout
+        wait 1 pin 2 timeout
+        set pins, 0             ; the stop bit, held until the timeout
+        jmp stop
+|}
+;;
+
+let bissc_slave_frame = Asm.label bissc_slave "frame"
+
+let bissc_slave_config ~clkdiv ~timeout =
+  { Isa.Thread_config.default with
+    out_base = 3
+  ; set_base = 3
+  ; set_count = 1
+  ; threshold = 16
+  ; out_msb_first = true
+  ; crc_poly = 0x30
+  ; crc_init = 0
+  ; crc_invert = true
+  ; timeout_vector = bissc_slave_frame
+  ; timeout
+  ; clkdiv
+  }
+;;
+
+(* A frame's TX words for [bissc_slave]: [bits] of position, then the
+   error and warning bits (active low on the line), 16 to a word from bit
+   15. *)
+let bissc_slave_words ~bits ~position ~error ~warning =
+  assert (bits >= 1 && bits <= 52 && position >= 0 && position < 1 lsl bits);
+  let n = bits + 2 in
+  let v = (position lsl 2) lor (Bool.to_int (not error) lsl 1) lor Bool.to_int (not warning) in
+  List.init ((n + 15) / 16) ~f:(fun i ->
+    let shift = n - (16 * (i + 1)) in
+    (if shift >= 0 then v lsr shift else v lsl -shift) land 0xFFFF)
+;;
+
+(* TI's HDQ, the single wire of battery fuel gauges such as the bq27000
+   (the HDQ part of the bq27000/bq27200 pair), from TI's data sheet
+   (SLUS556D, "Communicating With the bq27000" and the HDQ timing table)
+   and application report SLUA408A ("HDQ Communication Basics"). The chip
+   can be both ends at once: the host ([hdq_host], thread 0, P0) and a
+   gauge ([hdq_gauge], thread 1, P1), both open-drain on a wire pulled up,
+   idle high. On a board P0 and P1 are the same wire, or each goes to a
+   bus of its own.
+
+   Every exchange is the host's. It holds the line low for a break (190 us
+   or more) and lets it go for the break recovery (40 us or more), which
+   puts the gauge's HDQ engine back to the start of a command; TI advises
+   a break before every command. Then the command byte, least significant
+   bit first: a 7-bit register address and in bit 7 the R/W bit, 1 for a
+   write. Each bit is a cell that begins with the line pulled low: a 1 is
+   let go within 50 us, a 0 held 86 to 145 us, and the next cell begins
+   190 us or more after this one began. After a write command the host
+   sends the data byte the same way. After a read command the gauge
+   answers with the register's byte in the same code, its first fall 190
+   to 320 us after the fall of the R/W bit (SLUA408A: measured from that
+   fall, so it includes the R/W bit's own cell): the gauge's 1 is 32 to
+   50 us low, its 0 80 to 145 us, its cells 190 to 250 us.
+
+   A tick is 5 us (CLKDIV 200 at 40 MHz, 50 at 10 MHz, 5 at 1 MHz). The
+   host's times are whole ticks well inside those windows: the break 250
+   us (50 ticks) and its recovery 60 (12), a 1 40 us low (8), a 0 115 (23),
+   every cell 210 (42); the gauge sends with the same 1, 0 and cell. Both
+   read a bit 13 ticks (65 us) after its fall, when any 1 (50 us at most)
+   has ended and no 0 (80 us at least) has.
+
+   The host, [hdq_host]. It sends the break, the command and a write's
+   data; for a read it reads the gauge's byte, waiting up to 255 us
+   ([timeout] 50 ticks) for each of its falls, and leaves the line quiet
+   200 us after the byte, so that the gauge's last cell (250 us at most)
+   is over before the next break. A gauge that does not answer is timed
+   out: the host is then given 0xFFFF and, as TI says a host should, its
+   next command begins with a break.
+
+   Pins: P0 = HDQ, open-drain. Config: [hdq_host_config]: out_base 0,
+   set_base 0, in_base 0; threshold 16; least significant bit first both
+   ways; timeout 50 ticks (255 us) to [hdq_host_none].
+
+   Host protocol ([hdq_host_words]):
+     TX : one word a command: bits 7-0 the command byte (the address in
+          bits 6-0, bit 7 set for a write), bits 15-8 a write's data.
+     RX : for each read, the byte read, or 0xFFFF if the gauge did not
+          answer. A write gives nothing. *)
+let hdq_host =
+  {|
+next:   pull                    ; a command
+        set pins, 0             ; 0: the break, 250 us low
+        mov x, null [1]         ; 1..2: X 0 until the R/W bit
+        set y, 22               ; 3
+bl:     jmp y-- bl [1]          ; 4..49
+        set pins, 1 [9]         ; 50..59: the break recovery, 60 us
+        set y, 6                ; 60: seven address bits
+        jmp bit                 ; 61
+rw:     set pins, 0 [6]         ; 0..6: the R/W bit
+        out x, 1                ; 7: bit 7 of the command, 1 for a write
+        mov pins, x [14]        ; 8..22: a 1 lets go at 40 us
+        set pins, 1 [14]        ; 23..37: a 0 at 115 us
+        set y, 7                ; 38: eight bits of data, either way
+        jmp !x read [2]         ; 39..41: a read: the gauge answers
+bit:    set pins, 0 [7]         ; 0..7: every bit begins with the line low
+        out pins, 1 [14]        ; 8..22: a 1 lets go at 40 us; a 0 holds on
+        set pins, 1 [15]        ; 23..38: and lets go at 115 us
+        jmp !y last             ; 39
+        jmp y-- bit [1]         ; 40..41: cells of 210 us
+last:   jmp !x rw [1]           ; 40..41: the address has gone: the R/W bit
+        jmp next                ; a write's data has gone
+read:   mov isr, null
+rb:     wait 0 pin 0 timeout    ; the gauge's bit; none within 255 us: [none]
+        nop [10]
+        in pins, 1              ; 65 us after its fall: high for a 1
+        wait 1 pin 0 timeout    ; its end
+        jmp y-- rb
+        push                    ; the byte
+idle:   set y, 19
+il:     jmp y-- il [1]          ; 200 us quiet: the gauge's last cell (250 us at most) is over
+        jmp next
+none:   mov x, null             ; the timeout vector: no answer
+        not x
+        in x, 16
+        push                    ; 0xFFFF
+        jmp idle
+|}
+;;
+
+let hdq_host_none = Asm.label hdq_host "none"
+
+(* A tick of 5 us: [clkdiv] is the clock over 200 kHz. *)
+let hdq_host_config ~clkdiv =
+  { Isa.Thread_config.default with
+    out_base = 0
+  ; set_base = 0
+  ; in_base = 0
+  ; threshold = 16
+  ; timeout = 50
+  ; timeout_vector = hdq_host_none
+  ; clkdiv
+  }
+;;
+
+(* The host's TX word for one command: a read of [address], or a write
+   of [data] there. *)
+let hdq_host_words ?data address =
+  assert (address >= 0 && address < 128);
+  match data with
+  | None -> address
+  | Some d ->
+    assert (d >= 0 && d < 256);
+    (d lsl 8) lor 0x80 lor address
+;;
+
+(* A fuel gauge on HDQ ([hdq_host] describes the wire), [hdq_gauge],
+   thread 1, P1, open-drain. Its registers (128 bytes, addresses 0x00 to
+   0x7F) are kept by its driver, not on the chip: a thread holds four
+   16-bit registers, and HDQ gives a gauge 320 us to answer, which a
+   driver can meet with a word ready in its FIFO. So the gauge asks early:
+   once a command's seven address bits are in, and while its R/W bit is
+   still to come, it gives the driver the address, and the driver gives
+   back that register, the address in bits 7-0 as a tag and the value in
+   bits 15-8. If the R/W bit says read, the gauge answers 300 us after
+   that bit's fall with the value, if the reply has come by 250 us and
+   its tag is this command's; otherwise it does not answer at all, which
+   a host takes as a timeout. For a write it reads the data byte and gives
+   the driver the command byte and the data, and the driver stores it.
+
+   A thread cannot wait on its TX FIFO with a timeout, but with autopull
+   an OUT that empties the OSR takes a word only if one is there: so
+   [mov osr, null] then [out null, 16] then [jmp !osre] looks for the
+   reply without stopping. Every reply that does not reach a read (the
+   reply to a write's address, or one that came too late) is thrown away
+   after the next break or write, two at most, the same way.
+
+   It reads each bit 65 us after its fall, as the host does, and a line
+   held low 170 us after a fall is a break, whatever came before:
+   [wait 1 pin 1 timeout] goes to [hdq_gauge_brk]. It answers only TI's
+   HDQ8 commands (an address byte, one byte of data), and it does not
+   look at the line while it answers. Times in the comments, s+n, are n
+   ticks after the tick it saw the fall in, which is a tick after the
+   host made it.
+
+   Pins: P1 = HDQ, open-drain, read on P1. Config: [hdq_gauge_config]:
+   out_base 1, set_base 1, in_base 1; threshold 16; least significant bit
+   first both ways; autopull; timeout 15 ticks to [hdq_gauge_brk]; CLKDIV
+   as the host's.
+
+   Gauge protocol ([hdq_gauge_reply]):
+     RX : the address of every command, bits 6-0, as soon as it is in;
+          and for each write, the command byte in bits 7-0 (bit 7 set)
+          and the data in bits 15-8.
+     TX : for each address, the reply: the address in bits 7-0, the
+          register in bits 15-8, within about 300 us. *)
+let hdq_gauge =
+  {|
+brk:    set y, 1                ; the timeout vector, a break: two replies
+dr:     mov osr, null           ; that came too late, if any, thrown away
+        out null, 16            ; (the OSR emptied takes a word if one waits)
+        jmp y-- dr
+        wait 1 pin 1            ; the end of the break
+cmd:    mov isr, null
+        set y, 6                ; seven address bits
+ab:     wait 0 pin 1            ; s: each bit's fall
+        nop [10]                ; s+1..s+11
+        in pins, 1              ; s+12: 65 us after it: high for a 1
+        nop [3]                 ; s+13..s+16
+        wait 1 pin 1 timeout    ; s+17: still low at s+32 (170 us): a break
+        jmp y-- ab
+        in null, 9              ; the address, in bits 6-0
+        mov y, isr              ; Y: the address, the reply's tag
+        push                    ; to the driver, which replies with the register
+        in y, 7                 ; the command byte again, from the address
+        wait 0 pin 1            ; s: the R/W bit
+        nop [10]                ; s+1..s+11
+        in pins, 1              ; s+12
+        mov x, pins             ; s+13
+        mov osr, y              ; s+14: the tag kept aside
+        set y, 2                ; s+15
+        and x, y                ; s+16: P1
+        mov y, osr              ; s+17
+        jmp !x read             ; s+18: low: a read
+        set x, 7                ; a write: eight bits of data
+db:     wait 0 pin 1            ; s
+        nop [10]
+        in pins, 1              ; s+12
+        nop [3]
+        wait 1 pin 1 timeout    ; s+17
+        jmp x-- db
+        push                    ; the data in bits 15-8, the command in 7-0
+        jmp brk                 ; and the reply to its address thrown away
+read:   nop [9]                 ; s+19..s+28
+        wait 1 pin 1 timeout    ; s+29: the R/W bit is over; still low: a break
+        set x, 3                ; s+30: four looks
+poll:   mov osr, null           ; s+31+5i
+        out null, 16            ; s+32+5i: autopull takes the reply if it is there
+        jmp !osre got           ; s+33+5i
+        jmp x-- poll [1]
+        jmp cmd                 ; no reply by 250 us: no answer
+got:    mov isr, x              ; s+34+5i: the count kept
+        out x, 8                ; the reply's tag
+        jmp x!=y cmd            ; another command's: no answer
+        mov x, isr
+wt:     jmp x-- wt [4]          ; s+38+5i..s+57: the looks not taken
+        set y, 7                ; s+58
+sb:     set pins, 0 [7]         ; s+59: 300 us after the R/W bit's fall
+        out pins, 1 [14]        ; 8..22: a 1 lets go at 40 us
+        set pins, 1 [15]        ; 23..38: a 0 at 115 us
+        jmp y-- sb [2]          ; 39..41: cells of 210 us
+        jmp cmd
+|}
+;;
+
+let hdq_gauge_brk = Asm.label hdq_gauge "brk"
+
+let hdq_gauge_config ~clkdiv =
+  { Isa.Thread_config.default with
+    out_base = 1
+  ; set_base = 1
+  ; in_base = 1
+  ; threshold = 16
+  ; autopull = true
+  ; timeout = 15
+  ; timeout_vector = hdq_gauge_brk
+  ; clkdiv
+  }
+;;
+
+(* The gauge driver's reply to an address: the register's value. *)
+let hdq_gauge_reply ~address value =
+  assert (address >= 0 && address < 128 && value >= 0 && value < 256);
+  (value lsl 8) lor address
+;;
+
+(* SVI2, the serial VID interface 2.0 of AMD processors: the bus on which a
+   processor (the master) sets the voltages of its voltage regulator (the
+   slave) and the regulator reports back. Three wires: SVC, the clock,
+   always from the processor; SVD, data, open-drain, from the processor,
+   which the regulator holds low to acknowledge; SVT, telemetry, from the
+   regulator. The chip can be both ends at once, on four threads:
+   [svi2_cpu] (thread 0) makes the clock and sends commands,
+   [svi2_cpu_svt] (thread 1) reads the telemetry, [svi2_vr] (thread 2)
+   takes and acknowledges commands, and [svi2_vr_svt] (thread 3) sends
+   telemetry. Each end has pins of its own, so a chip can also be one end
+   only; on one chip the two ends are joined outside.
+
+   SVD works as I2C does. A command is a START (SVD falls while SVC is
+   high), 27 bits, each read by the regulator as SVC rises, and a STOP
+   (SVD rises while SVC is high); SVD changes only while SVC is low,
+   except at START and STOP. The 27 bits are three bytes, most
+   significant bit first, each followed by an ACK bit in which the
+   processor lets SVD go and the regulator holds it low if it takes the
+   byte. After the third ACK the processor holds SVD low through one more
+   clock and then makes the STOP. Byte 1 is the fixed 11000, the VDD1
+   select bit, the VDD2 select bit and a 0; byte 2 is PSI0_L and VID bits
+   7-1; byte 3 is VID bit 0, PSI1_L, TFN (telemetry control), the
+   load-line slope trim (3 bits) and the offset trim (2 bits). The VID
+   sets the voltage of the domains selected: 1.55 V less 6.25 mV for each
+   step, 0xF8 to 0xFF off. A regulator acts on a command only after its
+   STOP.
+
+   SVT is framed the same way, with the regulator driving it: START, the
+   bits, one more clock with SVT low, STOP. A telemetry report is 20 bits:
+   2 for its type (00 voltage and current of VDD1, 01 the same of VDD2, 11
+   both voltages), then a 9-bit voltage, then 11 more bits (a 0 and an
+   8-bit current, or the other domain's voltage). Two bits, 10, are
+   instead VOTF complete: the regulator has reached the voltage it was
+   last given. SVC runs all the time, so the regulator can report
+   whenever it has something; the two wires are read independently, and
+   a report may be sent while a command is.
+
+   [svi2_cpu] makes SVC from side-set, a period of 16 ticks, low for 8
+   and high for 8 (ticks 0-7 and 8-15 in the comments). It changes SVD at
+   tick 2, and makes START and STOP at tick 12. While it has no command it
+   looks once a period for one: autopull refills the OSR when an OUT
+   empties it, if the host has given a word, and [jmp !osre] tells which;
+   so it never waits on the FIFO and the clock never stops. It builds
+   byte 1 in the ISR from the fixed bits and the host's two select bits,
+   sends the three bytes from the OSR, and reads each ACK bit at tick 10.
+   It gives the host the three ACK bits, and the clock stops while the
+   RX FIFO is full: the host must take them. The domain word starts a
+   command only when the second word follows: the bus is quiet until it
+   comes.
+
+   [svi2_vr], the regulator's side, finds a START (SVD falling with SVC
+   high), reads every bit as SVC rises, and holds SVD low from the
+   falling edge before an ACK bit to the falling edge after it. It does
+   not acknowledge byte 1 unless the fixed bits are 11000 and the last bit
+   is 0, and then leaves the command alone; bytes 2 and 3 it always
+   acknowledges. It hands the host a command only after the clock with
+   SVD low and the STOP; anything else it drops, and looks for the next
+   START. Two commands fill its RX FIFO, and while it is full the thread
+   waits and misses commands: the host must take them promptly.
+
+   [svi2_vr_svt] sends the reports the host gives it: START just after a
+   rising edge of SVC, each bit just after a falling edge, then the clock
+   with SVT low, and STOP just after the next rising edge; then a clock
+   with SVT high before the next START, so that the reader has time to
+   hand its report over. SVT stays high while the host gives nothing.
+   [svi2_cpu_svt] finds a START on SVT (SVT falling with SVC high), reads
+   each bit as SVC rises, reads 18 more bits or none by the first two,
+   and gives the host a report only after the clock with SVT low and a
+   STOP. It reads SVC from thread 0's own pin. Two reports fill its RX
+   FIFO, and while it is full the thread waits and misses reports: the
+   host must take them promptly.
+
+   The regulator's two threads follow SVC as they see it, through the
+   input synchroniser; they keep up with the processor's clock at any
+   CLKDIV, 1 included (sim/test_svi2.ml runs them at 1 to 6 and 10). A
+   tick of 125 ns (CLKDIV 5 at 40 MHz) is SVC at 500 kHz; regulators take
+   SVC from 100 kHz to tens of MHz.
+
+   Pins: the processor: P0 = SVC (push-pull), P1 = SVD (open-drain), P2 =
+   SVT (input). The regulator: P3 = SVC (input), P4 = SVD (open-drain), P5
+   = SVT (push-pull). Joined: P0 to P3, P1 to P4, P5 to P2. The lines are
+   at the processor's I/O voltage, not the chip's: use level shifters.
+   Config: [svi2_cpu_config], [svi2_cpu_svt_config], [svi2_vr_config],
+   [svi2_vr_svt_config], all with the same CLKDIV, started together.
+
+   Host protocol: thread 0: TX two words a command ([svi2_cpu_words]): the
+   select bits (bit 1 VDD1, bit 0 VDD2), then byte 2 in bits 15-8 and byte
+   3 in bits 7-0; RX one word a command, the three ACK bits (bit 2 the
+   first), 1 where SVD was not held: 0 is every byte acknowledged.
+   Thread 2: RX two words a command taken: byte 1, then bytes 2 and 3.
+   Thread 3: TX a report ([svi2_report_words]): its bits 19-4, then its
+   bits 3-0; or the one word 0x8000 for VOTF complete. Thread 1: RX the
+   same, a report read (two words) or VOTF complete (0x8000). *)
+let svi2_cpu =
+  {|
+        .side_set 1
+        set pins, 1     side 1 [7]    ; SVD let go, SVC high
+idle:   mov osr, null   side 0 [3]    ; 0..3: SVC low
+        out null, 16    side 0 [3]    ; 4..7: the OSR emptied: autopull takes a word if there is one
+        jmp !osre first side 1 [3]    ; 8..11: SVC high
+        jmp idle        side 1 [3]    ; 12..15
+first:  mov x, osr      side 1        ; 12: the select bits
+        set y, 24       side 1        ; 13: 0b11000
+        mov isr, null   side 1        ; 14
+        in y, 5         side 1        ; 15
+        in x, 2         side 0        ; 0: VDD1, then VDD2
+        in null, 9      side 0        ; 1: then a 0: byte 1, in bits 15-8
+        mov y, isr      side 0        ; 2
+        mov isr, null   side 0 [4]    ; 3..7: the ACK bits go here
+        nop             side 1 [7]    ; 8..15
+second: mov osr, null   side 0 [3]    ; 0..3
+        out null, 16    side 0 [3]    ; 4..7: bytes 2 and 3, if they have come
+        jmp !osre start side 1 [3]    ; 8..11
+        jmp second      side 1 [3]    ; 12..15
+start:  set pins, 0     side 1        ; 12: START: SVD falls while SVC is high
+        mov x, osr      side 1        ; 13: bytes 2 and 3
+        mov osr, y      side 1        ; 14: byte 1
+        set y, 7        side 1        ; 15
+b1:     nop             side 0 [1]    ; 0..1
+        out pins, 1     side 0 [5]    ; 2..7: the bit; a 1 lets SVD go
+        jmp y-- b1      side 1 [7]    ; 8..15: read as SVC rises
+        nop             side 0 [1]    ; 0..1
+        set pins, 1     side 0 [5]    ; 2..7: SVD let go for the ACK bit
+        nop             side 1 [1]    ; 8..9
+        in pins, 1      side 1        ; 10: 0 if the regulator holds it
+        mov osr, x      side 1        ; 11: byte 2
+        set y, 7        side 1 [3]    ; 12..15
+b2:     nop             side 0 [1]
+        out pins, 1     side 0 [5]
+        jmp y-- b2      side 1 [7]
+        nop             side 0 [1]
+        set pins, 1     side 0 [5]
+        nop             side 1 [1]
+        in pins, 1      side 1        ; 10: the second ACK
+        mov osr, osr    side 1        ; 11: byte 3, on top since byte 2 went
+        set y, 7        side 1 [3]
+b3:     nop             side 0 [1]
+        out pins, 1     side 0 [5]
+        jmp y-- b3      side 1 [7]
+        nop             side 0 [1]
+        set pins, 1     side 0 [5]
+        nop             side 1 [1]
+        in pins, 1      side 1 [5]    ; 10..15: the third ACK
+        nop             side 0 [1]    ; 0..1
+        set pins, 0     side 0 [5]    ; 2..7: SVD low...
+        nop             side 1 [3]    ; 8..11: ...through one more clock
+        set pins, 1     side 1        ; 12: STOP: SVD rises while SVC is high
+        push            side 1        ; 13: the ACK bits, to the host
+        jmp idle        side 1 [1]    ; 14..15
+|}
+;;
+
+let svi2_cpu_config ~clkdiv =
+  { Isa.Thread_config.default with
+    out_base = 1
+  ; set_base = 1
+  ; set_count = 1
+  ; in_base = 1
+  ; sideset_base = 0
+  ; sideset_count = 1
+  ; threshold = 16
+  ; out_msb_first = true
+  ; in_msb_first = true
+  ; autopull = true
+  ; clkdiv
+  }
+;;
+
+(* A command's TX words for [svi2_cpu]: the domains it sets (VDD1, VDD2 or
+   both), the VID, the power state bits (active low: 1 is full power), TFN,
+   the load-line slope trim (3 is no change) and the offset trim (2 is no
+   change). *)
+let svi2_cpu_words
+  ?(psi0_l = true)
+  ?(psi1_l = true)
+  ?(tfn = false)
+  ?(load_line = 3)
+  ?(offset = 2)
+  ~vdd1
+  ~vdd2
+  vid
+  =
+  assert (vid >= 0 && vid < 256 && load_line >= 0 && load_line < 8 && offset >= 0 && offset < 4);
+  let b = Bool.to_int in
+  [ (b vdd1 lsl 1) lor b vdd2
+  ; (b psi0_l lsl 15)
+    lor ((vid lsr 1) lsl 8)
+    lor ((vid land 1) lsl 7)
+    lor (b psi1_l lsl 6)
+    lor (b tfn lsl 5)
+    lor (load_line lsl 2)
+    lor offset
+  ]
+;;
+
+(* The processor's telemetry reader: see [svi2_cpu]. X and Y are scratch;
+   the ISR takes the bits; the OSR keeps bits 19-4 of a report while bits
+   3-0 come, and is empty otherwise, which tells the two kinds apart at the
+   end. *)
+let svi2_cpu_svt =
+  {|
+hunt:   wait 1 pin 2            ; SVT idle (high)
+        wait 0 pin 2            ; SVT falls...
+        mov x, pins
+        set y, 1                ; ...while SVC (P0) is high: START
+        and x, y
+        jmp !x hunt
+        mov isr, null
+        out null, 16            ; the OSR empty: nothing kept yet
+        set y, 1                ; the first two bits
+two:    wait 0 pin 0
+        wait 1 pin 0            ; SVC rises: a bit
+        in pins, 1
+        jmp y-- two
+        mov x, isr
+        set y, 2
+        jmp x!=y long
+        in null, 14             ; 10: VOTF complete, 0x8000
+        jmp end
+long:   wait 0 pin 0            ; a report: bits 17-4
+        wait 1 pin 0
+        in pins, 1
+        jmp !isrf long
+        mov osr, isr            ; bits 19-4, kept
+        mov isr, null
+        set y, 3
+low4:   wait 0 pin 0            ; bits 3-0
+        wait 1 pin 0
+        in pins, 1
+        jmp y-- low4
+end:    wait 0 pin 0            ; one more clock...
+        wait 1 pin 0
+        mov x, pins
+        set y, 4                ; ...with SVT (P2) low
+        and x, y
+        jmp !x low
+        jmp hunt
+low:    wait 1 pin 2            ; SVT rises...
+        mov x, pins
+        set y, 1
+        and x, y
+        jmp !x hunt             ; ...while SVC is high: STOP
+        jmp !osre both
+        push                    ; VOTF complete
+        jmp hunt
+both:   mov x, isr              ; bits 3-0
+        mov isr, null
+        mov y, osr
+        in y, 16
+        push                    ; bits 19-4
+        in x, 4
+        push                    ; bits 3-0
+        jmp hunt
+|}
+;;
+
+let svi2_cpu_svt_config ~clkdiv =
+  { Isa.Thread_config.default with in_base = 2; threshold = 16; in_msb_first = true; clkdiv }
+;;
+
+(* The regulator's command receiver: see [svi2_cpu]. Y counts bits and
+   holds masks for [mov x, pins]: 8 is SVC (P3), 16 SVD (P4). The ISR
+   takes the bits, 16 of bytes 2 and 3 filling it; the OSR keeps byte 1. *)
+let svi2_vr =
+  {|
+hunt:   wait 1 pin 4            ; SVD let go
+        wait 0 pin 4            ; SVD falls...
+        mov x, pins
+        set y, 8                ; ...while SVC (P3) is high: START
+        and x, y
+        jmp !x hunt
+        mov isr, null
+        set y, 4                ; the fixed bits: 5
+pre:    wait 0 pin 3
+        wait 1 pin 3            ; SVC rises: a bit
+        in pins, 1
+        jmp y-- pre
+        mov x, isr
+        set y, 24               ; 0b11000
+        jmp x!=y hunt           ; not a command: no ACK
+        set y, 2                ; VDD1, VDD2 and the 0
+dom:    wait 0 pin 3
+        wait 1 pin 3
+        in pins, 1
+        jmp y-- dom
+        mov x, isr
+        set y, 1
+        and x, y
+        jmp !x good
+        jmp hunt                ; the last bit of byte 1 is not 0: no ACK
+good:   mov osr, isr            ; byte 1, kept
+        mov isr, null
+        jmp ack
+byte:   set y, 7                ; bytes 2 and 3
+bits:   wait 0 pin 3
+        wait 1 pin 3
+        in pins, 1
+        jmp y-- bits
+ack:    wait 0 pin 3            ; SVC falls: the ACK bit comes
+        set pins, 0             ; SVD held low: ACK
+        wait 1 pin 3            ; read as SVC rises
+        wait 0 pin 3
+        set pins, 1             ; let go as SVC falls
+        jmp !isrf byte          ; 16 bits in: bytes 2 and 3 have come
+        wait 1 pin 3            ; one more clock...
+        mov x, pins
+        set y, 16               ; ...with SVD (P4) low
+        and x, y
+        jmp !x low
+        jmp hunt
+low:    wait 1 pin 4            ; SVD rises...
+        mov x, pins
+        set y, 8
+        and x, y
+        jmp !x hunt             ; ...while SVC is high: STOP
+        mov x, isr              ; bytes 2 and 3
+        mov isr, null
+        mov y, osr
+        in y, 8
+        push                    ; byte 1
+        in x, 16
+        push                    ; bytes 2 and 3
+        jmp hunt
+|}
+;;
+
+let svi2_vr_config ~clkdiv =
+  { Isa.Thread_config.default with
+    set_base = 4
+  ; set_count = 1
+  ; in_base = 4
+  ; threshold = 16
+  ; in_msb_first = true
+  ; clkdiv
+  }
+;;
+
+(* The regulator's telemetry sender: see [svi2_cpu]. Y counts bits; X
+   keeps bits 3-0 of a report while bits 19-4 go out of the OSR; the ISR's
+   count says whether those 4 are still to come (full) or not. *)
+let svi2_vr_svt =
+  {|
+next:   pull                    ; bits 19-4 of a report, or 0x8000
+        mov isr, osr
+        out x, 2
+        set y, 2
+        mov osr, isr
+        jmp x!=y long
+        set y, 1                ; 10: VOTF complete, 2 bits
+        jmp go
+long:   pull                    ; bits 3-0
+        mov x, osr
+        mov osr, isr            ; bits 19-4 to send first
+        in null, 16             ; the ISR full: 4 bits to follow
+        set y, 15
+go:     wait 0 pin 3
+        wait 1 pin 3            ; SVC (P3) rises...
+        set pins, 0             ; ...START: SVT falls while it is high
+bit:    wait 0 pin 3            ; SVC falls
+        nop [1]
+        out pins, 1             ; the bit, while SVC is low
+        jmp y-- rise
+        jmp !isrf last
+        mov isr, null           ; bits 3-0 next
+        mov osr, x
+        out null, 12
+        set y, 3
+rise:   wait 1 pin 3            ; read as SVC rises
+        jmp bit
+last:   wait 1 pin 3
+        wait 0 pin 3
+        nop [1]
+        set pins, 0             ; SVT low...
+        wait 1 pin 3            ; ...through one more clock
+        set pins, 1             ; STOP: SVT rises while SVC is high
+        wait 0 pin 3
+        wait 1 pin 3            ; and a clock with SVT idle
+        jmp next
+|}
+;;
+
+let svi2_vr_svt_config ~clkdiv =
+  { Isa.Thread_config.default with
+    out_base = 5
+  ; set_base = 5
+  ; set_count = 1
+  ; threshold = 16
+  ; out_msb_first = true
+  ; clkdiv
+  }
+;;
+
+(* A telemetry report's TX words for [svi2_vr_svt]: its 20 bits, given as
+   bits 19-4 and bits 3-0. *)
+let svi2_report_words report =
+  assert (report >= 0 && report < 1 lsl 20 && report lsr 18 <> 2);
+  [ report lsr 4; report land 0xF ]
+;;
+
+(* The 20 bits of a report: voltage and current of VDD1 (type 0) or VDD2
+   (type 1), each a 9-bit voltage code and an 8-bit current. *)
+let svi2_report ~vdd2 ~voltage ~current =
+  assert (voltage >= 0 && voltage < 512 && current >= 0 && current < 256);
+  (Bool.to_int vdd2 lsl 18) lor (voltage lsl 9) lor current
+;;
+
+(* Both voltages (type 3). *)
+let svi2_report_voltages ~vdd1 ~vdd2 =
+  assert (vdd1 >= 0 && vdd1 < 512 && vdd2 >= 0 && vdd2 < 512);
+  (3 lsl 18) lor (vdd1 lsl 9) lor vdd2
+;;
+
+let svi2_votf = 0x8000
+
+(* RVSWD, the two-wire debug interface of WCH's CH32V RISC-V
+   microcontrollers: a debug probe reads and writes the registers of the
+   chip's debug module (the RISC-V debug spec's DMI: a 7-bit address and 32
+   bits of data) over SWCLK, a clock always from the probe, and SWDIO, a
+   data line both ends drive, open-drain with a pull-up. WCH publishes no
+   description of it. The framing here is the one in the bit-banged probe
+   of ch32fun's minichlink (cnlohr/ch32fun, funprog/funprog_rvswdio.h, as
+   cnlohr/esp32s2-cookbook implements it in bitbang_rvswdio_esp32s2.h:
+   MCFWriteReg32 and MCFReadReg32 in mode 2, the one it uses for the
+   CH32V20x and CH32V30x), which its authors worked out from the chips and
+   from perigoso's sigrok decoder for RVSWD; that decoder names the same 52
+   bits. The chip can be both ends at once, on four threads: [rvswd_probe]
+   (thread 0) makes the clock and sends reads and writes, [rvswd_probe_rx]
+   (thread 1) reads a read's answer, [rvswd_dm] (thread 2) is the debug
+   module's side that takes writes and tells its host of reads, and
+   [rvswd_dm_reply] (thread 3) answers reads. Each end has pins of its
+   own, so the chip can also be one end only, to a real probe or a real
+   chip.
+
+   Idle, both lines are high. A frame is a START (SWDIO falls while SWCLK
+   is high), 52 bits, one more clock with SWDIO low and a STOP (SWDIO rises
+   while SWCLK is high). Otherwise SWDIO changes only while SWCLK is low,
+   and a bit is its level as SWCLK rises. The bits, most significant
+   first: 0-6 the address and 7 the op (1 write, 0 read), from the probe;
+   8 their parity, even (the nine bits have an even number of ones); 9-11
+   with SWDIO let go by both ends (ch32fun reads them and ignores them, so
+   here they are left to the pull-up and read 1); 12 and 13, 0 from the
+   probe; 14-45 the data, from the probe in a write and from the target in
+   a read; 46 the data's parity, even, from the same end; 47-49 let go
+   again; 50 a 1 and 51 a 0 from the probe. The CH32V103's longer frame
+   (84 bits, the target echoing the address and giving a status) is not
+   done.
+
+   [rvswd_probe] makes SWCLK from side-set, a bit 16 ticks, low for 8 and
+   high for 8 (ticks 0-7 and 8-15 in the comments): it changes SWDIO at
+   tick 1, and makes START 4 ticks before the first fall and STOP 4 ticks
+   after the last rise. It waits for a header word; a write's two data
+   words it takes before the START, so a frame never stops half way. The
+   parities come from the CRC register (polynomial 1: bit 0 is the parity
+   of the bits OUT has sent), over what it means to send. In a read it
+   lets SWDIO go from bit 14 to bit 50 and reads nothing itself:
+   [rvswd_probe_rx] follows the frame on the probe's own pins (SWCLK as it
+   is driven, SWDIO through the input synchroniser), skips writes, reads
+   bits 14-46 of each read as SWCLK rises, and checks their parity on its
+   CRC register, which follows IN.
+
+   [rvswd_dm] and [rvswd_dm_reply] follow SWCLK through the input
+   synchroniser and check the header's parity; a frame with it wrong they
+   leave alone. [rvswd_dm] tells its host of each read as soon as the
+   parity bit is in, and gives it a write only after the data's parity
+   checks, the clock before STOP has SWDIO low and the STOP comes; any
+   other write it drops. [rvswd_dm_reply] answers a read from the replies
+   its host loads, an address and a value each, taken one a read in the
+   order loaded: if the reply is for the address read it puts the value on
+   SWDIO, a bit just after each fall of SWCLK, then its parity, and lets
+   go at bit 47; a reply for another address is dropped, and then, as
+   with no reply loaded, SWDIO is left to the pull-up and the probe reads
+   all ones with the parity wrong. Its parity is made over the value it
+   means to send, so a bit that something else forces on the wire shows
+   as a parity error at the probe. Each reply comes in at once from the
+   TX FIFO (autopull), so a host must load a reply whole, between reads.
+
+   Timing: [sim/test_rvswd.ml] runs all four threads at one CLKDIV from 1
+   to 6 and 10. A tick of 50 ns (CLKDIV 2 at 40 MHz) is SWCLK at 1.25 MHz.
+   The debug module's threads need about 16 of their ticks a period of
+   SWCLK; a faster probe needs them at a smaller CLKDIV than the probe's.
+
+   Pins: the probe: P0 = SWCLK (push-pull), P1 = SWDIO (open-drain). The
+   debug module: P2 = SWCLK (input), P3 = SWDIO (open-drain). Joined: P0 to
+   P2, P1 to P3, with a pull-up on SWDIO. The lines are at the target's
+   I/O voltage, 3.3 V on a CH32V: use level shifters if the chip's differ.
+   Config: [rvswd_probe_config], [rvswd_probe_rx_config], [rvswd_dm_config]
+   and [rvswd_dm_reply_config], all with the same CLKDIV, started
+   together; each thread's CRC polynomial is 1.
+
+   Host protocol: thread 0: TX a read as one word, the address in bits
+   15-9 and bits 8-0 zero; a write as three, the address in bits 15-9, bit
+   8 set and bits 7-0 zero, then data bits 31-16 and 15-0
+   ([rvswd_read_words], [rvswd_write_words]). Thread 1: RX three words a
+   read: data bits 31-16, 15-0, then 0 if the parity was right (1 if not,
+   which is also what no answer gives: 0xFFFF, 0xFFFF, 1). Thread 2: RX a
+   read as one word, the nine header bits as they came (bits 8-2 the
+   address, bit 1 the op, bit 0 the parity); a write as three, the
+   header the same way (bit 1 set), then data bits 31-16 and 15-0. Thread
+   3: TX a reply as three words, the address, then bits 31-16 and 15-0
+   ([rvswd_reply_words]). Each RX FIFO holds one frame's words: the host
+   must take them before the next frame ends, or the thread misses
+   frames. *)
+let rvswd_probe =
+  {|
+        .side_set 1
+        set pins, 1     side 1        ; SWDIO let go, SWCLK high
+idle:   pull            side 1        ; a header word
+        mov x, osr      side 1        ; kept in X
+        out null, 7     side 1        ; the address shifted out...
+        mov y, osr      side 1        ; ...leaves the op bit on top: 0 for a read
+        mov isr, null   side 1        ; the ISR empty: a write
+        jmp !y read     side 1
+        pull            side 1        ; a write: data bits 31-16...
+        mov y, osr      side 1        ; ...in Y,
+        pull            side 1        ; bits 15-0...
+        mov isr, osr    side 1        ; ...in the ISR
+        jmp go          side 1
+read:   in null, 16     side 1        ; the ISR full: a read
+go:     mov osr, x      side 1        ; the header to send
+        set x, 7        side 1 [7]
+        set pins, 0     side 1        ; 12: START: SWDIO falls while SWCLK is high
+        mov crc, null   side 1 [2]    ; 13..15: the parity from 0
+hdr:    nop             side 0        ; 0: SWCLK falls
+        out pins, 1     side 0 [6]    ; 1..7: the address, then the op
+        jmp x-- hdr     side 1 [7]    ; 8..15: read as SWCLK rises
+        mov x, crc      side 0        ; bit 8, 0: their parity (the register stops)
+        mov pins, x     side 0 [6]    ; 1..7: the parity bit
+        set x, 2        side 1 [7]
+rel:    nop             side 0        ; bits 9-11, 0
+        set pins, 1     side 0 [6]    ; 1..7: SWDIO let go
+        jmp x-- rel     side 1 [7]
+        nop             side 0        ; bit 12, 0
+        set pins, 0     side 0 [6]    ; 1..7: 0, for bits 12 and 13
+        mov crc, null   side 1 [7]    ; the parity from 0 again, for the data
+        set x, 14       side 0 [7]    ; bit 13
+        mov osr, y      side 1 [6]    ; 8..14: a write's bits 31-16
+        jmp !isrf wh    side 1        ; 15: the ISR not full: a write
+        set x, 31       side 0        ; a read: bit 14, 0
+        set pins, 1     side 0 [6]    ; 1..7: SWDIO let go for the target's bits
+        nop             side 1 [7]
+rd:     nop             side 0 [7]    ; bits 15-46: the target's
+        jmp x-- rd      side 1 [7]
+tail:   nop             side 0        ; bit 47, 0
+        set pins, 1     side 0 [6]    ; 1..7: SWDIO let go, for bits 47-50
+        set x, 2        side 1 [7]
+t2:     nop             side 0 [7]    ; bits 48-50
+        jmp x-- t2      side 1 [7]
+        nop             side 0        ; bit 51, 0
+        set pins, 0     side 0 [6]    ; 1..7: 0
+        nop             side 1 [7]
+        nop             side 0 [7]    ; one more clock, SWDIO low
+        nop             side 1 [3]    ; 8..11
+        set pins, 1     side 1 [3]    ; 12..15: STOP: SWDIO rises while SWCLK is high
+        jmp idle        side 1 [7]
+wh:     nop             side 0        ; bits 14-28: the data, from bit 31
+        out pins, 1     side 0 [6]
+        jmp x-- wh      side 1 [7]
+        nop             side 0        ; bit 29
+        out pins, 1     side 0 [6]
+        mov osr, isr    side 1 [7]    ; bits 15-0
+wl:     nop             side 0        ; bits 30-45
+        out pins, 1     side 0 [6]
+        jmp !osre wl    side 1 [7]
+        mov x, crc      side 0        ; bit 46, 0: the parity of the 32 bits
+        mov pins, x     side 0 [6]
+        jmp tail        side 1 [7]
+|}
+;;
+
+let rvswd_probe_config ~clkdiv =
+  { Isa.Thread_config.default with
+    out_base = 1
+  ; out_count = 1
+  ; set_base = 1
+  ; set_count = 1
+  ; sideset_base = 0
+  ; sideset_count = 1
+  ; threshold = 16
+  ; out_msb_first = true
+  ; crc_poly = 1
+  ; crc_init = 0
+  ; clkdiv
+  }
+;;
+
+(* The probe's reader: see [rvswd_probe]. Y counts bits; the ISR takes
+   them; a wait with a timeout of 0 is a test of a pin that goes back to
+   [hunt] if it fails. *)
+let rvswd_probe_rx =
+  {|
+hunt:   wait 1 pin 1            ; SWDIO high
+        wait 0 pin 1            ; SWDIO falls...
+        wait 1 pin 0 timeout    ; ...while SWCLK (P0) is high: START
+        set y, 6
+adr:    wait 0 pin 0            ; the address: 7 clocks
+        wait 1 pin 0
+        jmp y-- adr
+        wait 0 pin 0
+        wait 1 pin 0            ; bit 7, the op:
+        wait 0 pin 1 timeout    ; 1 is a write: not for this thread
+        set y, 5
+skip:   wait 0 pin 0            ; bits 8-13
+        wait 1 pin 0
+        jmp y-- skip
+        mov crc, null
+        mov isr, null
+        set y, 31
+data:   wait 0 pin 0            ; bits 14-45, the target's data
+        wait 1 pin 0
+        in pins, 1              ; as SWCLK rises
+        jmp !isrf more
+        push                    ; 16 bits, to the host
+more:   jmp y-- data
+        wait 0 pin 0
+        wait 1 pin 0
+        in pins, 1              ; bit 46, the parity bit
+        mov y, crc              ; 0 if the 33 bits have an even number of ones
+        mov isr, null
+        in y, 1
+        push                    ; 0: right; 1: wrong, or no answer
+        jmp hunt
+|}
+;;
+
+let rvswd_probe_rx_config ~clkdiv =
+  { Isa.Thread_config.default with
+    in_base = 1
+  ; threshold = 16
+  ; in_msb_first = true
+  ; timeout = 0
+  ; timeout_vector = 0
+  ; crc_poly = 1
+  ; crc_init = 0
+  ; crc_in = true
+  ; clkdiv
+  }
+;;
+
+(* The debug module's listener: see [rvswd_probe]. X keeps the header, the
+   OSR bits 31-16 of a write and the ISR bits 15-0; Y counts, and holds the
+   parity the data should have. *)
+let rvswd_dm =
+  {|
+hunt:   wait 1 pin 3            ; SWDIO high
+        wait 0 pin 3            ; SWDIO falls...
+        wait 1 pin 2 timeout    ; ...while SWCLK (P2) is high: START
+        mov crc, null
+        mov isr, null
+        set y, 8
+hdr:    wait 0 pin 2            ; the address, the op and the parity bit
+        wait 1 pin 2
+        in pins, 1              ; each as SWCLK rises
+        jmp y-- hdr
+        mov y, crc
+        jmp !y good             ; an even number of ones
+        jmp hunt                ; odd: the frame is left alone
+good:   mov x, isr              ; X: the nine bits
+        set y, 2
+        and y, x
+        jmp !y read             ; the op
+        set y, 4
+gap:    wait 0 pin 2            ; a write: bits 9-13
+        wait 1 pin 2
+        jmp y-- gap
+        mov crc, null
+        set y, 15
+dh:     wait 0 pin 2            ; bits 31-16
+        wait 1 pin 2
+        in pins, 1
+        jmp y-- dh
+        mov osr, isr            ; kept
+        set y, 15
+dl:     wait 0 pin 2            ; bits 15-0
+        wait 1 pin 2
+        in pins, 1
+        jmp y-- dl
+        mov y, crc              ; their parity
+        wait 0 pin 2
+        wait 1 pin 2            ; bit 46, the parity bit:
+        jmp !y even
+        wait 1 pin 3 timeout    ; 1, or the write is dropped
+        jmp end
+even:   wait 0 pin 3 timeout    ; 0, or the write is dropped
+end:    set y, 4
+tail:   wait 0 pin 2            ; bits 47-51
+        wait 1 pin 2
+        jmp y-- tail
+        wait 0 pin 2
+        wait 1 pin 2            ; one more clock...
+        wait 0 pin 3 timeout    ; ...with SWDIO low
+        wait 1 pin 3            ; SWDIO rises...
+        wait 1 pin 2 timeout    ; ...while SWCLK is high: STOP
+        mov y, isr              ; bits 15-0
+        mov isr, null
+        in x, 9
+        push                    ; the header
+        mov x, osr
+        in x, 16
+        push                    ; bits 31-16
+        in y, 16
+        push                    ; bits 15-0
+        jmp hunt
+read:   push                    ; a read: its header, at once
+        jmp hunt
+|}
+;;
+
+let rvswd_dm_config ~clkdiv =
+  { Isa.Thread_config.default with
+    in_base = 3
+  ; threshold = 16
+  ; in_msb_first = true
+  ; timeout = 0
+  ; timeout_vector = 0
+  ; crc_poly = 1
+  ; crc_init = 0
+  ; crc_in = true
+  ; clkdiv
+  }
+;;
+
+(* The debug module's answers: see [rvswd_probe]. The parity it checks is
+   that of the address and the parity bit, the op left out: a read's op is
+   0, so that is the header's parity, and a write's is 1, so a write with
+   its parity right fails the check too, and one test turns away both.
+   X keeps the address read, then each bit sent; Y counts. Between frames
+   the OSR is empty or holds the address of the next reply, which autopull
+   brought in when the last one's value had gone. *)
+let rvswd_dm_reply =
+  {|
+hunt:   wait 1 pin 3            ; SWDIO high
+        wait 0 pin 3            ; SWDIO falls...
+        wait 1 pin 2 timeout    ; ...while SWCLK (P2) is high: START
+        mov crc, null
+        mov isr, null
+        set y, 6
+adr:    wait 0 pin 2            ; the address: 7 clocks
+        wait 1 pin 2
+        in pins, 1
+        jmp y-- adr
+        mov x, isr              ; X: the address
+        wait 0 pin 2
+        wait 1 pin 2            ; bit 7, the op, left out:
+        wait 0 pin 2
+        wait 1 pin 2            ; bit 8, the parity bit
+        in pins, 1
+        mov y, crc              ; 0 for a read with its parity right
+        jmp !y good
+        jmp hunt                ; a write, or the parity wrong: left alone
+good:   jmp !osre have          ; a reply's address already in the OSR
+        mov osr, null           ; if not, the OSR full of nothing,
+        out null, 16            ; emptied: autopull takes a word if there is one
+        jmp !osre have
+        jmp hunt                ; no reply: SWDIO left alone
+have:   mov y, osr              ; the reply's address
+        jmp x!=y wrong
+        out null, 16            ; its bits 31-16 (autopull)
+        set y, 4
+gap:    wait 0 pin 2            ; bits 9-13
+        wait 1 pin 2
+        jmp y-- gap
+        mov crc, null
+        set y, 31
+bit:    wait 0 pin 2            ; SWCLK falls:
+        out x, 1                ; the next bit (autopull: bits 15-0 after 16)
+        mov pins, x             ; on SWDIO
+        in x, 1                 ; and into the parity
+        wait 1 pin 2            ; read as SWCLK rises
+        jmp y-- bit
+        mov y, crc              ; the parity of the 32 bits
+        wait 0 pin 2
+        mov pins, y             ; bit 46: the parity bit
+        wait 1 pin 2
+        wait 0 pin 2
+        set pins, 1             ; bit 47: SWDIO let go
+        jmp hunt
+wrong:  out null, 16            ; a reply for another address: dropped,
+        out null, 16            ; with its value
+        out null, 16
+        jmp hunt
+|}
+;;
+
+let rvswd_dm_reply_config ~clkdiv =
+  { Isa.Thread_config.default with
+    out_base = 3
+  ; out_count = 1
+  ; set_base = 3
+  ; set_count = 1
+  ; in_base = 3
+  ; threshold = 16
+  ; out_msb_first = true
+  ; in_msb_first = true
+  ; autopull = true
+  ; timeout = 0
+  ; timeout_vector = 0
+  ; crc_poly = 1
+  ; crc_init = 0
+  ; crc_in = true
+  ; clkdiv
+  }
+;;
+
+(* A read's and a write's TX words for [rvswd_probe]. *)
+let rvswd_read_words address =
+  assert (address >= 0 && address < 128);
+  [ address lsl 9 ]
+;;
+
+let rvswd_write_words address value =
+  assert (address >= 0 && address < 128 && value >= 0 && value < 1 lsl 32);
+  [ (address lsl 9) lor 0x100; value lsr 16; value land 0xFFFF ]
+;;
+
+(* A reply's TX words for [rvswd_dm_reply]. *)
+let rvswd_reply_words address value =
+  assert (address >= 0 && address < 128 && value >= 0 && value < 1 lsl 32);
+  [ address; value lsr 16; value land 0xFFFF ]
+;;
+
+(* The nine header bits as [rvswd_dm] gives them: the address, the op (1
+   for a write) and their even parity. *)
+let rvswd_header address ~write =
+  assert (address >= 0 && address < 128);
+  let a = (address lsl 1) lor Bool.to_int write in
+  (a lsl 1) lor (Int.popcount a land 1)
+;;
+
+(* KeeLoq code hopping, as the Microchip HCS300 and HCS301 encoders send
+   it (data sheet DS21143): the chip computes the KeeLoq cipher itself and
+   sends each code word on one pin, as pulse-width modulation for an RF or
+   IR transmitter. Four threads: [keeloq_cipher] (thread 0) holds the high
+   half of the cipher's state and computes each round, [keeloq_tx] (thread
+   1, chained to thread 0) sends code words, [keeloq_key] (thread 2) holds
+   the 64-bit key and gives one bit of it a round, and [keeloq_low]
+   (thread 3) holds the low half of the state, counts the rounds and starts
+   and stops the other two.
+
+   The cipher. KeeLoq is a 32-bit nonlinear feedback shift register: with
+   the state's bits t(n) .. t(n+31) at round n, the bit shifted in at the
+   top is t(n+32) = NLF(t(n+31), t(n+26), t(n+20), t(n+9), t(n+1)) xor
+   t(n+16) xor t(n) xor k(n mod 64), where NLF(a, b, c, d, e) is bit
+   16a+8b+4c+2d+e of 0x3A5C742E and k the key, bit 0 first. The plaintext
+   is t(0) .. t(31) and after 528 rounds the state t(528) .. t(559) is
+   the ciphertext.
+
+   A code word is 66 bits, sent bit 0 first: the 32-bit hopping code (the
+   ciphertext), the 28-bit serial number, the four button bits S3, S0, S1,
+   S2, VLOW (battery low) and RPT (a repeated transmission). The hopping
+   code's plaintext is, from bit 31 down, S2 S1 S0 S3, two overflow bits,
+   10 discrimination bits and the 16-bit synchronisation counter. On the
+   wire, with TE the basic pulse element: a preamble of 12 high pulses of
+   1 TE with 1 TE low between (23 TE), a header of 10 TE low, the 66 bits,
+   each 3 TE starting with a rising edge (1 TE high and 2 TE low for a 1, 2
+   TE high and 1 TE low for a 0), and a guard time of 39 TE low: 270 TE in
+   all. TE is 400 us with BSL set to 00 (833 bits a second), the time used
+   here; 200 and 100 us are the other settings.
+
+   Each round the threads show each other the state on pins, all in step at
+   the same CLKDIV, 36 cycles a round. [keeloq_low] puts t(n) on P1, t(n+1)
+   on P2 and t(n+9) on P3; [keeloq_key] puts k(n) on P0; [keeloq_cipher]
+   puts t(n+16) on P5, reads the four pins, finds t(n+20), t(n+26) and
+   t(n+31) in its own half with a tree of branches that leaves the 4 bits
+   of the NLF table for them, shifts those by t(n+1) and t(n+9), and adds
+   up the bit, t(n+16), k(n) and t(n) in its CRC register, set up as a
+   parity bit (polynomial 1). The new bit goes in at the top of its half;
+   [keeloq_low] takes t(n+16) from P5 in at the top of its own. The key
+   thread keeps the key in its OSR, X, Y and ISR, sends 16 bits out of the
+   OSR, collects them in its CRC register (polynomial 0x80000000, which
+   only shifts) and turns the four words round, so the key is the same
+   after every code word. [keeloq_low] raises RUN (P4) to start the 528
+   rounds, when the other two show they are ready (P5 and P0 high), and
+   lowers it after; the other two leave the round at once by the TIMEOUT 0
+   [wait] on it. Then [keeloq_low] sends the low half of the ciphertext a
+   bit at a time on P1, and [keeloq_cipher] gives the 66 bits to
+   [keeloq_tx] through the chain: the hopping code (two words), the two
+   words of serial number and buttons from the host, and VLOW and RPT
+   moved to bits 14 and 15. 528 rounds take 19 008 cycles, 0.48 ms at 40
+   MHz, while a code word takes 108 ms: the next one is ready long before,
+   and code words follow each other with exactly the guard time between.
+   P0 shows the key while the cipher runs: the chip emulates an encoder's
+   signal, and is not a secure place for a key.
+
+   [keeloq_tx] has a tick of TE / 16: 25 us (CLKDIV 1000 at 40 MHz) for TE
+   400 us. Between code words RF (P6) is low.
+
+   Pins: P0 the key's bit, P1 to P3 t(n), t(n+1), t(n+9), P4 RUN, P5 t(n+16)
+   (all push-pull, between the threads only), P6 RF out (push-pull).
+   Config: [keeloq_cipher_config], [keeloq_tx_config], [keeloq_key_config],
+   [keeloq_low_config]; threads 0, 2 and 3 at the same CLKDIV and started
+   together, CHAIN on.
+
+   Host protocol: thread 2: TX the key, once, as four words
+   ([keeloq_key_words]). For each code word ([keeloq_words]): thread 0, TX
+   the plaintext's bits 31-16, then the serial number's bits 15-0, then
+   its bits 27-16 with S3, S0, S1, S2 in bits 12-15, then VLOW (bit 0) and
+   RPT (bit 1); then thread 3, TX the plaintext's bits 15-0. The four words
+   to thread 0 must all be given before the one to thread 3. *)
+let keeloq_cipher =
+  {|
+round:  wait 1 pin 4 timeout    ; 0: RUN low: the 528 rounds are done
+        mov pins, isr           ; 1: t(n+16) to P5
+        mov osr, isr            ; 2
+        out null, 4             ; 3
+        out y, 1                ; 4: c = t(n+20)
+        jmp !y c0               ; 5
+        out null, 5             ; 6
+        out y, 1                ; 7: b = t(n+26)
+        jmp !y c1b0             ; 8
+        out null, 4             ; 9
+        out y, 1                ; 10: a = t(n+31)
+        jmp !y c1b1a0           ; 11
+        set y, 3                ; 12: the NLF table's bits for a b c = 1 1 1
+        jmp nlf                 ; 13
+c1b1a0: set y, 7                ; 12: 0 1 1
+        jmp nlf                 ; 13
+c1b0:   out null, 4             ; 9
+        out y, 1                ; 10
+        jmp !y c1b0a0           ; 11
+        set y, 5                ; 12: 1 0 1
+        jmp nlf                 ; 13
+c1b0a0: set y, 2                ; 12: 0 0 1
+        jmp nlf                 ; 13
+c0:     out null, 5             ; 6
+        out y, 1                ; 7
+        jmp !y c0b0             ; 8
+        out null, 4             ; 9
+        out y, 1                ; 10
+        jmp !y c0b1a0           ; 11
+        set y, 10               ; 12: 1 1 0
+        jmp nlf                 ; 13
+c0b1a0: set y, 4                ; 12: 0 1 0
+        jmp nlf                 ; 13
+c0b0:   out null, 4             ; 9
+        out y, 1                ; 10
+        jmp !y c0b0a0           ; 11
+        set y, 12               ; 12: 1 0 0
+        jmp nlf                 ; 13
+c0b0a0: set y, 14 [1]           ; 12, 13: 0 0 0
+nlf:    mov osr, y              ; 14
+        mov x, pins             ; 15: k(n), t(n), t(n+1), t(n+9) on P0-P3
+        set y, 4                ; 16
+        and y, x                ; 17
+        jmp !y e0               ; 18: e = t(n+1)
+        out null, 1             ; 19
+        jmp e1                  ; 20
+e0:     nop [1]                 ; 19, 20
+e1:     set y, 8                ; 21
+        and y, x                ; 22
+        jmp !y d0               ; 23: d = t(n+9)
+        out null, 2             ; 24
+        jmp d1                  ; 25
+d0:     nop [1]                 ; 24, 25
+d1:     mov crc, null           ; 26: the parity of what follows
+        out null, 1             ; 27: the NLF bit
+        mov osr, isr
+        out null, 1             ; 29: t(n+16)
+        mov osr, x
+        out null, 1             ; 31: k(n)
+        out null, 1             ; 32: t(n)
+        mov y, crc              ; 33
+        in y, 1                 ; 34: t(n+32), in at the top
+        jmp round               ; 35
+        .align
+start:  set pins, 0             ; not ready
+        jmp next
+done:   set page, 1             ; the timeout vector: PAGE is 0
+        set pins, 0             ; not ready
+        mov y, isr              ; the hopping code's bits 31-16
+        mov isr, null
+low:    in pins, 1 [1]          ; its bits 15-0, from [keeloq_low] on P1
+        jmp !isrf low
+        push
+        in y, 16
+        push
+        pull                    ; the serial number's bits 15-0
+        mov x, osr
+        in x, 16
+        push
+        pull                    ; its bits 27-16 and the buttons
+        mov x, osr
+        in x, 16
+        push
+        pull                    ; VLOW and RPT
+        out x, 2
+        in null, 14
+        in x, 2
+        push                    ; in bits 14 and 15
+next:   pull                    ; the next plaintext's bits 31-16
+        mov isr, osr
+        set pins, 1             ; ready
+        set page, 0
+        wait 1 pin 4
+        jmp round
+|}
+;;
+
+(* Where [keeloq_cipher] starts, in its second page, and its timeout
+   vector. *)
+let keeloq_cipher_start = Asm.label keeloq_cipher "start"
+let keeloq_cipher_done = Asm.label keeloq_cipher "done"
+
+let keeloq_cipher_config ~clkdiv =
+  { Isa.Thread_config.default with
+    start = keeloq_cipher_start
+  ; out_base = 5
+  ; out_count = 1
+  ; set_base = 5
+  ; set_count = 1
+  ; in_base = 1
+  ; threshold = 16
+  ; timeout_vector = keeloq_cipher_done
+  ; timeout = 0
+  ; crc_poly = 1
+  ; crc_init = 0
+  ; clkdiv
+  }
+;;
+
+(* The code word sender: see [keeloq_cipher]. A tick is TE / 16. X holds
+   the bit being sent, Y counts the words still to come. *)
+let keeloq_tx =
+  {|
+        set pins, 0             ; RF off
+next:   pull                    ; the hopping code's bits 15-0: waits between code words
+        set y, 4                ; four words to follow
+        set x, 11
+pre:    set pins, 1 [15]        ; the preamble: 12 pulses of 1 TE high...
+        set pins, 0 [14]
+        jmp x-- pre             ; ...and 1 TE low
+        set x, 7                ; the header: 10 TE low in all
+hdr:    nop [15]
+        jmp x-- hdr
+        out x, 1                ; bit 0
+        nop [5]
+bit:    set pins, 1 [14]        ; 0: a bit starts by rising
+        jmp !x zero             ; 15
+        set pins, 0 [15]        ; 16: a 1: 1 TE high, 2 TE low
+        jmp low                 ; 32
+zero:   nop [15]                ; 16
+        set pins, 0             ; 32: a 0: 2 TE high, 1 TE low
+low:    jmp !osre have          ; 33
+        jmp y-- more            ; 34
+        set x, 18               ; 35: the 66 bits sent: the guard time
+guard:  nop [15]
+        nop [15]
+        jmp x-- guard
+        nop [4]
+        jmp next                ; 39 TE low before the next preamble
+more:   pull                    ; 35: the next word
+        jmp !y last             ; 36
+        out x, 1                ; 37
+        nop [8]
+        jmp bit                 ; 47
+last:   out null, 14            ; 37: VLOW and RPT are in bits 14 and 15
+        out x, 1                ; 38
+        nop [7]
+        jmp bit                 ; 47
+have:   out x, 1                ; 34
+        nop [11]
+        jmp bit                 ; 47
+|}
+;;
+
+let keeloq_tx_config ~clkdiv =
+  { Isa.Thread_config.default with set_base = 6; set_count = 1; threshold = 16; clkdiv }
+;;
+
+(* The key ring: see [keeloq_cipher]. The OSR holds the key word being
+   sent, X, Y and the ISR the next three. *)
+let keeloq_key =
+  {|
+        set pins, 0             ; not ready
+        pull                    ; key bits 31-16
+        mov x, osr
+        pull                    ; 47-32
+        mov y, osr
+        pull                    ; 63-48
+        mov isr, osr
+        pull                    ; 15-0
+ready:  mov crc, null
+        set pins, 1             ; ready
+        wait 1 pin 4
+round:  wait 1 pin 4 timeout    ; RUN low: the 528 rounds are done
+        out pins, 1             ; k(n)
+        jmp !osre hold
+        mov osr, x              ; 16 bits sent: the next word...
+        mov x, y
+        mov y, isr
+        mov isr, crc
+        mov isr, crc            ; ...and the word sent, collected, to the back
+        mov crc, null
+        jmp pad
+hold:   nop [6]
+pad:    nop [15]
+        nop [8]
+        jmp round
+done:   set pins, 0             ; the timeout vector: not ready
+        mov crc, null
+back:   out null, 1             ; 528 is 16 more than 8 times 64: turn the
+        jmp !osre back          ; words one back
+        mov osr, isr
+        mov isr, y
+        mov y, x
+        mov x, crc
+        mov x, crc
+        jmp ready
+|}
+;;
+
+let keeloq_key_done = Asm.label keeloq_key "done"
+
+let keeloq_key_config ~clkdiv =
+  { Isa.Thread_config.default with
+    out_base = 0
+  ; set_base = 0
+  ; set_count = 1
+  ; threshold = 16
+  ; timeout_vector = keeloq_key_done
+  ; timeout = 0
+  ; crc_poly = 0x80000000
+  ; crc_init = 0
+  ; clkdiv
+  }
+;;
+
+(* The low half of the state, and the rounds: see [keeloq_cipher]. Y
+   counts groups of 16 rounds, the ISR's count the rounds in a group. *)
+let keeloq_low =
+  {|
+        set pins, 0             ; RUN low
+next:   mov isr, null
+        set y, 1
+        in y, 1
+        in null, 10
+        mov y, isr              ; 32: 33 groups of 16 rounds
+        pull                    ; the plaintext's bits 15-0
+        mov isr, osr
+        mov pins, isr           ; t(0), t(1)
+        mov osr, isr
+        out null, 9
+        out x, 1                ; t(9)
+        wait 1 pin 5            ; the cipher thread ready
+        wait 1 pin 0            ; the key thread ready
+        jmp !x go0
+        set pins, 3             ; RUN, and t(9)
+        jmp go
+go0:    set pins, 2 [1]
+go:     nop [15]
+        nop [3]
+round:  in pins, 1              ; t(n+16), from P5
+        mov pins, isr           ; t(n+1), t(n+2)
+        mov osr, isr
+        out null, 9
+        out x, 1
+        jmp !x zero
+        set pins, 3             ; t(n+10)
+        jmp count
+zero:   set pins, 2 [1]
+count:  jmp !isrf pad
+        mov isr, isr
+        jmp y-- pad2
+        set pins, 0 [8]         ; 528 rounds: RUN low
+send:   mov pins, isr           ; the ciphertext's bits 15-0, to P1
+        in null, 1
+        jmp !isrf send
+        jmp next
+pad:    nop [1]
+pad2:   nop [15]
+        nop [7]
+        jmp round
+|}
+;;
+
+let keeloq_low_config ~clkdiv =
+  { Isa.Thread_config.default with
+    out_base = 1
+  ; out_count = 2
+  ; set_base = 3
+  ; set_count = 2
+  ; in_base = 5
+  ; threshold = 16
+  ; clkdiv
+  }
+;;
+
+(* The key's TX words for [keeloq_key], key bit 0 first on the air:
+   bits 31-16, 47-32, 63-48, then 15-0. *)
+let keeloq_key_words (key : Int64.t) =
+  let w k = Int64.(to_int_exn (shift_right_logical key Int.(16 * k) land 0xFFFFL)) in
+  [ w 1; w 2; w 3; w 0 ]
+;;
+
+(* The plaintext of a hopping code: buttons S2 S1 S0 S3 in bits 31-28,
+   the overflow bits in 27-26, the discrimination value in 25-16 and the
+   synchronisation counter in 15-0. [buttons] is S3 S2 S1 S0 from bit 3 down
+   (S0 is bit 0). *)
+let keeloq_plaintext ?(ovr = 0) ~buttons ~disc counter =
+  assert (buttons >= 0 && buttons < 16 && ovr >= 0 && ovr < 4);
+  assert (disc >= 0 && disc < 1024 && counter >= 0 && counter < 0x10000);
+  let s k = (buttons lsr k) land 1 in
+  (s 2 lsl 31)
+  lor (s 1 lsl 30)
+  lor (s 0 lsl 29)
+  lor (s 3 lsl 28)
+  lor (ovr lsl 26)
+  lor (disc lsl 16)
+  lor counter
+;;
+
+(* A code word's TX words: four for thread 0, then one for thread 3. *)
+let keeloq_words ?(vlow = false) ?(rpt = false) ~serial ~buttons plaintext =
+  assert (serial >= 0 && serial < 1 lsl 28 && buttons >= 0 && buttons < 16);
+  assert (plaintext >= 0 && plaintext < 1 lsl 32);
+  let s k = (buttons lsr k) land 1 in
+  let b = Bool.to_int in
+  ( [ plaintext lsr 16
+    ; serial land 0xFFFF
+    ; (serial lsr 16)
+      lor (s 3 lsl 12)
+      lor (s 0 lsl 13)
+      lor (s 1 lsl 14)
+      lor (s 2 lsl 15)
+    ; b vlow lor (b rpt lsl 1)
+    ]
+  , [ plaintext land 0xFFFF ] )
+;;
+
+(* ADAT, the Alesis eight-channel digital audio interface (the "lightpipe"
+   bit stream, sent over an optical fibre), as its transmitter, on two
+   chained threads. A frame carries one sample period: eight channels of
+   24-bit audio and four user bits, 256 bits, NRZI coded (a 1 turns the
+   line over, a 0 leaves it). Ten 0s in a row are the sync: nowhere else
+   are there more than four, because every four bits of data are preceded
+   by a 1. In the order sent, a frame here is a 1; the ten 0s of the
+   sync; a 1; the four user bits; then channels 1 to 8, each sample's 24
+   bits as six nibbles, most significant first, each nibble after a 1:
+   1 + 10 + 1 + 4 + 48 x 5 = 256. That is the order of Hans Baier's ADAT
+   decoder (sigrok pull request 68), which the cocotb test uses, and of
+   the published descriptions of the format (ten 0s and a 1 to
+   synchronise, a 1 after every four bits); they name the first bit the
+   last channel's closing 1 and start the frame at the sync, which is the
+   same stream. The user bits go in the order the decoder reads them: the
+   first is the most significant bit of the host's nibble.
+
+   Standard ADAT is 48 kHz, 12.288 Mbit/s: 3.26 clocks of 40 MHz a bit.
+   The chip cannot make that, so it does not: a bit here is 5 ticks
+   exactly, and the frame rate is what that gives. At 40 MHz, CLKDIV 1 is
+   8 Mbit/s and 31.25 kHz frames, CLKDIV 2 is 4 Mbit/s and 15.625 kHz,
+   CLKDIV 5 is 1.6 Mbit/s and 6.25 kHz. A receiver that locks to 48 kHz
+   ADAT will not take these rates; one that follows the stream's own
+   rate, or a decoder told the rate, reads them.
+
+   [adat_frame] (thread 0) builds the frame's 16 words in the ISR from
+   the host's nibbles: the 1s, the sync's 0s, the user bits and the
+   sample nibbles, with autopush handing over each word as its 16th bit
+   goes in. Five-bit groups do not fit 16-bit words, so in every 80 bits
+   three nibbles are split across a word's end, taken from the OSR in two
+   parts. X supplies the 1s from its bit 0 and counts the three blocks of
+   80 bits at once: 5, 3 and 1, two decrements a block. A frame takes it
+   175 cycles; the line takes 1280, so it is always ahead, and waits on
+   the full FIFO between them.
+
+   [adat_line] (thread 1) puts the words on the line: each bit is an OUT
+   to X, an exclusive-or into Y (Y's bit 0 is the line's level) and a
+   [mov pins], 5 ticks a bit, every bit. It starts by setting the line
+   low; the frame's first bit, a 1, raises it. Thread 0 keeps its FIFO
+   full, so the line never waits on thread 0; if the host falls behind,
+   the line stops where the next word is missing and holds its level,
+   which a receiver reads as a lost sync.
+
+   Pins: P0 = the line, push-pull (to an optical transmitter's input,
+   such as a TOTX177, at its supply voltage). Config: [adat_frame_config]
+   on thread 0; [adat_line_config] on thread 1, its CLKDIV setting the
+   rate; CHAIN on. Enable the threads before making P0 an output, so that
+   it starts low.
+
+   Host protocol on thread 0's TX FIFO ([adat_words]): a stream of
+   nibbles, four to a word, the first in bits 15-12. Each frame is 49 of
+   them: the four user bits, then each channel's sample, channel 1 first,
+   most significant nibble first. A frame need not start a word: four
+   frames are 49 words. At CLKDIV 1 that is 383,000 words a second, more
+   than the host port carries, so the driver plays up to 83 frames from
+   the packet buffer; at CLKDIV 5 (6.25 kHz) it is 77,000, and a host
+   that pushes them as they go must keep up with that. *)
+let adat_frame =
+  {|
+frame:  set x, 5                ; X: 5, 3, 1 for the three blocks, bit 0 always 1
+        in x, 1                 ; the 1 before the sync
+        in null, 10             ; the sync: ten 0s
+        in x, 1                 ; its 1
+        out y, 4                ; the user bits
+        in y, 4                 ; the frame's first word
+block:  in x, 1                 ; 0, the 1 before a nibble
+        out y, 4
+        in y, 4                 ; 1-4
+        in x, 1                 ; 5
+        out y, 4
+        in y, 4                 ; 6-9
+        in x, 1                 ; 10
+        out y, 4
+        in y, 4                 ; 11-14
+        in x, 1                 ; 15: a word
+        out y, 4
+        in y, 4                 ; 16-19
+        in x, 1                 ; 20
+        out y, 4
+        in y, 4                 ; 21-24
+        in x, 1                 ; 25
+        out y, 4
+        in y, 4                 ; 26-29
+        in x, 1                 ; 30
+        out y, 1
+        in y, 1                 ; 31: a word
+        out y, 3
+        in y, 3                 ; 32-34
+        in x, 1                 ; 35
+        out y, 4
+        in y, 4                 ; 36-39
+        in x, 1                 ; 40
+        out y, 4
+        in y, 4                 ; 41-44
+        in x, 1                 ; 45
+        out y, 2
+        in y, 2                 ; 46-47: a word
+        out y, 2
+        in y, 2                 ; 48-49
+        in x, 1                 ; 50
+        out y, 4
+        in y, 4                 ; 51-54
+        in x, 1                 ; 55
+        out y, 4
+        in y, 4                 ; 56-59
+        in x, 1                 ; 60
+        out y, 3
+        in y, 3                 ; 61-63: a word
+        out y, 1
+        in y, 1                 ; 64
+        in x, 1                 ; 65
+        out y, 4
+        in y, 4                 ; 66-69
+        in x, 1                 ; 70
+        out y, 4
+        in y, 4                 ; 71-74
+        in x, 1                 ; 75
+        out y, 4
+        in y, 4                 ; 76-79: a word
+        jmp x-- dec             ; X down by two: 3, 1, then 0xFFFF
+dec:    jmp x-- block
+        jmp frame
+|}
+;;
+
+let adat_frame_config =
+  { Isa.Thread_config.default with
+    threshold = 16
+  ; out_msb_first = true
+  ; in_msb_first = true
+  ; autopull = true
+  ; autopush = true
+  }
+;;
+
+(* ADAT's line: see [adat_frame]. *)
+let adat_line =
+  {|
+        mov pins, null          ; the line low until the first bit
+bit:    out x, 1                ; @period 5
+        xor y, x                ; a 1 turns the line over
+        mov pins, y [1]         ; Y's bit 0: the level
+        jmp bit
+|}
+;;
+
+let adat_line_config ~clkdiv =
+  { Isa.Thread_config.default with
+    out_base = 0
+  ; out_count = 1
+  ; threshold = 16
+  ; out_msb_first = true
+  ; autopull = true
+  ; clkdiv
+  }
+;;
+
+(* The TX words for [adat_frame]: each frame's user bits (0 to 15) and its
+   eight 24-bit samples, as a stream of nibbles four to a word, the last
+   word filled with 0s. *)
+let adat_words frames =
+  let nibbles =
+    List.concat_map frames ~f:(fun (user, samples) ->
+      assert (user >= 0 && user < 16 && List.length samples = 8);
+      user
+      :: List.concat_map samples ~f:(fun s ->
+        assert (s >= 0 && s < 1 lsl 24);
+        List.init 6 ~f:(fun k -> (s lsr (20 - (4 * k))) land 0xF)))
+  in
+  List.chunks_of nibbles ~length:4
+  |> List.map ~f:(fun q -> List.foldi (List.take (q @ [ 0; 0; 0 ]) 4) ~init:0 ~f:(fun i w n -> w lor (n lsl (12 - (4 * i)))))
+;;
+
+(* Telink SWire, the single-wire debug and programming interface of
+   Telink's TLSR BLE SoCs (TLSR825x, TLSR826x and others): a master (SWM,
+   a programmer) reads and writes the memory and registers of a slave
+   (SWS, the SoC) over one open-drain wire pulled up, idle high. The
+   framing and timing follow Telink's description of SWM and SWS (chapter
+   7 of its TLSR datasheets, copied with its figure 7-1 in pvvx's TLSRPGM
+   repository, TelinkSWire) and pvvx's TlsrComProg825x, which makes the
+   master's frames from a UART (sws_code_blk). The chip can be both ends
+   at once: the master ([swire_master], thread 0, P0) and a slave
+   ([swire_slave], thread 1, P1), both open-drain. On a board P0 and P1
+   are the same wire, or each goes to a wire of its own.
+
+   Time is counted in units; a bit is 5 units, and always begins with the
+   line pulled low: a 0 is 1 unit low and 4 high, a 1 is 4 units low and 1
+   high. The master sends frames of ten such cells back to back: a cmd
+   bit (1 only in START and END), a byte, most significant bit first, and
+   the end, 1 unit low (TlsrComProg sends it as a 0 cell). A transaction
+   is START (cmd 1, 0x5A), the address, most significant byte first (2
+   bytes on TLSR826x, 3 on TLSR825x), RW_ID (bit 7 set for a read, bits
+   6-0 the slave's ID), then for a write the data bytes, written at the
+   address and on, and END (cmd 1, 0xFF). For a read, after RW_ID the
+   master pulls the line low for 1 unit and lets go; once the line has
+   been high longer than it was low, the slave sends a byte, 8 cells, and
+   1 unit low, and lets go. The master asks for each byte so, and ends
+   with END. Frames may have gaps between them; cells inside one may not.
+
+   A unit is 4 ticks, a bit 20: CLKDIV 2 at 40 MHz is 1 Mbit/s (a unit of
+   200 ns), CLKDIV 1 is Telink's fastest, 2 Mbit/s. Both ends read a bit
+   2 units after its fall, when any 0 has ended and no 1 has.
+
+   [swire_master] sends each frame its host gives exactly as above, and
+   for a read sends the trigger and reads the slave's byte, waiting up to
+   10 units ([timeout] 40 ticks) for each of its falls; if the slave does
+   not answer, or stops part way, the host is given 0xFFFF for that byte.
+   It leaves the line high a unit or more between a byte and the next
+   trigger. Frames whose words are in its FIFO follow each other 2 ticks
+   apart; while the host is late the line stays high, which SWire allows
+   between frames. The host makes the transactions
+   ([swire_master_words]), so the address width, the ID, and a lone END
+   or any other command are the host's to choose.
+
+   [swire_slave] is a slave with no memory of its own: its host keeps it.
+   It hands its host every frame the master sends, as the frame is (the
+   cmd bit in bit 8), START and END included, so the host sees where each
+   transaction begins and ends, its address, RW_ID and the bytes written;
+   and it answers reads with the bytes its host has given it, in order, or
+   not at all if there is none (a master then times out). It counts the
+   address bytes after START to know which frame is RW_ID; the host gives
+   that count (2 or 3) as its first word. A START anywhere begins a new
+   transaction; a frame that stops part way (no edge within 30 ticks,
+   [timeout]) is dropped: the slave gives its host 0x200 in its place and
+   waits for the line to go high ([swire_slave_lost]). It does not compare
+   RW_ID's ID with one of its own: it is the only slave on the wire. Its
+   host must take its words promptly: four frames fill its RX FIFO, and
+   while it is full the thread waits and misses cells. It keeps up with
+   frames sent back to back, as TlsrComProg sends them, at CLKDIV 1 and
+   up, and answers a trigger about 4 units after it ends.
+
+   Pins: P0 = the master's SWire, P1 = the slave's, both open-drain.
+   Config: [swire_master_config] and [swire_slave_config], the same
+   CLKDIV.
+
+   Host protocol:
+     master TX: one word a frame: bits 8-0 the cmd bit and the byte
+                ([swire_start] 0x15A, [swire_end] 0x1FF, a byte); or bit 9
+                set and bits 7-0 the number of bytes to read, less 1
+                ([swire_master_read]).
+     master RX: each byte read, or 0xFFFF where the slave did not answer.
+     slave TX : first the number of address bytes, 2 or 3; then each byte
+                to answer a read with, in bits 15-8 ([swire_slave_words]).
+     slave RX : every frame from the master, bits 8-0 as sent; 0x200 for
+                a frame dropped part way. *)
+let swire_master =
+  {|
+next:   pull                    ; a frame, or a read
+        out null, 6
+        out x, 1                ; bit 9: a read
+        jmp !x frame
+        out null, 1
+        out x, 8                ; how many bytes, less 1
+rbyte:  set pins, 0 [3]         ; 0..3: the read trigger, 1 unit low
+        set pins, 1             ; 4: let go
+        mov isr, null           ; 5
+        set y, 7                ; 6
+        wait 1 pin 0 timeout    ; 7: seen high again, through the synchroniser
+rbit:   wait 0 pin 0 timeout    ; s: the slave's bit; none within 10 units: [none]
+        nop [6]                 ; s+1..s+7
+        in pins, 1              ; s+8: 2 units in, high for a 0
+        wait 1 pin 0 timeout
+        jmp y-- rbit
+        wait 0 pin 0 timeout    ; its end, 1 unit low
+        wait 1 pin 0 timeout
+        mov y, isr              ; the byte, complemented
+        not y
+        mov isr, null
+        in y, 8
+        push                    ; the byte
+gap:    jmp x-- rbyte [3]       ; a unit or more high before the next trigger
+        jmp next
+frame:  mov y, osr              ; the cmd bit and the byte, on top
+        not y
+        mov osr, y              ; complemented: a 0 lets the line go; 1s after them
+        set y, 9                ; ten cells: cmd, the byte, the end (a 0 cell)
+cell:   set pins, 0 [3]         ; 0..3: every cell begins 1 unit low
+        out pins, 1 [11]        ; 4..15: a 1 holds it, 4 units in all
+        set pins, 1 [2]         ; 16..18
+        jmp y-- cell            ; 19
+        jmp next
+none:   mov y, null             ; the timeout vector: no byte, or part of one
+        not y
+        mov isr, null
+        in y, 16
+        push                    ; 0xFFFF
+        wait 1 pin 0            ; the line let go
+        jmp gap
+|}
+;;
+
+let swire_master_none = Asm.label swire_master "none"
+
+(* A unit of 4 ticks: [clkdiv] is the clock over 20 times the bit rate. *)
+let swire_master_config ~clkdiv =
+  { Isa.Thread_config.default with
+    out_base = 0
+  ; set_base = 0
+  ; set_count = 1
+  ; in_base = 0
+  ; threshold = 16
+  ; out_msb_first = true
+  ; in_msb_first = true
+  ; timeout = 40
+  ; timeout_vector = swire_master_none
+  ; clkdiv
+  }
+;;
+
+let swire_start = 0x15A
+let swire_end = 0x1FF
+
+(* The master's TX word for a read of [n] bytes, 1 to 256. *)
+let swire_master_read n =
+  assert (n >= 1 && n <= 256);
+  0x200 lor (n - 1)
+;;
+
+type swire_op =
+  | Swire_write of int list
+  | Swire_read of int
+
+(* A transaction's TX words for [swire_master]: START, [address] in
+   [addr_bytes] bytes, RW_ID with the slave's [id], the bytes written or
+   one read of [n], and END. *)
+let swire_master_words ?(id = 0) ~addr_bytes ~address op =
+  assert (addr_bytes >= 1 && addr_bytes <= 3 && address >= 0 && address < 1 lsl (8 * addr_bytes));
+  assert (id >= 0 && id < 128);
+  let header =
+    List.init addr_bytes ~f:(fun k -> (address lsr (8 * (addr_bytes - 1 - k))) land 0xFF)
+  in
+  let body =
+    match op with
+    | Swire_write data ->
+      assert (List.for_all data ~f:(fun b -> b >= 0 && b < 256));
+      id :: data
+    | Swire_read n -> [ 0x80 lor id; swire_master_read n ]
+  in
+  (swire_start :: header) @ body @ [ swire_end ]
+;;
+
+(* The slave: see [swire_master]. The OSR keeps the number of address
+   bytes, except while RW_ID or a byte to send is in it, when Y (and the
+   ISR) keep it. X says what the next frame is: 31 outside a transaction
+   or writing, all ones reading (a frame whose cmd bit is 0 is then a read
+   trigger), N to 1 address bytes still to come, 0 RW_ID next; 29 for a
+   command while its cells come in. Its timeout vector is in its second
+   page, which it reaches with PAGE still 0, so its jumps are to page 0. *)
+let swire_slave =
+  {|
+        pull                    ; the number of address bytes, kept in the OSR
+norm:   set x, 31               ; no transaction
+frame:  wait 0 pin 1            ; s: a frame's first cell, its cmd bit
+        mov isr, null [6]       ; s+1..s+7
+        in pins, 1              ; s+8: 2 units in, low for a 1: a command
+        mov y, isr              ; s+9
+        jmp !y cmd              ; s+10
+        not y, x                ; s+11: 0 while reading
+        jmp y-- cells           ; s+12: not reading: a frame
+        mov y, osr              ; s+13: a read trigger. The count aside
+        out null, 16            ; s+14: autopull: the next byte, if the host has given one
+        jmp !osre send          ; s+15
+        jmp back                ; none: no answer
+send:   mov x, osr              ; s+16: the byte in bits 15-8
+        not x                   ; s+17
+        mov osr, x              ; s+18: complemented: a 0 lets the line go
+        set x, 7                ; s+19
+sbit:   set pins, 0 [3]         ; s+20: 0..3: every cell begins 1 unit low
+        out pins, 1 [11]        ; 4..15: a 1 holds it, 4 units in all
+        set pins, 1 [2]         ; 16..18
+        jmp x-- sbit            ; 19: X all ones after the last: reading still
+        set pins, 0 [3]         ; the end, 1 unit low
+        set pins, 1
+back:   mov osr, y              ; the count back
+        jmp frame
+cmd:    set x, 29               ; a command
+cells:  wait 1 pin 1 timeout    ; the first cell's low over
+        set y, 7                ; the byte, most significant bit first
+bit:    wait 0 pin 1 timeout    ; s
+        nop [6]                 ; s+1..s+7
+        in pins, 1              ; s+8: high for a 0
+        wait 1 pin 1 timeout
+        jmp y-- bit
+        wait 0 pin 1 timeout    ; the end
+        mov y, isr              ; the frame, complemented
+        not y
+        mov isr, null
+        in y, 9                 ; the frame as sent
+        set y, 29
+        jmp x!=y data
+        mov y, isr              ; a command: to the host, whatever it is
+        push
+        set x, 21               ; 0b10101...
+        in x, 5
+        set x, 10               ; ...1010: 0x15A, START
+        in x, 4
+        mov x, isr
+        jmp x!=y norm           ; END, or another: the transaction is over
+        mov x, osr              ; START: the address bytes next
+        jmp frame
+data:   set y, 31
+        jmp x!=y head
+put:    push                    ; a byte written, or an address byte
+        jmp frame
+head:   jmp x-- put             ; an address byte
+        mov y, osr              ; X was 0, all ones now: RW_ID. The count aside
+        mov osr, isr
+        push
+        mov isr, y
+        out null, 8
+        out y, 1                ; bit 7: 1 for a read
+        mov osr, isr            ; the count back
+        jmp !y norm             ; a write: bytes to write next
+        jmp frame               ; a read: triggers next
+        .align
+        .page 0
+lost:   mov isr, null           ; the timeout vector: a frame stopped part way
+        set y, 1
+        in y, 1
+        in null, 9
+        push                    ; 0x200, for the host
+        wait 1 pin 1            ; the line high
+        jmp norm
+|}
+;;
+
+let swire_slave_lost = Asm.label swire_slave "lost"
+
+let swire_slave_config ~clkdiv =
+  { Isa.Thread_config.default with
+    out_base = 1
+  ; set_base = 1
+  ; set_count = 1
+  ; in_base = 1
+  ; threshold = 16
+  ; out_msb_first = true
+  ; in_msb_first = true
+  ; autopull = true
+  ; timeout = 30
+  ; timeout_vector = swire_slave_lost
+  ; clkdiv
+  }
+;;
+
+(* The slave's TX words: the number of address bytes, then the bytes to
+   answer reads with. *)
+let swire_slave_words ~addr_bytes bytes =
+  assert (addr_bytes = 2 || addr_bytes = 3);
+  assert (List.for_all bytes ~f:(fun b -> b >= 0 && b < 256));
+  addr_bytes :: List.map bytes ~f:(fun b -> b lsl 8)
+;;
+
+(* TM1637, the LED display driver of Titan Micro Electronics found on most
+   4-digit 7-segment modules, and the two-wire bus a microcontroller drives
+   it with: CLK, always from the controller, and DIO, open-drain, which both
+   ends pull low. The chip can be both ends at once, on three threads:
+   [tm1637_ctl] (thread 2) is the controller, and the TM1637 is
+   [tm1637_bus] (thread 0), its serial interface, and [tm1637_regs]
+   (thread 1), its command decoder, fed by CHAIN. Each end has pins of its
+   own, so a chip can also be one end only; on one chip the two ends are
+   joined outside.
+
+   The bus, from the TM1637 data sheet (V2.4): DIO changes only while CLK
+   is low, except that DIO falling while CLK is high is a START and DIO
+   rising while CLK is high a STOP. Each byte is 8 bits, least significant
+   first, read as CLK rises, and a ninth clock: the TM1637 pulls DIO low
+   from the falling edge of the 8th clock and lets it go at the end of the
+   9th, its ACK. There is no device address. The first byte after START is
+   a command, told by B7 and B6:
+     01  data command: B1 B0 00 write the display, 10 read the keys; B2 0
+         the address goes up after each byte, 1 it stays (fixed); B3 test
+         mode.
+     11  address command: B2-B0 the display register, C0H to C5H, the
+         bytes that follow written from there; at C6H and above they are
+         ignored until a good address comes.
+     10  display control: B3 display on, B2-B0 the pulse width, 1/16, 2/16,
+         4/16, 10/16 to 14/16.
+   A display is written as three transactions, each START, bytes, STOP:
+   the data command, the address command and the digits, the display
+   control. To read the keys the controller sends the data command 0x42,
+   and the TM1637 answers with one byte, least significant bit first, each
+   bit put on DIO after a falling edge of CLK, then its ACK: S0-S2 the
+   segment line (SG1 is 111, SG8 000), K1 and K2 low for the key line of a
+   key that is down, the other bits 1; 0xFF is no key. The data sheet asks
+   for CLK under 250 kHz for that, and at most 500 kHz otherwise.
+
+   [tm1637_ctl] makes CLK from side-set, 8 ticks a clock, low for 4 and
+   high for 4 (ticks 0-3 and 4-7 in the comments), and puts each bit on
+   DIO at tick 1. START is DIO falling 4 ticks before CLK first falls,
+   STOP DIO rising 4 ticks after CLK rises, after a clock with DIO low.
+   It sends every byte the same way, so a byte it reads is one it sends as
+   0xFF, every bit letting DIO go; it reads DIO at tick 6 of every clock,
+   the ACK at tick 4 of the ninth, and gives the host what it read. While
+   the host has not given the next byte, CLK stays low; while the RX FIFO
+   is full, high. A tick of 1 us (CLKDIV 40 at 40 MHz) is CLK at 125 kHz,
+   which reads the keys within the data sheet's limit.
+
+   [tm1637_bus] finds START (DIO falling with CLK high), reads each bit as
+   CLK rises and pulls DIO low from the 8th falling edge of CLK to the 9th:
+   it acknowledges every byte. It hands thread 1 each byte, the first after
+   START marked as a command. A key read is a command of the form 01xx
+   xx1x: it then takes the newest key image the host has given, puts its
+   8 bits on DIO one after each falling edge and acknowledges them too. It
+   looks for STOP only where it may come, as CLK rises for what would be the
+   first bit of a byte: then a polling loop watches DIO and CLK together,
+   DIO first, so that DIO moving just after CLK falls is not taken for a
+   STOP. It reads CLK through the input synchroniser: it answers 3 or 4
+   clocks after an edge, so a controller's CLK must stay low or high at
+   least that long, and it needs about 25 clocks between the 8th and the
+   9th falling edges of a command to decide whether to read the keys. A
+   STOP or START in the middle of a byte is not seen (the data sheet has
+   none), and nor is a START with no STOP before it.
+
+   [tm1637_regs] keeps the TM1637's state: the address mode, the address,
+   and whether the bytes of this transaction are display data, which they
+   are only after an address command. It hands the host each write of a
+   display register (C0H to C5H) and each display control: the host keeps
+   the six registers. The address goes up after each byte unless the mode
+   is fixed, and stops at C6H, where writes are ignored.
+
+   Pins: the TM1637: P0 = CLK (input), P1 = DIO (open-drain). The
+   controller: P2 = CLK (push-pull), P3 = DIO (open-drain). Joined: P2 to
+   P0, P1 and P3 as one wire, with a pull-up (TM1637 modules have one).
+   Config: [tm1637_bus_config], [tm1637_regs_config] (both every cycle),
+   [tm1637_ctl_config ~clkdiv], CHAIN on; the TM1637's threads started
+   before or with the controller.
+
+   Host protocol: thread 2: TX one word a byte ([tm1637_ctl_words]): the
+   byte, 0xFF to read one, and bit 8 set on the last of a transaction, which
+   then ends with STOP; RX one word a byte: what DIO carried, the byte sent
+   or the byte read, and bit 8 set if it was not acknowledged. Thread 0: TX
+   the key image, one byte ([tm1637_key]); the newest given counts at each
+   key read, and the image stays until the host gives another (0xFF, no
+   key, until then). Thread 1: RX one word an update: (address << 8) | byte
+   for a write of C0H + address, or 0x800 | the command for display
+   control. Thread 1 waits while its RX FIFO is full, and thread 0 while
+   CHAIN cannot take a byte, which leaves the bus: the host must take the
+   updates as they come (8 fit between the two FIFOs). *)
+let tm1637_bus =
+  {|
+        not x                   ; X is 0 when the thread starts: 0xFFFF
+        mov osr, x              ; the key image: no key down
+idle:   wait 1 pin 1            ; DIO high
+        wait 0 pin 1            ; DIO falls...
+        mov x, pins
+        set y, 1                ; (Y = 1: the first byte is a command)
+        and x, y
+        jmp !x idle             ; ...while CLK (P0) is high: START
+        mov isr, null
+        wait 0 pin 0            ; CLK falls
+rest:   wait 1 pin 0            ; CLK rises: a bit, least significant first
+        in pins, 1
+        wait 0 pin 0
+        jmp !isrf rest          ; eight of them
+        set pins, 0             ; the 8th falling edge: DIO held low, the ACK
+        mov x, isr              ; the byte, in bits 15-8
+        in y, 1                 ; bit 8: 1 for a command (Y = 1), 0 for data (Y = 2)
+        push                    ; to thread 1, by CHAIN
+        jmp y-- first
+first:  jmp !y cmd
+        jmp ack                 ; data: nothing more here
+cmd:    mov isr, x              ; a command: is it 01xx xx1x, read the keys?
+        in null, 9              ; B1 in bit 0
+        mov y, isr
+        set x, 1
+        and x, y
+        jmp !x ack
+        in null, 5              ; B7 B6 in bits 1 and 0
+        mov y, isr
+        jmp x!=y ack            ; X is 1: B7 B6 must be 01
+fresh:  mov x, osr              ; the key image
+        out null, 8             ; emptied: autopull takes the host's next one, if any
+        jmp !osre fresh         ; one came: look for a newer one
+        mov osr, x              ; the newest, the OSR full again
+        set y, 7
+        wait 1 pin 0            ; the ninth clock...
+        wait 0 pin 0            ; ...ends:
+key:    out pins, 1             ; a key bit just after CLK falls, least significant first
+        wait 1 pin 0            ; read as CLK rises
+        wait 0 pin 0
+        jmp y-- key
+        set pins, 0             ; the 8th falling edge: ACK
+        jmp !osre ack           ; a new image came with the 8th bit's OUT: keep it
+        mov osr, x              ; or keep the one sent
+ack:    mov isr, null
+        wait 1 pin 0            ; the ninth clock, DIO held low through it
+        wait 0 pin 0
+        set pins, 1             ; let go as it ends
+next:   set y, 2                ; DIO's mask; bit 0 clear: a data byte
+        wait 1 pin 0            ; CLK rises: the first bit of a byte, or a STOP coming
+        in pins, 1
+        mov x, isr
+        jmp !x low
+high:   wait 1 pin 0 timeout    ; CLK low: on to the other bits ([rest], the timeout vector)
+        jmp high
+low:    mov x, pins             ; DIO first...
+        and x, y
+        jmp !x same
+        wait 1 pin 0 timeout    ; DIO rose: CLK low by now, it was the next bit
+        jmp idle                ; CLK still high: STOP
+same:   wait 1 pin 0 timeout    ; ...then CLK
+        jmp low
+|}
+;;
+
+let tm1637_bus_rest = Asm.label tm1637_bus "rest"
+
+let tm1637_bus_config =
+  { Isa.Thread_config.default with
+    out_base = 1
+  ; set_base = 1
+  ; set_count = 1
+  ; in_base = 1
+  ; threshold = 8
+  ; autopull = true
+  ; timeout = 0
+  ; timeout_vector = tm1637_bus_rest
+  }
+;;
+
+(* The TM1637's command decoder: see [tm1637_bus]. Y is its state: the
+   address in bits 2-0, 1 in bit 3 for fixed addresses, 1 in bit 4 while the
+   bytes are display data. The ISR keeps the byte while the OSR takes it
+   apart; X is scratch. *)
+let tm1637_regs =
+  {|
+next:   pull                    ; from thread 0: a byte, bit 8 set for a command
+        mov isr, osr            ; kept
+        out null, 8
+        out x, 1
+        jmp !x data
+        set x, 15               ; a command: no more display data...
+        and y, x                ; ...unless it is an address command
+        mov osr, isr
+        out null, 6
+        out x, 2                ; X = B7 B6
+        jmp !x next             ; 00: no such command
+        jmp x-- one
+one:    jmp !x mode             ; 01: data command
+        jmp x-- two
+two:    jmp !x show             ; 10: display control
+        set x, 8                ; 11: address command; the mode stays
+        and y, x
+        mov osr, isr
+        out x, 3                ; B2-B0: the address
+        or y, x
+        set x, 16               ; the bytes that follow are display data
+        or y, x
+        jmp next
+mode:   set x, 7                ; the address stays; the mode is B2
+        and y, x
+        mov osr, isr
+        out null, 2
+        out x, 1
+        jmp !x next             ; 0: the address goes up after each byte
+        set x, 8                ; 1: it stays
+        or y, x
+        jmp next
+show:   mov x, isr              ; display control: 0x800 | the command
+        mov isr, null
+        in x, 8
+        set x, 8
+        in x, 4
+        push
+        jmp next
+data:   set x, 16
+        and x, y
+        jmp !x next             ; not after an address command: ignored
+        set x, 4
+        and x, y
+        jmp !x ok
+        set x, 2
+        and x, y
+        jmp !x ok
+        jmp next                ; C6H or C7H: ignored
+ok:     mov x, isr              ; the byte
+        mov isr, null
+        in x, 8
+        set x, 7
+        and x, y                ; its address
+        in x, 3
+        push                    ; (address << 8) | byte, to the host
+        set x, 8
+        and x, y
+        jmp !x up
+        jmp next                ; fixed: the address stays
+up:     not y                   ; Y + 1: the next address
+        jmp y-- inc
+inc:    not y
+        jmp next
+|}
+;;
+
+let tm1637_regs_config = { Isa.Thread_config.default with threshold = 16 }
+
+(* The controller: see [tm1637_bus]. Y counts bits; X takes the STOP flag. *)
+let tm1637_ctl =
+  {|
+        .side_set 1
+idle:   pull            side 1          ; a transaction's first byte; CLK high, DIO let go
+        set y, 7        side 1
+        set pins, 0     side 1 [3]      ; START: DIO falls while CLK is high
+        jmp bits        side 0          ; 0: CLK falls
+next:   pull            side 0          ; 0: CLK falls; the next byte (CLK low until it comes)
+bits:   out pins, 1     side 0 [2]      ; 1..3: the bit, least significant first; a 1 lets DIO go
+        nop             side 1 [1]      ; 4..5: CLK rises: the TM1637 takes the bit
+        in pins, 1      side 1 [1]      ; 6..7: DIO as it is: the bit, or the TM1637's
+        jmp y-- bits    side 0          ; 0: CLK falls
+        set pins, 1     side 0          ; 1: DIO let go: the TM1637 holds it low, its ACK
+        set y, 7        side 0 [1]      ; 2..3
+        in pins, 1      side 1          ; 4: CLK rises: the ACK, 0 if DIO is held
+        push            side 1          ; 5: what DIO carried, and the ACK, to the host
+        out x, 1        side 1          ; 6: X = STOP after this byte
+        jmp !x next     side 1          ; 7
+        nop             side 0          ; 0: CLK falls; the TM1637 lets DIO go
+        set pins, 0     side 0 [2]      ; 1..3: DIO low
+        nop             side 1 [3]      ; 4..7: CLK high
+        set pins, 1     side 1 [7]      ; STOP: DIO rises while CLK is high
+        jmp idle        side 1
+|}
+;;
+
+let tm1637_ctl_config ~clkdiv =
+  { Isa.Thread_config.default with
+    out_base = 3
+  ; set_base = 3
+  ; set_count = 1
+  ; in_base = 3
+  ; sideset_base = 2
+  ; sideset_count = 1
+  ; threshold = 16
+  ; clkdiv
+  }
+;;
+
+(* One transaction's TX words for [tm1637_ctl]: its bytes, 0xFF for each
+   to read, STOP after the last. *)
+let tm1637_ctl_words bytes =
+  assert ((not (List.is_empty bytes)) && List.for_all bytes ~f:(fun b -> b >= 0 && b < 256));
+  let n = List.length bytes in
+  List.mapi bytes ~f:(fun i b -> b lor (Bool.to_int (i = n - 1) lsl 8))
+;;
+
+(* The byte a key read gives while the key at segment line [sg] (1 to 8)
+   and key line K1 or K2 ([k2]) is down, from the data sheet's table: SG1
+   with K1 is 0xF7. *)
+let tm1637_key ~k2 ~sg =
+  assert (sg >= 1 && sg <= 8);
+  0xE0 lor (if k2 then 0x08 else 0x10) lor (8 - sg)
+;;
+
+let tm1637_no_key = 0xFF
+
+(* Onkyo RI (Remote Interactive), the control link between Onkyo audio
+   components: one signal on the tip of a 3.5 mm jack, the sleeve ground,
+   at logic levels (5 V TTL), low while idle and high in a pulse. A
+   message is a 12-bit code, most significant bit first, in pulse-distance
+   code: a header (3 ms high, 1 ms low), then each bit a 1 ms pulse
+   followed by 1 ms low for a 0 or 2 ms low for a 1, then a footer (a
+   1 ms pulse) and 20 ms low before the next message. There is no
+   published specification; these are the times of docbender's OnkyoRI
+   library for Arduino (Onkyo_send_blocking/OnkyoRI.cpp), the public
+   description followed here. What the codes mean depends on the component; Janusz
+   Kostorz's decoder for sigrok has a list of them (0x02F amplifier
+   power on, 0x020 amplifier input CD, 0xF1B CD play). A component that
+   sends codes to another (a CD player switching the amplifier to its
+   input when it starts to play) and one that takes them are both here,
+   on two threads with programs of their own.
+
+   [onkyo_ri_tx] sends: the host gives each code and the program makes
+   every edge, exactly: the header, the bits, the footer and the 20 ms
+   gap after it, which it keeps before the next header even when the
+   next code is already waiting. Each bit is read from the OSR in its
+   pulse, and the low after the pulse is one of two loops.
+
+   [onkyo_ri_rx] receives, from another component or from the sender on
+   the same chip: it takes a rise as a header's only if the line is still
+   high 1.8 ms later (a bit's pulse is 1 ms), then reads each bit 1.5 ms
+   after its pulse ends, half way between a 0's next pulse and a 1's: the
+   line high again is a 0, still low a 1. [in pins] keeps those levels in
+   the ISR, so the code is their complement. After the 12th bit's low
+   comes the footer's pulse, and then the line must stay low: no rise for
+   3.6 ms after the footer ends (any bit's low is 2 ms at most), which a
+   [wait ... timeout] measures. Every other wait inside a message has
+   the same time limit, 2 ms (TIMEOUT 40): a header that stays high more
+   than 4 ms, a low after the header or a pulse longer than about 2 ms, or
+   a 1's low longer than 3.5 ms, and the message is dropped. One
+   vector takes every timeout and tells the end of a message from a
+   message cut short by Y, which holds 31 only while the footer's low is
+   timed. A good code goes to the host; nothing is said of a bad one. A
+   code waits in the RX FIFO until the host takes it, and while four wait
+   the receiver misses what comes.
+
+   Pins: P0 = the sender's line, push-pull; P1 = the receiver's input.
+   On one chip the two are joined (the test joins them); a chip that is
+   only one component uses one of them, the other's program not loaded.
+   An RI jack carries 5 V logic: a 3.3 V chip needs a level shifter, or a
+   divider on its input. Config: [onkyo_ri_tx_config]: set_base 0,
+   set_count 1; threshold 16; out most significant bit first.
+   [onkyo_ri_rx_config]: in_base 1; threshold 16; in most significant bit
+   first; timeout 40, timeout_vector [onkyo_ri_rx_tmo]. Both: a tick of
+   50 us (CLKDIV 2000 at 40 MHz, 500 at 10 MHz). Enable the sender before
+   making P0 push-pull: the program drives it low.
+
+   Host protocol: TX (sender), one word a code, the code in bits 11-0
+   ([onkyo_ri_words]). RX (receiver), one word a code received, in bits
+   11-0. *)
+let onkyo_ri_tx =
+  {|
+start:  set pins, 0             ; 0: the line low, 20 ms before a header
+        set y, 4                ; 1
+gap:    set x, 10               ; five turns of 79 ticks: 2..396
+gw:     jmp x-- gw [6]
+        jmp y-- gap
+        pull                    ; 397: the code, in bits 11-0 (waits for the host)
+        out null, 4             ; 398: bits 15-12 are not sent
+        set y, 11               ; 399: twelve bits
+        set pins, 1 [14]        ; 0..14: the header, 3 ms high
+        set x, 10               ; 15
+hh:     jmp x-- hh [3]          ; 16..59
+        set pins, 0 [15]        ; 0..15: and 1 ms low
+        nop [3]                 ; 16..19
+pulse:  set pins, 1 [15]        ; 0..15: a bit's pulse, 1 ms
+        out x, 1 [1]            ; 16..17: the bit, most significant first
+        jmp !x zero [1]         ; 18..19
+        set pins, 0 [15]        ; 0..15: a 1, 2 ms low
+        set x, 6                ; 16
+ow:     jmp x-- ow [2]          ; 17..37
+        jmp next                ; 38
+zero:   set pins, 0 [15]        ; 0..15: a 0, 1 ms low
+        nop [2]                 ; 16..18
+next:   jmp y-- pulse           ; 19 or 39
+        set pins, 1 [15]        ; 0..15: the footer, a 1 ms pulse
+        nop [2]                 ; 16..18
+        jmp start               ; 19
+|}
+;;
+
+let onkyo_ri_rx =
+  {|
+hunt:   wait 0 pin 1            ; the line low
+        wait 1 pin 1            ; 0: it rises: a header, perhaps
+        set x, 16               ; 1
+hw:     jmp x-- hw [1]          ; 2..35
+        mov x, pins             ; 36: 1.8 ms on,
+        set y, 2                ; P1
+        and x, y
+        jmp !x hunt             ; low again: not a header
+        wait 0 pin 1 timeout    ; the header ends, within 2 ms more
+        wait 1 pin 1 timeout    ; and after its low, the first bit's pulse
+        set y, 11               ; twelve bits
+        mov isr, null
+bit:    wait 0 pin 1 timeout    ; 0: the pulse ends
+        set x, 13               ; 1
+bl:     jmp x-- bl [1]          ; 2..29
+        in pins, 1              ; 30: 1.5 ms on, high again: a 0; still low: a 1
+        wait 1 pin 1 timeout    ; the next pulse (there already after a 0)
+        jmp y-- bit
+        wait 0 pin 1 timeout    ; 0: the footer's pulse ends
+        set y, 31               ; 1: a timeout now is the message's end
+        set x, 13               ; 2
+fl:     jmp x-- fl [1]          ; 3..30
+        wait 1 pin 1 timeout    ; 31: no pulse for 2 ms more: the end
+        jmp hunt                ; a pulse: a 13th bit, not a code
+tmo:    set x, 31               ; every timeout: the end, or a message cut short?
+        jmp x!=y hunt
+        mov x, isr              ; the levels read, a 0 for each 1
+        not x
+        mov isr, null
+        in x, 12
+        push                    ; the code, to the host
+        jmp hunt
+|}
+;;
+
+let onkyo_ri_rx_tmo = Asm.label onkyo_ri_rx "tmo"
+
+let onkyo_ri_tx_config ~clkdiv =
+  { Isa.Thread_config.default with
+    set_base = 0
+  ; set_count = 1
+  ; threshold = 16
+  ; out_msb_first = true
+  ; clkdiv
+  }
+;;
+
+let onkyo_ri_rx_config ~clkdiv =
+  { Isa.Thread_config.default with
+    in_base = 1
+  ; threshold = 16
+  ; in_msb_first = true
+  ; timeout = 40
+  ; timeout_vector = onkyo_ri_rx_tmo
+  ; clkdiv
+  }
+;;
+
+(* A code's TX word: the 12 bits as they are. *)
+let onkyo_ri_words code =
+  assert (code >= 0 && code < 0x1000);
+  [ code ]
+;;
+
 (* FrSky PXX1: two chained threads, zero host CRC work.
    Thread 0 (pxx1_crc, clkdiv=0, out_msb_first=false, in_msb_first=true,
    threshold=16, crc_poly=0x8408, crc_init=0, CHAIN=1) forwards each payload
@@ -6718,6 +12117,50 @@ let all =
   ; "knx_tx", knx_tx
   ; "mvb", mvb
   ; "ltc", ltc
+  ; "dcc", dcc
+  ; "opentherm", opentherm
+  ; "adb_host", adb_host
+  ; "adb_keyboard", adb_keyboard ~address:2
+  ; "joybus_console", joybus_console
+  ; "joybus_controller", joybus_controller
+  ; "iebus_master", iebus_master
+  ; "iebus_slave", iebus_slave
+  ; "railcom_station", railcom_station
+  ; "railcom_decoder", railcom_decoder
+  ; "railcom_sender", railcom_sender
+  ; "railcom_detector", railcom_detector
+  ; "kaseikyo_tx", kaseikyo_tx
+  ; "denon_tx", denon_tx
+  ; "lego_pf", lego_pf
+  ; "rc_mm", rc_mm
+  ; "fdxb", fdxb
+  ; "mfm_encode", mfm_encode
+  ; "mfm_write", mfm_write
+  ; "bissc_master", bissc_master
+  ; "bissc_slave", bissc_slave
+  ; "hdq_host", hdq_host
+  ; "hdq_gauge", hdq_gauge
+  ; "svi2_cpu", svi2_cpu
+  ; "svi2_cpu_svt", svi2_cpu_svt
+  ; "svi2_vr", svi2_vr
+  ; "svi2_vr_svt", svi2_vr_svt
+  ; "rvswd_probe", rvswd_probe
+  ; "rvswd_probe_rx", rvswd_probe_rx
+  ; "rvswd_dm", rvswd_dm
+  ; "rvswd_dm_reply", rvswd_dm_reply
+  ; "keeloq_cipher", keeloq_cipher
+  ; "keeloq_tx", keeloq_tx
+  ; "keeloq_key", keeloq_key
+  ; "keeloq_low", keeloq_low
+  ; "adat_frame", adat_frame
+  ; "adat_line", adat_line
+  ; "swire_master", swire_master
+  ; "swire_slave", swire_slave
+  ; "tm1637_bus", tm1637_bus
+  ; "tm1637_regs", tm1637_regs
+  ; "tm1637_ctl", tm1637_ctl
+  ; "onkyo_ri_tx", onkyo_ri_tx
+  ; "onkyo_ri_rx", onkyo_ri_rx
   ; "rc6_tx", rc6_tx
   ; "em4100_tx", em4100_tx
   ; "qi_tx", qi_tx

@@ -34,7 +34,7 @@ function firstDifference(a, b) {
 }
 
 // The runs.
-const coverage = { threads2: [], stimulus: [], long: [], rx: new Set(), firmware: new Set() };
+const coverage = { threads2: [], threads4: [], stimulus: [], long: [], rx: new Set(), firmware: new Set() };
 for (const p of presets) {
   const file = (name, text) => { const f = path.join(dir, p.id + "." + name); fs.writeFileSync(f, text); return f; };
   const args = ["run", file("0.s", p.threads[0].source), "-cycles", String(p.cycles), "-inputs", p.inputs, "-bypass", p.bypass];
@@ -42,9 +42,9 @@ for (const p of presets) {
   args.push("-tx", file("0.tx", p.threads[0].tx));
   for (const m of p.modes) args.push("-mode", m);
   if (p.stimulus) args.push("-stimulus", file("stim", p.stimulus));
-  if (p.threads[1]) {
-    args.push("-thread1", file("1.s", p.threads[1].source), "-tx1", file("1.tx", p.threads[1].tx));
-    if (p.threads[1].config) args.push("-config1", p.threads[1].config);
+  for (let k = 1; k < p.threads.length; k++) {
+    args.push("-thread" + k, file(k + ".s", p.threads[k].source), "-tx" + k, file(k + ".tx", p.threads[k].tx));
+    if (p.threads[k].config) args.push("-config" + k, p.threads[k].config);
   }
   for (const lines of [false, true]) {
     const native = execFileSync(peSim, lines ? args.concat(["-lines"]) : args, { encoding: "utf8", maxBuffer: 1 << 28 });
@@ -59,6 +59,7 @@ for (const p of presets) {
     if (native.split("\n").some((l) => l.startsWith("rx"))) coverage.rx.add(p.id);
   }
   if (p.threads.length === 2) coverage.threads2.push(p.id);
+  if (p.threads.length === 4) coverage.threads4.push(p.id);
   if (p.stimulus) coverage.stimulus.push(p.id);
   for (const t of p.threads) {
     coverage.firmware.add(t.firmware);
@@ -70,7 +71,8 @@ for (const p of presets) {
 // What the check must cover, so that dropping a preset cannot quietly
 // narrow it.
 if (coverage.firmware.size < 10) fail("only " + coverage.firmware.size + " firmware programs compared; at least 10 are required");
-if (!coverage.threads2.length) fail("no preset runs both threads");
+if (!coverage.threads2.length) fail("no preset runs two threads");
+if (!coverage.threads4.length) fail("no preset runs all four threads");
 if (!coverage.stimulus.length) fail("no preset has a stimulus");
 if (!coverage.long.length) fail("no preset has a long program (100 words or more)");
 if (coverage.rx.size < 3) fail("RX words compared in only " + coverage.rx.size + " presets");
@@ -93,6 +95,7 @@ if (bad.ok || bad.line !== 3) fail("an assembly error is not reported at its lin
 
 fs.rmSync(dir, { recursive: true, force: true });
 console.log("exact.js: " + presets.length + " presets (" + coverage.firmware.size + " programs; two threads: " + coverage.threads2.join(", ") +
+  "; four threads: " + coverage.threads4.join(", ") +
   "; stimulus: " + coverage.stimulus.join(", ") + "; long: " + coverage.long.join(", ") + "; RX words: " + [...coverage.rx].join(", ") + "), each run both ways; " +
   assembled + " of " + sources.length + " example programs assemble to the same words");
 if (failures) { console.error("exact.js: " + failures + " failures"); process.exit(1); }

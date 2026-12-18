@@ -19,6 +19,8 @@ slow one ([`docs/metrics.md`](docs/metrics.md)).
 the catalogue's own decoder; 34 of them have been written blind, in fresh
 sessions that had never seen this repository.
 
+**A tour in one page:** [`docs/tour.html`](docs/tour.html) ([open it here](https://tavelarocque.github.io/protocol-emulator/tour.html)).
+
 **Judges: start with [`docs/submission.md`](docs/submission.md)**, a
 five-minute summary in the order the competition weighs things, with
 every claim linked to its evidence.
@@ -32,7 +34,7 @@ on a pin or a FIFO, so a program's timing can be read off its listing:
 `pe_sim timing` gives how long each loop takes (`y + 4` ticks for every
 UART data bit), and a comment `; @period y + 4` on the loop's label makes
 assembly fail if any path through the loop takes another time.
-[`examples/TIMING.md`](examples/TIMING.md) does this for all 69 programs in
+[`examples/TIMING.md`](examples/TIMING.md) does this for all 113 programs in
 `model/firmware.ml`; the checker ([`timing/timing.ml`](timing/timing.ml)) is
 tested against the reference model on 190,550 loop turns of 300 random
 programs. The specification is written from the instruction-set document,
@@ -53,7 +55,8 @@ now runs across two chained threads (`pxx1_crc` and `pxx1_tx`) using v2.4's
 1-cycle `xor` instruction and passes DSView's `pxx1` decoder (`test_pxx1`).
 sigrok's IRMP infrared decoder, which needs a native library the sigrok
 package does not ship, has it built from sigrok's own source, and judges
-the chip's RC-5 and SIRC firmware.
+the chip's RC-5, SIRC, Kaseikyo, Denon and Sharp, LEGO Power Functions and
+RC-MM firmware.
 [`flex/COVERAGE.md`](flex/COVERAGE.md) lists all 72 with the evidence for
 each, and CI recomputes it from the repository on every push.
 
@@ -122,19 +125,19 @@ round had written blind, each written from the documents alone, passed 5 of 5.
 ## What else runs
 
 Counted strictly, one protocol per specification and only where the chip
-runs a program of its own for it, **79 protocols have firmware of their
-own**: 50 in this repository's chip-level tests (5 of them since rebuilt
+runs a program of its own for it, **100 protocols have firmware of their
+own**: 71 in this repository's chip-level tests (5 of them since rebuilt
 blind) and 29 first written blind in the census and its pilot. Apart from
-the census, 101 protocols run in the chip-level tests: those 50, and 51
+the census, 122 protocols run in the chip-level tests: those 71, and 51
 device protocols, MIDI, LIN, Modbus RTU and 48 devices (a TPM 2.0 among
 them), on the I2C, SPI, Microwire, UART,
 1-Wire, JTAG and MDIO engines with the framing in the driver. The 48
 devices are tests of those engines against real parts' maps, not protocols
 of their own. RC-6, Qi, EM4100 and Morse run twice: with the whole frame
 made on the chip, and framed by the driver on two senders that know no code.
-Of the 140 chip-level tests, 111 hand the recorded pins (or an on-chip
+Of the 161 chip-level tests, 132 hand the recorded pins (or an on-chip
 RLE capture) to a protocol decoder this project did not write, and in
-108 of those a fault forced on the wire must change the decoder's verdict.
+129 of those a fault forced on the wire must change the decoder's verdict.
 Every protocol and its judge is in the [table below](#protocols).
 
 **In five minutes:** [`docs/submission.md`](docs/submission.md) is the
@@ -154,11 +157,14 @@ summary for judges. This page is the map.
 - **Hardware that did not need to know the protocols.** Nine engines were
   added to v1.4 with no RTL change. v2.0 changed one thing, the program
   memory, and eleven more engines followed, again with no RTL change.
-  The hardware was frozen again at v2.3, and 64 of the 101 protocols
-  came after it, 29 of them with firmware of their own. v2.4 changed it
+  The hardware was frozen again at v2.3, and 64 of the 122 protocols
+  came on it, 29 of them with firmware of their own. v2.4 changed it
   once more, adding bitwise ALU instructions so FrSky PXX1 runs on the chip,
   and v2.5 doubled the threads to four with no instruction changed: four
-  protocols run at once, each judged by its own decoder.
+  protocols run at once, each judged by its own decoder. Twenty-one more
+  protocols, each with firmware of its own, came on v2.5 with no change
+  to the RTL; seven of them (ADB, RailCom, FDX-B, SVI2, WCH RVSWD, KeeLoq
+  and TM1637) use three or four threads at once.
 - **Ethernet is where the hardware had to grow, and it grew by parts that
   are not Ethernet's.** A bit lasts four clocks, too few for a thread to
   fetch its data, compute a CRC or time an edge. So v2.1 added a packet
@@ -203,14 +209,15 @@ in the page, also one file with no network access
 
 ## Architecture
 
-![Block diagram: host, SPI port and registers, program memory, packet buffer, two threads with FIFOs, and the pins with the bit sampler](docs/img/architecture.svg)
+![Block diagram: host, SPI port and registers, four threads each with its own program memory in SRAM and its own FIFOs, the packet buffer in a fifth SRAM, and the 8 protocol pins with the bit sampler](docs/img/architecture.svg)
 
 [`docs/chip.html`](docs/chip.html) is a laid-out chip in 3D: every one of
-the 90,657 cells of the v2.4 layout where the tools placed it (15,588
-standard cells of logic and the three SRAM macros; the rest are the fill
-and decoupling cells that pack the empty rows), coloured by its block,
-with the reference model running real firmware in the page and lighting
-the flip-flops that hold a 1. It is one self-contained file
+the 92,058 cells of the v2.5 layout where the tools placed it (29,589
+standard cells of logic and five SRAM macros, a program memory for each of
+the four threads and the packet buffer; the rest are the fill and
+decoupling cells that pack the empty rows), coloured by its block, with
+the reference model running real firmware on two of the four threads in
+the page and lighting the flip-flops that hold a 1. It is one self-contained file
 with no network access: download it and open it in a browser, or
 [view it here](https://htmlpreview.github.io/?https://github.com/tavelarocque/protocol-emulator/blob/main/docs/chip.html).
 
@@ -273,8 +280,10 @@ history.
 
 Assembly for each is in [`examples/`](examples); descriptions and limits
 are in [`docs/firmware.md`](docs/firmware.md). Each thread has 256 words;
-the largest engine, the EM4100 tag, uses 119, the MVB train bus 112, and
-Ethernet transmit 70.
+the largest engines are OpenTherm, 137 instructions for both ends, and
+RailCom's locomotive decoder, 134 spread over all four pages of its
+memory; the EM4100 tag uses 119, the MVB train bus 112, and Ethernet
+transmit 70.
 The 50 passing blind-census hand-ins across the three rounds and the
 pilot's 3 programs are not in this table: their programs, task sheets and hidden
 tests are in [`flex/census/`](flex/census), [`flex/census2/`](flex/census2),
@@ -362,6 +371,27 @@ Hardcaml RTL against the reference model.
 | KNX TP1 | sender that reads the receiver's ACK | 63 | a device written from the TP1 rules; two KNX decoders, by mwalle and by the selfbus project |
 | MVB (IEC 61375 train bus) | master and slave frames, 1.5 Mbit/s | 112 | a receiver written from published descriptions (the standard's text was not available); yeckel's MVB decoder |
 | SMPTE linear timecode | sender, 25 frames a second | 78 | sigrok's timecode decoder from pull request #136 |
+| DCC (NMRA S-9.2, model railways) | a command station's track signal, both rails | 63 | two DCC decoders: sigrok's from pull request #129, and littleyoda's |
+| OpenTherm (boilers and room thermostats) | the thermostat and the boiler at once, one program on two threads, each reading the other's line | 137 | sigrok's OpenTherm decoder from pull request #120 |
+| Apple Desktop Bus (ADB) | host and a keyboard at once on one wire, three threads | 45 + 61 | a reader written from Apple's ADB specification; tmk's ADB decoder |
+| Joybus (N64 and GameCube controllers) | a console and a GameCube controller on one wire, one on each thread | 33 + 87 | two Joybus decoders: loopj's, and kipcode66's for the GameCube |
+| IEBus mode 2 (NEC, car audio) | a master and a unit on one bus, the unit's ACKs read by the master | 57 + 72 | a reader written from the IEBus rules; sigrok's IEBus decoder from pull request #106 |
+| RailCom (RCN-217, DCC's way back) | the whole system on four threads: a command station that makes the cutout, a locomotive decoder that answers in it, a detector that reads the answers | 77 + 134 + 85 + 41 | a reader written from RCN-210, RCN-211 and RCN-217; sigrok's DCC decoder from pull request #129, which reads RailCom too, and littleyoda's for the track |
+| Kaseikyo infrared (Panasonic's 48-bit format) | transmitter, 37 kHz carrier included: leader, parity nibble, check byte and every bit made on the chip | 99 | a receiver written from the published format; sigrok's IRMP decoder |
+| Denon and Sharp infrared | transmitter, 38 kHz carrier included: both frames of a key press, the second inverted, made on the chip from one word | 32 | a receiver written from the published format; sigrok's IRMP decoder |
+| LEGO Power Functions IR | the speed remote: the LRC, the 38 kHz carrier and the five messages of a key at the channel's times, all made on the chip | 85 | a reader written from LEGO's protocol document (v1.20); sigrok's IRMP decoder |
+| RC-MM infrared (Philips) | transmitter, 12, 24 and 32-bit frames, the 36 kHz carrier lit a quarter of each period, frames 27.8 ms apart | 78 | a reader written from published descriptions of RC-MM; sigrok's IRMP decoder |
+| FDX-B (ISO 11784/11785, animal identification tags) | a tag sending its telegram and a reader of it at once, on three threads | 60 + 34 + 46 | a reader written from published descriptions of ISO 11784/11785 (the standards' text was not available); swdee's FDX-B decoder |
+| MFM floppy disk (IBM System 34 format, as a PC's controller writes it) | the write data line, sector ID and data fields: the MFM clock bits, the A1 marks with their clock left out and both CRC-16s made on the chip, on two chained threads | 58 + 3 | a reader written from the IBM format; David Wiens's MFM decoder |
+| BiSS-C (position encoders) | the master and an encoder at once, one on each thread, the CRC-6 made by one and checked by the other | 57 + 38 | a reader written from the BiSS C protocol description; gb16001's BiSS-C decoder |
+| TI HDQ (bq27000 battery fuel gauges) | the host and a gauge at once on one wire, the gauge's registers kept by its driver | 36 + 54 | a reader written from TI's bq27000 data sheet and HDQ application report; nicolas17's HDQ decoder |
+| SVI2 (serial VID interface 2.0, used by AMD processors) | the processor and its voltage regulator at once, commands one way and telemetry the other, four threads | 53 + 52 + 58 + 36 | a reader written from a published regulator datasheet; himko9's SVI2 decoder |
+| WCH RVSWD (the two-wire debug interface of CH32V RISC-V microcontrollers) | the debug probe and the chip's debug module at once, reads and writes of its registers both ways on one data wire, four threads | 61 + 31 + 61 + 50 | a reader written from ch32fun's bit-banged probe (minichlink), as no specification is published; perigoso's RVSWD decoder |
+| KeeLoq (code hopping, as the Microchip HCS300 and HCS301 encoders send it) | the encoder: the KeeLoq cipher computed on the chip, 528 rounds with the key in a thread of its own, and the 66-bit code word sent as pulse-width modulation, four threads | 93 + 38 + 35 + 41 | KeeLoq and a reader written from the HCS301 data sheet; two KeeLoq decoders: sigrok's from pull request #116, and RoganDawes's, which decrypts each hopping code |
+| ADAT (Alesis eight-channel optical audio, the lightpipe bit stream) | the transmitter: the 256-bit frames, sync, user bits and the 1 before every nibble built on one thread, NRZI on the line on a second, 5 ticks a bit (31.25 kHz frames at 40 MHz, not the standard 48 kHz) | 63 + 5 | a reader written from published descriptions of the format; Hans Baier's ADAT decoder |
+| Telink SWire (the debug and programming wire of Telink's TLSR chips) | the master (a programmer) and a slave at once on one wire, the slave's memory kept by its driver | 41 + 71 | a reader written from Telink's SWire description and TlsrComProg's frames; hacst's SWire decoder |
+| TM1637 (LED display driver, two-wire bus) | a microcontroller and the display driver at once: digits, brightness and key reads, three threads | 62 + 64 + 20 | a reader written from the TM1637 data sheet; mrkalePythonApp's TM1637 decoder, on his tmc bus decoder |
+| Onkyo RI (Remote Interactive, the 3.5 mm link between Onkyo audio components) | a component sending codes and one receiving them at once, two threads; the receiver checks each message's times, header and footer | 26 + 32 | a reader written from the times of a published Arduino library (no specification is published); Janusz Kostorz's Onkyo RI decoder from sigrok pull request #65 |
 
 The "checked against" models are other people's wherever one exists. For
 SWD, PS/2 and CAN the device model is written here from the standard, so
@@ -369,23 +399,28 @@ the pins are also recorded and handed to sigrok's protocol decoders, which
 this project did not write ([`test/sigrok.py`](test/sigrok.py)). Every
 protocol from I2S down is judged the same way, by sigrok's decoder for it.
 The USB, 1-Wire and WS2812 recordings go to sigrok as well, beside the
-device models. In all but three of the 111 tests (DS1307, PWM and the
+device models. In all but three of the 132 tests (DS1307, PWM and the
 on-chip capture) one bit is then forced on the recorded wire, and the
-decoder's verdict must change. Thirty-four of those protocols are judged
-by decoders the packaged sigrok-cli 0.7.2 does not ship: twenty-two from
-sigrok's own newer source, four from sigrok pull requests not yet merged
-(MIL-STD-1553, SpaceWire, TPM over SPI, SMPTE timecode), DSView's for
-FrSky PXX1, and the rest published by others (SENT, DShot, I3C, ISO 7816,
-ARINC 429, KNX, MVB, with a second decoder for the smart card, ARINC 429,
-KNX and the TPM; a test must pass both). These are
+decoder's verdict must change. Fifty-five of those protocols are judged
+by decoders the packaged sigrok-cli 0.7.2 does not ship: twenty-six from
+sigrok's own newer source, eleven from sigrok pull requests not merged
+(MIL-STD-1553, SpaceWire, TPM over SPI, SMPTE timecode, DCC, RailCom,
+OpenTherm, IEBus, KeeLoq, ADAT and Onkyo RI; Onkyo RI's was closed),
+DSView's for FrSky PXX1, and the rest published by others (SENT,
+DShot, I3C, ISO 7816, ARINC 429, KNX, MVB, ADB, Joybus, FDX-B, MFM,
+BiSS-C, HDQ, SVI2, WCH RVSWD, Telink SWire, TM1637), with a second decoder
+for the smart card, ARINC 429, KNX, the TPM, DCC, RailCom's track, the
+GameCube controller and KeeLoq; a test must pass both. These are
 less reviewed than sigrok's own, and where one misreads a correct
 waveform the test's docstring says how.
 [`test/extra_decoders.sh`](test/extra_decoders.sh) fetches each at a fixed
 commit for the tests; none is copied into this repository.
-RC-5 and SIRC are judged a second time by sigrok's IRMP decoder, which
-hands the receiver's output to IRMP, a C library that recognises about 50
-infrared protocols and must name the right one; the script builds that
-library from sigrok's source at the same commit.
+RC-5 and SIRC are judged a second time by sigrok's IRMP decoder, and
+the Kaseikyo, Denon and Sharp, LEGO Power Functions and RC-MM
+transmitters by it alone of the outside decoders. It hands the
+receiver's output to IRMP, a C library that recognises about 50 infrared
+protocols and must name the right one; the script builds that library
+from sigrok's source at the same commit.
 Ethernet has only the receiver and sender written here from the standard,
 with the CRC-32 from `zlib`.
 
@@ -412,7 +447,7 @@ a bug.
 | Do the protocols hold up with post-layout cell delays? | 33/33 runs across 3 corners | 11 core protocol and driver tests annotated with extracted post-layout SDF cell `IOPATH` delays, the fast, slow and typical corners each compiled for its own delays (`gl_sdf`; runs before 3e1bfb6 repeated the fast corner, [`metrics.md`](docs/metrics.md)); wire delays and setup/hold are covered by OpenSTA |
 | Do the blind-census programs run on the RTL? | 53 of 53: 50 passing hand-ins and the pilot's 3 programs | every passing hand-in from the three rounds, and the pilot's programs, loaded over SPI into the Hardcaml RTL, matching the reference model cycle-for-cycle on pins and RX words (`census_rtl`) |
 | Does the host driver work? | The same file, unchanged | in cocotb, then in MicroPython on an emulated board (rp2040js) wired to the RTL |
-| Would the tests notice a bug? | 404 planted bugs, all caught | kept in the repo; the suite fails if one survives |
+| Would the tests notice a bug? | 741 planted bugs, all caught | kept in the repo; the suite fails if one survives |
 | Did the random tests reach everything? | Coverage is counted | any instruction, stall or timeout never seen fails the build |
 
 Generated files cannot drift: CI regenerates the Verilog, the firmware
@@ -443,6 +478,9 @@ bin/     pe_sim: assemble a .s file, or run it on the reference model and print
          demo_traces: records and checks the runs shown in docs/demo.html
 demo/    the demo page's template and bench drawing; vendor/ holds three.js (MIT)
          and the IBM Plex fonts (SIL OFL 1.1), both built into the page
+playground/ the playground's template, the reference model compiled to JavaScript
+         (pe_js.ml) and exact.js, which checks it against pe_sim
+tour/    the tour page's template (docs/tour.html, made by bin/tour_page.ml)
 examples/ one assembly file per protocol, generated from model/firmware.ml;
          ws2812/: the blind firmware test, task, notes and hidden test
 timing/  the timing checker: how long each loop of a program takes, from the
@@ -471,6 +509,7 @@ docs/    submission.md (the summary for judges), design-and-verification.md (the
          figures.py and img/ (diagrams drawn from the reference model),
          chip.html (the layout in 3D, one self-contained page),
          demo.html (firmware running on recorded pins, one self-contained page),
+         tour.html (the chip, its evidence and where each proof is, on one page),
          isa.md (instruction set), firmware.md (every engine),
          verification-layers.md, bug-ledger.md, metrics.md,
          info.md (datasheet), coverage-closure.md, related-work.md
@@ -513,8 +552,11 @@ hold met at every corner with +4.45 ns slow setup slack and +0.094 ns fast
 hold slack, 6.37 mW typical power, 0 slew, capacitance, DRC, LVS and
 antenna violations, and the Tiny Tapeout precheck passing, laid out in
 about 80 to 105 minutes. Most
-chip-level tests clock the chip at 10 MHz; USB runs at 12 MHz, LFAST at
-25, Ethernet at 40 and MVB at 48, and KNX and SMPTE timecode below 10.
+chip-level tests clock the chip at 10 MHz; USB at 12 MHz, LFAST at
+25, Ethernet, ADAT, SWire and TM1637 at 40 and MVB at 48; KNX, SMPTE
+timecode, DCC, OpenTherm, ADB, Joybus, RailCom, Kaseikyo, Denon and
+Sharp, LEGO Power Functions, FDX-B, MFM, KeeLoq and Onkyo RI run below
+10, OpenTherm and Onkyo RI at 100 kHz.
 MVB's 48 MHz is checked by static timing analysis of the same layout, with
 +0.29 ns of setup slack at the slow corner; the claim stays 40 MHz (see
 [`docs/metrics.md`](docs/metrics.md)). The comparison with v1.4 and v2.0, the clock sweep, and the

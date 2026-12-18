@@ -62,6 +62,7 @@ section { margin-top: 40px; }
 .gutter .bad { color: var(--paper); background: var(--bad); font-weight: 600; display: inline-block; width: 100%; padding-right: 2px; }
 textarea { font: 400 13.5px/1.5 var(--mono); color: var(--ink); background: #fff; border: 0; padding: 6px 10px; margin: 0; resize: none; tab-size: 8; white-space: pre; overflow: auto; width: 100%; height: 100%; }
 textarea:focus { outline: none; }
+.editor.short { height: 300px; }
 .editor:focus-within { box-shadow: inset 0 0 0 1.5px var(--ink); }
 .fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 16px; margin-top: 10px; }
 .fields label, .opts label { display: block; font: 500 13px/1.4 var(--cond); color: var(--ink2); }
@@ -191,6 +192,7 @@ footer code, .note code, p code { font: 400 12px var(--mono); }
 const PRESETS = /*PRESETS*/null;
 const REPO = "https://github.com/tavelarocque/protocol-emulator/blob/main/";
 const MAX_CYCLES = 5000000;
+const COUNT = ["", "one", "two", "three", "four"];
 const $ = (id) => document.getElementById(id);
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const INK = css("--ink"), INK2 = css("--ink2");
@@ -202,14 +204,14 @@ let preset = null, result = null, view = { from: 0, to: 1 }, cursor = null;
 
 /* ------------------------------------------------------------- the editors */
 
-function editorHtml(t, i, two) {
-  return '<h3>' + (two ? "Thread " + i + ": " : "") + esc(t.firmware) +
+function editorHtml(t, i, several) {
+  return '<h3>' + (several ? "Thread " + i + ": " : "") + esc(t.firmware) +
     ' <span><a href="' + REPO + t.file + '">' + esc(t.file) + '</a></span></h3>' +
-    '<div class="editor"><div class="gutter" id="gut' + i + '" aria-hidden="true"></div>' +
+    '<div class="editor' + (preset.threads.length > 2 ? " short" : "") + '"><div class="gutter" id="gut' + i + '" aria-hidden="true"></div>' +
     '<textarea id="src' + i + '" spellcheck="false" wrap="off" autocapitalize="off" autocomplete="off" aria-label="Thread ' + i + ' program"></textarea></div>' +
     '<div class="fields">' +
-    '<label class="wide">Configuration (<code>-config' + (i ? "1" : "") + '</code>; what is left out is the default)<input id="cfg' + i + '" spellcheck="false"></label>' +
-    '<label class="wide">TX words (<code>-tx' + (i ? "1" : "") + '</code>: one a line, decimal or 0x hex; # starts a comment line), pushed as the FIFO has room<textarea class="small" id="tx' + i + '" spellcheck="false" wrap="off"></textarea></label>' +
+    '<label class="wide">Configuration (<code>-config' + (i || "") + '</code>; what is left out is the default)<input id="cfg' + i + '" spellcheck="false"></label>' +
+    '<label class="wide">TX words (<code>-tx' + (i || "") + '</code>: one a line, decimal or 0x hex; # starts a comment line), pushed as the FIFO has room<textarea class="small" id="tx' + i + '" spellcheck="false" wrap="off"></textarea></label>' +
     "</div>";
 }
 
@@ -225,9 +227,9 @@ function gutter(i, bad) {
 function showPreset(id) {
   preset = PRESETS.find((p) => p.id === id) || PRESETS[0];
   for (const b of $("scenes").querySelectorAll("button")) b.setAttribute("aria-current", b.dataset.id === preset.id ? "true" : "false");
-  const two = preset.threads.length > 1;
-  $("fwtitle").innerHTML = "The firmware <span>" + (two ? "two programs, one to a thread, each in a memory of its own" : "edit it, then Run") + "</span>";
-  $("threads").innerHTML = preset.threads.map((t, i) => editorHtml(t, i, two)).join("");
+  const several = preset.threads.length > 1;
+  $("fwtitle").innerHTML = "The firmware <span>" + (several ? COUNT[preset.threads.length] + " programs, one to a thread, each in a memory of its own" : "edit it, then Run") + "</span>";
+  $("threads").innerHTML = preset.threads.map((t, i) => editorHtml(t, i, several)).join("");
   preset.threads.forEach((t, i) => {
     $("src" + i).value = t.source;
     $("cfg" + i).value = t.config;
@@ -275,10 +277,10 @@ function job() {
 }
 
 function showError(r) {
-  const two = preset.threads.length > 1;
+  const several = preset.threads.length > 1;
   let where = "";
   if (r.thread >= 0) {
-    where = (two ? "Thread " + r.thread + ", " : "") + (r.line > 0 ? "line " + r.line + ": " : "");
+    where = (several ? "Thread " + r.thread + ", " : "") + (r.line > 0 ? "line " + r.line + ": " : "");
     if (r.line > 0) {
       gutter(r.thread, r.line);
       const src = $("src" + r.thread), lines = src.value.split("\n");
@@ -310,7 +312,7 @@ function run(fresh) {
   for (const line of r.output.split("\n")) {
     const f = line.split(" ");
     if (f[0] === "lines") changes.push([+f[1], parseInt(f[2], 16)]);
-    else if (f[0] === "rx" || f[0] === "rx1") rx.push({ c: +f[1], thread: f[0] === "rx" ? 0 : 1, w: +f[2] });
+    else if (/^rx[123]?$/.test(f[0])) rx.push({ c: +f[1], thread: +f[0].slice(2) || 0, w: +f[2] });
   }
   result = { job: j, output: r.output, changes, rx, words: r.words, instructions: r.instructions, ms, cycles: j.cycles, clock: Math.max(1, parseInt($("clock").value, 10) || preset.clock_hz) };
   cursor = null;
@@ -330,9 +332,9 @@ function fmtTime(cycles) {
 const hex = (w) => "0x" + w.toString(16).toUpperCase().padStart(4, "0");
 
 function showResult() {
-  const r = result, two = preset.threads.length > 1;
+  const r = result, several = preset.threads.length > 1;
   $("stats").innerHTML = preset.threads.map((t, i) =>
-    "<div><b>" + (two ? "thread " + i + ": " : "") + r.instructions[i] + "</b> instructions, <b>" + r.words[i] + "</b> of 256 words of program memory</div>").join("") +
+    "<div><b>" + (several ? "thread " + i + ": " : "") + r.instructions[i] + "</b> instructions, <b>" + r.words[i] + "</b> of 256 words of program memory</div>").join("") +
     "<div><b>" + r.cycles.toLocaleString("en") + "</b> cycles <span>(" + fmtTime(r.cycles) + " at " + r.clock / 1e6 + " MHz)</span></div>" +
     "<div><span>run in " + Math.round(r.ms) + " ms</span></div>";
   $("cap").innerHTML = "<b>Figure 1.</b> The level on each wire, cycle by cycle, from this run of the reference model" +
@@ -357,8 +359,9 @@ function command(j) {
   if (Number(j.inputs) !== 255) c += " -inputs " + j.inputs;
   if (j.stimulus.trim()) c += " -stimulus stimulus.txt";
   if (Number(j.bypass)) c += " -bypass " + j.bypass;
-  if (t[1]) c += " -thread1 " + t[1].file + (j.threads[1].config ? " -config1 " + j.threads[1].config : "") + " -tx1 thread1.tx";
-  return c + " -lines\n\n(with this page's TX words in thread0.tx" + (t[1] ? " and thread1.tx" : "") + (j.stimulus.trim() ? " and its stimulus in stimulus.txt" : "") + ", and the programs as edited here)";
+  for (let k = 1; k < t.length; k++) c += " -thread" + k + " " + t[k].file + (j.threads[k].config ? " -config" + k + " " + j.threads[k].config : "") + " -tx" + k + " thread" + k + ".tx";
+  const files = t.map((_, k) => "thread" + k + ".tx");
+  return c + " -lines\n\n(with this page's TX words in " + (files.length > 1 ? files.slice(0, -1).join(", ") + " and " + files[files.length - 1] : files[0]) + (j.stimulus.trim() ? " and its stimulus in stimulus.txt" : "") + ", and the programs as edited here)";
 }
 
 /* --------------------------------------------------------------- Figure 1 */

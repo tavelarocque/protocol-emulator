@@ -5,7 +5,7 @@ at the worst (slow, hot) corner: 50 MHz (20 ns) for the 6x4 builds, 40 MHz
 (25 ns) for v1.4 on the ttihp27a flow, 50 MHz again from v2.0 to v2.4,
 and 40 MHz (25 ns) for v2.5's four threads. The tests in this repository
 run the chip at 10 MHz for most protocols, 12 MHz for USB, 25 MHz for
-LFAST, 40 MHz for Ethernet and 48 MHz for MVB. MVB's clock is above v2.5's
+LFAST, 40 MHz for Ethernet, ADAT, SWire and TM1637 and 48 MHz for MVB. MVB's clock is above v2.5's
 target; static timing analysis of the v2.5 layout at 48 MHz meets it at
 every corner, with +0.29 ns of setup slack at the slow one (below).
 
@@ -395,7 +395,7 @@ met 50 MHz with 0.50 ns to spare; the four-thread layout targets 25 ns
 | Slew, capacitance and antenna violations; LVS and routing DRC errors | 0 |
 | Tiny Tapeout precheck | passes |
 | Netlist proven equal to the RTL (`gl_equiv`) | 2,713 signals: every output, every flip-flop and every input of the five memories |
-| cocotb suite on the gate-level netlist (`gl_test`) | 140 of 140 |
+| cocotb suite on the gate-level netlist (`gl_test`) | 161 of 161 (run 49641255120, c72338a) |
 | Netlist with the layout's cell delays (`gl_sdf`) | 11 of 11 at each of the three corners, each compiled for its own delays; 27,201 cells and 60,832 delay paths |
 | The gds job | about 80 minutes (105 on `repair-eco`) |
 

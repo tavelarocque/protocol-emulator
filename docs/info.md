@@ -2,7 +2,7 @@
 
 A protocol emulator: a small CPU whose instructions read pins, write pins
 and count cycles, so hardware protocols (UART, SPI, I2C and others) are
-implemented in firmware loaded after fabrication, instead of in fixed logic.
+implemented in firmware loaded at run time, instead of in fixed logic.
 The instruction set is PIO-style (one instruction per clock, a delay field
 on every instruction, shift registers feeding host FIFOs) with wait
 timeouts and native open-drain pins added. The full specification is in
@@ -15,21 +15,23 @@ register address, and 16 data bits. Through it the host loads the program
 memories (256 words for each thread, in SRAM, written 64 words at a time),
 configures each thread and the 8 protocol pins (each input, push-pull or
 open-drain), enables the threads, and moves data through each thread's
-4-deep TX and RX FIFOs. The two threads run at the same time, each
-executing one instruction per clock; if both write the same pin in the
-same cycle, thread 1 wins.
+4-deep TX and RX FIFOs. The four threads run at the same time, each
+executing one instruction per clock; if several write the same pin in the
+same cycle, the highest-numbered thread wins.
 
 A program write goes to the page, and to the memories, that the LOAD
-register names. LOAD resets to "page 0 of both memories", so loading one
-image and never touching LOAD gives two threads that share a program, as
-on v1.4. The memories are not cleared by reset: load a program before
+register names. LOAD resets to "page 0 of the memories of threads 0 and
+1", so loading one image and never touching LOAD gives two threads that
+share a program, as on v1.4. The memories are not cleared by reset: load a program before
 enabling a thread. A write to the memory of an enabled thread is ignored.
 A jump reaches the 64 words of the page in the thread's PAGE register,
 which START sets and `set page, n` changes; START and TIMEOUT_VECTOR are
 full 8-bit addresses.
 
 Thread 0's registers are at 0x41-0x4F; thread 1 has an identical bank at
-0x51-0x5F. CTRL, PIN_MODES, SYNC_BYPASS, LOAD, the packet buffer's four registers,
+0x51-0x5F. Threads 2 and 3 have banks of the same layout at the same
+addresses: PAIR (0x60) picks whether the two banks reach threads 0 and 1
+or threads 2 and 3. CTRL, PAIR, PIN_MODES, SYNC_BYPASS, LOAD, the packet buffer's four registers,
 the bit sampler's five, CAP_CTRL and CAP_STATUS are global. Every protocol
 pin's input passes through a two-flip-flop synchroniser (two cycles of
 delay) unless its SYNC_BYPASS bit is set; the side-set SPI controller needs
@@ -38,7 +40,7 @@ it set on MISO.
 | Address | Register |
 |---|---|
 | 0x00-0x3F | program memory (write): word 0-63 of the page, in the memories, that LOAD names |
-| 0x40 | CTRL: bit 0 enables thread 0, bit 1 thread 1; bit 2 CHAIN (thread 0's RX FIFO feeds thread 1's TX FIFO) |
+| 0x40 | CTRL: bit 0 enables thread 0, bit 1 thread 1, bit 3 thread 2, bit 4 thread 3; bit 2 CHAIN (thread 0's RX FIFO feeds thread 1's TX FIFO) |
 | 0x41 | START address [7:0] |
 | 0x42 | OUT pins: base [2:0], count [7:4] |
 | 0x43 | SET pins: base [2:0], count [7:4] |
@@ -54,13 +56,14 @@ it set on MISO.
 | 0x4D | CLKDIV [15:0]: the thread runs one cycle in every CLKDIV (0, 1: every cycle) |
 | 0x4E | SYNC_BYPASS (global): 1 bit per pin; set to read that pin without the 2-cycle input synchroniser |
 | 0x4F | SHIFT: bit 0 OUT most significant bit first, bit 1 IN most significant bit first; bit 2 autopull, bit 3 autopush; bit 4 the CRC register reads inverted, bit 5 it follows IN's bits, not OUT's |
-| 0x50 | LOAD (global): page that program writes go to [1:0]; bit 4 write thread 0's memory, bit 5 thread 1's. Resets to 0x30 |
+| 0x50 | LOAD (global): page that program writes go to [1:0]; bits 4 to 7 write the memories of threads 0 to 3. Resets to 0x30 |
 | 0x51-0x5F | thread 1: same layout as 0x41-0x4F, except 0x57 and 0x5E below |
-| 0x57 | CAP_CTRL (global): on-chip 50 MHz RLE capture. [7:0] watched pin mask, [10:8] trigger pin, [11] trigger level, [12] trigger enable (0: start immediately, 1: wait for trigger pin == trigger level) |
+| 0x57 | CAP_CTRL (global): on-chip RLE capture, one sample a clock. [7:0] watched pin mask, [10:8] trigger pin, [11] trigger level, [12] trigger enable (0: start immediately, 1: wait for trigger pin == trigger level) |
 | 0x5E | CAP_STATUS (global, read): bit 0 capture triggered, bit 1 capture done (BUF_CTRL mode 3 and BUF_PTR == BUF_END) |
+| 0x60 | PAIR (global): 0, the banks at 0x40 and 0x50 reach threads 0 and 1; 1, threads 2 and 3 |
 | 0x61, 0x62 | CRC_POLY, low and high half: the CRC register's polynomial, low power first (thread 1: 0x71, 0x72) |
 | 0x63, 0x64 | CRC_INIT, low and high half: what the CRC register starts from (thread 1: 0x73, 0x74) |
-| 0x68 | BUF_CTRL (global): the packet buffer. Bits [1:0] = 1 play into a thread's TX FIFO, 2 record from its RX FIFO, 3 on-chip 50 MHz RLE pin capture ({delta[7:0], pins[7:0]} per edge or 255-cycle heartbeat), 0 leave it to the host; bit 2 which thread (modes 1 and 2) |
+| 0x68 | BUF_CTRL (global): the packet buffer. Bits [1:0] = 1 play into a thread's TX FIFO, 2 record from its RX FIFO, 3 on-chip RLE pin capture, one sample a clock ({delta[7:0], pins[7:0]} per edge or 255-cycle heartbeat), 0 leave it to the host; bits [3:2] which thread (modes 1 and 2) |
 | 0x69 | BUF_PTR (global): the buffer's pointer, 0 to 1023. A write sets it; it reads back as it stands |
 | 0x6A | BUF_END (global): playing, recording and capture stop when the pointer gets here |
 | 0x6B | BUF_DATA (global): a write stores at the pointer, a read returns the word there, and each moves the pointer on; only while BUF_CTRL is 0 |
@@ -72,7 +75,8 @@ it set on MISO.
 
 Status pins: uo[1] thread 0 running, uo[2] thread 0 RX data waiting, uo[3]
 thread 0 TX FIFO full; uo[4]-uo[6] the same for thread 1; uo[7] on-chip
-capture done (CAP_STATUS bit 1).
+capture done (CAP_STATUS bit 1). Threads 2 and 3 have no status pins: the
+host reads their STATUS.
 
 ## How to test
 
@@ -98,16 +102,18 @@ in memory. A third, `host/extra_protocols.py`, has the drivers for step
 and direction, AM2302 / DHT22 and DHT11 sensors, TDM audio, the TLC5620
 DAC, and Qi packets, EM4100 tags and Morse as levels the driver works out;
 `host/coded_protocols.py` has RC-6, EM4100, Qi and Morse with the frames
-made on the chip. The protocols added after them
-have a file each, named for their group: `host/i2c2_protocols.py` (LTC2607,
-MCP23017, SBUS), `motion_protocols.py` (DShot, XY2-100, a caliper's port),
-`i3c_protocols.py`, `auto_protocols.py` (SENT, J1850 VPW),
-`misc_protocols.py` (Sony SIRC, SLE 4442, TI SDQ, FrSky PXX1) and `link_protocols.py`
-(compact JTAG, PJON over PJDL, LFAST with SIPI), `aero_protocols.py`
-(MIL-STD-1553B, ARINC 429, SpaceWire), `card_protocols.py` (ISO 7816
-card reader, TPM 2.0 over SPI) and `rail_protocols.py` (KNX TP1, MVB,
-SMPTE timecode). Each needs
-`protocol_emulator.py` alone.
+made on the chip, and FDX-B, KeeLoq and ADAT. The protocols added after
+them have a file each, named for their group: `host/i2c2_protocols.py`
+(LTC2607, MCP23017, SBUS, SVI2, TM1637), `motion_protocols.py` (DShot,
+XY2-100, a caliper's port, BiSS-C), `i3c_protocols.py`,
+`auto_protocols.py` (SENT, J1850 VPW, IEBus), `misc_protocols.py` (Sony
+SIRC, SLE 4442, TI SDQ, FrSky PXX1, Joybus, the Kaseikyo, Denon and Sharp,
+LEGO Power Functions and RC-MM infrared transmitters, MFM, Onkyo RI) and
+`link_protocols.py` (compact JTAG, PJON over PJDL, LFAST with SIPI, ADB,
+TI HDQ, WCH RVSWD, Telink SWire), `aero_protocols.py` (MIL-STD-1553B,
+ARINC 429, SpaceWire), `card_protocols.py` (ISO 7816 card reader, TPM 2.0
+over SPI) and `rail_protocols.py` (KNX TP1, MVB, SMPTE timecode, DCC,
+OpenTherm, RailCom). Each needs `protocol_emulator.py` alone.
 
 With the demo board's microcontroller as SPI host: load a firmware image (for
 example the 15-instruction UART transmitter in `test/uart_tx.hex`) into

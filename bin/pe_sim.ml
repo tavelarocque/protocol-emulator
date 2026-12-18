@@ -31,7 +31,9 @@
        [-bypass HEX] sets SYNC_BYPASS: those input pins are read without
        the two-cycle synchroniser. [-thread1 PROGRAM.s] runs a second
        program on thread 1, from its own program memory, with [-config1]
-       and [-tx1]; its RX words print as "rx1 CYCLE WORD".
+       and [-tx1]; its RX words print as "rx1 CYCLE WORD". [-thread2] and
+       [-thread3], with their own -config and -tx flags, do the same for
+       threads 2 and 3 (each needs the threads before it).
 
      The run itself is Pe_model.Sim_run (model/sim_run.ml), which the
      playground (docs/playground.html) runs too, compiled to JavaScript.
@@ -172,6 +174,16 @@ let run_cmd =
      and config1 =
        flag "-config1" (optional_with_default "" string) ~doc:"k=v,... thread 1's config"
      and tx1 = flag "-tx1" (optional string) ~doc:"FILE thread 1's TX words (its RX words print as rx1)"
+     and thread2 =
+       flag "-thread2" (optional string) ~doc:"PROGRAM.s run this on thread 2 too (needs -thread1)"
+     and config2 =
+       flag "-config2" (optional_with_default "" string) ~doc:"k=v,... thread 2's config"
+     and tx2 = flag "-tx2" (optional string) ~doc:"FILE thread 2's TX words (its RX words print as rx2)"
+     and thread3 =
+       flag "-thread3" (optional string) ~doc:"PROGRAM.s run this on thread 3 too (needs -thread2)"
+     and config3 =
+       flag "-config3" (optional_with_default "" string) ~doc:"k=v,... thread 3's config"
+     and tx3 = flag "-tx3" (optional string) ~doc:"FILE thread 3's TX words (its RX words print as rx3)"
      in
      fun () ->
        run_clean (fun () ->
@@ -187,13 +199,24 @@ let run_cmd =
            ; tx = read_words tx
            }
          in
+         (* The threads after thread 0, in order: one cannot be left out
+            while a later one is given. *)
+         let rec later = function
+           | [] -> []
+           | (None, _, _, _) :: rest ->
+             (match List.find rest ~f:(fun (f, _, _, _) -> Option.is_some f) with
+              | Some (_, _, _, n) -> failwithf "-thread%d needs -thread%d" n (n - 1) ()
+              | None -> [])
+           | (Some f, config, tx, _) :: rest -> thread f config tx :: later rest
+         in
          Sim_run.run
            ~lines
            ~sync_bypass:(Sim_run.parse_int bypass)
            ~sampler:(Sim_run.sampler_of_string sampler)
            ~threads:
              (thread file config tx
-              :: Option.value_map thread1 ~default:[] ~f:(fun f -> [ thread f config1 tx1 ]))
+              :: later
+                   [ thread1, config1, tx1, 1; thread2, config2, tx2, 2; thread3, config3, tx3, 3 ])
            ~pin_modes:(Sim_run.modes_of_flags modes)
            ~cycles
            ~inputs:(Sim_run.parse_int inputs)

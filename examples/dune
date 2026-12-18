@@ -565,3 +565,355 @@
   (with-stdout-to
    TIMING.md
    (run %{dep:../bin/firmware_timing.exe}))))
+
+(rule
+ (targets dcc.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   dcc.s
+   (run %{dep:../bin/firmware_src.exe} dcc %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets opentherm.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   opentherm.s
+   (run %{dep:../bin/firmware_src.exe} opentherm %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets adb_host.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   adb_host.s
+   (run %{dep:../bin/firmware_src.exe} adb_host %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets adb_keyboard.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   adb_keyboard.s
+   (run %{dep:../bin/firmware_src.exe} adb_keyboard %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets joybus_console.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   joybus_console.s
+   (run %{dep:../bin/firmware_src.exe} joybus_console %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets joybus_controller.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   joybus_controller.s
+   (run %{dep:../bin/firmware_src.exe} joybus_controller %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets iebus_master.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   iebus_master.s
+   (run %{dep:../bin/firmware_src.exe} iebus_master %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets iebus_slave.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   iebus_slave.s
+   (run %{dep:../bin/firmware_src.exe} iebus_slave %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets railcom_station.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   railcom_station.s
+   (run %{dep:../bin/firmware_src.exe} railcom_station %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets railcom_decoder.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   railcom_decoder.s
+   (run %{dep:../bin/firmware_src.exe} railcom_decoder %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets railcom_sender.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   railcom_sender.s
+   (run %{dep:../bin/firmware_src.exe} railcom_sender %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets railcom_detector.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   railcom_detector.s
+   (run %{dep:../bin/firmware_src.exe} railcom_detector %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets kaseikyo_tx.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   kaseikyo_tx.s
+   (run %{dep:../bin/firmware_src.exe} kaseikyo_tx %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets denon_tx.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   denon_tx.s
+   (run %{dep:../bin/firmware_src.exe} denon_tx %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets lego_pf.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   lego_pf.s
+   (run %{dep:../bin/firmware_src.exe} lego_pf %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets rc_mm.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   rc_mm.s
+   (run %{dep:../bin/firmware_src.exe} rc_mm %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets fdxb.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   fdxb.s
+   (run %{dep:../bin/firmware_src.exe} fdxb %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets mfm_encode.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   mfm_encode.s
+   (run %{dep:../bin/firmware_src.exe} mfm_encode %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets mfm_write.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   mfm_write.s
+   (run %{dep:../bin/firmware_src.exe} mfm_write %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets bissc_master.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   bissc_master.s
+   (run %{dep:../bin/firmware_src.exe} bissc_master %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets bissc_slave.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   bissc_slave.s
+   (run %{dep:../bin/firmware_src.exe} bissc_slave %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets hdq_host.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   hdq_host.s
+   (run %{dep:../bin/firmware_src.exe} hdq_host %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets hdq_gauge.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   hdq_gauge.s
+   (run %{dep:../bin/firmware_src.exe} hdq_gauge %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets svi2_cpu.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   svi2_cpu.s
+   (run %{dep:../bin/firmware_src.exe} svi2_cpu %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets svi2_cpu_svt.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   svi2_cpu_svt.s
+   (run %{dep:../bin/firmware_src.exe} svi2_cpu_svt %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets svi2_vr.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   svi2_vr.s
+   (run %{dep:../bin/firmware_src.exe} svi2_vr %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets svi2_vr_svt.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   svi2_vr_svt.s
+   (run %{dep:../bin/firmware_src.exe} svi2_vr_svt %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets rvswd_probe.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   rvswd_probe.s
+   (run %{dep:../bin/firmware_src.exe} rvswd_probe %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets rvswd_probe_rx.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   rvswd_probe_rx.s
+   (run %{dep:../bin/firmware_src.exe} rvswd_probe_rx %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets rvswd_dm.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   rvswd_dm.s
+   (run %{dep:../bin/firmware_src.exe} rvswd_dm %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets rvswd_dm_reply.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   rvswd_dm_reply.s
+   (run %{dep:../bin/firmware_src.exe} rvswd_dm_reply %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets keeloq_cipher.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   keeloq_cipher.s
+   (run %{dep:../bin/firmware_src.exe} keeloq_cipher %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets keeloq_tx.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   keeloq_tx.s
+   (run %{dep:../bin/firmware_src.exe} keeloq_tx %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets keeloq_key.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   keeloq_key.s
+   (run %{dep:../bin/firmware_src.exe} keeloq_key %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets keeloq_low.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   keeloq_low.s
+   (run %{dep:../bin/firmware_src.exe} keeloq_low %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets adat_frame.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   adat_frame.s
+   (run %{dep:../bin/firmware_src.exe} adat_frame %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets adat_line.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   adat_line.s
+   (run %{dep:../bin/firmware_src.exe} adat_line %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets swire_master.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   swire_master.s
+   (run %{dep:../bin/firmware_src.exe} swire_master %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets swire_slave.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   swire_slave.s
+   (run %{dep:../bin/firmware_src.exe} swire_slave %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets tm1637_bus.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   tm1637_bus.s
+   (run %{dep:../bin/firmware_src.exe} tm1637_bus %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets tm1637_regs.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   tm1637_regs.s
+   (run %{dep:../bin/firmware_src.exe} tm1637_regs %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets tm1637_ctl.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   tm1637_ctl.s
+   (run %{dep:../bin/firmware_src.exe} tm1637_ctl %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets onkyo_ri_tx.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   onkyo_ri_tx.s
+   (run %{dep:../bin/firmware_src.exe} onkyo_ri_tx %{dep:../model/firmware.ml}))))
+
+(rule
+ (targets onkyo_ri_rx.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   onkyo_ri_rx.s
+   (run %{dep:../bin/firmware_src.exe} onkyo_ri_rx %{dep:../model/firmware.ml}))))

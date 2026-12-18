@@ -1,9 +1,9 @@
 (* The lockstep differential harness: the Hardcaml core against the ISA
    reference model, cycle by cycle, comparing the full architectural state
-   of both threads and the shared pins after every cycle.
+   of every thread and the shared pins after every cycle.
 
-   A run is described by a [Scenario]: the program memory, both threads'
-   configurations, pin modes, CHAIN, and policies for the pin inputs, the
+   A run is described by a [Scenario]: the program memory, every thread's
+   configuration, pin modes, CHAIN, and policies for the pin inputs, the
    host's FIFO traffic and the thread enables. Random trials
    ([random_scenario]) and directed scenarios (sim/directed.ml) go through
    exactly the same checking, so a directed test is only ever as trusted as
@@ -71,8 +71,7 @@ type state =
   ; buf_read : int option (* the word the host read from the buffer this cycle *)
   ; cap : capture_state
   ; smp : sampler_state
-  ; t0 : thread_state
-  ; t1 : thread_state
+  ; threads : thread_state list (* every thread, 0 to Rtl.num_threads - 1 *)
   }
 [@@deriving sexp_of, equal]
 
@@ -963,8 +962,7 @@ let run ?coverage ?mutation ~rs (s : Scenario.t) =
         ; buf_read = rtl_read
         ; cap = rtl_cap
         ; smp = rtl_smp
-        ; t0 = rtl_thread 0
-        ; t1 = rtl_thread 1
+        ; threads = List.init Rtl.num_threads ~f:rtl_thread
         }
       in
       let expected =
@@ -973,8 +971,7 @@ let run ?coverage ?mutation ~rs (s : Scenario.t) =
         ; buf_read = model_read
         ; cap = model_cap
         ; smp = model_smp
-        ; t0 = model_thread 0
-        ; t1 = model_thread 1
+        ; threads = List.init Rtl.num_threads ~f:model_thread
         }
       in
       if equal_state rtl expected

@@ -19,7 +19,7 @@ moves by about a nanosecond from one layout run to the next
 ([`metrics.md`](metrics.md)). v2.4 claimed 50 MHz with two threads; four
 threads are laid out at 25 ns instead.
 
-![The chip: an SPI host port, two threads with their own program memory and FIFOs, the packet buffer, the bit sampler and 8 protocol pins](img/architecture.svg)
+![The chip: an SPI host port, four threads each with its own program memory and FIFOs, the packet buffer, the bit sampler and 8 protocol pins](img/architecture.svg)
 
 This page takes five minutes. Every claim links to its evidence, and the
 full argument is in [`design-and-verification.md`](design-and-verification.md).
@@ -125,29 +125,29 @@ adds.
    40 passed, some programs at twice the length). Finally, all 50 passing
    hand-ins and the pilot's 3 programs replay on the Hardcaml RTL through
    the SPI port, matching the reference model cycle for cycle (53 of 53).
-2. **Judges this project did not write, with a planted fault.** Of 140
-   chip-level tests, 111 hand the recorded pins to an outside decoder
-   (sigrok's, or for 34 protocols one it does not ship, fetched at a fixed
+2. **Judges this project did not write, with a planted fault.** Of 161
+   chip-level tests, 132 hand the recorded pins to an outside decoder
+   (sigrok's, or for 55 protocols one it does not ship, fetched at a fixed
    commit), and device models by other people are used where they exist.
-   In 108 of the 111, one bit is then forced on the recorded wire and the
+   In 129 of the 132, one bit is then forced on the recorded wire and the
    decoder's verdict must change, so a judge that passes everything is
    caught.
 3. **Proofs from the pins to the gates.** For every program and input, one
    clock of the whole chip's RTL equals one clock of an independent
    specification written from the instruction-set document (a SAT proof,
    from every state). After every layout, Yosys proves the post-layout
-   netlist equal to the RTL (1,569 signal pairs), and the SRAM models used
+   netlist equal to the RTL (2,713 signal pairs), and the SRAM models used
    in the proofs equal IHP's.
 4. **Timing read off the listing, and bugs planted everywhere.** An
    instruction takes one tick plus its delay unless it waits, so a checker
    follows every path through a loop and adds the ticks; a
    `; @period y + 4` comment (Y being a register the host loads) makes
    assembly fail if any path takes another time
-   ([`TIMING.md`](../examples/TIMING.md) covers all 69 programs). 404 bugs
+   ([`TIMING.md`](../examples/TIMING.md) covers all 113 programs). 741 bugs
    are planted as code, and the build fails if any survives
    ([`verification-layers.md`](verification-layers.md)): 49 in the
    hardware (37 in the core RTL, 5 in the gate netlist), 3 in the
-   specifications, 14 in host drivers and 338 in firmware. The AI
+   specifications, 14 in host drivers and 675 in firmware. The AI
    assistant that wrote most of the RTL also chose the bugs planted in it.
 
 Every real bug the checks found is listed, with the layer that found it, in
@@ -160,14 +160,14 @@ them in full.
 |---|---|
 | Catalogue protocols that fit 8 pins and run as firmware, judged by the catalogue's decoder | **68 of 68** (72 in the catalogues, 4 too wide) |
 | Second tier, counted separately: protocols the catalogues decode on top of another, judged by that decoder | 61 of 62 run (1 made by the chip's program, 2 split, 58 framed by the host driver; [`COVERAGE.md`](../flex/COVERAGE.md#the-second-tier-protocols-stacked-on-another)) |
-| Protocols with a program of their own on the chip, one per specification | 79 (50 in the repository's tests, 5 of them since rebuilt blind; 29 first written blind) |
-| Protocols in the repository's chip-level tests | 101 (those 50, and 51 devices such as EEPROMs, radios and sensors, driven through the same engines) |
+| Protocols with a program of their own on the chip, one per specification | 100 (71 in the repository's tests, 5 of them since rebuilt blind; 29 first written blind) |
+| Protocols in the repository's chip-level tests | 122 (those 71, and 51 devices such as EEPROMs, radios and sensors, driven through the same engines) |
 | Blind hand-ins passing | 26 of 27 on protocols the outside lists chose; 50 of 52 in all three rounds; 53 of 53 programs match the RTL cycle for cycle |
 
 | Verification | |
 |---|---|
-| Chip-level cocotb tests | 140, of which 111 judged by an outside decoder, 108 with a forced fault |
-| Planted bugs | 404, all caught: 49 hardware, 3 specification, 14 driver, 338 firmware |
+| Chip-level cocotb tests | 161, of which 132 judged by an outside decoder, 129 with a forced fault |
+| Planted bugs | 741, all caught: 49 hardware, 3 specification, 14 driver, 675 firmware |
 | Hidden-test mutants rejected | 190 of 225 (84%) |
 | Timing checker against the reference model | 190,550 loop turns of 300 random programs |
 | Post-layout cell-delay simulation (`gl_sdf`) | 11 tests at 3 corners, 33 of 33 pass |

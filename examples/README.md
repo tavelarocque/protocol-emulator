@@ -63,6 +63,28 @@ them, so they cannot drift.
 | [`knx_tx.s`](knx_tx.s) | KNX TP1 sender that reads the ACK | 63 |
 | [`mvb.s`](mvb.s) | MVB train bus, master and slave frames | 112 |
 | [`ltc.s`](ltc.s) | SMPTE linear timecode | 78 |
+| [`dcc.s`](dcc.s) | DCC model railway command station, both rails | 63 |
+| [`opentherm.s`](opentherm.s) | OpenTherm room thermostat and boiler, both ends on two threads | 137 |
+| [`adb_host.s`](adb_host.s) | Apple Desktop Bus host, Talk and Listen | 45 |
+| [`adb_keyboard.s`](adb_keyboard.s) | Apple Desktop Bus keyboard, with the thread that says a reply is waiting | 61 |
+| [`joybus_console.s`](joybus_console.s), [`joybus_controller.s`](joybus_controller.s) | Joybus console and GameCube controller, on one wire | 33 + 87 |
+| [`iebus_master.s`](iebus_master.s), [`iebus_slave.s`](iebus_slave.s) | IEBus master and a unit on the same bus | 57 + 72 |
+| [`railcom_station.s`](railcom_station.s), [`railcom_decoder.s`](railcom_decoder.s), [`railcom_sender.s`](railcom_sender.s), [`railcom_detector.s`](railcom_detector.s) | RailCom: a command station with the cutout, a locomotive decoder that answers in it, and a detector, on four threads | 77 + 134 + 85 + 41 |
+| [`kaseikyo_tx.s`](kaseikyo_tx.s) | Kaseikyo (Panasonic) infrared transmitter, parity and check byte made on the chip | 99 |
+| [`denon_tx.s`](denon_tx.s) | Denon and Sharp infrared transmitter, the inverted second frame made on the chip | 32 |
+| [`lego_pf.s`](lego_pf.s) | LEGO Power Functions IR remote, LRC and repeats made on the chip | 85 |
+| [`rc_mm.s`](rc_mm.s) | RC-MM infrared transmitter, 12, 24 and 32-bit frames | 78 |
+| [`fdxb.s`](fdxb.s) | FDX-B animal tag and a reader of it, on three threads | 60 + 34 + 46 |
+| [`mfm_encode.s`](mfm_encode.s), [`mfm_write.s`](mfm_write.s) | MFM floppy disk writing: the cells, marks and CRCs, and the write data line | 58 + 3 |
+| [`bissc_master.s`](bissc_master.s), [`bissc_slave.s`](bissc_slave.s) | BiSS-C master and a position encoder, wired to each other | 57 + 38 |
+| [`hdq_host.s`](hdq_host.s), [`hdq_gauge.s`](hdq_gauge.s) | TI HDQ host and a fuel gauge on the same wire | 36 + 54 |
+| [`svi2_cpu.s`](svi2_cpu.s), [`svi2_cpu_svt.s`](svi2_cpu_svt.s), [`svi2_vr.s`](svi2_vr.s), [`svi2_vr_svt.s`](svi2_vr_svt.s) | SVI2 processor (commands out, telemetry in) and voltage regulator (commands in, telemetry out), on one chip | 53 + 52 + 58 + 36 |
+| [`rvswd_probe.s`](rvswd_probe.s), [`rvswd_probe_rx.s`](rvswd_probe_rx.s), [`rvswd_dm.s`](rvswd_dm.s), [`rvswd_dm_reply.s`](rvswd_dm_reply.s) | WCH RVSWD debug probe (frames out, answers in) and a CH32V debug module (writes taken, reads answered), on one chip | 61 + 31 + 61 + 50 |
+| [`keeloq_cipher.s`](keeloq_cipher.s), [`keeloq_tx.s`](keeloq_tx.s), [`keeloq_key.s`](keeloq_key.s), [`keeloq_low.s`](keeloq_low.s) | KeeLoq code hopping encoder (HCS300, HCS301): the cipher computed on the chip and the code word sent | 93 + 38 + 35 + 41 |
+| [`adat_frame.s`](adat_frame.s), [`adat_line.s`](adat_line.s) | ADAT transmitter: the frames built on one thread, NRZI on the line on another | 63 + 5 |
+| [`swire_master.s`](swire_master.s), [`swire_slave.s`](swire_slave.s) | Telink SWire master (a programmer) and slave on the same wire | 41 + 71 |
+| [`tm1637_bus.s`](tm1637_bus.s), [`tm1637_regs.s`](tm1637_regs.s), [`tm1637_ctl.s`](tm1637_ctl.s) | TM1637 LED display driver (its two-wire interface and its command decoder) and the microcontroller that drives it, on one chip | 62 + 64 + 20 |
+| [`onkyo_ri_tx.s`](onkyo_ri_tx.s), [`onkyo_ri_rx.s`](onkyo_ri_rx.s) | Onkyo RI sender and receiver (the 3.5 mm link between Onkyo audio components), on one chip | 26 + 32 |
 | [`rc6_tx.s`](rc6_tx.s) | RC-6 infrared transmitter, the whole frame made on the chip | 118 |
 | [`em4100_tx.s`](em4100_tx.s) | EM4100 tag, parities made on the chip | 119 |
 | [`qi_tx.s`](qi_tx.s) | Qi packets, framing and checksum made on the chip | 105 |

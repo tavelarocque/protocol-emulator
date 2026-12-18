@@ -16,7 +16,7 @@ pieces. The instruction set is in [`isa.md`](isa.md), the datasheet in
 | C1 | The RTL does what the instruction set and register map say, in every state, including states no test reaches | SAT equivalence proof of the whole chip against an independent spec; the spec checked against the reference model | Proof, for the RTL. The spec's agreement with the reference model is tested, not proven (section 3) |
 | C2 | The firmware implements each protocol correctly at the pins | Protocol oracles on the model and the RTL; device models written by other people from real datasheets and standards | Tests, judged by independent oracles |
 | C3 | The gate-level netlist behaves like the RTL | Formal equivalence of the post-layout netlist and the generated Verilog (Yosys, in CI after every layout); the cocotb suite rerun on the netlist; LVS | Proof, from the first cycle after a reset, on every output pin and every pin of the five memories, whatever the memories hold; Hardcaml's Verilog generation and the SRAM macro itself are trusted (section 7) |
-| C4 | The chip meets timing at every clock the tests run it at: 10 MHz for most protocols, 12 MHz for USB, 25 for LFAST, 40 for Ethernet and 48 for MVB. The claimed clock is 40 MHz | Static timing analysis of the 8x4 layout at a 25 ns target (40 MHz), three corners, and of the same layout again at 20.833 ns (48 MHz) with nothing else changed ([`metrics.md`](metrics.md)); 3-corner SDF cell-delay gate simulations (`gl_sdf`, 33/33 runs) | Setup and hold met at every corner, with +4.45 ns of setup slack at the slow one and +0.094 ns of hold slack at the fast one, and no slew or capacitance violation at any (section 7). At 48 MHz the same layout meets setup by +0.29 ns at the slow corner, too little to claim as a clock target. Eleven core tests also pass on the post-layout netlist annotated with extracted cell `IOPATH` delays across fast, slow and typical SDF corners; wire delays and setup/hold checks still rest on OpenSTA. Retired: "timing closes at 50 MHz", claimed for v2.0 to v2.4 |
+| C4 | The chip meets timing at every clock the tests run it at: 10 MHz for most protocols, 12 MHz for USB, 25 for LFAST, 40 for Ethernet, ADAT, SWire and TM1637 and 48 for MVB. The claimed clock is 40 MHz | Static timing analysis of the 8x4 layout at a 25 ns target (40 MHz), three corners, and of the same layout again at 20.833 ns (48 MHz) with nothing else changed ([`metrics.md`](metrics.md)); 3-corner SDF cell-delay gate simulations (`gl_sdf`, 33/33 runs) | Setup and hold met at every corner, with +4.45 ns of setup slack at the slow one and +0.094 ns of hold slack at the fast one, and no slew or capacitance violation at any (section 7). At 48 MHz the same layout meets setup by +0.29 ns at the slow corner, too little to claim as a clock target. Eleven core tests also pass on the post-layout netlist annotated with extracted cell `IOPATH` delays across fast, slow and typical SDF corners; wire delays and setup/hold checks still rest on OpenSTA. Retired: "timing closes at 50 MHz", claimed for v2.0 to v2.4 |
 | C5 | A real host can drive it | The demo board's MicroPython driver, run unchanged against the chip in cocotb, and in MicroPython on an emulated demo board (rp2040js running Tiny Tapeout's firmware) wired to the RTL: 8/8 scenarios (UART, I2C, SPI controller and device, JTAG, SWD, 1-Wire and PS/2) plus timed USB handshakes against device models (CAN does not run there yet; the drivers added since v2.0 run there against a chip that only records what it is asked, and must ask the same as under CPython) | Tests in simulation and emulation; not yet run on hardware |
 | C6 | The chip runs protocols it was not designed for | Every protocol in sigrok's and DSView's catalogues that is decoded from pins and fits 8 pins: all 68 of 68 run as firmware, each judged by the catalogue's own decoder; 34 of them programmed blind from the instruction-set document alone, 29 on v2.3 and 5 on v2.4 ([`COVERAGE.md`](../flex/COVERAGE.md), section 2) | Complete over two outside lists, recomputed in CI; the blind programs were judged on the reference model and match the RTL cycle for cycle. `pxx1`, which failed in round 2 on v2.3, now runs on-chip via v2.4's 1-cycle `xor` instruction (`test_pxx1`) |
 | C7 | A program's timing can be read off its listing | Every instruction takes one tick plus its delay unless it stalls (C1 makes that the chip's behaviour); the timing checker follows every path through each loop and adds the ticks, and fails assembly when a declared `@period` does not hold ([`timing/timing.ml`](../timing/timing.ml), every firmware loop in [`examples/TIMING.md`](../examples/TIMING.md)) | Exact for paths that do not wait on a pin or a FIFO; the checker is tested against the reference model on 190,550 loop turns of 300 random programs, not proved |
@@ -182,7 +182,7 @@ from IEEE 802.3, and only the CRC-32 they check with is someone else's
 
 **On v2.3, with the hardware frozen again.** The RTL did not change from
 v2.3 until v2.4 added the bitwise ALU for FrSky PXX1 (only the layout's
-repair settings changed in between), and 64 of the 101 protocols came on
+repair settings changed in between), and 64 of the 122 protocols came on
 v2.3: 25 engines of their own, the four protocols framed by the driver on
 the infrared burst sender and the level stream sender, and 35 devices on
 engines the chip had. They came in groups, each judged
@@ -202,6 +202,18 @@ shows how far that goes: no instruction inverts a pin, so the firmware
 sends each bit's opposite. I3C showed a
 real limit (section 7). [`firmware.md`](firmware.md) describes every
 engine.
+
+**On v2.5, with no RTL change.** v2.5 changed the number of threads and
+nothing about how an instruction executes. Twenty-one protocols then
+came with no RTL change, each with firmware of its own and each judged
+by a decoder this project did not write: DCC and RailCom (a model
+railway's track signal and the answers sent back in its cutout),
+OpenTherm, ADB, Joybus, IEBus, the Kaseikyo, Denon and Sharp, LEGO Power
+Functions and RC-MM infrared remotes, FDX-B, MFM, BiSS-C, TI HDQ, SVI2,
+WCH RVSWD, KeeLoq (its cipher computed on the chip), ADAT, Telink SWire,
+TM1637 and Onkyo RI. In thirteen the chip is both ends of the link at
+once, and seven (ADB, RailCom, FDX-B, SVI2, WCH RVSWD, KeeLoq and
+TM1637) use three or four threads, more than v2.4 had.
 
 **The same test, run by someone else: the census.** Every protocol above
 was chosen by this project. The census in [`flex/`](../flex) takes the
@@ -234,7 +246,8 @@ with the repository's own tests, the rounds cover sigrok's and DSView's catalogu
 protocols in them that are decoded from pins and fit 8 pins, all 68 run,
 each judged by the catalogue's own decoder: `pxx1`, which failed in round
 2, runs on v2.4's bitwise ALU in the chip-level tests. `ir_irmp`, out of
-reach in round 2, now judges the RC-5 and SIRC firmware in chip-level tests,
+reach in round 2, now judges the RC-5, SIRC, Kaseikyo, Denon and Sharp,
+LEGO Power Functions and RC-MM firmware in chip-level tests,
 with the IRMP library built from sigrok's source
 ([`COVERAGE.md`](../flex/COVERAGE.md), recomputed in CI by
 [`coverage.py`](../flex/coverage.py)). The WS2812
@@ -461,7 +474,7 @@ with planted bugs. Section 5 lists the layers that found real ones.
 ### Planted bugs
 
 Every layer keeps its planted bugs in the repository as code, and the suite
-fails if any survives. There are 404 in all:
+fails if any survives. There are 741 in all:
 
 | Layer | Planted bugs | Where |
 |---|---:|---|
@@ -489,6 +502,8 @@ fails if any survives. There are 404 in all:
 | Step and direction, the DHT22 reader, the level stream sender, TDM audio and the TLC5620 writer (6, 9, 3, 6, 7) | 31 | `sim/test_stepper.ml`, `sim/test_dht.ml`, `sim/test_bitstream.ml`, `sim/test_tdm.ml`, `sim/test_tlc5620.ml` |
 | SBUS, DShot, XY2-100, a caliper's port, I3C, SENT, J1850 VPW, Sony SIRC, SLE 4442, cJTAG, PJDL and LFAST (12, 9, 12, 9, 11, 8, 7, 7, 8, 9, 10, 7) | 109 | `sim/test_sbus.ml`, `test_dshot.ml`, `test_xy2.ml`, `test_caliper.ml`, `test_i3c.ml`, `test_sent.ml`, `test_j1850.ml`, `test_sirc.ml`, `test_sle4442.ml`, `test_cjtag.ml`, `test_pjdl.ml`, `test_lfast.ml` |
 | MIL-STD-1553B, ARINC 429, SpaceWire, ISO 7816, KNX TP1, MVB and SMPTE timecode (17, 12, 12, 13, 10, 11, 9) | 84 | `sim/test_mil1553.ml`, `test_arinc429.ml`, `test_spacewire.ml`, `test_iso7816.ml`, `test_knx.ml`, `test_mvb.ml`, `test_ltc.ml` |
+| DCC, OpenTherm, ADB, Joybus, IEBus, RailCom, Kaseikyo, Denon and Sharp, LEGO Power Functions IR, RC-MM, FDX-B, MFM (3 of them in its thread's CRC and shift settings), BiSS-C, TI HDQ and SVI2 (9, 14, 18, 18, 14, 24, 10, 10, 12, 10, 15, 16, 16, 18, 20) | 224 | `sim/test_dcc.ml`, `test_opentherm.ml`, `test_adb.ml`, `test_joybus.ml`, `test_iebus.ml`, `test_railcom.ml`, `test_kaseikyo.ml`, `test_denon.ml`, `test_lego_pf.ml`, `test_rc_mm.ml`, `test_fdxb.ml`, `test_mfm.ml`, `test_bissc.ml`, `test_hdq.ml`, `test_svi2.ml` |
+| WCH RVSWD, KeeLoq, ADAT (3 of them in its threads' shift directions), Telink SWire, TM1637 and Onkyo RI (22, 17, 16, 20, 20, 18) | 113 | `sim/test_rvswd.ml`, `test_keeloq.ml`, `test_adat.ml`, `test_swire.ml`, `test_tm1637.ml`, `test_onkyo_ri.ml` |
 | Ethernet firmware, one each way | 2 | `sim/test_ethernet.ml`, `sim/test_ethernet_rx.ml` |
 | gate netlist | 5 | `gl_equiv/check.py`: the RTL-to-netlist proof |
 | memory description, one for each size | 2 | `formal/sram_equiv.py`: the proofs against IHP's models |
@@ -500,7 +515,7 @@ count as a catch. The host-port and register-file bugs are a parameter of
 `hw/top.ml`, off by default, following `hw/pe_core.ml`; the generated
 Verilog is byte-identical with or without the parameter in the source.
 
-All 404 are caught. Two candidates turned out not to be bugs, and the
+All 741 are caught. Two candidates turned out not to be bugs, and the
 reasons are informative:
 
 - Popping an empty RX FIFO: the proof showed the FIFO ignores that pop.
@@ -629,8 +644,8 @@ tests, can one misreading pass every layer? Four rules answer it.
   the firmware author's responsibility. The host port requires each SCK
   phase to last at least 4 core clocks.
 - **Timing.** The tests run the chip at 10 MHz for most protocols, 12 MHz
-  for USB, 25 for LFAST, 40 for Ethernet and 48 for MVB, and below 10 MHz
-  for the slow ones. The v2.5 layout targets 25 ns (40 MHz) and meets
+  for USB, 25 for LFAST, 40 for Ethernet, ADAT, SWire and TM1637 and 48
+  for MVB, and below 10 MHz for the slow ones. The v2.5 layout targets 25 ns (40 MHz) and meets
   setup and hold at every corner, with 4.45 ns of setup slack at the slow
   corner, 5.85 ns at the typical one and 6.36 ns at the fast one, and
   0.094 ns of hold slack at the fast corner. MVB's 48 MHz is above that
@@ -678,7 +693,7 @@ tests, can one misreading pass every layer? Four rules answer it.
   SCL low for 7 core clocks; the SPI device with 8 clocks per SCK phase
   (625 kHz at 10 MHz).
 - **USB is a host engine, at 12 MHz, through a transceiver.** Low-speed
-  USB needs 8 clocks per bit, so the chip runs at 12 MHz for it (about 60 ns
+  USB needs 8 clocks per bit, so its test clocks the chip at 12 MHz (about 60 ns
   of slack). Firmware cannot release a push-pull pin, so it drives a USB 1.1
   transceiver rather than the wires. The chip cannot be a USB device a PC
   enumerates: the board's bit-banged host port is far too slow to answer
