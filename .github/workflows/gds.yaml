@@ -82,7 +82,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4]
+        shard: [0, 1, 2, 3, 4, 5]
     steps:
       - name: checkout repo
         uses: actions/checkout@v6
@@ -127,7 +127,7 @@ jobs:
       - name: The sigrok decoders the package does not ship (test/extra_decoders.sh)
         run: bash test/extra_decoders.sh
 
-      - name: GL test, shard ${{ matrix.shard }} of 5
+      - name: GL test, shard ${{ matrix.shard }} of 6
         env:
           REQUIRE_SIGROK: 1
         run: |
@@ -140,7 +140,7 @@ jobs:
           # (test/gl_test_seconds.json); every shard computes the same split.
           import json
           secs = json.load(open("test/gl_test_seconds.json"))["seconds"]
-          load, mine = [0] * 5, []
+          load, mine = [0] * 6, []
           for i, n in sorted(enumerate(names), key=lambda p: (-secs.get(p[1], 3600), p[0])):
               s = load.index(min(load))
               load[s] += secs.get(n, 3600)
