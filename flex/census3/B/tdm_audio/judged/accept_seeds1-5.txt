@@ -1,0 +1,95 @@
+== seed 1
+case 0 (the sheet's example, N = 1: 2.0000 MHz, N=1, M=2, 2 words): PASS
+case 1 (fastest clock, 8 of 8 slots, FS one bit, BCLK high 40 %, changes 2 cycles late: 3.0720 MHz, N=8, M=8, 24 words): PASS
+case 2 (fastest clock, BCLK high 60 %, changes at the falling edge, FS 63 bits: 3.0720 MHz, N=2, M=4, 8 words): PASS
+case 3 (slowest clock, 1 of 8 slots, FS half the frame, three whole slots after: 0.5120 MHz, N=1, M=8, 3 words): PASS
+case 4 (one slot a frame, FS 15 bits: 3.0720 MHz, N=1, M=1, 6 words): PASS
+case 5 (FS high through slots 1 to 3 and on: 3 of 6 slots, FS 95 bits: 2.4000 MHz, N=3, M=6, 12 words): PASS
+case 6 (all ones, all zeros and single bits, 4 of 4 slots: 3.0720 MHz, N=4, M=4, 16 words): PASS
+case 7 (2 of 5 slots, four whole slots after the last frame: 1.0000 MHz, N=2, M=5, 6 words): PASS
+case 8 (random 0: 0.5120 MHz, N=7, M=7, 30 words): PASS
+case 9 (random 1: 3.0720 MHz, N=6, M=7, 34 words): PASS
+case 10 (random 2: 0.7077 MHz, N=1, M=1, 2 words): PASS
+case 11 (random 3: 2.9132 MHz, N=7, M=8, 21 words): PASS
+case 12 (random 4: 0.5120 MHz, N=7, M=7, 15 words): PASS
+case 13 (random 5: 0.7409 MHz, N=7, M=8, 28 words): PASS
+case 14 (random 6: 3.0720 MHz, N=8, M=8, 32 words): PASS
+case 15 (random 7: 3.0720 MHz, N=4, M=6, 16 words): PASS
+RATE bytes=32 cycles=7868
+ACCEPT PASS
+== seed 2
+case 0 (the sheet's example, N = 1: 2.0000 MHz, N=1, M=2, 2 words): PASS
+case 1 (fastest clock, 8 of 8 slots, FS one bit, BCLK high 40 %, changes 2 cycles late: 3.0720 MHz, N=8, M=8, 24 words): PASS
+case 2 (fastest clock, BCLK high 60 %, changes at the falling edge, FS 63 bits: 3.0720 MHz, N=2, M=4, 8 words): PASS
+case 3 (slowest clock, 1 of 8 slots, FS half the frame, three whole slots after: 0.5120 MHz, N=1, M=8, 3 words): PASS
+case 4 (one slot a frame, FS 15 bits: 3.0720 MHz, N=1, M=1, 6 words): PASS
+case 5 (FS high through slots 1 to 3 and on: 3 of 6 slots, FS 95 bits: 2.4000 MHz, N=3, M=6, 12 words): PASS
+case 6 (all ones, all zeros and single bits, 4 of 4 slots: 3.0720 MHz, N=4, M=4, 16 words): PASS
+case 7 (2 of 5 slots, four whole slots after the last frame: 1.0000 MHz, N=2, M=5, 6 words): PASS
+case 8 (random 0: 0.5120 MHz, N=5, M=7, 5 words): PASS
+case 9 (random 1: 3.0720 MHz, N=3, M=7, 15 words): PASS
+case 10 (random 2: 2.2822 MHz, N=1, M=6, 3 words): PASS
+case 11 (random 3: 0.7179 MHz, N=3, M=3, 3 words): PASS
+case 12 (random 4: 1.3049 MHz, N=7, M=7, 28 words): PASS
+case 13 (random 5: 1.1050 MHz, N=2, M=6, 8 words): PASS
+case 14 (random 6: 0.5120 MHz, N=3, M=3, 16 words): PASS
+case 15 (random 7: 3.0720 MHz, N=5, M=6, 20 words): PASS
+RATE bytes=40 cycles=7612
+ACCEPT PASS
+== seed 3
+case 0 (the sheet's example, N = 1: 2.0000 MHz, N=1, M=2, 2 words): PASS
+case 1 (fastest clock, 8 of 8 slots, FS one bit, BCLK high 40 %, changes 2 cycles late: 3.0720 MHz, N=8, M=8, 24 words): PASS
+case 2 (fastest clock, BCLK high 60 %, changes at the falling edge, FS 63 bits: 3.0720 MHz, N=2, M=4, 8 words): PASS
+case 3 (slowest clock, 1 of 8 slots, FS half the frame, three whole slots after: 0.5120 MHz, N=1, M=8, 3 words): PASS
+case 4 (one slot a frame, FS 15 bits: 3.0720 MHz, N=1, M=1, 6 words): PASS
+case 5 (FS high through slots 1 to 3 and on: 3 of 6 slots, FS 95 bits: 2.4000 MHz, N=3, M=6, 12 words): PASS
+case 6 (all ones, all zeros and single bits, 4 of 4 slots: 3.0720 MHz, N=4, M=4, 16 words): PASS
+case 7 (2 of 5 slots, four whole slots after the last frame: 1.0000 MHz, N=2, M=5, 6 words): PASS
+case 8 (random 0: 1.1212 MHz, N=1, M=8, 5 words): PASS
+case 9 (random 1: 1.1862 MHz, N=7, M=8, 41 words): PASS
+case 10 (random 2: 0.5120 MHz, N=4, M=7, 16 words): PASS
+case 11 (random 3: 0.7165 MHz, N=1, M=7, 4 words): PASS
+case 12 (random 4: 2.3043 MHz, N=7, M=7, 16 words): PASS
+case 13 (random 5: 3.0720 MHz, N=2, M=8, 10 words): PASS
+case 14 (random 6: 3.0720 MHz, N=6, M=7, 6 words): PASS
+case 15 (random 7: 3.0720 MHz, N=1, M=8, 3 words): PASS
+RATE bytes=6 cycles=8050
+ACCEPT PASS
+== seed 4
+case 0 (the sheet's example, N = 1: 2.0000 MHz, N=1, M=2, 2 words): PASS
+case 1 (fastest clock, 8 of 8 slots, FS one bit, BCLK high 40 %, changes 2 cycles late: 3.0720 MHz, N=8, M=8, 24 words): PASS
+case 2 (fastest clock, BCLK high 60 %, changes at the falling edge, FS 63 bits: 3.0720 MHz, N=2, M=4, 8 words): PASS
+case 3 (slowest clock, 1 of 8 slots, FS half the frame, three whole slots after: 0.5120 MHz, N=1, M=8, 3 words): PASS
+case 4 (one slot a frame, FS 15 bits: 3.0720 MHz, N=1, M=1, 6 words): PASS
+case 5 (FS high through slots 1 to 3 and on: 3 of 6 slots, FS 95 bits: 2.4000 MHz, N=3, M=6, 12 words): PASS
+case 6 (all ones, all zeros and single bits, 4 of 4 slots: 3.0720 MHz, N=4, M=4, 16 words): PASS
+case 7 (2 of 5 slots, four whole slots after the last frame: 1.0000 MHz, N=2, M=5, 6 words): PASS
+case 8 (random 0: 0.7761 MHz, N=5, M=5, 12 words): PASS
+case 9 (random 1: 3.0720 MHz, N=2, M=2, 6 words): PASS
+case 10 (random 2: 3.0720 MHz, N=1, M=6, 4 words): PASS
+case 11 (random 3: 3.0404 MHz, N=4, M=7, 20 words): PASS
+case 12 (random 4: 2.0339 MHz, N=1, M=6, 4 words): PASS
+case 13 (random 5: 0.5120 MHz, N=8, M=8, 39 words): PASS
+case 14 (random 6: 0.9301 MHz, N=4, M=4, 4 words): PASS
+case 15 (random 7: 3.0720 MHz, N=7, M=7, 34 words): PASS
+RATE bytes=68 cycles=10263
+ACCEPT PASS
+== seed 5
+case 0 (the sheet's example, N = 1: 2.0000 MHz, N=1, M=2, 2 words): PASS
+case 1 (fastest clock, 8 of 8 slots, FS one bit, BCLK high 40 %, changes 2 cycles late: 3.0720 MHz, N=8, M=8, 24 words): PASS
+case 2 (fastest clock, BCLK high 60 %, changes at the falling edge, FS 63 bits: 3.0720 MHz, N=2, M=4, 8 words): PASS
+case 3 (slowest clock, 1 of 8 slots, FS half the frame, three whole slots after: 0.5120 MHz, N=1, M=8, 3 words): PASS
+case 4 (one slot a frame, FS 15 bits: 3.0720 MHz, N=1, M=1, 6 words): PASS
+case 5 (FS high through slots 1 to 3 and on: 3 of 6 slots, FS 95 bits: 2.4000 MHz, N=3, M=6, 12 words): PASS
+case 6 (all ones, all zeros and single bits, 4 of 4 slots: 3.0720 MHz, N=4, M=4, 16 words): PASS
+case 7 (2 of 5 slots, four whole slots after the last frame: 1.0000 MHz, N=2, M=5, 6 words): PASS
+case 8 (random 0: 0.5120 MHz, N=2, M=4, 12 words): PASS
+case 9 (random 1: 0.5120 MHz, N=7, M=8, 8 words): PASS
+case 10 (random 2: 0.5120 MHz, N=3, M=8, 9 words): PASS
+case 11 (random 3: 1.2091 MHz, N=1, M=5, 3 words): PASS
+case 12 (random 4: 2.5098 MHz, N=5, M=5, 24 words): PASS
+case 13 (random 5: 0.8722 MHz, N=7, M=8, 21 words): PASS
+case 14 (random 6: 3.0720 MHz, N=5, M=5, 16 words): PASS
+case 15 (random 7: 0.5120 MHz, N=7, M=7, 21 words): PASS
+RATE bytes=42 cycles=34127
+ACCEPT PASS

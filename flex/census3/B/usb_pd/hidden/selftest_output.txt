@@ -1,0 +1,143 @@
+1. interface
+  example words: 0x0000 0x0161 0x0000 0x0000 0x1082 0xb12c 0x1304 0x0000
+  damaged example: 0x0000 0x1082 0xb12c 0x1344 0x0001
+  CRC of the GoodCRC example: 0x4a38788f, of the Request: 0x4cf08389
+  TASK.md carries the host-words sentences and the example words
+2. results (correct ones must pass, broken ones must fail)
+  ideal         seed 1:  0 of 15 cases fail, ACCEPT PASS  (none: each word 3 cycles after the edge that ends its field)
+      RATE bytes=6 cycles=30119 (worked out from the last case: bytes=6 cycles=30119)
+  ideal         seed 2:  0 of 15 cases fail, ACCEPT PASS  (none: each word 3 cycles after the edge that ends its field)
+      RATE bytes=84 cycles=374462 (worked out from the last case: bytes=84 cycles=374462)
+  ideal         seed 3:  0 of 15 cases fail, ACCEPT PASS  (none: each word 3 cycles after the edge that ends its field)
+      RATE bytes=104 cycles=387118 (worked out from the last case: bytes=104 cycles=387118)
+  ideal         seed 7:  0 of 15 cases fail, ACCEPT PASS  (none: each word 3 cycles after the edge that ends its field)
+      RATE bytes=24 cycles=105208 (worked out from the last case: bytes=24 cycles=105208)
+  ideal         seed 11:  0 of 15 cases fail, ACCEPT PASS  (none: each word 3 cycles after the edge that ends its field)
+      RATE bytes=132 cycles=428938 (worked out from the last case: bytes=132 cycles=428938)
+  earliest      seed 1:  0 of 15 cases fail, ACCEPT PASS  (each word at the first edge of its field)
+  earliest      seed 2:  0 of 15 cases fail, ACCEPT PASS  (each word at the first edge of its field)
+  earliest      seed 3:  0 of 15 cases fail, ACCEPT PASS  (each word at the first edge of its field)
+  earliest      seed 7:  0 of 15 cases fail, ACCEPT PASS  (each word at the first edge of its field)
+  earliest      seed 11:  0 of 15 cases fail, ACCEPT PASS  (each word at the first edge of its field)
+  latest        seed 1:  0 of 15 cases fail, ACCEPT PASS  (every word of a packet just inside 195 us after its EOP)
+  latest        seed 2:  0 of 15 cases fail, ACCEPT PASS  (every word of a packet just inside 195 us after its EOP)
+  latest        seed 3:  0 of 15 cases fail, ACCEPT PASS  (every word of a packet just inside 195 us after its EOP)
+  latest        seed 7:  0 of 15 cases fail, ACCEPT PASS  (every word of a packet just inside 195 us after its EOP)
+  latest        seed 11:  0 of 15 cases fail, ACCEPT PASS  (every word of a packet just inside 195 us after its EOP)
+  thread1       seed 1:  0 of 15 cases fail, ACCEPT PASS  (every word from thread 1 (rx1))
+  thread1       seed 2:  0 of 15 cases fail, ACCEPT PASS  (every word from thread 1 (rx1))
+  thread1       seed 3:  0 of 15 cases fail, ACCEPT PASS  (every word from thread 1 (rx1))
+  thread1       seed 7:  0 of 15 cases fail, ACCEPT PASS  (every word from thread 1 (rx1))
+  thread1       seed 11:  0 of 15 cases fail, ACCEPT PASS  (every word from thread 1 (rx1))
+  late          seed 1: 15 of 15 cases fail, ACCEPT FAIL  (the CRC word 195 us and 10 cycles after the EOP)
+  late          seed 2: 15 of 15 cases fail, ACCEPT FAIL  (the CRC word 195 us and 10 cycles after the EOP)
+  late          seed 3: 15 of 15 cases fail, ACCEPT FAIL  (the CRC word 195 us and 10 cycles after the EOP)
+  late          seed 7: 15 of 15 cases fail, ACCEPT FAIL  (the CRC word 195 us and 10 cycles after the EOP)
+  late          seed 11: 15 of 15 cases fail, ACCEPT FAIL  (the CRC word 195 us and 10 cycles after the EOP)
+  flip          seed 1: 15 of 15 cases fail, ACCEPT FAIL  (one bit of the last packet's header inverted)
+      e.g. case 0 (the sheet's example: 2 packets, 300.0,300.0 kbit/s, 8 words): FAIL: rx: word 4 is 0x1182, wanted 0x1082
+  flip          seed 2: 15 of 15 cases fail, ACCEPT FAIL  (one bit of the last packet's header inverted)
+      e.g. case 0 (the sheet's example: 2 packets, 300.0,300.0 kbit/s, 8 words): FAIL: rx: word 4 is 0x1182, wanted 0x1082
+  flip          seed 3: 15 of 15 cases fail, ACCEPT FAIL  (one bit of the last packet's header inverted)
+      e.g. case 0 (the sheet's example: 2 packets, 300.0,300.0 kbit/s, 8 words): FAIL: rx: word 4 is 0x1182, wanted 0x1082
+  flip          seed 7: 15 of 15 cases fail, ACCEPT FAIL  (one bit of the last packet's header inverted)
+      e.g. case 0 (the sheet's example: 2 packets, 300.0,300.0 kbit/s, 8 words): FAIL: rx: word 4 is 0x1182, wanted 0x1082
+  flip          seed 11: 15 of 15 cases fail, ACCEPT FAIL  (one bit of the last packet's header inverted)
+      e.g. case 0 (the sheet's example: 2 packets, 300.0,300.0 kbit/s, 8 words): FAIL: rx: word 4 is 0x1182, wanted 0x1082
+  no_crc        seed 1:  4 of 15 cases fail, ACCEPT FAIL  (the CRC never checked: always 0x0000)
+      e.g. case 5 (damaged packets between good ones: 5 packets, 290.2,307.9,312.9,311.7,315.4 kbit/s, 25 words): FAIL: rx: word 4 is 0x0000, wanted 0x0001
+  no_crc        seed 2:  6 of 15 cases fail, ACCEPT FAIL  (the CRC never checked: always 0x0000)
+      e.g. case 5 (damaged packets between good ones: 5 packets, 290.2,307.9,312.9,311.7,315.4 kbit/s, 25 words): FAIL: rx: word 4 is 0x0000, wanted 0x0001
+  no_crc        seed 3:  7 of 15 cases fail, ACCEPT FAIL  (the CRC never checked: always 0x0000)
+      e.g. case 5 (damaged packets between good ones: 5 packets, 290.2,307.9,312.9,311.7,315.4 kbit/s, 25 words): FAIL: rx: word 4 is 0x0000, wanted 0x0001
+  no_crc        seed 7:  5 of 15 cases fail, ACCEPT FAIL  (the CRC never checked: always 0x0000)
+      e.g. case 5 (damaged packets between good ones: 5 packets, 290.2,307.9,312.9,311.7,315.4 kbit/s, 25 words): FAIL: rx: word 4 is 0x0000, wanted 0x0001
+  no_crc        seed 11:  7 of 15 cases fail, ACCEPT FAIL  (the CRC never checked: always 0x0000)
+      e.g. case 5 (damaged packets between good ones: 5 packets, 290.2,307.9,312.9,311.7,315.4 kbit/s, 25 words): FAIL: rx: word 4 is 0x0000, wanted 0x0001
+  inverted_crc  seed 1: 15 of 15 cases fail, ACCEPT FAIL  (the CRC word's meaning inverted)
+  inverted_crc  seed 2: 15 of 15 cases fail, ACCEPT FAIL  (the CRC word's meaning inverted)
+  inverted_crc  seed 3: 15 of 15 cases fail, ACCEPT FAIL  (the CRC word's meaning inverted)
+  inverted_crc  seed 7: 15 of 15 cases fail, ACCEPT FAIL  (the CRC word's meaning inverted)
+  inverted_crc  seed 11: 15 of 15 cases fail, ACCEPT FAIL  (the CRC word's meaning inverted)
+  crc_words     seed 1: 15 of 15 cases fail, ACCEPT FAIL  (the CRC field pushed as two words before the CRC word)
+  crc_words     seed 2: 15 of 15 cases fail, ACCEPT FAIL  (the CRC field pushed as two words before the CRC word)
+  crc_words     seed 3: 15 of 15 cases fail, ACCEPT FAIL  (the CRC field pushed as two words before the CRC word)
+  crc_words     seed 7: 15 of 15 cases fail, ACCEPT FAIL  (the CRC field pushed as two words before the CRC word)
+  crc_words     seed 11: 15 of 15 cases fail, ACCEPT FAIL  (the CRC field pushed as two words before the CRC word)
+  kind          seed 1:  6 of 15 cases fail, ACCEPT FAIL  (SOP'' reported as SOP')
+  kind          seed 2:  6 of 15 cases fail, ACCEPT FAIL  (SOP'' reported as SOP')
+  kind          seed 3:  9 of 15 cases fail, ACCEPT FAIL  (SOP'' reported as SOP')
+  kind          seed 7:  7 of 15 cases fail, ACCEPT FAIL  (SOP'' reported as SOP')
+  kind          seed 11:  5 of 15 cases fail, ACCEPT FAIL  (SOP'' reported as SOP')
+  fixed_grid    seed 1: 14 of 15 cases fail, ACCEPT FAIL  (no clock recovery: bits on a fixed 300 kbit/s grid from the first edge)
+      e.g. case 1 (each SOP* kind: 5 packets, 322.2,283.8,317.2,329.9,273.4 kbit/s, 47 words): FAIL: rx: 0 words pushed, wanted 47
+  fixed_grid    seed 2: 14 of 15 cases fail, ACCEPT FAIL  (no clock recovery: bits on a fixed 300 kbit/s grid from the first edge)
+      e.g. case 1 (each SOP* kind: 5 packets, 322.2,283.8,317.2,329.9,273.4 kbit/s, 47 words): FAIL: rx: 0 words pushed, wanted 47
+  fixed_grid    seed 3: 14 of 15 cases fail, ACCEPT FAIL  (no clock recovery: bits on a fixed 300 kbit/s grid from the first edge)
+      e.g. case 1 (each SOP* kind: 5 packets, 322.2,283.8,317.2,329.9,273.4 kbit/s, 47 words): FAIL: rx: 0 words pushed, wanted 47
+  fixed_grid    seed 7: 14 of 15 cases fail, ACCEPT FAIL  (no clock recovery: bits on a fixed 300 kbit/s grid from the first edge)
+      e.g. case 1 (each SOP* kind: 5 packets, 322.2,283.8,317.2,329.9,273.4 kbit/s, 47 words): FAIL: rx: 0 words pushed, wanted 47
+  fixed_grid    seed 11: 14 of 15 cases fail, ACCEPT FAIL  (no clock recovery: bits on a fixed 300 kbit/s grid from the first edge)
+      e.g. case 1 (each SOP* kind: 5 packets, 322.2,283.8,317.2,329.9,273.4 kbit/s, 47 words): FAIL: rx: 0 words pushed, wanted 47
+  threshold     seed 1:  8 of 15 cases fail, ACCEPT FAIL  (a half bit is any interval under 2.0 us (not enough at 270 kbit/s))
+      e.g. case 1 (each SOP* kind: 5 packets, 322.2,283.8,317.2,329.9,273.4 kbit/s, 47 words): FAIL: rx: word 18 is 0x0f31, wanted 0x0731; rx: 34 words pushed, w
+  threshold     seed 2:  9 of 15 cases fail, ACCEPT FAIL  (a half bit is any interval under 2.0 us (not enough at 270 kbit/s))
+      e.g. case 1 (each SOP* kind: 5 packets, 322.2,283.8,317.2,329.9,273.4 kbit/s, 47 words): FAIL: rx: word 18 is 0x0f31, wanted 0x0731; rx: 34 words pushed, w
+  threshold     seed 3:  9 of 15 cases fail, ACCEPT FAIL  (a half bit is any interval under 2.0 us (not enough at 270 kbit/s))
+      e.g. case 1 (each SOP* kind: 5 packets, 322.2,283.8,317.2,329.9,273.4 kbit/s, 47 words): FAIL: rx: word 18 is 0x0f31, wanted 0x0731; rx: 34 words pushed, w
+  threshold     seed 7: 10 of 15 cases fail, ACCEPT FAIL  (a half bit is any interval under 2.0 us (not enough at 270 kbit/s))
+      e.g. case 1 (each SOP* kind: 5 packets, 322.2,283.8,317.2,329.9,273.4 kbit/s, 47 words): FAIL: rx: word 18 is 0x0f31, wanted 0x0731; rx: 34 words pushed, w
+  threshold     seed 11:  9 of 15 cases fail, ACCEPT FAIL  (a half bit is any interval under 2.0 us (not enough at 270 kbit/s))
+      e.g. case 1 (each SOP* kind: 5 packets, 322.2,283.8,317.2,329.9,273.4 kbit/s, 47 words): FAIL: rx: word 18 is 0x0f31, wanted 0x0731; rx: 34 words pushed, w
+  drop_last     seed 1: 15 of 15 cases fail, ACCEPT FAIL  (the last word not pushed)
+  drop_last     seed 2: 15 of 15 cases fail, ACCEPT FAIL  (the last word not pushed)
+  drop_last     seed 3: 15 of 15 cases fail, ACCEPT FAIL  (the last word not pushed)
+  drop_last     seed 7: 15 of 15 cases fail, ACCEPT FAIL  (the last word not pushed)
+  drop_last     seed 11: 15 of 15 cases fail, ACCEPT FAIL  (the last word not pushed)
+  extra         seed 1: 15 of 15 cases fail, ACCEPT FAIL  (one word 0x0000 too many after the first packet)
+  extra         seed 2: 15 of 15 cases fail, ACCEPT FAIL  (one word 0x0000 too many after the first packet)
+  extra         seed 3: 15 of 15 cases fail, ACCEPT FAIL  (one word 0x0000 too many after the first packet)
+  extra         seed 7: 15 of 15 cases fail, ACCEPT FAIL  (one word 0x0000 too many after the first packet)
+  extra         seed 11: 15 of 15 cases fail, ACCEPT FAIL  (one word 0x0000 too many after the first packet)
+  swap          seed 1: 15 of 15 cases fail, ACCEPT FAIL  (the two halves of the first data object swapped)
+  swap          seed 2: 15 of 15 cases fail, ACCEPT FAIL  (the two halves of the first data object swapped)
+  swap          seed 3: 15 of 15 cases fail, ACCEPT FAIL  (the two halves of the first data object swapped)
+  swap          seed 7: 15 of 15 cases fail, ACCEPT FAIL  (the two halves of the first data object swapped)
+  swap          seed 11: 15 of 15 cases fail, ACCEPT FAIL  (the two halves of the first data object swapped)
+  both_threads  seed 1: 15 of 15 cases fail, ACCEPT FAIL  (the first word from thread 1, the rest from thread 0)
+  both_threads  seed 2: 15 of 15 cases fail, ACCEPT FAIL  (the first word from thread 1, the rest from thread 0)
+  both_threads  seed 3: 15 of 15 cases fail, ACCEPT FAIL  (the first word from thread 1, the rest from thread 0)
+  both_threads  seed 7: 15 of 15 cases fail, ACCEPT FAIL  (the first word from thread 1, the rest from thread 0)
+  both_threads  seed 11: 15 of 15 cases fail, ACCEPT FAIL  (the first word from thread 1, the rest from thread 0)
+3. RATE: checked with the ideal result above
+4. hand-in rules
+  ''                                                             accepted
+  '-config clkdiv=1'                                             accepted
+  '-mo 1=pp -mode 0=in'                                          accepted
+  '-sampler pin=0,blank=20,sample=8,wrap=30 -bypass 0x01'        accepted
+  '-thread1 usb_pd_t1.s -config1 clkdiv=2 -config timeout=100'   accepted
+  '-th ./usb_pd_t1.s -sa pin=0 -b 0x01'                          accepted
+  '-thread1 usb_pd_t1.s (file missing)'                          refused
+  '-stimulus x'                                                  refused: run_args.txt must not give -stimulus: the test does
+  '-s x'                                                         refused: run_args.txt may not hold '-s'
+  '-tx x'                                                        refused: run_args.txt must not give -tx: the test does
+  '-tx1 x'                                                       refused: run_args.txt must not give -tx1: the test does
+  '-cycles 5'                                                    refused: run_args.txt must not give -cycles: the test does
+  '-cy 5'                                                        refused: run_args.txt must not give -cycles: the test does
+  '-inputs 0xff'                                                 refused: run_args.txt must not give -inputs: the test does
+  '-lines'                                                       refused: run_args.txt may not hold '-lines'
+  '-con clkdiv=1'                                                refused: run_args.txt may not hold '-con'
+  '-mode 0=pp'                                                   refused: P0 is the CC line and must stay an input (got -mode 0=pp)
+  '-mode 0=od'                                                   refused: P0 is the CC line and must stay an input (got -mode 0=od)
+  '-thread1 other.s'                                             refused: -thread1 must name usb_pd_t1.s, not 'other.s'
+  '-c clkdiv=1'                                                  refused: run_args.txt may not hold '-c'
+  '-config'                                                      refused: run_args.txt: -config has no value
+  '-config clkdiv=1 -config timeout=2'                           refused: run_args.txt gives -config twice
+  '-help'                                                        refused: run_args.txt may not hold '-help'
+  '--config clkdiv=1'                                            refused: run_args.txt may not hold '--config'
+  '-config clkdiv=1\n-mode 1=pp'                                 refused: run_args.txt must be one line
+  '-mode 9=pp'                                                   refused: run_args.txt: bad -mode value '9=pp'
+5. the real simulator, with a one-instruction loop
+  '-config clkdiv=1 -sampler pin=0,blank=20,sample=8,wrap=30,prescale=6 -bypass 0x01': 15 cases, all fail with no word pushed: True; RATE line: False; ACCEPT FAIL
+  '-thread1 usb_pd_t1.s -config1 clkdiv=1 -mode 1=pp': 15 cases, all fail with no word pushed: True; RATE line: False; ACCEPT FAIL
+SELFTEST PASS

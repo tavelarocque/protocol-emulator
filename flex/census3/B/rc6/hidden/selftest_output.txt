@@ -1,0 +1,184 @@
+== 1. interface
+example words: ['0x0000', '0x2a5c']
+sheet example marks agree with the judge: True
+== 2. results
+seed 1 none     want pass got pass (0 of 16 cases failed)
+    RATE bytes=6 cycles=204331 (expected RATE bytes=6 cycles=204331)
+seed 1 at_edge  want pass got pass (0 of 16 cases failed)
+seed 1 first_half want pass got pass (0 of 16 cases failed)
+seed 1 too_soon want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) pushed at cycle 27215, allowed 27222 to 30111
+seed 1 late     want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) pushed at cycle 30367, allowed 27222 to 30111
+seed 1 early    want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) pushed at cycle 26778, allowed 27222 to 30111
+seed 1 bit      want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) is 0x2a5d, wanted 0x2a5c
+seed 1 toggle   want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 0 (frame 0's toggle word) is 0x0001, wanted 0x0000
+seed 1 order    want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 0 (frame 0's toggle word) is 0x2a5c, wanted 0x0000
+seed 1 swap     want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) is 0x5c2a, wanted 0x2a5c
+seed 1 lsb      want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) is 0x543a, wanted 0x2a5c
+seed 1 strict   want fail got fail (15 of 16 cases failed)
+    e.g. case 1 (nominal unit, edge bytes: 5 frames, unit 444.44 us, 10 words): FAIL: rx: word 0 (frame 0's toggle word) pushed at cycle 91165, allowed 21744 to 39744; rx: 2 words pushed, wanted 10
+seed 1 repeat   want fail got fail (7 of 16 cases failed)
+    e.g. case 2 (fast remote (-1 %), every mark 138 us short: 3 frames, unit 440.00 us, 6 words): FAIL: rx: 4 words pushed, wanted 6
+seed 1 extra    want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: 3 words pushed, wanted 2
+seed 1 drop     want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: 1 words pushed, wanted 2
+seed 1 rx1      want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: 0 words pushed, wanted 2; rx: thread 1 pushed 2 words to the host (first at cycle 13003); only thread 0's count
+seed 2 none     want pass got pass (0 of 16 cases failed)
+    RATE bytes=4 cycles=156462 (expected RATE bytes=4 cycles=156462)
+seed 2 at_edge  want pass got pass (0 of 16 cases failed)
+seed 2 first_half want pass got pass (0 of 16 cases failed)
+seed 2 too_soon want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) pushed at cycle 27215, allowed 27222 to 30111
+seed 2 late     want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) pushed at cycle 30367, allowed 27222 to 30111
+seed 2 early    want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) pushed at cycle 26778, allowed 27222 to 30111
+seed 2 bit      want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) is 0x2a5d, wanted 0x2a5c
+seed 2 toggle   want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 0 (frame 0's toggle word) is 0x0001, wanted 0x0000
+seed 2 order    want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 0 (frame 0's toggle word) is 0x2a5c, wanted 0x0000
+seed 2 swap     want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) is 0x5c2a, wanted 0x2a5c
+seed 2 lsb      want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) is 0x543a, wanted 0x2a5c
+seed 2 strict   want fail got fail (15 of 16 cases failed)
+    e.g. case 1 (nominal unit, edge bytes: 5 frames, unit 444.44 us, 10 words): FAIL: rx: word 0 (frame 0's toggle word) pushed at cycle 91165, allowed 21744 to 39744; rx: 2 words pushed, wanted 10
+seed 2 repeat   want fail got fail (6 of 16 cases failed)
+    e.g. case 2 (fast remote (-1 %), every mark 138 us short: 3 frames, unit 440.00 us, 6 words): FAIL: rx: 4 words pushed, wanted 6
+seed 2 extra    want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: 3 words pushed, wanted 2
+seed 2 drop     want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: 1 words pushed, wanted 2
+seed 2 rx1      want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: 0 words pushed, wanted 2; rx: thread 1 pushed 2 words to the host (first at cycle 13003); only thread 0's count
+seed 3 none     want pass got pass (0 of 16 cases failed)
+    RATE bytes=12 cycles=337104 (expected RATE bytes=12 cycles=337104)
+seed 3 at_edge  want pass got pass (0 of 16 cases failed)
+seed 3 first_half want pass got pass (0 of 16 cases failed)
+seed 3 too_soon want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) pushed at cycle 27215, allowed 27222 to 30111
+seed 3 late     want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) pushed at cycle 30367, allowed 27222 to 30111
+seed 3 early    want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) pushed at cycle 26778, allowed 27222 to 30111
+seed 3 bit      want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) is 0x2a5d, wanted 0x2a5c
+seed 3 toggle   want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 0 (frame 0's toggle word) is 0x0001, wanted 0x0000
+seed 3 order    want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 0 (frame 0's toggle word) is 0x2a5c, wanted 0x0000
+seed 3 swap     want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) is 0x5c2a, wanted 0x2a5c
+seed 3 lsb      want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) is 0x543a, wanted 0x2a5c
+seed 3 strict   want fail got fail (15 of 16 cases failed)
+    e.g. case 1 (nominal unit, edge bytes: 5 frames, unit 444.44 us, 10 words): FAIL: rx: word 0 (frame 0's toggle word) pushed at cycle 91165, allowed 21744 to 39744; rx: 2 words pushed, wanted 10
+seed 3 repeat   want fail got fail (6 of 16 cases failed)
+    e.g. case 2 (fast remote (-1 %), every mark 138 us short: 3 frames, unit 440.00 us, 6 words): FAIL: rx: 4 words pushed, wanted 6
+seed 3 extra    want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: 3 words pushed, wanted 2
+seed 3 drop     want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: 1 words pushed, wanted 2
+seed 3 rx1      want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: 0 words pushed, wanted 2; rx: thread 1 pushed 2 words to the host (first at cycle 13003); only thread 0's count
+seed 7 none     want pass got pass (0 of 16 cases failed)
+    RATE bytes=12 cycles=182838 (expected RATE bytes=12 cycles=182838)
+seed 7 at_edge  want pass got pass (0 of 16 cases failed)
+seed 7 first_half want pass got pass (0 of 16 cases failed)
+seed 7 too_soon want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) pushed at cycle 27215, allowed 27222 to 30111
+seed 7 late     want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) pushed at cycle 30367, allowed 27222 to 30111
+seed 7 early    want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) pushed at cycle 26778, allowed 27222 to 30111
+seed 7 bit      want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) is 0x2a5d, wanted 0x2a5c
+seed 7 toggle   want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 0 (frame 0's toggle word) is 0x0001, wanted 0x0000
+seed 7 order    want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 0 (frame 0's toggle word) is 0x2a5c, wanted 0x0000
+seed 7 swap     want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) is 0x5c2a, wanted 0x2a5c
+seed 7 lsb      want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) is 0x543a, wanted 0x2a5c
+seed 7 strict   want fail got fail (15 of 16 cases failed)
+    e.g. case 1 (nominal unit, edge bytes: 5 frames, unit 444.44 us, 10 words): FAIL: rx: word 0 (frame 0's toggle word) pushed at cycle 91165, allowed 21744 to 39744; rx: 2 words pushed, wanted 10
+seed 7 repeat   want fail got fail (5 of 16 cases failed)
+    e.g. case 2 (fast remote (-1 %), every mark 138 us short: 3 frames, unit 440.00 us, 6 words): FAIL: rx: 4 words pushed, wanted 6
+seed 7 extra    want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: 3 words pushed, wanted 2
+seed 7 drop     want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: 1 words pushed, wanted 2
+seed 7 rx1      want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: 0 words pushed, wanted 2; rx: thread 1 pushed 2 words to the host (first at cycle 13003); only thread 0's count
+seed 11 none     want pass got pass (0 of 16 cases failed)
+    RATE bytes=8 cycles=120053 (expected RATE bytes=8 cycles=120053)
+seed 11 at_edge  want pass got pass (0 of 16 cases failed)
+seed 11 first_half want pass got pass (0 of 16 cases failed)
+seed 11 too_soon want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) pushed at cycle 27215, allowed 27222 to 30111
+seed 11 late     want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) pushed at cycle 30367, allowed 27222 to 30111
+seed 11 early    want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) pushed at cycle 26778, allowed 27222 to 30111
+seed 11 bit      want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) is 0x2a5d, wanted 0x2a5c
+seed 11 toggle   want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 0 (frame 0's toggle word) is 0x0001, wanted 0x0000
+seed 11 order    want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 0 (frame 0's toggle word) is 0x2a5c, wanted 0x0000
+seed 11 swap     want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) is 0x5c2a, wanted 0x2a5c
+seed 11 lsb      want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: word 1 (frame 0's address and command word) is 0x543a, wanted 0x2a5c
+seed 11 strict   want fail got fail (15 of 16 cases failed)
+    e.g. case 1 (nominal unit, edge bytes: 5 frames, unit 444.44 us, 10 words): FAIL: rx: word 0 (frame 0's toggle word) pushed at cycle 91165, allowed 21744 to 39744; rx: 2 words pushed, wanted 10
+seed 11 repeat   want fail got fail (8 of 16 cases failed)
+    e.g. case 2 (fast remote (-1 %), every mark 138 us short: 3 frames, unit 440.00 us, 6 words): FAIL: rx: 4 words pushed, wanted 6
+seed 11 extra    want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: 3 words pushed, wanted 2
+seed 11 drop     want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: 1 words pushed, wanted 2
+seed 11 rx1      want fail got fail (16 of 16 cases failed)
+    e.g. case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: 0 words pushed, wanted 2; rx: thread 1 pushed 2 words to the host (first at cycle 13003); only thread 0's count
+== 4. hand-in rules
+''                                               accepted
+'-config clkdiv=4\n'                             accepted
+'-mo 0=in -mode 1=in\n'                          accepted
+'-sampler pin=0,blank=3,sample=1,wrap=7 -bypass 0x01\n' accepted
+'-thread1 rc6_t1.s -config1 clkdiv=2\n'          accepted
+'-config timeout=3000,timeout_vector=5\n'        accepted
+'-tx words.txt\n'                                setup: FAIL: run_args.txt must not give -tx: the test supplies it
+'-tx1 words.txt\n'                               setup: FAIL: run_args.txt must not give -tx1: the test supplies it
+'-stimulus x\n'                                  setup: FAIL: run_args.txt must not give -stimulus: the test supplies it
+'-cycles 5\n'                                    setup: FAIL: run_args.txt must not give -cycles: the test supplies it
+'-inputs 0xff\n'                                 setup: FAIL: run_args.txt must not give -inputs: the test supplies it
+'-s x\n'                                         setup: FAIL: run_args.txt may not hold '-s'
+'-c x\n'                                         setup: FAIL: run_args.txt may not hold '-c'
+'-lines\n'                                       setup: FAIL: run_args.txt may not hold '-lines'
+'-help\n'                                        setup: FAIL: run_args.txt may not hold '-help'
+'-mode 0=pp\n'                                   setup: FAIL: run_args.txt: -mode 0=pp: the chip drives no pin, every pin stays an input
+'-mode 3=od\n'                                   setup: FAIL: run_args.txt: -mode 3=od: the chip drives no pin, every pin stays an input
+'-thread1 other.s\n'                             setup: FAIL: run_args.txt: -thread1 must name rc6_t1.s, not 'other.s'
+'-config\n'                                      setup: FAIL: run_args.txt: -config has no value
+'-config clkdiv=4\n-mode 0=in\n'                 setup: FAIL: run_args.txt must be one line
+'-thread1 rc6_t1.s\n'                            setup: FAIL: run_args.txt names rc6_t1.s, which is missing
+== 5. the real simulator
+case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): FAIL: rx: 0 words pushed, wanted 2
+case 1 (nominal unit, edge bytes: 5 frames, unit 444.44 us, 10 words): FAIL: rx: 0 words pushed, wanted 10
+...
+case 15 (random 7: 3 frames, unit 448.82 us, 6 words): FAIL: rx: 0 words pushed, wanted 6
+ACCEPT FAIL
+real simulator: as expected
+SELFTEST PASS

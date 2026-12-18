@@ -1,0 +1,138 @@
+ok    interface: the sheet's example gives 0x0048, 0x006B, 0x0010, 0x0041, 0x000D, 0x0032, 0x0100, and the sheet says so, and the host-words sentence
+ok    interface: CRC-8 check value 0x4B, the example's CRC byte 0xBA, both in the sheet
+ok    interface: the sheet's example edges (SOF at 10000, first byte over at 19680, last edge 66400, words due by 69200, run of 76400 cycles)
+
+result    seed expected judge  failed  what it is
+none      1    pass     pass   0/18    the ideal receiver: each byte when the next byte's first symbol ends, the end word 200 us after the last edge
+ok    seed 1: RATE bytes=28 cycles=327959, as the last case's own stimulus gives
+none      2    pass     pass   0/18    the ideal receiver: each byte when the next byte's first symbol ends, the end word 200 us after the last edge
+ok    seed 2: RATE bytes=7 cycles=67509, as the last case's own stimulus gives
+none      3    pass     pass   0/18    the ideal receiver: each byte when the next byte's first symbol ends, the end word 200 us after the last edge
+ok    seed 3: RATE bytes=33 cycles=404407, as the last case's own stimulus gives
+none      7    pass     pass   0/18    the ideal receiver: each byte when the next byte's first symbol ends, the end word 200 us after the last edge
+ok    seed 7: RATE bytes=5 cycles=48445, as the last case's own stimulus gives
+none      11   pass     pass   0/18    the ideal receiver: each byte when the next byte's first symbol ends, the end word 200 us after the last edge
+ok    seed 11: RATE bytes=5 cycles=49071, as the last case's own stimulus gives
+earliest  1    pass     pass   0/18    every word at the earliest the sheet allows: a byte at the edge ending its last bit, the end word at the last edge
+earliest  2    pass     pass   0/18    every word at the earliest the sheet allows: a byte at the edge ending its last bit, the end word at the last edge
+earliest  3    pass     pass   0/18    every word at the earliest the sheet allows: a byte at the edge ending its last bit, the end word at the last edge
+earliest  7    pass     pass   0/18    every word at the earliest the sheet allows: a byte at the edge ending its last bit, the end word at the last edge
+earliest  11   pass     pass   0/18    every word at the earliest the sheet allows: a byte at the edge ending its last bit, the end word at the last edge
+latest    1    pass     pass   0/18    every word as late as the sheet allows: the end word 280 us after the frame's last edge
+latest    2    pass     pass   0/18    every word as late as the sheet allows: the end word 280 us after the frame's last edge
+latest    3    pass     pass   0/18    every word as late as the sheet allows: the end word 280 us after the frame's last edge
+latest    7    pass     pass   0/18    every word as late as the sheet allows: the end word 280 us after the frame's last edge
+latest    11   pass     pass   0/18    every word as late as the sheet allows: the end word 280 us after the frame's last edge
+bit       1    fail     fail   18/18   one bit wrong: bit 0 of the third word turned over
+        case 0 (the sheet's example frame, nominal widths: 1 frames, 7 words): FAIL: rx: word 2 is 0x0011, wanted 0x0010 (frame 0 byte 2)
+bit       2    fail     fail   18/18   one bit wrong: bit 0 of the third word turned over
+bit       3    fail     fail   18/18   one bit wrong: bit 0 of the third word turned over
+bit       7    fail     fail   18/18   one bit wrong: bit 0 of the third word turned over
+bit       11   fail     fail   18/18   one bit wrong: bit 0 of the third word turned over
+thr100    1    fail     fail   15/18   short and long told apart at 100 us, not between 96 and 97 us
+        case 1 (shortest symbols, shortest gaps: 4 frames, 31 words): FAIL: rx: word 0 is 0x0055, wanted 0x00cf (frame 0 byte 0)
+thr100    2    fail     fail   15/18   short and long told apart at 100 us, not between 96 and 97 us
+thr100    3    fail     fail   15/18   short and long told apart at 100 us, not between 96 and 97 us
+thr100    7    fail     fail   13/18   short and long told apart at 100 us, not between 96 and 97 us
+thr100    11   fail     fail   15/18   short and long told apart at 100 us, not between 96 and 97 us
+thr90     1    fail     fail   15/18   short and long told apart at 90 us, not between 96 and 97 us
+        case 2 (longest symbols, 12-byte frames, longest gaps: 3 frames, 36 words): FAIL: rx: word 0 is 0x00aa, wanted 0x000d (frame 0 byte 0)
+thr90     2    fail     fail   15/18   short and long told apart at 90 us, not between 96 and 97 us
+thr90     3    fail     fail   15/18   short and long told apart at 90 us, not between 96 and 97 us
+thr90     7    fail     fail   14/18   short and long told apart at 90 us, not between 96 and 97 us
+thr90     11   fail     fail   15/18   short and long told apart at 90 us, not between 96 and 97 us
+eod150    1    fail     fail   15/18   a frame taken to end after 150 us of passive line, not 163
+        case 2 (longest symbols, 12-byte frames, longest gaps: 3 frames, 36 words): FAIL: rx: 0 words pushed, wanted 36
+eod150    2    fail     fail   15/18   a frame taken to end after 150 us of passive line, not 163
+eod150    3    fail     fail   15/18   a frame taken to end after 150 us of passive line, not 163
+eod150    7    fail     fail   15/18   a frame taken to end after 150 us of passive line, not 163
+eod150    11   fail     fail   15/18   a frame taken to end after 150 us of passive line, not 163
+late      1    fail     fail   18/18   the end word 2801 cycles (one past 280 us) after the frame's last edge
+        case 0 (the sheet's example frame, nominal widths: 1 frames, 7 words): FAIL: rx: word 6 (0x0100, frame 0 end (CRC right)) pushed at cycle 69201, allowed 66400 to 69200
+late      2    fail     fail   18/18   the end word 2801 cycles (one past 280 us) after the frame's last edge
+late      3    fail     fail   18/18   the end word 2801 cycles (one past 280 us) after the frame's last edge
+late      7    fail     fail   18/18   the end word 2801 cycles (one past 280 us) after the frame's last edge
+late      11   fail     fail   18/18   the end word 2801 cycles (one past 280 us) after the frame's last edge
+early     1    fail     fail   18/18   the first byte of each frame pushed one cycle before its last bit ends
+        case 0 (the sheet's example frame, nominal widths: 1 frames, 7 words): FAIL: rx: word 0 (0x0048, frame 0 byte 0) pushed at cycle 19679, allowed 19680 to 69200
+early     2    fail     fail   18/18   the first byte of each frame pushed one cycle before its last bit ends
+early     3    fail     fail   18/18   the first byte of each frame pushed one cycle before its last bit ends
+early     7    fail     fail   18/18   the first byte of each frame pushed one cycle before its last bit ends
+early     11   fail     fail   18/18   the first byte of each frame pushed one cycle before its last bit ends
+crcbyte   1    fail     fail   18/18   the CRC byte pushed as a word too
+        case 0 (the sheet's example frame, nominal widths: 1 frames, 7 words): FAIL: rx: word 6 is 0x00ba, wanted 0x0100 (frame 0 end (CRC right)); rx: 8 words pushed, wanted 7
+crcbyte   2    fail     fail   18/18   the CRC byte pushed as a word too
+crcbyte   3    fail     fail   18/18   the CRC byte pushed as a word too
+crcbyte   7    fail     fail   18/18   the CRC byte pushed as a word too
+crcbyte   11   fail     fail   18/18   the CRC byte pushed as a word too
+nocheck   1    fail     fail   6/18    the CRC not checked: every end word 0x0100
+        case 3 (a short of 96 us beside a long of 97 us: 3 frames, 28 words): FAIL: rx: word 20 is 0x0100, wanted 0x0101 (frame 1 end (CRC wrong))
+nocheck   2    fail     fail   7/18    the CRC not checked: every end word 0x0100
+nocheck   3    fail     fail   9/18    the CRC not checked: every end word 0x0100
+nocheck   7    fail     fail   8/18    the CRC not checked: every end word 0x0100
+nocheck   11   fail     fail   12/18   the CRC not checked: every end word 0x0100
+partial   1    fail     fail   4/18    the first rise of the run taken as an SOF, also inside a frame the run joined
+        case 6 (joined early in the SOF of a frame: 2 frames, 15 words): FAIL: rx: word 0 is 0x004a, wanted 0x008a (frame 0 byte 0); rx: 23 words pushed, wanted 15
+partial   2    fail     fail   4/18    the first rise of the run taken as an SOF, also inside a frame the run joined
+partial   3    fail     fail   6/18    the first rise of the run taken as an SOF, also inside a frame the run joined
+partial   7    fail     fail   4/18    the first rise of the run taken as an SOF, also inside a frame the run joined
+partial   11   fail     fail   6/18    the first rise of the run taken as an SOF, also inside a frame the run joined
+drop      1    fail     fail   18/18   the last word left out
+        case 0 (the sheet's example frame, nominal widths: 1 frames, 7 words): FAIL: rx: 6 words pushed, wanted 7
+drop      2    fail     fail   18/18   the last word left out
+drop      3    fail     fail   18/18   the last word left out
+drop      7    fail     fail   18/18   the last word left out
+drop      11   fail     fail   18/18   the last word left out
+extra     1    fail     fail   18/18   the last word pushed twice
+        case 0 (the sheet's example frame, nominal widths: 1 frames, 7 words): FAIL: rx: 8 words pushed, wanted 7
+extra     2    fail     fail   18/18   the last word pushed twice
+extra     3    fail     fail   18/18   the last word pushed twice
+extra     7    fail     fail   18/18   the last word pushed twice
+extra     11   fail     fail   18/18   the last word pushed twice
+swap      1    fail     fail   18/18   the first two words swapped
+        case 0 (the sheet's example frame, nominal widths: 1 frames, 7 words): FAIL: rx: word 0 is 0x006b, wanted 0x0048 (frame 0 byte 0)
+swap      2    fail     fail   18/18   the first two words swapped
+swap      3    fail     fail   18/18   the first two words swapped
+swap      7    fail     fail   18/18   the first two words swapped
+swap      11   fail     fail   18/18   the first two words swapped
+rx1       1    fail     fail   18/18   right words, but thread 1 also pushes one
+        case 0 (the sheet's example frame, nominal widths: 1 frames, 7 words): FAIL: rx: thread 1 pushed 1 words (rx1); only thread 0 may push
+rx1       2    fail     fail   18/18   right words, but thread 1 also pushes one
+rx1       3    fail     fail   18/18   right words, but thread 1 also pushes one
+rx1       7    fail     fail   18/18   right words, but thread 1 also pushes one
+rx1       11   fail     fail   18/18   right words, but thread 1 also pushes one
+
+ok    run_args.txt '': accepted
+ok    run_args.txt '-config clkdiv=1\n': accepted
+ok    run_args.txt '-mode 0=in -mode 1=pp -mode 2=od\n': accepted
+ok    run_args.txt '-mo 3=pp -sa pin=0,prescale=10 -by 0x01\n': accepted
+ok    run_args.txt '-sampler enable=0 -bypass 0x01 -config clkdiv=2,threshold=8\n': accepted
+ok    run_args.txt '-thread1 j1850_vpw_rx_t1.s -config1 clkdiv=2\n' (with j1850_vpw_rx_t1.s): accepted
+ok    run_args.txt '-th ./j1850_vpw_rx_t1.s\n' (with j1850_vpw_rx_t1.s): accepted
+ok    run_args.txt '-stimulus other.txt\n': setup: FAIL: run_args.txt may give only -bypass, -config, -config1, -mode, -sampler, -thread1, not '
+ok    run_args.txt '-s other.txt\n': setup: FAIL: run_args.txt may give only -bypass, -config, -config1, -mode, -sampler, -thread1, not '
+ok    run_args.txt '-cycles 5\n': setup: FAIL: run_args.txt may give only -bypass, -config, -config1, -mode, -sampler, -thread1, not '
+ok    run_args.txt '-inputs 0xff\n': setup: FAIL: run_args.txt may give only -bypass, -config, -config1, -mode, -sampler, -thread1, not '
+ok    run_args.txt '-tx words.txt\n': setup: FAIL: run_args.txt may give only -bypass, -config, -config1, -mode, -sampler, -thread1, not '
+ok    run_args.txt '-tx1 words.txt\n': setup: FAIL: run_args.txt may give only -bypass, -config, -config1, -mode, -sampler, -thread1, not '
+ok    run_args.txt '-lines\n': setup: FAIL: run_args.txt may give only -bypass, -config, -config1, -mode, -sampler, -thread1, not '
+ok    run_args.txt '-help\n': setup: FAIL: run_args.txt may give only -bypass, -config, -config1, -mode, -sampler, -thread1, not '
+ok    run_args.txt '-mode 0=pp\n': setup: FAIL: run_args.txt: P0 must stay an input, not -mode 0=pp
+ok    run_args.txt '-mode 0=od\n': setup: FAIL: run_args.txt: P0 must stay an input, not -mode 0=od
+ok    run_args.txt '-mode 0x0=pp\n': setup: FAIL: run_args.txt: -mode takes P=pp, P=od or P=in with P one digit 0 to 7, not '0x0=pp'
+ok    run_args.txt '-mode +0=od\n': setup: FAIL: run_args.txt: -mode takes P=pp, P=od or P=in with P one digit 0 to 7, not '+0=od'
+ok    run_args.txt '-mode 0=PP\n': setup: FAIL: run_args.txt: P0 must stay an input, not -mode 0=PP
+ok    run_args.txt '-mode 00=pp\n': setup: FAIL: run_args.txt: -mode takes P=pp, P=od or P=in with P one digit 0 to 7, not '00=pp'
+ok    run_args.txt "-mode ' 0=pp'\n": setup: FAIL: run_args.txt: -mode takes P=pp, P=od or P=in with P one digit 0 to 7, not ' 0=pp'
+ok    run_args.txt '-mode 0=Od\n': setup: FAIL: run_args.txt: P0 must stay an input, not -mode 0=Od
+ok    run_args.txt '-mode 0=IN -mode 1=PP\n': accepted
+ok    run_args.txt '-c clkdiv=1\n': setup: FAIL: run_args.txt may give only -bypass, -config, -config1, -mode, -sampler, -thread1, not '
+ok    run_args.txt '-conf clkdiv=1\n': setup: FAIL: run_args.txt may give only -bypass, -config, -config1, -mode, -sampler, -thread1, not '
+ok    run_args.txt '-thread1 other.s\n' (with j1850_vpw_rx_t1.s): setup: FAIL: run_args.txt: -thread1 must name j1850_vpw_rx_t1.s, not 'other.s'
+ok    run_args.txt '-thread1 j1850_vpw_rx_t1.s\n': setup: FAIL: run_args.txt names j1850_vpw_rx_t1.s, which is missing
+ok    run_args.txt '-mode 1=pp\n-config clkdiv=1\n': setup: FAIL: run_args.txt must be one line
+ok    run_args.txt '-mode\n': setup: FAIL: run_args.txt: -mode has no value
+ok    real pe_sim, idle program alone: every case fails cleanly, no RATE line (case 0 (the sheet's example frame, nominal widths: 1 frames, 7 words): FAIL: rx: 0 words pushed, wanted 7)
+ok    real pe_sim, idle program with thread 1: every case fails cleanly, no RATE line (case 0 (the sheet's example frame, nominal widths: 1 frames, 7 words): FAIL: rx: 0 words pushed, wanted 7)
+SELFTEST PASS
+exit 0

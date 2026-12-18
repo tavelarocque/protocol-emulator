@@ -1,0 +1,95 @@
+== seed 1
+case 0 (a key pressed and released, steady 12.5 kHz clock (36/44 us), DATA anywhere allowed: 3 frames): PASS
+case 1 (fastest clock (30/30 us), earliest DATA changes, 5 us setup, 50 us idle: 8 frames): PASS
+case 2 (slowest clock (50/50 us), DATA 25 us before the fall, 25 us setup, idles to 20 ms: 10 frames): PASS
+case 3 (asymmetric clock, 30/50 and 50/30 us in turn, DATA 5 us before the fall: 9 frames): PASS
+case 4 (wrong parity bits, every phase random: 8 frames): PASS
+case 5 (Pause key, back to back at the shortest idle, every phase random: 8 frames): PASS
+case 6 (24 bytes, each phase 30 or 50 us at random, first frame at 100 us: 24 frames): PASS
+case 7 (one byte, alone in the run, with a wrong parity bit: 1 frames): PASS
+case 8 (random 0 (varying clock): 6 frames): PASS
+case 9 (random 1 (varying clock): 1 frames): PASS
+case 10 (random 2 (steady clock): 16 frames): PASS
+case 11 (random 3 (steady clock): 6 frames): PASS
+case 12 (random 4 (varying clock): 19 frames): PASS
+case 13 (random 5 (steady clock): 12 frames): PASS
+case 14 (random 6 (steady clock): 8 frames): PASS
+case 15 (random 7 (steady clock): 9 frames): PASS
+RATE bytes=9 cycles=276680
+ACCEPT PASS
+== seed 2
+case 0 (a key pressed and released, steady 12.5 kHz clock (36/44 us), DATA anywhere allowed: 3 frames): PASS
+case 1 (fastest clock (30/30 us), earliest DATA changes, 5 us setup, 50 us idle: 8 frames): PASS
+case 2 (slowest clock (50/50 us), DATA 25 us before the fall, 25 us setup, idles to 20 ms: 10 frames): PASS
+case 3 (asymmetric clock, 30/50 and 50/30 us in turn, DATA 5 us before the fall: 9 frames): PASS
+case 4 (wrong parity bits, every phase random: 8 frames): PASS
+case 5 (Pause key, back to back at the shortest idle, every phase random: 8 frames): PASS
+case 6 (24 bytes, each phase 30 or 50 us at random, first frame at 100 us: 24 frames): PASS
+case 7 (one byte, alone in the run, with a wrong parity bit: 1 frames): PASS
+case 8 (random 0 (steady clock): 21 frames): PASS
+case 9 (random 1 (steady clock): 1 frames): PASS
+case 10 (random 2 (steady clock): 15 frames): PASS
+case 11 (random 3 (varying clock): 3 frames): PASS
+case 12 (random 4 (steady clock): 14 frames): PASS
+case 13 (random 5 (varying clock): 14 frames): PASS
+case 14 (random 6 (steady clock): 2 frames): PASS
+case 15 (random 7 (steady clock): 10 frames): PASS
+RATE bytes=10 cycles=177983
+ACCEPT PASS
+== seed 3
+case 0 (a key pressed and released, steady 12.5 kHz clock (36/44 us), DATA anywhere allowed: 3 frames): PASS
+case 1 (fastest clock (30/30 us), earliest DATA changes, 5 us setup, 50 us idle: 8 frames): PASS
+case 2 (slowest clock (50/50 us), DATA 25 us before the fall, 25 us setup, idles to 20 ms: 10 frames): PASS
+case 3 (asymmetric clock, 30/50 and 50/30 us in turn, DATA 5 us before the fall: 9 frames): PASS
+case 4 (wrong parity bits, every phase random: 8 frames): PASS
+case 5 (Pause key, back to back at the shortest idle, every phase random: 8 frames): PASS
+case 6 (24 bytes, each phase 30 or 50 us at random, first frame at 100 us: 24 frames): PASS
+case 7 (one byte, alone in the run, with a wrong parity bit: 1 frames): PASS
+case 8 (random 0 (varying clock): 12 frames): PASS
+case 9 (random 1 (varying clock): 18 frames): PASS
+case 10 (random 2 (varying clock): 6 frames): PASS
+case 11 (random 3 (steady clock): 17 frames): PASS
+case 12 (random 4 (steady clock): 16 frames): PASS
+case 13 (random 5 (steady clock): 16 frames): PASS
+case 14 (random 6 (varying clock): 18 frames): PASS
+case 15 (random 7 (steady clock): 2 frames): PASS
+RATE bytes=2 cycles=31406
+ACCEPT PASS
+== seed 4
+case 0 (a key pressed and released, steady 12.5 kHz clock (36/44 us), DATA anywhere allowed: 3 frames): PASS
+case 1 (fastest clock (30/30 us), earliest DATA changes, 5 us setup, 50 us idle: 8 frames): PASS
+case 2 (slowest clock (50/50 us), DATA 25 us before the fall, 25 us setup, idles to 20 ms: 10 frames): PASS
+case 3 (asymmetric clock, 30/50 and 50/30 us in turn, DATA 5 us before the fall: 9 frames): PASS
+case 4 (wrong parity bits, every phase random: 8 frames): PASS
+case 5 (Pause key, back to back at the shortest idle, every phase random: 8 frames): PASS
+case 6 (24 bytes, each phase 30 or 50 us at random, first frame at 100 us: 24 frames): PASS
+case 7 (one byte, alone in the run, with a wrong parity bit: 1 frames): PASS
+case 8 (random 0 (varying clock): 16 frames): PASS
+case 9 (random 1 (varying clock): 20 frames): PASS
+case 10 (random 2 (steady clock): 6 frames): PASS
+case 11 (random 3 (varying clock): 18 frames): PASS
+case 12 (random 4 (varying clock): 4 frames): PASS
+case 13 (random 5 (steady clock): 1 frames): PASS
+case 14 (random 6 (steady clock): 21 frames): PASS
+case 15 (random 7 (varying clock): 3 frames): PASS
+RATE bytes=3 cycles=132201
+ACCEPT PASS
+== seed 5
+case 0 (a key pressed and released, steady 12.5 kHz clock (36/44 us), DATA anywhere allowed: 3 frames): PASS
+case 1 (fastest clock (30/30 us), earliest DATA changes, 5 us setup, 50 us idle: 8 frames): PASS
+case 2 (slowest clock (50/50 us), DATA 25 us before the fall, 25 us setup, idles to 20 ms: 10 frames): PASS
+case 3 (asymmetric clock, 30/50 and 50/30 us in turn, DATA 5 us before the fall: 9 frames): PASS
+case 4 (wrong parity bits, every phase random: 8 frames): PASS
+case 5 (Pause key, back to back at the shortest idle, every phase random: 8 frames): PASS
+case 6 (24 bytes, each phase 30 or 50 us at random, first frame at 100 us: 24 frames): PASS
+case 7 (one byte, alone in the run, with a wrong parity bit: 1 frames): PASS
+case 8 (random 0 (steady clock): 13 frames): PASS
+case 9 (random 1 (steady clock): 24 frames): PASS
+case 10 (random 2 (steady clock): 22 frames): PASS
+case 11 (random 3 (varying clock): 17 frames): PASS
+case 12 (random 4 (steady clock): 2 frames): PASS
+case 13 (random 5 (steady clock): 13 frames): PASS
+case 14 (random 6 (steady clock): 23 frames): PASS
+case 15 (random 7 (steady clock): 17 frames): PASS
+RATE bytes=17 cycles=415188
+ACCEPT PASS

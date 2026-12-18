@@ -1,0 +1,109 @@
+ok    interface: the sheet's examples give 0x4130/0x0039/0x0000, 0x1234/0x5678/0x0001, 0x4130/0x0039/0x0004, and the sheet says so
+ok    interface: the sheet's example frames are the judge's, parity bits included
+ok    interface: the sheet's example stimulus is the judge's (10000 02 ... 60050 03, N 120000), and sigrok reads it
+ok    the sheet has no em-dash
+ok    stimulus check: case 0 as built passes
+ok    stimulus check: one pulse moved to the other line is caught (sigrok read 3 frames, the case has 3; first difference at frame 0: (10000, '26 bits 001100)
+ok    stimulus check: two frames 25 ms apart (inside the decoder's 32 ms) are caught (sigrok read 2 frames, the case has 3; first difference at frame 0: (10000, '60 bits 001000)
+
+result     seed expected judge  failed  what it is
+none       1    pass     pass   0/17    ideal: a frame ends after 30 ms without a pulse; its three words pushed then
+ok    seed 1: RATE bytes=15 cycles=868954, as the last case's own stimulus gives
+none       2    pass     pass   0/17    ideal: a frame ends after 30 ms without a pulse; its three words pushed then
+ok    seed 2: RATE bytes=4 cycles=548048, as the last case's own stimulus gives
+none       3    pass     pass   0/17    ideal: a frame ends after 30 ms without a pulse; its three words pushed then
+ok    seed 3: RATE bytes=15 cycles=1374609, as the last case's own stimulus gives
+early      1    pass     pass   0/17    each word pushed as soon as its bits are in (a 34-bit frame's at its 34th pulse)
+early      2    pass     pass   0/17    each word pushed as soon as its bits are in (a 34-bit frame's at its 34th pulse)
+early      3    pass     pass   0/17    each word pushed as soon as its bits are in (a 34-bit frame's at its 34th pulse)
+deadline   1    pass     pass   0/17    every word pushed exactly 40 ms after its frame's last pulse begins (the latest allowed)
+deadline   2    pass     pass   0/17    every word pushed exactly 40 ms after its frame's last pulse begins (the latest allowed)
+deadline   3    pass     pass   0/17    every word pushed exactly 40 ms after its frame's last pulse begins (the latest allowed)
+rx1too     1    pass     pass   0/17    the ideal words, plus words from thread 1 (rx1), which the host does not read
+rx1too     2    pass     pass   0/17    the ideal words, plus words from thread 1 (rx1), which the host does not read
+rx1too     3    pass     pass   0/17    the ideal words, plus words from thread 1 (rx1), which the host does not read
+late       1    fail     fail   17/17   one frame's words pushed 40.001 ms after its last pulse begins
+        case 0 (the sheet's examples: 50 us pulses 2 ms apart: 3 frames of 26/34/26 bits, 9 words): FAIL: rx: word 6 (frame 2, first data word) pushed at cycle 336001; allowed 246000 to 336000 (its frame's first pulse, to 40 ms 
+late       2    fail     fail   17/17   one frame's words pushed 40.001 ms after its last pulse begins
+late       3    fail     fail   17/17   one frame's words pushed 40.001 ms after its last pulse begins
+flipbit    1    fail     fail   17/17   one data bit inverted
+        case 0 (the sheet's examples: 50 us pulses 2 ms apart: 3 frames of 26/34/26 bits, 9 words): FAIL: rx: word 3 (frame 1, first data word) is 0x1334, wanted 0x1234
+flipbit    2    fail     fail   17/17   one data bit inverted
+flipbit    3    fail     fail   17/17   one data bit inverted
+noparity   1    fail     fail   6/17    parity never checked: the status word's parity bits always 0
+        case 0 (the sheet's examples: 50 us pulses 2 ms apart: 3 frames of 26/34/26 bits, 9 words): FAIL: rx: word 8 (frame 2, status word) is 0x0000, wanted 0x0004
+noparity   2    fail     fail   7/17    parity never checked: the status word's parity bits always 0
+noparity   3    fail     fail   10/17   parity never checked: the status word's parity bits always 0
+swapflags  1    fail     fail   6/17    the leading and trailing parity flags swapped
+        case 0 (the sheet's examples: 50 us pulses 2 ms apart: 3 frames of 26/34/26 bits, 9 words): FAIL: rx: word 8 (frame 2, status word) is 0x0002, wanted 0x0004
+swapflags  2    fail     fail   7/17    the leading and trailing parity flags swapped
+swapflags  3    fail     fail   9/17    the leading and trailing parity flags swapped
+halfat12   1    fail     fail   9/17    both lengths' parity halves split after 12 data bits (right for 26 bits only)
+        case 0 (the sheet's examples: 50 us pulses 2 ms apart: 3 frames of 26/34/26 bits, 9 words): FAIL: rx: word 5 (frame 1, status word) is 0x0007, wanted 0x0001
+halfat12   2    fail     fail   8/17    both lengths' parity halves split after 12 data bits (right for 26 bits only)
+halfat12   3    fail     fail   11/17   both lengths' parity halves split after 12 data bits (right for 26 bits only)
+noformat   1    fail     fail   16/17   the status word's bit 0 (34-bit frame) never set
+        case 0 (the sheet's examples: 50 us pulses 2 ms apart: 3 frames of 26/34/26 bits, 9 words): FAIL: rx: word 5 (frame 1, status word) is 0x0000, wanted 0x0001
+noformat   2    fail     fail   14/17   the status word's bit 0 (34-bit frame) never set
+noformat   3    fail     fail   15/17   the status word's bit 0 (34-bit frame) never set
+end15ms    1    fail     fail   8/17    a frame ends after 15 ms without a pulse (intervals up to 20 ms split it)
+        case 2 (slowest: 100 us pulses 20 ms apart, longest gap: 2 frames of 34/26 bits, 6 words): FAIL: rx: word 0 (frame 0, first data word) is 0xffff, wanted 0xc38d; rx: 60 words pushed, wanted 6
+end15ms    2    fail     fail   8/17    a frame ends after 15 ms without a pulse (intervals up to 20 ms split it)
+end15ms    3    fail     fail   11/17   a frame ends after 15 ms without a pulse (intervals up to 20 ms split it)
+min25us    1    fail     fail   7/17    pulses shorter than 25 us not seen (a 20 us pulse is lost)
+        case 1 (fastest: 20 us pulses 200 us apart, shortest gaps: 4 frames of 26/34/34/26 bits, 12 words): FAIL: rx: 0 words pushed, wanted 12
+min25us    2    fail     fail   5/17    pulses shorter than 25 us not seen (a 20 us pulse is lost)
+min25us    3    fail     fail   7/17    pulses shorter than 25 us not seen (a 20 us pulse is lost)
+dwordswap  1    fail     fail   17/17   the two data words pushed in the wrong order
+        case 0 (the sheet's examples: 50 us pulses 2 ms apart: 3 frames of 26/34/26 bits, 9 words): FAIL: rx: word 0 (frame 0, first data word) is 0x0039, wanted 0x4130
+dwordswap  2    fail     fail   17/17   the two data words pushed in the wrong order
+dwordswap  3    fail     fail   17/17   the two data words pushed in the wrong order
+parityin   1    fail     fail   17/17   the parity bits left in the data words (the frame's first 16 bits, then the rest)
+        case 0 (the sheet's examples: 50 us pulses 2 ms apart: 3 frames of 26/34/26 bits, 9 words): FAIL: rx: word 0 (frame 0, first data word) is 0x2098, wanted 0x4130
+parityin   2    fail     fail   17/17   the parity bits left in the data words (the frame's first 16 bits, then the rest)
+parityin   3    fail     fail   17/17   the parity bits left in the data words (the frame's first 16 bits, then the rest)
+dropword   1    fail     fail   17/17   the last word not pushed
+        case 0 (the sheet's examples: 50 us pulses 2 ms apart: 3 frames of 26/34/26 bits, 9 words): FAIL: rx: 8 words pushed, wanted 9
+dropword   2    fail     fail   17/17   the last word not pushed
+dropword   3    fail     fail   17/17   the last word not pushed
+extraword  1    fail     fail   17/17   one word too many, after the last
+        case 0 (the sheet's examples: 50 us pulses 2 ms apart: 3 frames of 26/34/26 bits, 9 words): FAIL: rx: 10 words pushed, wanted 9
+extraword  2    fail     fail   17/17   one word too many, after the last
+extraword  3    fail     fail   17/17   one word too many, after the last
+rx1only    1    fail     fail   17/17   the words pushed by thread 1 (rx1) instead of thread 0
+        case 0 (the sheet's examples: 50 us pulses 2 ms apart: 3 frames of 26/34/26 bits, 9 words): FAIL: rx: 0 words pushed, wanted 9
+rx1only    2    fail     fail   17/17   the words pushed by thread 1 (rx1) instead of thread 0
+rx1only    3    fail     fail   17/17   the words pushed by thread 1 (rx1) instead of thread 0
+
+ok    run_args.txt '-mode 0=in -mode 1=IN -config clkdiv=4\n': accepted
+ok    run_args.txt '\n': accepted
+ok    run_args.txt '-mo 2=pp -sampler pin=0,blank=0,sample=10,wrap=40 -bypass 0x03\n': accepted
+ok    run_args.txt '-config in_base=0 -config1 clkdiv=2 -thread1 wiegand_t1.s -mode 2=pp\n' (with wiegand_t1.s): accepted
+ok    run_args.txt '-th wiegand_t1.s -sa pin=1 -b 0x3\n' (with wiegand_t1.s): accepted
+ok    run_args.txt '-mode 0=pp\n': setup: FAIL: run_args.txt: P0 is a data line and must be an input, not '0=pp'
+ok    run_args.txt '-mode 1=od\n': setup: FAIL: run_args.txt: P1 is a data line and must be an input, not '1=od'
+ok    run_args.txt '-mode 0x0=pp\n': setup: FAIL: run_args.txt: -mode '0x0=pp' is not of the form P=pp|od|in with P a digit 0 to 7
+ok    run_args.txt '-mode +0=od\n': setup: FAIL: run_args.txt: -mode '+0=od' is not of the form P=pp|od|in with P a digit 0 to 7
+ok    run_args.txt '-mode 00=pp\n': setup: FAIL: run_args.txt: -mode '00=pp' is not of the form P=pp|od|in with P a digit 0 to 7
+ok    run_args.txt '-mode 1=PP\n': setup: FAIL: run_args.txt: P1 is a data line and must be an input, not '1=PP'
+ok    run_args.txt "-mode ' 0=pp'\n": setup: FAIL: run_args.txt: -mode ' 0=pp' is not of the form P=pp|od|in with P a digit 0 to 7
+ok    run_args.txt '-mode 0x2=pp\n': setup: FAIL: run_args.txt: -mode '0x2=pp' is not of the form P=pp|od|in with P a digit 0 to 7
+ok    run_args.txt '-mode 8=pp\n': setup: FAIL: run_args.txt: -mode '8=pp' is not of the form P=pp|od|in with P a digit 0 to 7
+ok    run_args.txt '-stimulus other.txt\n': setup: FAIL: run_args.txt must not give -stimulus: the test gives it
+ok    run_args.txt '-s other.txt\n': setup: FAIL: run_args.txt may hold only -config, -config1, -mode, -sampler, -bypass, -thread1, not '
+ok    run_args.txt '-cycles 5\n': setup: FAIL: run_args.txt must not give -cycles: the test gives it
+ok    run_args.txt '-inputs ff\n': setup: FAIL: run_args.txt must not give -inputs: the test gives it
+ok    run_args.txt '-tx words.txt\n': setup: FAIL: run_args.txt must not give -tx: the test gives it
+ok    run_args.txt '-tx1 words.txt\n': setup: FAIL: run_args.txt must not give -tx1: the test gives it
+ok    run_args.txt '-lines\n': setup: FAIL: run_args.txt may hold only -config, -config1, -mode, -sampler, -bypass, -thread1, not '
+ok    run_args.txt '-help\n': setup: FAIL: run_args.txt may hold only -config, -config1, -mode, -sampler, -bypass, -thread1, not '
+ok    run_args.txt '-c clkdiv=1\n': setup: FAIL: run_args.txt may hold only -config, -config1, -mode, -sampler, -bypass, -thread1, not '
+ok    run_args.txt '-con clkdiv=1\n': setup: FAIL: run_args.txt may hold only -config, -config1, -mode, -sampler, -bypass, -thread1, not '
+ok    run_args.txt '-thread1 other.s\n' (with wiegand_t1.s): setup: FAIL: run_args.txt: -thread1 must name wiegand_t1.s, not 'other.s'
+ok    run_args.txt '-thread1 wiegand_t1.s\n': setup: FAIL: run_args.txt names wiegand_t1.s, which is not in the hand-in
+ok    run_args.txt '-mode 0=in\n-config clkdiv=1\n': setup: FAIL: run_args.txt must be one line
+ok    run_args.txt '-mode\n': setup: FAIL: run_args.txt: -mode has no value
+ok    a hand-in without notes.md is refused (setup: FAIL: notes.md is missing from /Users/tavelarocque/CODE/protocol-emulator)
+ok    real pe_sim, idle program: every case fails cleanly, no RATE line ( 26/34/26 bits, 9 words): FAIL: rx: 0 words pushed, wanted 9)
+SELFTEST PASS
+python3 -B selftest.py 1 2 3  196.01s user 16.29s system 97% cpu 3:37.67 total

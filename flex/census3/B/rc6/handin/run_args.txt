@@ -1,0 +1,1 @@
+-config in_msb_first=1,threshold=16,timeout=645,timeout_vector=27

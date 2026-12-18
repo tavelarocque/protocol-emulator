@@ -1,0 +1,105 @@
+== seed 1
+case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): PASS
+case 1 (the sheet's example damaged and sent again, then its extended example: 3 attempts, 1 damaged): PASS
+case 2 (every length, both formats, back to back, nominal clock: 6 attempts, 0 damaged): PASS
+case 3 (T 1% fast, long runs and many stuff bits, back to back: 4 attempts, 0 damaged): PASS
+case 4 (T 1% slow, long runs and many stuff bits, back to back: 4 attempts, 0 damaged): PASS
+case 5 (T 1% fast, a CRC bit damaged in a frame without data, then a data bit, each sent again: 4 attempts, 2 damaged): PASS
+case 6 (T 1% slow, damaged twice in a row, then sound: 4 attempts, 2 damaged): PASS
+case 7 (a CRC that ends in five equal bits, both formats, at both extremes: 2 attempts, 0 damaged): PASS
+case 8 (the same at the slow extreme, with idle time between frames: 3 attempts, 1 damaged): PASS
+case 9 (long idle times, T 1% fast: 3 attempts, 0 damaged): PASS
+case 10 (random 0 (T's bit 158.83 cycles): 1 attempt, 0 damaged): PASS
+case 11 (random 1 (T's bit 160.29 cycles): 4 attempts, 1 damaged): PASS
+case 12 (random 2 (T's bit 159.37 cycles): 3 attempts, 0 damaged): PASS
+case 13 (random 3 (T's bit 160.06 cycles): 4 attempts, 0 damaged): PASS
+case 14 (random 4 (T's bit 160.09 cycles): 1 attempt, 0 damaged): PASS
+case 15 (random 5 (T's bit 158.75 cycles): 5 attempts, 1 damaged): PASS
+case 16 (random 6 (T's bit 159.51 cycles): 1 attempt, 0 damaged): PASS
+case 17 (random 7 (T's bit 159.04 cycles): 7 attempts, 2 damaged): PASS
+RATE bytes=26 cycles=112831
+ACCEPT PASS
+== seed 2
+case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): PASS
+case 1 (the sheet's example damaged and sent again, then its extended example: 3 attempts, 1 damaged): PASS
+case 2 (every length, both formats, back to back, nominal clock: 6 attempts, 0 damaged): PASS
+case 3 (T 1% fast, long runs and many stuff bits, back to back: 4 attempts, 0 damaged): PASS
+case 4 (T 1% slow, long runs and many stuff bits, back to back: 4 attempts, 0 damaged): PASS
+case 5 (T 1% fast, a CRC bit damaged in a frame without data, then a data bit, each sent again: 4 attempts, 2 damaged): PASS
+case 6 (T 1% slow, damaged twice in a row, then sound: 4 attempts, 2 damaged): PASS
+case 7 (a CRC that ends in five equal bits, both formats, at both extremes: 2 attempts, 0 damaged): PASS
+case 8 (the same at the slow extreme, with idle time between frames: 3 attempts, 1 damaged): PASS
+case 9 (long idle times, T 1% fast: 3 attempts, 0 damaged): PASS
+case 10 (random 0 (T's bit 161.46 cycles): 1 attempt, 0 damaged): PASS
+case 11 (random 1 (T's bit 160.14 cycles): 8 attempts, 2 damaged): PASS
+case 12 (random 2 (T's bit 160.81 cycles): 1 attempt, 0 damaged): PASS
+case 13 (random 3 (T's bit 158.77 cycles): 5 attempts, 2 damaged): PASS
+case 14 (random 4 (T's bit 159.91 cycles): 2 attempts, 1 damaged): PASS
+case 15 (random 5 (T's bit 160.55 cycles): 7 attempts, 2 damaged): PASS
+case 16 (random 6 (T's bit 161.37 cycles): 4 attempts, 1 damaged): PASS
+case 17 (random 7 (T's bit 161.24 cycles): 5 attempts, 0 damaged): PASS
+RATE bytes=12 cycles=62054
+ACCEPT PASS
+== seed 3
+case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): PASS
+case 1 (the sheet's example damaged and sent again, then its extended example: 3 attempts, 1 damaged): PASS
+case 2 (every length, both formats, back to back, nominal clock: 6 attempts, 0 damaged): PASS
+case 3 (T 1% fast, long runs and many stuff bits, back to back: 4 attempts, 0 damaged): PASS
+case 4 (T 1% slow, long runs and many stuff bits, back to back: 4 attempts, 0 damaged): PASS
+case 5 (T 1% fast, a CRC bit damaged in a frame without data, then a data bit, each sent again: 4 attempts, 2 damaged): PASS
+case 6 (T 1% slow, damaged twice in a row, then sound: 4 attempts, 2 damaged): PASS
+case 7 (a CRC that ends in five equal bits, both formats, at both extremes: 2 attempts, 0 damaged): PASS
+case 8 (the same at the slow extreme, with idle time between frames: 3 attempts, 1 damaged): PASS
+case 9 (long idle times, T 1% fast: 3 attempts, 0 damaged): PASS
+case 10 (random 0 (T's bit 159.16 cycles): 3 attempts, 0 damaged): PASS
+case 11 (random 1 (T's bit 159.09 cycles): 8 attempts, 2 damaged): PASS
+case 12 (random 2 (T's bit 159.78 cycles): 3 attempts, 0 damaged): PASS
+case 13 (random 3 (T's bit 160.83 cycles): 7 attempts, 2 damaged): PASS
+case 14 (random 4 (T's bit 161.08 cycles): 4 attempts, 1 damaged): PASS
+case 15 (random 5 (T's bit 158.95 cycles): 7 attempts, 2 damaged): PASS
+case 16 (random 6 (T's bit 159.75 cycles): 3 attempts, 0 damaged): PASS
+case 17 (random 7 (T's bit 161.10 cycles): 7 attempts, 1 damaged): PASS
+RATE bytes=32 cycles=119399
+ACCEPT PASS
+== seed 4
+case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): PASS
+case 1 (the sheet's example damaged and sent again, then its extended example: 3 attempts, 1 damaged): PASS
+case 2 (every length, both formats, back to back, nominal clock: 6 attempts, 0 damaged): PASS
+case 3 (T 1% fast, long runs and many stuff bits, back to back: 4 attempts, 0 damaged): PASS
+case 4 (T 1% slow, long runs and many stuff bits, back to back: 4 attempts, 0 damaged): PASS
+case 5 (T 1% fast, a CRC bit damaged in a frame without data, then a data bit, each sent again: 4 attempts, 2 damaged): PASS
+case 6 (T 1% slow, damaged twice in a row, then sound: 4 attempts, 2 damaged): PASS
+case 7 (a CRC that ends in five equal bits, both formats, at both extremes: 2 attempts, 0 damaged): PASS
+case 8 (the same at the slow extreme, with idle time between frames: 3 attempts, 1 damaged): PASS
+case 9 (long idle times, T 1% fast: 3 attempts, 0 damaged): PASS
+case 10 (random 0 (T's bit 159.16 cycles): 2 attempts, 1 damaged): PASS
+case 11 (random 1 (T's bit 160.96 cycles): 7 attempts, 3 damaged): PASS
+case 12 (random 2 (T's bit 161.27 cycles): 3 attempts, 1 damaged): PASS
+case 13 (random 3 (T's bit 158.59 cycles): 5 attempts, 2 damaged): PASS
+case 14 (random 4 (T's bit 160.21 cycles): 4 attempts, 1 damaged): PASS
+case 15 (random 5 (T's bit 161.37 cycles): 4 attempts, 0 damaged): PASS
+case 16 (random 6 (T's bit 158.70 cycles): 1 attempt, 0 damaged): PASS
+case 17 (random 7 (T's bit 159.59 cycles): 4 attempts, 0 damaged): PASS
+RATE bytes=17 cycles=67971
+ACCEPT PASS
+== seed 5
+case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): PASS
+case 1 (the sheet's example damaged and sent again, then its extended example: 3 attempts, 1 damaged): PASS
+case 2 (every length, both formats, back to back, nominal clock: 6 attempts, 0 damaged): PASS
+case 3 (T 1% fast, long runs and many stuff bits, back to back: 4 attempts, 0 damaged): PASS
+case 4 (T 1% slow, long runs and many stuff bits, back to back: 4 attempts, 0 damaged): PASS
+case 5 (T 1% fast, a CRC bit damaged in a frame without data, then a data bit, each sent again: 4 attempts, 2 damaged): PASS
+case 6 (T 1% slow, damaged twice in a row, then sound: 4 attempts, 2 damaged): PASS
+case 7 (a CRC that ends in five equal bits, both formats, at both extremes: 2 attempts, 0 damaged): PASS
+case 8 (the same at the slow extreme, with idle time between frames: 3 attempts, 1 damaged): PASS
+case 9 (long idle times, T 1% fast: 3 attempts, 0 damaged): PASS
+case 10 (random 0 (T's bit 160.39 cycles): 5 attempts, 2 damaged): PASS
+case 11 (random 1 (T's bit 158.98 cycles): 5 attempts, 1 damaged): PASS
+case 12 (random 2 (T's bit 158.75 cycles): 4 attempts, 1 damaged): PASS
+case 13 (random 3 (T's bit 158.74 cycles): 9 attempts, 3 damaged): PASS
+case 14 (random 4 (T's bit 159.37 cycles): 4 attempts, 1 damaged): PASS
+case 15 (random 5 (T's bit 161.49 cycles): 7 attempts, 2 damaged): PASS
+case 16 (random 6 (T's bit 159.34 cycles): 3 attempts, 0 damaged): PASS
+case 17 (random 7 (T's bit 161.28 cycles): 9 attempts, 3 damaged): PASS
+RATE bytes=21 cycles=141331
+ACCEPT PASS

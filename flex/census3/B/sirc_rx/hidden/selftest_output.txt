@@ -1,0 +1,108 @@
+ok    interface: the sheet's three examples give 0x0C2C 0x001A, 0x0F0B 0x0097, 0x1439 0xE51A, and the sheet says so
+ok    interface: the sheet's example table (12 rows) is the judge's own frame 0x2C/0x1A
+ok    interface: the sheet's table of limits is the judge's: {'start': (2060, 2740), 'zero': (440, 760), 'one': (980, 1420), 'space': (440, 760)}
+ok    stimulus: the fixed cases reach every limit at both ends: {'start': (2060, 2740), 'zero': (440, 760), 'one': (980, 1420), 'space': (440, 760)}
+ok    stimulus: the shortest silence between frames in the fixed cases is 5840 cycles (sheet: at least 5800)
+ok    stimulus: the fixed cases' first falls run from 1000 to 20000
+ok    stimulus: sigrok reads the sheet's example case as the test does
+ok    stimulus: a frame whose command the test misstates is objected to: ["sigrok's annotation 22 is '0' at 71600, the test wants '1' at 71600"]
+ok    stimulus: a space of 800 cycles (the decoder's limit is 780) is objected to: ["sigrok's annotation 4 is 'Error: incorrect bits count 1' at 20000, the test wants '0' at 24400"]
+
+result     seed expected judge  failed  what it is
+none       1    pass     pass   0/16    ideal: both words 1000 cycles after the frame's last rise, when a receiver can know it ended
+ok    seed 1: RATE bytes=8 cycles=239772, as the last case's own stimulus gives
+none       2    pass     pass   0/16    ideal: both words 1000 cycles after the frame's last rise, when a receiver can know it ended
+ok    seed 2: RATE bytes=10 cycles=278235, as the last case's own stimulus gives
+none       3    pass     pass   0/16    ideal: both words 1000 cycles after the frame's last rise, when a receiver can know it ended
+ok    seed 3: RATE bytes=21 cycles=669201, as the last case's own stimulus gives
+atfall     1    pass     pass   0/16    both words at the frame's first fall (the earliest allowed)
+atfall     2    pass     pass   0/16    both words at the frame's first fall (the earliest allowed)
+atfall     3    pass     pass   0/16    both words at the frame's first fall (the earliest allowed)
+atrise     1    pass     pass   0/16    both words at the frame's last rise, the first moment a 20-bit frame is whole
+atrise     2    pass     pass   0/16    both words at the frame's last rise, the first moment a 20-bit frame is whole
+atrise     3    pass     pass   0/16    both words at the frame's last rise, the first moment a 20-bit frame is whole
+deadline   1    pass     pass   0/16    both words 4000 cycles after the frame's last rise (the latest allowed)
+deadline   2    pass     pass   0/16    both words 4000 cycles after the frame's last rise (the latest allowed)
+deadline   3    pass     pass   0/16    both words 4000 cycles after the frame's last rise (the latest allowed)
+early      1    fail     fail   16/16   one frame's words 1 cycle before its first fall
+        case 0 (the sheet's example: 12, 15 and 20 bits, nominal, first fall at 20 ms: 3 frames, 6 words): FAIL: rx: word 2 pushed at cycle 64999; its frame runs from 65000 to 90200, so it is due from 65000 to 94200
+early      2    fail     fail   16/16   one frame's words 1 cycle before its first fall
+early      3    fail     fail   16/16   one frame's words 1 cycle before its first fall
+late       1    fail     fail   16/16   one word 4001 cycles after its frame's last rise
+        case 0 (the sheet's example: 12, 15 and 20 bits, nominal, first fall at 20 ms: 3 frames, 6 words): FAIL: rx: word 3 pushed at cycle 94201; its frame runs from 65000 to 90200, so it is due from 65000 to 94200
+late       2    fail     fail   16/16   one word 4001 cycles after its frame's last rise
+late       3    fail     fail   16/16   one word 4001 cycles after its frame's last rise
+flipbit    1    fail     fail   16/16   one bit of one frame inverted
+        case 0 (the sheet's example: 12, 15 and 20 bits, nominal, first fall at 20 ms: 3 frames, 6 words): FAIL: rx: word 3 is 0x0096, wanted 0x0097 (frame 1, 15 bits, second word)
+flipbit    2    fail     fail   16/16   one bit of one frame inverted
+flipbit    3    fail     fail   16/16   one bit of one frame inverted
+one1000    1    fail     fail   1/16    a burst read as a 1 only from 1000 cycles (1 bits of 980 to 999 read as 0)
+        case 1 (unit 540 us, every burst 100 us short, every space 100 us long: 4 frames, 8 words): FAIL: rx: word 0 is 0x0c00, wanted 0x0c7f (frame 0, 12 bits, first word)
+one1000    2    fail     fail   1/16    a burst read as a 1 only from 1000 cycles (1 bits of 980 to 999 read as 0)
+one1000    3    fail     fail   2/16    a burst read as a 1 only from 1000 cycles (1 bits of 980 to 999 read as 0)
+one740     1    fail     fail   2/16    a burst read as a 1 from 740 cycles (0 bits of 740 to 760 read as 1)
+        case 4 (unit 660 us, every burst 100 us long, every space 100 us short: 4 frames, 8 words): FAIL: rx: word 2 is 0x0c7f, wanted 0x0c00 (frame 1, 12 bits, first word)
+one740     2    fail     fail   1/16    a burst read as a 1 from 740 cycles (0 bits of 740 to 760 read as 1)
+one740     3    fail     fail   2/16    a burst read as a 1 from 740 cycles (0 bits of 740 to 760 read as 1)
+end700     1    fail     fail   10/16   a frame taken as over after 700 cycles high (spaces of 700 to 760 end it)
+        case 3 (unit 660 us, every burst 100 us short, every space 100 us long: 4 frames, 8 words): FAIL: rx: 0 words pushed, wanted 8
+end700     2    fail     fail   7/16    a frame taken as over after 700 cycles high (spaces of 700 to 760 end it)
+end700     3    fail     fail   6/16    a frame taken as over after 700 cycles high (spaces of 700 to 760 end it)
+start2100  1    fail     fail   2/16    a start burst only from 2100 cycles (starts of 2060 to 2099 missed)
+        case 1 (unit 540 us, every burst 100 us short, every space 100 us long: 4 frames, 8 words): FAIL: rx: 0 words pushed, wanted 8
+start2100  2    fail     fail   2/16    a start burst only from 2100 cycles (starts of 2060 to 2099 missed)
+start2100  3    fail     fail   2/16    a start burst only from 2100 cycles (starts of 2060 to 2099 missed)
+split15    1    fail     fail   13/16   a 15-bit frame split like a 20-bit one: 5 address bits, the rest as extended
+        case 0 (the sheet's example: 12, 15 and 20 bits, nominal, first fall at 20 ms: 3 frames, 6 words): FAIL: rx: word 3 is 0x0417, wanted 0x0097 (frame 1, 15 bits, second word)
+split15    2    fail     fail   10/16   a 15-bit frame split like a 20-bit one: 5 address bits, the rest as extended
+split15    3    fail     fail   11/16   a 15-bit frame split like a 20-bit one: 5 address bits, the rest as extended
+nocount    1    fail     fail   16/16   the bit count left out of the first word
+        case 0 (the sheet's example: 12, 15 and 20 bits, nominal, first fall at 20 ms: 3 frames, 6 words): FAIL: rx: word 0 is 0x002c, wanted 0x0c2c (frame 0, 12 bits, first word)
+nocount    2    fail     fail   16/16   the bit count left out of the first word
+nocount    3    fail     fail   16/16   the bit count left out of the first word
+dedupe     1    fail     fail   8/16    a repeat (the same content as the frame before) not reported
+        case 2 (unit 540 us, every burst 100 us long, every space 100 us short, a 20-bit key held: 5 frames, 10 words): FAIL: rx: word 2 is 0x0f7f, wanted 0x147f (frame 1, 20 bits, first word); rx: 6 words pushed, wanted 10
+dedupe     2    fail     fail   10/16   a repeat (the same content as the frame before) not reported
+dedupe     3    fail     fail   10/16   a repeat (the same content as the frame before) not reported
+dropword   1    fail     fail   16/16   the last word not pushed
+        case 0 (the sheet's example: 12, 15 and 20 bits, nominal, first fall at 20 ms: 3 frames, 6 words): FAIL: rx: 5 words pushed, wanted 6
+dropword   2    fail     fail   16/16   the last word not pushed
+dropword   3    fail     fail   16/16   the last word not pushed
+extraword  1    fail     fail   16/16   one word too many, after the last
+        case 0 (the sheet's example: 12, 15 and 20 bits, nominal, first fall at 20 ms: 3 frames, 6 words): FAIL: rx: 7 words pushed, wanted 6
+extraword  2    fail     fail   16/16   one word too many, after the last
+extraword  3    fail     fail   16/16   one word too many, after the last
+swap       1    fail     fail   16/16   the two words of one frame in the wrong order
+        case 0 (the sheet's example: 12, 15 and 20 bits, nominal, first fall at 20 ms: 3 frames, 6 words): FAIL: rx: word 4 is 0xe51a, wanted 0x1439 (frame 2, 20 bits, first word)
+swap       2    fail     fail   16/16   the two words of one frame in the wrong order
+swap       3    fail     fail   16/16   the two words of one frame in the wrong order
+thread1    1    fail     fail   16/16   the words pushed by thread 1 (rx1) instead of thread 0
+        case 0 (the sheet's example: 12, 15 and 20 bits, nominal, first fall at 20 ms: 3 frames, 6 words): FAIL: rx: thread 1 pushed 6 words; the words must come from thread 0; rx: 0 words pushed, wanted 6
+thread1    2    fail     fail   16/16   the words pushed by thread 1 (rx1) instead of thread 0
+thread1    3    fail     fail   16/16   the words pushed by thread 1 (rx1) instead of thread 0
+
+ok    run_args.txt '-mode 0=in -config clkdiv=10\n': accepted
+ok    run_args.txt '\n': accepted
+ok    run_args.txt '-sampler enable=1,pin=0,prescale=10 -bypass 0x01 -mode 0=in\n': accepted
+ok    run_args.txt '-thread1 sirc_rx_t1.s -config1 clkdiv=2 -config timeout=3000\n' (with sirc_rx_t1.s): accepted
+ok    run_args.txt '-mo 0=in -sa prescale=10 -th sirc_rx_t1.s -config1 clkdiv=2\n' (with sirc_rx_t1.s): accepted
+ok    run_args.txt '-mode 0=in -stimulus other.txt\n': setup: FAIL: run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1 and -thread1, not -stimulu
+ok    run_args.txt '-mode 0=in -st other.txt\n': setup: FAIL: run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1 and -thread1, not -stimulu
+ok    run_args.txt '-mode 0=in -s other.txt\n': setup: FAIL: run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1 and -thread1, not '-s'
+ok    run_args.txt '-mode 0=in -cycles 5\n': setup: FAIL: run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1 and -thread1, not -cycles
+ok    run_args.txt '-mode 0=in -inputs ff\n': setup: FAIL: run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1 and -thread1, not -inputs
+ok    run_args.txt '-mode 0=in -tx words.txt\n': setup: FAIL: run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1 and -thread1, not -tx
+ok    run_args.txt '-mode 0=in -tx1 words.txt\n': setup: FAIL: run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1 and -thread1, not -tx1
+ok    run_args.txt '-mode 0=in -t words.txt\n': setup: FAIL: run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1 and -thread1, not '-t'
+ok    run_args.txt '-mode 0=in -conf clkdiv=1\n': setup: FAIL: run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1 and -thread1, not '-conf'
+ok    run_args.txt '-lines 1\n': setup: FAIL: run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1 and -thread1, not -lines
+ok    run_args.txt '-help 1\n': setup: FAIL: run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1 and -thread1, not -help
+ok    run_args.txt '-mode 0=pp\n': setup: FAIL: run_args.txt: -mode 0=pp: every pin must stay an input
+ok    run_args.txt '-mode 3=od\n': setup: FAIL: run_args.txt: -mode 3=od: every pin must stay an input
+ok    run_args.txt '-thread1 other.s\n' (with sirc_rx_t1.s): setup: FAIL: run_args.txt: -thread1 must name sirc_rx_t1.s, not 'other.s'
+ok    run_args.txt '-thread1 sirc_rx_t1.s\n': setup: FAIL: run_args.txt names -thread1 but sirc_rx_t1.s is missing
+ok    run_args.txt '-mode 0=in\n-config clkdiv=1\n': setup: FAIL: run_args.txt must be one line
+ok    run_args.txt '-mode\n': setup: FAIL: run_args.txt: -mode has no value
+ok    real pe_sim, idle program alone: every case fails cleanly, no RATE line (case 0 (the sheet's example: 12, 15 and 20 bits, nominal, first fall at 20 ms: 3 frames, 6 words): FAIL: rx: 0)
+ok    real pe_sim, idle program with every allowed flag: every case fails cleanly, no RATE line (case 0 (the sheet's example: 12, 15 and 20 bits, nominal, first fall at 20 ms: 3 frames, 6 words): FAIL: rx: 0)
+SELFTEST PASS

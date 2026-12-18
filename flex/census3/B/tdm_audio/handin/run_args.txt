@@ -1,0 +1,1 @@
+-config in_base=2,in_msb_first=1,threshold=16

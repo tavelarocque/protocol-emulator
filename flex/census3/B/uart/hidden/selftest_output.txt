@@ -1,0 +1,118 @@
+== 1. interface
+ok    words: 0x41 -> 0x0041, 0x80 with a low stop bit -> 0x0180, a break -> 0x0100
+ok    the sheet prints the example's words
+ok    the sheet states the host-words sentence
+== 2. results
+ok    seed 1, ideal       : ACCEPT PASS, 0 of 17 cases fail
+ok    seed 1, sample_40   : ACCEPT PASS, 0 of 17 cases fail
+ok    seed 1, push_late_ok: ACCEPT PASS, 0 of 17 cases fail
+ok    seed 1, flip        : ACCEPT FAIL, 15 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: word 2 is 0x006d, wanted 0x006c (the frame starting at cycle 3327))
+ok    seed 1, late_sample : ACCEPT FAIL, 6 of 17 cases fail (first: case 1 (fastest rate, sender 3% fast, back to back: D=32, 12 frames): FAIL: rx: word 0 is 0x0180, wanted 0x0000 (the frame starting at cycle 1000); rx)
+ok    seed 1, rearm_late  : ACCEPT FAIL, 7 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: word 1 is 0x01d9, wanted 0x0065 (the frame starting at cycle 2370); rx: 11 words )
+ok    seed 1, no_fe       : ACCEPT FAIL, 8 of 17 cases fail (first: case 5 (framing errors, sender 3% slow: D=521, 8 frames): FAIL: rx: word 1 is 0x0080, wanted 0x0180 (the frame starting at cycle 6366))
+ok    seed 1, level_rearm : ACCEPT FAIL, 6 of 17 cases fail (first: case 5 (framing errors, sender 3% slow: D=521, 8 frames): FAIL: rx: word 2 is 0x0105, wanted 0x0101 (the frame starting at cycle 12254); rx: 9 words p)
+ok    seed 1, too_late    : ACCEPT FAIL, 17 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: word 0 pushed at cycle 2589, allowed 2283 (its stop bit begins) to 2544 (2 D afte)
+ok    seed 1, drop_last   : ACCEPT FAIL, 17 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: 11 words pushed, wanted 12)
+ok    seed 1, extra_word  : ACCEPT FAIL, 17 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: 13 words pushed, wanted 12)
+ok    seed 1, thread1     : ACCEPT FAIL, 17 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: thread 1 pushed 1 words (0x0048 at cycle 2329 first); only thread 0 may push)
+ok    seed 2, ideal       : ACCEPT PASS, 0 of 17 cases fail
+ok    seed 2, sample_40   : ACCEPT PASS, 0 of 17 cases fail
+ok    seed 2, push_late_ok: ACCEPT PASS, 0 of 17 cases fail
+ok    seed 2, flip        : ACCEPT FAIL, 15 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: word 2 is 0x006d, wanted 0x006c (the frame starting at cycle 3327))
+ok    seed 2, late_sample : ACCEPT FAIL, 6 of 17 cases fail (first: case 1 (fastest rate, sender 3% fast, back to back: D=32, 12 frames): FAIL: rx: word 0 is 0x0180, wanted 0x0000 (the frame starting at cycle 1000); rx)
+ok    seed 2, rearm_late  : ACCEPT FAIL, 8 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: word 1 is 0x01d9, wanted 0x0065 (the frame starting at cycle 2370); rx: 11 words )
+ok    seed 2, no_fe       : ACCEPT FAIL, 9 of 17 cases fail (first: case 5 (framing errors, sender 3% slow: D=521, 8 frames): FAIL: rx: word 1 is 0x0080, wanted 0x0180 (the frame starting at cycle 6366))
+ok    seed 2, level_rearm : ACCEPT FAIL, 7 of 17 cases fail (first: case 5 (framing errors, sender 3% slow: D=521, 8 frames): FAIL: rx: word 2 is 0x0105, wanted 0x0101 (the frame starting at cycle 12254); rx: 9 words p)
+ok    seed 2, too_late    : ACCEPT FAIL, 16 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: word 0 pushed at cycle 2589, allowed 2283 (its stop bit begins) to 2544 (2 D afte)
+ok    seed 2, drop_last   : ACCEPT FAIL, 17 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: 11 words pushed, wanted 12)
+ok    seed 2, extra_word  : ACCEPT FAIL, 17 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: 13 words pushed, wanted 12)
+ok    seed 2, thread1     : ACCEPT FAIL, 17 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: thread 1 pushed 1 words (0x0048 at cycle 2329 first); only thread 0 may push)
+ok    seed 3, ideal       : ACCEPT PASS, 0 of 17 cases fail
+ok    seed 3, sample_40   : ACCEPT PASS, 0 of 17 cases fail
+ok    seed 3, push_late_ok: ACCEPT PASS, 0 of 17 cases fail
+ok    seed 3, flip        : ACCEPT FAIL, 16 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: word 2 is 0x006d, wanted 0x006c (the frame starting at cycle 3327))
+ok    seed 3, late_sample : ACCEPT FAIL, 6 of 17 cases fail (first: case 1 (fastest rate, sender 3% fast, back to back: D=32, 12 frames): FAIL: rx: word 0 is 0x0180, wanted 0x0000 (the frame starting at cycle 1000); rx)
+ok    seed 3, rearm_late  : ACCEPT FAIL, 10 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: word 1 is 0x01d9, wanted 0x0065 (the frame starting at cycle 2370); rx: 11 words )
+ok    seed 3, no_fe       : ACCEPT FAIL, 7 of 17 cases fail (first: case 5 (framing errors, sender 3% slow: D=521, 8 frames): FAIL: rx: word 1 is 0x0080, wanted 0x0180 (the frame starting at cycle 6366))
+ok    seed 3, level_rearm : ACCEPT FAIL, 6 of 17 cases fail (first: case 5 (framing errors, sender 3% slow: D=521, 8 frames): FAIL: rx: word 2 is 0x0105, wanted 0x0101 (the frame starting at cycle 12254); rx: 9 words p)
+ok    seed 3, too_late    : ACCEPT FAIL, 17 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: word 0 pushed at cycle 2589, allowed 2283 (its stop bit begins) to 2544 (2 D afte)
+ok    seed 3, drop_last   : ACCEPT FAIL, 17 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: 11 words pushed, wanted 12)
+ok    seed 3, extra_word  : ACCEPT FAIL, 17 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: 13 words pushed, wanted 12)
+ok    seed 3, thread1     : ACCEPT FAIL, 17 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: thread 1 pushed 1 words (0x0048 at cycle 2329 first); only thread 0 may push)
+ok    seed 7, ideal       : ACCEPT PASS, 0 of 17 cases fail
+ok    seed 7, sample_40   : ACCEPT PASS, 0 of 17 cases fail
+ok    seed 7, push_late_ok: ACCEPT PASS, 0 of 17 cases fail
+ok    seed 7, flip        : ACCEPT FAIL, 16 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: word 2 is 0x006d, wanted 0x006c (the frame starting at cycle 3327))
+ok    seed 7, late_sample : ACCEPT FAIL, 6 of 17 cases fail (first: case 1 (fastest rate, sender 3% fast, back to back: D=32, 12 frames): FAIL: rx: word 0 is 0x0180, wanted 0x0000 (the frame starting at cycle 1000); rx)
+ok    seed 7, rearm_late  : ACCEPT FAIL, 8 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: word 1 is 0x01d9, wanted 0x0065 (the frame starting at cycle 2370); rx: 11 words )
+ok    seed 7, no_fe       : ACCEPT FAIL, 8 of 17 cases fail (first: case 5 (framing errors, sender 3% slow: D=521, 8 frames): FAIL: rx: word 1 is 0x0080, wanted 0x0180 (the frame starting at cycle 6366))
+ok    seed 7, level_rearm : ACCEPT FAIL, 5 of 17 cases fail (first: case 5 (framing errors, sender 3% slow: D=521, 8 frames): FAIL: rx: word 2 is 0x0105, wanted 0x0101 (the frame starting at cycle 12254); rx: 9 words p)
+ok    seed 7, too_late    : ACCEPT FAIL, 17 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: word 0 pushed at cycle 2589, allowed 2283 (its stop bit begins) to 2544 (2 D afte)
+ok    seed 7, drop_last   : ACCEPT FAIL, 17 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: 11 words pushed, wanted 12)
+ok    seed 7, extra_word  : ACCEPT FAIL, 17 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: 13 words pushed, wanted 12)
+ok    seed 7, thread1     : ACCEPT FAIL, 17 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: thread 1 pushed 1 words (0x0048 at cycle 2329 first); only thread 0 may push)
+ok    seed 11, ideal       : ACCEPT PASS, 0 of 17 cases fail
+ok    seed 11, sample_40   : ACCEPT PASS, 0 of 17 cases fail
+ok    seed 11, push_late_ok: ACCEPT PASS, 0 of 17 cases fail
+ok    seed 11, flip        : ACCEPT FAIL, 16 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: word 2 is 0x006d, wanted 0x006c (the frame starting at cycle 3327))
+ok    seed 11, late_sample : ACCEPT FAIL, 5 of 17 cases fail (first: case 1 (fastest rate, sender 3% fast, back to back: D=32, 12 frames): FAIL: rx: word 0 is 0x0180, wanted 0x0000 (the frame starting at cycle 1000); rx)
+ok    seed 11, rearm_late  : ACCEPT FAIL, 7 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: word 1 is 0x01d9, wanted 0x0065 (the frame starting at cycle 2370); rx: 11 words )
+ok    seed 11, no_fe       : ACCEPT FAIL, 8 of 17 cases fail (first: case 5 (framing errors, sender 3% slow: D=521, 8 frames): FAIL: rx: word 1 is 0x0080, wanted 0x0180 (the frame starting at cycle 6366))
+ok    seed 11, level_rearm : ACCEPT FAIL, 7 of 17 cases fail (first: case 5 (framing errors, sender 3% slow: D=521, 8 frames): FAIL: rx: word 2 is 0x0105, wanted 0x0101 (the frame starting at cycle 12254); rx: 9 words p)
+ok    seed 11, too_late    : ACCEPT FAIL, 17 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: word 0 pushed at cycle 2589, allowed 2283 (its stop bit begins) to 2544 (2 D afte)
+ok    seed 11, drop_last   : ACCEPT FAIL, 17 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: 11 words pushed, wanted 12)
+ok    seed 11, extra_word  : ACCEPT FAIL, 17 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: 13 words pushed, wanted 12)
+ok    seed 11, thread1     : ACCEPT FAIL, 17 of 17 cases fail (first: case 0 (115200 baud, exact sender, text: D=87, 12 frames): FAIL: rx: thread 1 pushed 1 words (0x0048 at cycle 2329 first); only thread 0 may push)
+== 3. RATE
+ok    seed 1: RATE bytes=11 cycles=133740 (judge printed ['RATE bytes=11 cycles=133740'])
+ok    seed 2: RATE bytes=12 cycles=79537 (judge printed ['RATE bytes=12 cycles=79537'])
+ok    seed 3: RATE bytes=1 cycles=45527 (judge printed ['RATE bytes=1 cycles=45527'])
+ok    seed 7: RATE bytes=10 cycles=148378 (judge printed ['RATE bytes=10 cycles=148378'])
+ok    seed 11: RATE bytes=5 cycles=3574 (judge printed ['RATE bytes=5 cycles=3574'])
+== 4. hand-in rules
+ok    accepted: ''
+ok    accepted: '-config clkdiv=2,timeout=100'
+ok    accepted: '-mode 0=in'
+ok    accepted: '-mode 1=pp -mode 2=od'
+ok    accepted: '-mo 3=pp'
+ok    accepted: '-sampler pin=0,blank=0,sample=4,wrap=7,misses=7,prescale=10'
+ok    accepted: '-sam pin=0'
+ok    accepted: '-bypass 0x01'
+ok    accepted: '-config1 clkdiv=1'
+ok    accepted: '-thread1 uart_t1.s -config1 start=0'
+ok    accepted: '-th uart_t1.s'
+ok    refused:  '-tx f' (run_args.txt must not give -tx: the test gives it)
+ok    refused:  '-tx1 f' (run_args.txt must not give -tx1: the test gives it)
+ok    refused:  '-cycles 10' (run_args.txt must not give -cycles: the test gives it)
+ok    refused:  '-cy 10' (run_args.txt must not give -cycles: the test gives it)
+ok    refused:  '-inputs 0xff' (run_args.txt must not give -inputs: the test gives it)
+ok    refused:  '-stimulus f' (run_args.txt must not give -stimulus: the test gives it)
+ok    refused:  '-st f' (run_args.txt must not give -stimulus: the test gives it)
+ok    refused:  '-s pin=0' (run_args.txt: ambiguous flag '-s')
+ok    refused:  '-c clkdiv=1' (run_args.txt: ambiguous flag '-c')
+ok    refused:  '-conf clkdiv=1' (run_args.txt: ambiguous flag '-conf')
+ok    refused:  '-t f' (run_args.txt: ambiguous flag '-t')
+ok    refused:  '-lines' (run_args.txt may not give -lines)
+ok    refused:  '-help' (run_args.txt may not give -help)
+ok    refused:  '-?' (run_args.txt may not give -help)
+ok    refused:  '-mode 0=pp' (run_args.txt: P0 is the UART line and must stay an input)
+ok    refused:  '-mode 0=od' (run_args.txt: P0 is the UART line and must stay an input)
+ok    refused:  '-mode 0=PP' (run_args.txt: P0 is the UART line and must stay an input)
+ok    refused:  '-mode 00=pp' (run_args.txt: P0 is the UART line and must stay an input)
+ok    refused:  '-mode 0=pp,1=pp' (run_args.txt: -mode '0=pp,1=pp' is not P=pp|od|in)
+ok    refused:  '-mode 1=pp -mode 0=od' (run_args.txt: P0 is the UART line and must stay an input)
+ok    refused:  '-thread1 other.s' (run_args.txt: -thread1 must name uart_t1.s)
+ok    refused:  '-config' (run_args.txt: -config has no value)
+ok    refused:  'clkdiv=1' (run_args.txt: 'clkdiv=1' is not a flag)
+ok    refused:  '-config=clkdiv=1' (run_args.txt: unknown flag '-config=clkdiv=1')
+ok    refused:  -thread1 uart_t1.s without the file (uart_t1.s is missing from /var/folders/vf/6nrkh33107vff4wp0z1qcbth0000gn/T/tmplsa02tpv/rules-no-t1)
+ok    end to end, every hand-in flag: ['ACCEPT PASS']
+ok    end to end, refused '-mode 0=pp': ['setup: FAIL: run_args.txt: P0 is the UART line and must stay an input']
+ok    end to end, refused '-cycles 5': ['setup: FAIL: run_args.txt must not give -cycles: the test gives it']
+ok    end to end, refused '-mode 1=pp\n-mode 2=pp': ['setup: FAIL: run_args.txt must be one line']
+== 5. the kit's pe_sim
+ok    real-t0: 17 cases, all fail cleanly with 0 words: True
+ok    real-t1: 17 cases, all fail cleanly with 0 words: True
+== 6. sigrok on the line, seeds 1 to 40
+ok    329 cases (the 9 fixed, 8 random per seed), sigrok disagrees on 0
+SELFTEST PASS

@@ -1,0 +1,163 @@
+== part 1: the interface
+ok: the sheet's words for its base example
+ok: the sheet's words for its extended example
+ok: the sheet's words for its damaged example
+ok: a frame with DLC 0 and a damaged CRC: no data words, status 0
+ok: extended identifier 0x1FBFFFFF: 0x7EF, 0x0007, 0xFFFF
+== part 2: the sheet's example
+ok: the example table has every bit, 0 to 74
+ok: the example table's levels are T's bits
+ok: the example table's cycles are 2000 + 160 k
+ok: the example's stuff bits
+ok: the example's ACK slot is bit 63
+ok: the example table's field names
+ok: the example's CRC 0x13B7
+ok: CRC-15/CAN check value 0x059E
+ok: the sheet's stimulus file for the example
+ok: the example's N is 16000
+ok: the example's A and ACK window
+ok: the example's intermission ends at 14000
+ok: the example's words and their window
+ok: the damaged example: ACK slot still bit 63
+ok: the damaged example's bits 30 to 38 as the sheet says, the rest unchanged
+ok: the damaged example: error flag 12240 to 13200, recessive until 14960, retransmission at 14960
+ok: the damaged example: bit 81 is 14960
+ok: the damaged example: status 0 due by 14960
+== part 3: the sheet's numbers
+ok: ISO's tolerance with the sheet's bit timing: 0.0100
+ok: Tb from 158.4 to 161.6 cycles
+ok: the CRC delimiter is at most 9 bits after the last falling edge (9 claimed)
+ok: an exact-clock node samples the CRC delimiter at most 30.0 cycles before A at the fast extreme (about 30 claimed)
+ok: so the earliest ACK (A - 24) comes after that sample
+== part 4: the ACK window against the decoder
+ok: the ACK window's four corners, on 216 case runs: the decoder and the judge accept every one
+== part 5: the ideal receiver and the broken ones
+ok: seed 1: receiver good passes
+ok: seed 1: receiver rx1_only passes
+ok: seed 1: receiver wrong_bit fails (18 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: rx: rx word 3 is '0x001e', wanted '0x001f'
+ok: seed 1: receiver no_destuff fails (18 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: ack: no ACK for attempt 0 (its ACK slot starts at cycle 12080.0); decoder: annotation 11 is 'ACK slot: NACK', wanted 'ACK slot: ACK'; rx: rx 
+ok: seed 1: receiver free_run fails (12 of 18 cases)
+      first: case 3 (T 1% fast, long runs and many stuff bits, back to back: 4 attempts, 0 damaged): FAIL: ack: no ACK for attempt 0 (its ACK slot starts at cycle 20216.0); decoder: annotation 16 is 'ACK slot: NACK', wanted 'ACK slot: ACK'; rx
+ok: seed 1: receiver late_ack fails (17 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: ack: the ACK of attempt 0 starts at cycle 12127, +47.0 cycles from the ACK slot's start 12080.0; allowed -24 to +40
+ok: seed 1: receiver early_ack fails (16 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: ack: the ACK of attempt 0 starts at cycle 12052, -28.0 cycles from the ACK slot's start 12080.0; allowed -24 to +40
+ok: seed 1: receiver short_ack fails (18 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: ack: the ACK of attempt 0 lasts 140 cycles (from 12082), allowed 144 to 176
+ok: seed 1: receiver long_ack fails (18 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: ack: the ACK of attempt 0 lasts 180 cycles (from 12082), allowed 144 to 176
+ok: seed 1: receiver no_ack fails (18 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: ack: no ACK for attempt 0 (its ACK slot starts at cycle 12080.0); decoder: annotation 11 is 'ACK slot: NACK', wanted 'ACK slot: ACK'
+ok: seed 1: receiver ack_damaged fails (7 of 18 cases)
+      first: case 1 (the sheet's example damaged and sent again, then its extended example: 3 attempts, 1 damaged): FAIL: ack: P0 pulled low at cycle 12082, in the ACK slot of attempt 0, whose CRC is wrong; decoder: annotation 11 is 'ACK slot:
+ok: seed 1: receiver status_wrong fails (7 of 18 cases)
+      first: case 1 (the sheet's example damaged and sent again, then its extended example: 3 attempts, 1 damaged): FAIL: rx: rx word 6 is '0x0001', wanted '0x0000'
+ok: seed 1: receiver no_status_bad fails (7 of 18 cases)
+      first: case 1 (the sheet's example damaged and sent again, then its extended example: 3 attempts, 1 damaged): FAIL: rx: rx word 6 is '0x02c5', wanted '0x0000'
+ok: seed 1: receiver extra_word fails (18 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: rx: 8 rx words, wanted 7 (first extra or missing: '0x0000')
+ok: seed 1: receiver late_status fails (18 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: rx: rx word 6 pushed at cycle 14114, outside its window 2000 to 14000
+ok: seed 1: receiver stray_pulse fails (18 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: ack: P0 pulled low at cycle 15000, 2920 cycles from the nearest ACK slot (attempt 0's, at 12080.0): it may only be pulled low to acknowledge;
+ok: seed 1: receiver ext_flag fails (14 of 18 cases)
+      first: case 1 (the sheet's example damaged and sent again, then its extended example: 3 attempts, 1 damaged): FAIL: rx: rx word 15 is '0x0000', wanted '0x0004'
+ok: seed 1: receiver both_threads fails (18 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: rx: words came from both threads (6 from thread 0, 1 from thread 1)
+ok: seed 2: receiver good passes
+ok: seed 2: receiver rx1_only passes
+ok: seed 2: receiver wrong_bit fails (18 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: rx: rx word 3 is '0x001e', wanted '0x001f'
+ok: seed 2: receiver no_destuff fails (18 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: ack: no ACK for attempt 0 (its ACK slot starts at cycle 12080.0); decoder: annotation 11 is 'ACK slot: NACK', wanted 'ACK slot: ACK'; rx: rx 
+ok: seed 2: receiver free_run fails (13 of 18 cases)
+      first: case 3 (T 1% fast, long runs and many stuff bits, back to back: 4 attempts, 0 damaged): FAIL: ack: no ACK for attempt 0 (its ACK slot starts at cycle 20216.0); decoder: annotation 16 is 'ACK slot: NACK', wanted 'ACK slot: ACK'; rx
+ok: seed 2: receiver late_ack fails (16 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: ack: the ACK of attempt 0 starts at cycle 12127, +47.0 cycles from the ACK slot's start 12080.0; allowed -24 to +40
+ok: seed 2: receiver early_ack fails (16 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: ack: the ACK of attempt 0 starts at cycle 12052, -28.0 cycles from the ACK slot's start 12080.0; allowed -24 to +40
+ok: seed 2: receiver short_ack fails (18 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: ack: the ACK of attempt 0 lasts 140 cycles (from 12082), allowed 144 to 176
+ok: seed 2: receiver long_ack fails (18 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: ack: the ACK of attempt 0 lasts 180 cycles (from 12082), allowed 144 to 176
+ok: seed 2: receiver no_ack fails (18 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: ack: no ACK for attempt 0 (its ACK slot starts at cycle 12080.0); decoder: annotation 11 is 'ACK slot: NACK', wanted 'ACK slot: ACK'
+ok: seed 2: receiver ack_damaged fails (9 of 18 cases)
+      first: case 1 (the sheet's example damaged and sent again, then its extended example: 3 attempts, 1 damaged): FAIL: ack: P0 pulled low at cycle 12082, in the ACK slot of attempt 0, whose CRC is wrong; decoder: annotation 11 is 'ACK slot:
+ok: seed 2: receiver status_wrong fails (9 of 18 cases)
+      first: case 1 (the sheet's example damaged and sent again, then its extended example: 3 attempts, 1 damaged): FAIL: rx: rx word 6 is '0x0001', wanted '0x0000'
+ok: seed 2: receiver no_status_bad fails (9 of 18 cases)
+      first: case 1 (the sheet's example damaged and sent again, then its extended example: 3 attempts, 1 damaged): FAIL: rx: rx word 6 is '0x02c5', wanted '0x0000'
+ok: seed 2: receiver extra_word fails (18 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: rx: 8 rx words, wanted 7 (first extra or missing: '0x0000')
+ok: seed 2: receiver late_status fails (18 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: rx: rx word 6 pushed at cycle 14114, outside its window 2000 to 14000
+ok: seed 2: receiver stray_pulse fails (18 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: ack: P0 pulled low at cycle 15000, 2920 cycles from the nearest ACK slot (attempt 0's, at 12080.0): it may only be pulled low to acknowledge;
+ok: seed 2: receiver ext_flag fails (15 of 18 cases)
+      first: case 1 (the sheet's example damaged and sent again, then its extended example: 3 attempts, 1 damaged): FAIL: rx: rx word 15 is '0x0000', wanted '0x0004'
+ok: seed 2: receiver both_threads fails (18 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: rx: words came from both threads (6 from thread 0, 1 from thread 1)
+ok: seed 3: receiver good passes
+ok: seed 3: receiver rx1_only passes
+ok: seed 3: receiver wrong_bit fails (18 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: rx: rx word 3 is '0x001e', wanted '0x001f'
+ok: seed 3: receiver no_destuff fails (18 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: ack: no ACK for attempt 0 (its ACK slot starts at cycle 12080.0); decoder: annotation 11 is 'ACK slot: NACK', wanted 'ACK slot: ACK'; rx: rx 
+ok: seed 3: receiver free_run fails (13 of 18 cases)
+      first: case 3 (T 1% fast, long runs and many stuff bits, back to back: 4 attempts, 0 damaged): FAIL: ack: no ACK for attempt 0 (its ACK slot starts at cycle 20216.0); decoder: annotation 16 is 'ACK slot: NACK', wanted 'ACK slot: ACK'; rx
+ok: seed 3: receiver late_ack fails (17 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: ack: the ACK of attempt 0 starts at cycle 12127, +47.0 cycles from the ACK slot's start 12080.0; allowed -24 to +40
+ok: seed 3: receiver early_ack fails (16 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: ack: the ACK of attempt 0 starts at cycle 12052, -28.0 cycles from the ACK slot's start 12080.0; allowed -24 to +40
+ok: seed 3: receiver short_ack fails (18 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: ack: the ACK of attempt 0 lasts 140 cycles (from 12082), allowed 144 to 176
+ok: seed 3: receiver long_ack fails (18 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: ack: the ACK of attempt 0 lasts 180 cycles (from 12082), allowed 144 to 176
+ok: seed 3: receiver no_ack fails (18 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: ack: no ACK for attempt 0 (its ACK slot starts at cycle 12080.0); decoder: annotation 11 is 'ACK slot: NACK', wanted 'ACK slot: ACK'
+ok: seed 3: receiver ack_damaged fails (9 of 18 cases)
+      first: case 1 (the sheet's example damaged and sent again, then its extended example: 3 attempts, 1 damaged): FAIL: ack: P0 pulled low at cycle 12082, in the ACK slot of attempt 0, whose CRC is wrong; decoder: annotation 11 is 'ACK slot:
+ok: seed 3: receiver status_wrong fails (9 of 18 cases)
+      first: case 1 (the sheet's example damaged and sent again, then its extended example: 3 attempts, 1 damaged): FAIL: rx: rx word 6 is '0x0001', wanted '0x0000'
+ok: seed 3: receiver no_status_bad fails (9 of 18 cases)
+      first: case 1 (the sheet's example damaged and sent again, then its extended example: 3 attempts, 1 damaged): FAIL: rx: rx word 6 is '0x02c5', wanted '0x0000'
+ok: seed 3: receiver extra_word fails (18 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: rx: 8 rx words, wanted 7 (first extra or missing: '0x0000')
+ok: seed 3: receiver late_status fails (18 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: rx: rx word 6 pushed at cycle 14114, outside its window 2000 to 14000
+ok: seed 3: receiver stray_pulse fails (18 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: ack: P0 pulled low at cycle 15000, 2920 cycles from the nearest ACK slot (attempt 0's, at 12080.0): it may only be pulled low to acknowledge;
+ok: seed 3: receiver ext_flag fails (16 of 18 cases)
+      first: case 1 (the sheet's example damaged and sent again, then its extended example: 3 attempts, 1 damaged): FAIL: rx: rx word 15 is '0x0000', wanted '0x0004'
+ok: seed 3: receiver both_threads fails (18 of 18 cases)
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: rx: words came from both threads (6 from thread 0, 1 from thread 1)
+== part 6: the RATE line
+ok: RATE line RATE bytes=26 cycles=112829 is the last case's sound bytes and bus span (26, 112829), from the ideal receiver's output
+== part 7: the hand-in rules
+ok: run_args.txt '-mode 0=pp' is refused: pin mode must be P0 od (the CAN bus line); got P0 pp
+ok: run_args.txt '' is refused: pin mode must be P0 od (the CAN bus line); got P0 in
+ok: run_args.txt '-mode 0=od -cycles 5' is refused: run_args.txt must not give -cycles: the test does
+ok: run_args.txt '-mode 0=od -inputs 0xff' is refused: run_args.txt must not give -inputs: the test does
+ok: run_args.txt '-mode 0=od -tx x' is refused: run_args.txt must not give -tx: the test does
+ok: run_args.txt '-mode 0=od -tx1 x' is refused: run_args.txt must not give -tx1: the test does
+ok: run_args.txt '-mode 0=od -stim x' is refused: run_args.txt must not give -stimulus: the test does
+ok: run_args.txt '-mode 0=od -lines' is refused: run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1, -thread1, not '-lines'
+ok: run_args.txt '-mode 0=od -help' is refused: run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1, -thread1, not '-help'
+ok: run_args.txt '-mode 0=od -verbose 1' is refused: run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1, -thread1, not '-verbose'
+ok: run_args.txt '-mode=0=od' is refused: run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1, -thread1, not '-mode=0=od
+ok: run_args.txt '-mode 0=od -c clkdiv=1' is refused: run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1, -thread1, not '-c'
+ok: run_args.txt '-mode 0=od -thread1 other.s' is refused: run_args.txt: -thread1 must name can_t1.s
+ok: run_args.txt '-mode 0=od -thread1 can_t1.s' is refused: run_args.txt names can_t1.s, which is missing
+ok: run_args.txt '-mode 0=od\n-config clkdiv=1' is refused: run_args.txt must be one line
+ok: run_args.txt with every allowed flag (and can_t1.s present) is accepted
+ok: unambiguous prefixes of allowed flags are accepted, as pe_sim takes them
+ok: -conf (ambiguous: -config, -config1) is refused, as pe_sim refuses it
+== part 8: the real simulator
+ok: the real pe_sim with a program that is not CAN firmware (idle): every case fails cleanly
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: ack: no ACK for attempt 0 (its ACK slot starts at cycle 12080.0); decoder: annotation 11 is 'ACK slot: NACK', w
+ok: the real pe_sim with a program that is not CAN firmware (low): every case fails cleanly
+      first: case 0 (the task sheet's example, nominal clock, no jitter: 1 attempt, 0 damaged): FAIL: ack: P0 pulled low at cycle 1, -12079 cycles from the nearest ACK slot (attempt 0's, at 12080.0): it may only b
+SELFTEST OK (0 problems)

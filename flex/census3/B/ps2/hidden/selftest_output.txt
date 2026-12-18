@@ -1,0 +1,171 @@
+ok    interface: the sheet's examples give 0x005A 0x00F0 0x005A and 0x005A 0x01F0 0x005A, and the sheet says so
+ok    interface: the sheet's frame of 0x5A is the judge's
+ok    the sheet has no em-dash
+
+ok    seed 1: all 16 stimuli keep the sheet's timing; the extremes reached (longest idle 20.0 ms)
+ok    seed 1: sigrok's ps2 decoder reads every case as intended
+ok    seed 2: all 16 stimuli keep the sheet's timing; the extremes reached (longest idle 20.0 ms)
+ok    seed 2: sigrok's ps2 decoder reads every case as intended
+ok    seed 3: all 16 stimuli keep the sheet's timing; the extremes reached (longest idle 20.0 ms)
+ok    seed 3: sigrok's ps2 decoder reads every case as intended
+ok    seed 4: all 16 stimuli keep the sheet's timing; the extremes reached (longest idle 20.0 ms)
+ok    seed 4: sigrok's ps2 decoder reads every case as intended
+ok    seed 5: all 16 stimuli keep the sheet's timing; the extremes reached (longest idle 20.0 ms)
+ok    seed 5: sigrok's ps2 decoder reads every case as intended
+ok    seed 6: all 16 stimuli keep the sheet's timing; the extremes reached (longest idle 20.0 ms)
+ok    seed 6: sigrok's ps2 decoder reads every case as intended
+ok    seed 7: all 16 stimuli keep the sheet's timing; the extremes reached (longest idle 20.0 ms)
+ok    seed 7: sigrok's ps2 decoder reads every case as intended
+ok    seed 8: all 16 stimuli keep the sheet's timing; the extremes reached (longest idle 20.0 ms)
+ok    seed 8: sigrok's ps2 decoder reads every case as intended
+ok    seed 9: all 16 stimuli keep the sheet's timing; the extremes reached (longest idle 20.0 ms)
+ok    seed 9: sigrok's ps2 decoder reads every case as intended
+ok    seed 10: all 16 stimuli keep the sheet's timing; the extremes reached (longest idle 20.0 ms)
+ok    seed 10: sigrok's ps2 decoder reads every case as intended
+ok    seed 11: all 16 stimuli keep the sheet's timing; the extremes reached (longest idle 20.0 ms)
+ok    seed 11: sigrok's ps2 decoder reads every case as intended
+ok    seed 12: all 16 stimuli keep the sheet's timing; the extremes reached (longest idle 20.0 ms)
+ok    seed 12: sigrok's ps2 decoder reads every case as intended
+ok    seed 13: all 16 stimuli keep the sheet's timing; the extremes reached (longest idle 20.0 ms)
+ok    seed 13: sigrok's ps2 decoder reads every case as intended
+ok    seed 14: all 16 stimuli keep the sheet's timing; the extremes reached (longest idle 20.0 ms)
+ok    seed 14: sigrok's ps2 decoder reads every case as intended
+ok    seed 15: all 16 stimuli keep the sheet's timing; the extremes reached (longest idle 20.0 ms)
+ok    seed 15: sigrok's ps2 decoder reads every case as intended
+ok    seed 16: all 16 stimuli keep the sheet's timing; the extremes reached (longest idle 20.0 ms)
+ok    seed 16: sigrok's ps2 decoder reads every case as intended
+ok    seed 17: all 16 stimuli keep the sheet's timing; the extremes reached (longest idle 20.0 ms)
+ok    seed 17: sigrok's ps2 decoder reads every case as intended
+ok    seed 18: all 16 stimuli keep the sheet's timing; the extremes reached (longest idle 20.0 ms)
+ok    seed 18: sigrok's ps2 decoder reads every case as intended
+ok    seed 19: all 16 stimuli keep the sheet's timing; the extremes reached (longest idle 20.0 ms)
+ok    seed 19: sigrok's ps2 decoder reads every case as intended
+ok    seed 20: all 16 stimuli keep the sheet's timing; the extremes reached (longest idle 20.0 ms)
+ok    seed 20: sigrok's ps2 decoder reads every case as intended
+
+result      seed expected judge  failed  what it is
+none        1    pass     pass   0/16    ideal: each word pushed 2 cycles after the stop bit's falling edge
+ok    seed 1: RATE bytes=9 cycles=276680, as the last case's own stimulus gives
+none        2    pass     pass   0/16    ideal: each word pushed 2 cycles after the stop bit's falling edge
+ok    seed 2: RATE bytes=10 cycles=177983, as the last case's own stimulus gives
+none        3    pass     pass   0/16    ideal: each word pushed 2 cycles after the stop bit's falling edge
+ok    seed 3: RATE bytes=2 cycles=31406, as the last case's own stimulus gives
+none        7    pass     pass   0/16    ideal: each word pushed 2 cycles after the stop bit's falling edge
+ok    seed 7: RATE bytes=9 cycles=298903, as the last case's own stimulus gives
+none        11   pass     pass   0/16    ideal: each word pushed 2 cycles after the stop bit's falling edge
+ok    seed 11: RATE bytes=9 cycles=293653, as the last case's own stimulus gives
+atparity    1    pass     pass   0/16    each word pushed at the parity bit's falling edge (the earliest allowed)
+atparity    2    pass     pass   0/16    each word pushed at the parity bit's falling edge (the earliest allowed)
+atparity    3    pass     pass   0/16    each word pushed at the parity bit's falling edge (the earliest allowed)
+atparity    7    pass     pass   0/16    each word pushed at the parity bit's falling edge (the earliest allowed)
+atparity    11   pass     pass   0/16    each word pushed at the parity bit's falling edge (the earliest allowed)
+deadline    1    pass     pass   0/16    each word pushed 100 us after the stop bit's falling edge (the latest allowed)
+deadline    2    pass     pass   0/16    each word pushed 100 us after the stop bit's falling edge (the latest allowed)
+deadline    3    pass     pass   0/16    each word pushed 100 us after the stop bit's falling edge (the latest allowed)
+deadline    7    pass     pass   0/16    each word pushed 100 us after the stop bit's falling edge (the latest allowed)
+deadline    11   pass     pass   0/16    each word pushed 100 us after the stop bit's falling edge (the latest allowed)
+onrise      1    pass     pass   0/16    takes each bit at CLOCK's rising edge instead of its fall (DATA is still stable)
+onrise      2    pass     pass   0/16    takes each bit at CLOCK's rising edge instead of its fall (DATA is still stable)
+onrise      3    pass     pass   0/16    takes each bit at CLOCK's rising edge instead of its fall (DATA is still stable)
+onrise      7    pass     pass   0/16    takes each bit at CLOCK's rising edge instead of its fall (DATA is still stable)
+onrise      11   pass     pass   0/16    takes each bit at CLOCK's rising edge instead of its fall (DATA is still stable)
+late        1    fail     fail   16/16   one word pushed 100.1 us after the stop bit's falling edge
+        case 0 (a key pressed and released, steady 12.5 kHz clock (36/44 us), DATA anywhere allowed: 3 frames): FAIL: rx: word 1 pushed at cycle 54709; its frame's 10th falling edge is at 52908 and the word is due by 54708 (100 
+late        2    fail     fail   16/16   one word pushed 100.1 us after the stop bit's falling edge
+late        3    fail     fail   16/16   one word pushed 100.1 us after the stop bit's falling edge
+late        7    fail     fail   16/16   one word pushed 100.1 us after the stop bit's falling edge
+late        11   fail     fail   16/16   one word pushed 100.1 us after the stop bit's falling edge
+early       1    fail     fail   16/16   one word pushed 1 cycle before the parity bit's falling edge
+        case 0 (a key pressed and released, steady 12.5 kHz clock (36/44 us), DATA anywhere allowed: 3 frames): FAIL: rx: word 1 pushed at cycle 52907; its frame's 10th falling edge is at 52908 and the word is due by 54708 (100 
+early       2    fail     fail   16/16   one word pushed 1 cycle before the parity bit's falling edge
+early       3    fail     fail   16/16   one word pushed 1 cycle before the parity bit's falling edge
+early       7    fail     fail   16/16   one word pushed 1 cycle before the parity bit's falling edge
+early       11   fail     fail   16/16   one word pushed 1 cycle before the parity bit's falling edge
+flipbit     1    fail     fail   16/16   one data bit of one word inverted
+        case 0 (a key pressed and released, steady 12.5 kHz clock (36/44 us), DATA anywhere allowed: 3 frames): FAIL: rx: word 1 is 0x00f8, wanted 0x00f0 (byte 0xf0, parity right)
+flipbit     2    fail     fail   16/16   one data bit of one word inverted
+flipbit     3    fail     fail   16/16   one data bit of one word inverted
+flipbit     7    fail     fail   16/16   one data bit of one word inverted
+flipbit     11   fail     fail   16/16   one data bit of one word inverted
+msbfirst    1    fail     fail   14/16   the byte assembled most significant bit first
+        case 0 (a key pressed and released, steady 12.5 kHz clock (36/44 us), DATA anywhere allowed: 3 frames): FAIL: rx: word 1 is 0x000f, wanted 0x00f0 (byte 0xf0, parity right)
+msbfirst    2    fail     fail   14/16   the byte assembled most significant bit first
+msbfirst    3    fail     fail   14/16   the byte assembled most significant bit first
+msbfirst    7    fail     fail   14/16   the byte assembled most significant bit first
+msbfirst    11   fail     fail   14/16   the byte assembled most significant bit first
+noparity    1    fail     fail   10/16   never reports a wrong parity (bit 8 always 0)
+        case 4 (wrong parity bits, every phase random: 8 frames): FAIL: rx: word 0 is 0x0029, wanted 0x0129 (byte 0x29, parity wrong)
+noparity    2    fail     fail   7/16    never reports a wrong parity (bit 8 always 0)
+noparity    3    fail     fail   10/16   never reports a wrong parity (bit 8 always 0)
+noparity    7    fail     fail   9/16    never reports a wrong parity (bit 8 always 0)
+noparity    11   fail     fail   8/16    never reports a wrong parity (bit 8 always 0)
+evenparity  1    fail     fail   16/16   checks even parity instead of odd
+        case 0 (a key pressed and released, steady 12.5 kHz clock (36/44 us), DATA anywhere allowed: 3 frames): FAIL: rx: word 0 is 0x015a, wanted 0x005a (byte 0x5a, parity right)
+evenparity  2    fail     fail   16/16   checks even parity instead of odd
+evenparity  3    fail     fail   16/16   checks even parity instead of odd
+evenparity  7    fail     fail   16/16   checks even parity instead of odd
+evenparity  11   fail     fail   16/16   checks even parity instead of odd
+fixedrate   1    fail     fail   11/16   ignores CLOCK: samples DATA every 80 us from the start bit (12.5 kHz assumed)
+        case 1 (fastest clock (30/30 us), earliest DATA changes, 5 us setup, 50 us idle: 8 frames): FAIL: rx: word 0 is 0x01f8, wanted 0x00e0 (byte 0xe0, parity right); rx: 6 words pushed, wanted 8
+fixedrate   2    fail     fail   11/16   ignores CLOCK: samples DATA every 80 us from the start bit (12.5 kHz assumed)
+fixedrate   3    fail     fail   12/16   ignores CLOCK: samples DATA every 80 us from the start bit (12.5 kHz assumed)
+fixedrate   7    fail     fail   11/16   ignores CLOCK: samples DATA every 80 us from the start bit (12.5 kHz assumed)
+fixedrate   11   fail     fail   10/16   ignores CLOCK: samples DATA every 80 us from the start bit (12.5 kHz assumed)
+latesample  1    fail     fail   4/16    takes each bit 6 us after CLOCK rises (DATA may already have changed)
+        case 1 (fastest clock (30/30 us), earliest DATA changes, 5 us setup, 50 us idle: 8 frames): FAIL: rx: word 0 is 0x0170, wanted 0x00e0 (byte 0xe0, parity right); rx: 6 words pushed, wanted 8
+latesample  2    fail     fail   2/16    takes each bit 6 us after CLOCK rises (DATA may already have changed)
+latesample  3    fail     fail   4/16    takes each bit 6 us after CLOCK rises (DATA may already have changed)
+latesample  7    fail     fail   3/16    takes each bit 6 us after CLOCK rises (DATA may already have changed)
+latesample  11   fail     fail   3/16    takes each bit 6 us after CLOCK rises (DATA may already have changed)
+longidle    1    fail     fail   10/16   ignores CLOCK for 100 us after a frame (needs twice the minimum idle)
+        case 1 (fastest clock (30/30 us), earliest DATA changes, 5 us setup, 50 us idle: 8 frames): FAIL: rx: word 1 is 0x009d, wanted 0x0075 (byte 0x75, parity right); rx: 6 words pushed, wanted 8
+longidle    2    fail     fail   11/16   ignores CLOCK for 100 us after a frame (needs twice the minimum idle)
+longidle    3    fail     fail   10/16   ignores CLOCK for 100 us after a frame (needs twice the minimum idle)
+longidle    7    fail     fail   12/16   ignores CLOCK for 100 us after a frame (needs twice the minimum idle)
+longidle    11   fail     fail   10/16   ignores CLOCK for 100 us after a frame (needs twice the minimum idle)
+droplast    1    fail     fail   16/16   the last word never pushed
+        case 0 (a key pressed and released, steady 12.5 kHz clock (36/44 us), DATA anywhere allowed: 3 frames): FAIL: rx: 2 words pushed, wanted 3
+droplast    2    fail     fail   16/16   the last word never pushed
+droplast    3    fail     fail   16/16   the last word never pushed
+droplast    7    fail     fail   16/16   the last word never pushed
+droplast    11   fail     fail   16/16   the last word never pushed
+extra       1    fail     fail   16/16   one word too many after the last frame
+        case 0 (a key pressed and released, steady 12.5 kHz clock (36/44 us), DATA anywhere allowed: 3 frames): FAIL: rx: 4 words pushed, wanted 3
+extra       2    fail     fail   16/16   one word too many after the last frame
+extra       3    fail     fail   16/16   one word too many after the last frame
+extra       7    fail     fail   16/16   one word too many after the last frame
+extra       11   fail     fail   16/16   one word too many after the last frame
+thread1     1    fail     fail   16/16   every word also pushed by thread 1 (rx1)
+        case 0 (a key pressed and released, steady 12.5 kHz clock (36/44 us), DATA anywhere allowed: 3 frames): FAIL: rx: thread 1 pushed 3 words (first 0x005a at cycle 15503); it must push none
+thread1     2    fail     fail   16/16   every word also pushed by thread 1 (rx1)
+thread1     3    fail     fail   16/16   every word also pushed by thread 1 (rx1)
+thread1     7    fail     fail   16/16   every word also pushed by thread 1 (rx1)
+thread1     11   fail     fail   16/16   every word also pushed by thread 1 (rx1)
+
+ok    run_args.txt '-mode 0=in -mode 1=in -config clkdiv=4\n': accepted
+ok    run_args.txt '\n': accepted
+ok    run_args.txt '-mo 2=pp -mode 0=IN\n': accepted
+ok    run_args.txt '-sampler pin=1,prescale=10 -bypass 0x3\n': accepted
+ok    run_args.txt '-config1 clkdiv=2 -thread1 ps2_t1.s\n' (with ps2_t1.s): accepted
+ok    run_args.txt '-th ./ps2_t1.s -samp enable=0 -by 0x01\n' (with ps2_t1.s): accepted
+ok    run_args.txt '-mode 0=in -stimulus other.txt\n': setup: FAIL: run_args.txt must not give -stimulus: the test does
+ok    run_args.txt '-mode 0=in -s pin=1\n': setup: FAIL: run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1 and -thread1, no
+ok    run_args.txt '-mode 0=in -cycles 5\n': setup: FAIL: run_args.txt must not give -cycles: the test does
+ok    run_args.txt '-mode 0=in -inputs ff\n': setup: FAIL: run_args.txt must not give -inputs: the test does
+ok    run_args.txt '-mode 0=in -tx words.txt\n': setup: FAIL: run_args.txt must not give -tx: the test does
+ok    run_args.txt '-tx1 words.txt\n': setup: FAIL: run_args.txt must not give -tx1: the test does
+ok    run_args.txt '-lines\n': setup: FAIL: run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1 and -thread1, no
+ok    run_args.txt '-help\n': setup: FAIL: run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1 and -thread1, no
+ok    run_args.txt '-c clkdiv=1\n': setup: FAIL: run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1 and -thread1, no
+ok    run_args.txt '-mode 0=od\n': setup: FAIL: run_args.txt makes P0 od: P0 (CLOCK) and P1 (DATA) must be inputs
+ok    run_args.txt '-mode 1=pp\n': setup: FAIL: run_args.txt makes P1 pp: P0 (CLOCK) and P1 (DATA) must be inputs
+ok    run_args.txt '-mode 0x0=pp\n': setup: FAIL: run_args.txt: -mode '0x0=pp' is not of the form P=pp|od|in with P 0 to 7
+ok    run_args.txt '-mode +0=od\n': setup: FAIL: run_args.txt: -mode '+0=od' is not of the form P=pp|od|in with P 0 to 7
+ok    run_args.txt '-mode 01=Od\n': setup: FAIL: run_args.txt: -mode '01=Od' is not of the form P=pp|od|in with P 0 to 7
+ok    run_args.txt '-thread1 other.s\n' (with ps2_t1.s): setup: FAIL: run_args.txt: -thread1 must name ps2_t1.s, not 'other.s'
+ok    run_args.txt '-thread1 ps2_t1.s\n': setup: FAIL: run_args.txt names ps2_t1.s, which is missing
+ok    run_args.txt '-mode 0=in\n-config clkdiv=1\n': setup: FAIL: run_args.txt must be one line
+ok    run_args.txt '-mode\n': setup: FAIL: run_args.txt: -mode has no value
+ok    real pe_sim, idle program, run_args '-mode 0=in -mode 1=in': every case fails cleanly, no RATE line (case 0 (a key pressed and released, steady 12.5 kHz clock (36/44 us), DATA anywhere allowed: 3 frame)
+ok    real pe_sim, idle program, run_args '-config clkdiv=1 -mode 0=in -mode 1=in -sampler pin=1,prescale=10 -bypass 0x3 -config1 clkdiv=1 -thread1 ps2_t1.s': every case fails cleanly, no RATE line (case 0 (a key pressed and released, steady 12.5 kHz clock (36/44 us), DATA anywhere allowed: 3 frame)
+SELFTEST PASS

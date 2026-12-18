@@ -1,0 +1,140 @@
+ok    interface: the example's stimulus lines are the sheet's
+ok    interface: the example's TX words, RX words, deadlines and cycles are the sheet's, and the sheet has the host-words sentence
+ok    interface: sigrok reads the example as the sheet says (['Channel 1: a501', 'Channel 2: 3c69', 'Channel 1: 8000', 'Channel 2: 0fff'])
+ok    interface: the deadline range the sheet gives (260 to 1562 cycles)
+ok    stream: sigrok reads every case of seeds 1 to 40 as the slots put in
+ok    stream: the longest run is 74719 cycles (the sheet: up to about 100,000)
+
+result       seed expected judge  failed  what it is
+none         1    pass     pass   0/16    ideal: each word pushed 3 cycles after the rising edge of its last bit
+ok    seed 1: RATE bytes=32 cycles=7868, as the last case's own stimulus gives
+none         2    pass     pass   0/16    ideal: each word pushed 3 cycles after the rising edge of its last bit
+ok    seed 2: RATE bytes=40 cycles=7612, as the last case's own stimulus gives
+none         3    pass     pass   0/16    ideal: each word pushed 3 cycles after the rising edge of its last bit
+ok    seed 3: RATE bytes=6 cycles=8050, as the last case's own stimulus gives
+none         7    pass     pass   0/16    ideal: each word pushed 3 cycles after the rising edge of its last bit
+ok    seed 7: RATE bytes=32 cycles=5238, as the last case's own stimulus gives
+none         11   pass     pass   0/16    ideal: each word pushed 3 cycles after the rising edge of its last bit
+ok    seed 11: RATE bytes=14 cycles=16056, as the last case's own stimulus gives
+atedge       1    pass     pass   0/16    each word pushed at the rising edge of its last bit (the earliest allowed)
+atedge       2    pass     pass   0/16    each word pushed at the rising edge of its last bit (the earliest allowed)
+atedge       3    pass     pass   0/16    each word pushed at the rising edge of its last bit (the earliest allowed)
+atedge       7    pass     pass   0/16    each word pushed at the rising edge of its last bit (the earliest allowed)
+atedge       11   pass     pass   0/16    each word pushed at the rising edge of its last bit (the earliest allowed)
+deadline     1    pass     pass   0/16    each word pushed 16 bit periods after that edge, less 1 cycle at most (the latest allowed)
+deadline     2    pass     pass   0/16    each word pushed 16 bit periods after that edge, less 1 cycle at most (the latest allowed)
+deadline     3    pass     pass   0/16    each word pushed 16 bit periods after that edge, less 1 cycle at most (the latest allowed)
+deadline     7    pass     pass   0/16    each word pushed 16 bit periods after that edge, less 1 cycle at most (the latest allowed)
+deadline     11   pass     pass   0/16    each word pushed 16 bit periods after that edge, less 1 cycle at most (the latest allowed)
+late         1    fail     fail   16/16   one word pushed 1 cycle past 16 bit periods after that edge
+        case 0 (the sheet's example, N = 1: 2.0000 MHz, N=1, M=2, 2 words): FAIL: rx: word 1 pushed at cycle 1811, 401 cycles after the rising edge of its last bit (allowed 0 to 400)
+late         2    fail     fail   16/16   one word pushed 1 cycle past 16 bit periods after that edge
+late         3    fail     fail   16/16   one word pushed 1 cycle past 16 bit periods after that edge
+late         7    fail     fail   16/16   one word pushed 1 cycle past 16 bit periods after that edge
+late         11   fail     fail   16/16   one word pushed 1 cycle past 16 bit periods after that edge
+flipbit      1    fail     fail   16/16   one bit of one word inverted
+        case 0 (the sheet's example, N = 1: 2.0000 MHz, N=1, M=2, 2 words): FAIL: rx: word 1 is 0x8200, wanted 0x8000
+flipbit      2    fail     fail   16/16   one bit of one word inverted
+flipbit      3    fail     fail   16/16   one bit of one word inverted
+flipbit      7    fail     fail   16/16   one bit of one word inverted
+flipbit      11   fail     fail   16/16   one bit of one word inverted
+fallingedge  1    fail     fail   9/16    DATA read as BCLK falls instead of as it rises
+        case 0 (the sheet's example, N = 1: 2.0000 MHz, N=1, M=2, 2 words): FAIL: rx: word 0 is 0x4a02, wanted 0xa501
+fallingedge  2    fail     fail   8/16    DATA read as BCLK falls instead of as it rises
+fallingedge  3    fail     fail   7/16    DATA read as BCLK falls instead of as it rises
+fallingedge  7    fail     fail   10/16   DATA read as BCLK falls instead of as it rises
+fallingedge  11   fail     fail   8/16    DATA read as BCLK falls instead of as it rises
+nodelay      1    fail     fail   16/16   slot 1 starting at the bit in which FS rises (no one-bit delay)
+        case 0 (the sheet's example, N = 1: 2.0000 MHz, N=1, M=2, 2 words): FAIL: rx: word 0 is 0x5280, wanted 0xa501
+nodelay      2    fail     fail   16/16   slot 1 starting at the bit in which FS rises (no one-bit delay)
+nodelay      3    fail     fail   16/16   slot 1 starting at the bit in which FS rises (no one-bit delay)
+nodelay      7    fail     fail   16/16   slot 1 starting at the bit in which FS rises (no one-bit delay)
+nodelay      11   fail     fail   16/16   slot 1 starting at the bit in which FS rises (no one-bit delay)
+lsbfirst     1    fail     fail   16/16   each slot's bits taken least significant first
+        case 0 (the sheet's example, N = 1: 2.0000 MHz, N=1, M=2, 2 words): FAIL: rx: word 0 is 0x80a5, wanted 0xa501
+lsbfirst     2    fail     fail   16/16   each slot's bits taken least significant first
+lsbfirst     3    fail     fail   16/16   each slot's bits taken least significant first
+lsbfirst     7    fail     fail   16/16   each slot's bits taken least significant first
+lsbfirst     11   fail     fail   16/16   each slot's bits taken least significant first
+fslevel      1    fail     fail   3/16    a frame started by FS high, not by its rise, once N slots are in
+        case 2 (fastest clock, BCLK high 60 %, changes at the falling edge, FS 63 bits: 3.0720 MHz, N=2, M=4, 8 words): FAIL: rx: word 2 is 0x7fff, wanted 0x5555; rx: 16 words pushed, wanted 8
+fslevel      2    fail     fail   4/16    a frame started by FS high, not by its rise, once N slots are in
+fslevel      3    fail     fail   9/16    a frame started by FS high, not by its rise, once N slots are in
+fslevel      7    fail     fail   6/16    a frame started by FS high, not by its rise, once N slots are in
+fslevel      11   fail     fail   5/16    a frame started by FS high, not by its rise, once N slots are in
+allslots     1    fail     fail   9/16    every slot of the frame reported, not only the first N
+        case 0 (the sheet's example, N = 1: 2.0000 MHz, N=1, M=2, 2 words): FAIL: rx: word 1 is 0x3c69, wanted 0x8000; rx: 4 words pushed, wanted 2
+allslots     2    fail     fail   10/16   every slot of the frame reported, not only the first N
+allslots     3    fail     fail   12/16   every slot of the frame reported, not only the first N
+allslots     7    fail     fail   9/16    every slot of the frame reported, not only the first N
+allslots     11   fail     fail   11/16   every slot of the frame reported, not only the first N
+leadin       1    fail     fail   12/16   the bits before FS's first rise reported as slots too
+        case 2 (fastest clock, BCLK high 60 %, changes at the falling edge, FS 63 bits: 3.0720 MHz, N=2, M=4, 8 words): FAIL: rx: word 0 is 0x8e6b, wanted 0x5555; rx: 10 words pushed, wanted 8
+leadin       2    fail     fail   11/16   the bits before FS's first rise reported as slots too
+leadin       3    fail     fail   12/16   the bits before FS's first rise reported as slots too
+leadin       7    fail     fail   12/16   the bits before FS's first rise reported as slots too
+leadin       11   fail     fail   12/16   the bits before FS's first rise reported as slots too
+partial      1    fail     fail   6/16    a slot the stream stops part way through reported with the bits it got
+        case 1 (fastest clock, 8 of 8 slots, FS one bit, BCLK high 40 %, changes 2 cycles late: 3.0720 MHz, N=8, M=8, 24 words): FAIL: rx: 25 words pushed, wanted 24
+partial      2    fail     fail   3/16    a slot the stream stops part way through reported with the bits it got
+partial      3    fail     fail   3/16    a slot the stream stops part way through reported with the bits it got
+partial      7    fail     fail   4/16    a slot the stream stops part way through reported with the bits it got
+partial      11   fail     fail   3/16    a slot the stream stops part way through reported with the bits it got
+dropword     1    fail     fail   16/16   the last word not pushed
+        case 0 (the sheet's example, N = 1: 2.0000 MHz, N=1, M=2, 2 words): FAIL: rx: 1 words pushed, wanted 2
+dropword     2    fail     fail   16/16   the last word not pushed
+dropword     3    fail     fail   16/16   the last word not pushed
+dropword     7    fail     fail   16/16   the last word not pushed
+dropword     11   fail     fail   16/16   the last word not pushed
+extraword    1    fail     fail   16/16   one word too many, after the last
+        case 0 (the sheet's example, N = 1: 2.0000 MHz, N=1, M=2, 2 words): FAIL: rx: 3 words pushed, wanted 2
+extraword    2    fail     fail   16/16   one word too many, after the last
+extraword    3    fail     fail   16/16   one word too many, after the last
+extraword    7    fail     fail   16/16   one word too many, after the last
+extraword    11   fail     fail   16/16   one word too many, after the last
+dupword      1    fail     fail   16/16   one word pushed twice
+        case 0 (the sheet's example, N = 1: 2.0000 MHz, N=1, M=2, 2 words): FAIL: rx: 3 words pushed, wanted 2
+dupword      2    fail     fail   16/16   one word pushed twice
+dupword      3    fail     fail   16/16   one word pushed twice
+dupword      7    fail     fail   16/16   one word pushed twice
+dupword      11   fail     fail   16/16   one word pushed twice
+swap         1    fail     fail   15/16   two neighbouring words pushed in the wrong order
+        case 0 (the sheet's example, N = 1: 2.0000 MHz, N=1, M=2, 2 words): FAIL: rx: word 0 is 0x8000, wanted 0xa501
+swap         2    fail     fail   15/16   two neighbouring words pushed in the wrong order
+swap         3    fail     fail   15/16   two neighbouring words pushed in the wrong order
+swap         7    fail     fail   15/16   two neighbouring words pushed in the wrong order
+swap         11   fail     fail   15/16   two neighbouring words pushed in the wrong order
+
+ok    run_args.txt '-mode 0=in -config clkdiv=1\n': accepted
+ok    run_args.txt '\n': accepted
+ok    run_args.txt '-mo 1=in -mode 3=pp\n': accepted
+ok    run_args.txt '-sampler pin=2,prescale=4 -bypass 0x07 -config in_base=2,autopush=1\n': accepted
+ok    run_args.txt '-config clkdiv=1 -config1 clkdiv=1 -thread1 tdm_audio_t1.s\n': accepted
+ok    run_args.txt '-th ./tdm_audio_t1.s -sa pin=0 -b 0x01\n': accepted
+ok    run_args.txt '-mode 0=in -stimulus other.txt\n': setup: FAIL: run_args.txt must not give -stimulus: the test gives it
+ok    run_args.txt '-mode 0=in -s other.txt\n': setup: FAIL: run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1 and -thread1, no
+ok    run_args.txt '-mode 0=in -cycles 5\n': setup: FAIL: run_args.txt must not give -cycles: the test gives it
+ok    run_args.txt '-mode 0=in -inputs 0xff\n': setup: FAIL: run_args.txt must not give -inputs: the test gives it
+ok    run_args.txt '-mode 0=in -tx words.txt\n': setup: FAIL: run_args.txt must not give -tx: the test gives it
+ok    run_args.txt '-mode 0=in -tx1 words.txt\n': setup: FAIL: run_args.txt must not give -tx1: the test gives it
+ok    run_args.txt '-mode 0=in -c clkdiv=1\n': setup: FAIL: run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1 and -thread1, no
+ok    run_args.txt '-lines\n': setup: FAIL: run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1 and -thread1, no
+ok    run_args.txt '-help\n': setup: FAIL: run_args.txt may hold only -config, -mode, -sampler, -bypass, -config1 and -thread1, no
+ok    run_args.txt '-mode 0=in\n-config clkdiv=1\n': setup: FAIL: run_args.txt must be one line
+ok    run_args.txt '-mode\n': setup: FAIL: run_args.txt: -mode has no value
+ok    run_args.txt '-mode 0=pp\n': setup: FAIL: run_args.txt: P0 must stay an input, not '0=pp'
+ok    run_args.txt '-mode 2=od\n': setup: FAIL: run_args.txt: P2 must stay an input, not '2=od'
+ok    run_args.txt '-mode 0x0=pp\n': setup: FAIL: run_args.txt: -mode '0x0=pp' is not P=pp, P=od or P=in with P from 0 to 7
+ok    run_args.txt '-mode +0=od\n': setup: FAIL: run_args.txt: -mode '+0=od' is not P=pp, P=od or P=in with P from 0 to 7
+ok    run_args.txt '-mode 00=pp\n': setup: FAIL: run_args.txt: -mode '00=pp' is not P=pp, P=od or P=in with P from 0 to 7
+ok    run_args.txt "-mode ' 1=pp'\n": setup: FAIL: run_args.txt: -mode ' 1=pp' is not P=pp, P=od or P=in with P from 0 to 7
+ok    run_args.txt '-mode 2=PP\n': setup: FAIL: run_args.txt: P2 must stay an input, not '2=PP'
+ok    run_args.txt '-mode 0x2=od\n': setup: FAIL: run_args.txt: -mode '0x2=od' is not P=pp, P=od or P=in with P from 0 to 7
+ok    run_args.txt '-mode +1=pp\n': setup: FAIL: run_args.txt: -mode '+1=pp' is not P=pp, P=od or P=in with P from 0 to 7
+ok    run_args.txt '-mode 3=xx\n': setup: FAIL: run_args.txt: -mode '3=xx' is not P=pp, P=od or P=in with P from 0 to 7
+ok    run_args.txt '-mode 0=IN -mode 7=Od\n': accepted
+ok    run_args.txt '-thread1 other.s\n': setup: FAIL: run_args.txt: -thread1 must name tdm_audio_t1.s, not 'other.s'
+ok    run_args.txt '-thread1 tdm_audio_t1.s\n': setup: FAIL: tdm_audio_t1.s is missing from /Users/tavelarocque/CODE/protocol-emulator/flex/census3/
+ok    real pe_sim, idle program, thread 0 only: every case fails cleanly, no RATE line (case 0 (the sheet's example, N = 1: 2.0000 MHz, N=1, M=2, 2 words): FAIL: rx: 0 words pushed, wanted 2)
+ok    real pe_sim, idle program, both threads: every case fails cleanly, no RATE line (case 0 (the sheet's example, N = 1: 2.0000 MHz, N=1, M=2, 2 words): FAIL: rx: 0 words pushed, wanted 2)
+SELFTEST PASS

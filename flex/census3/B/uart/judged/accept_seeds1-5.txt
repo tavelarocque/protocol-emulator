@@ -1,0 +1,100 @@
+== seed 1
+case 0 (115200 baud, exact sender, text: D=87, 12 frames): PASS
+case 1 (fastest rate, sender 3% fast, back to back: D=32, 12 frames): PASS
+case 2 (fastest rate, sender 3% slow, back to back: D=32, 12 frames): PASS
+case 3 (slowest rate, sender 3% fast: D=10000, 3 frames): PASS
+case 4 (slowest rate, sender 3% slow: D=10000, 3 frames): PASS
+case 5 (framing errors, sender 3% slow: D=521, 8 frames): PASS
+case 6 (breaks, sender 3% fast: D=1042, 7 frames): PASS
+case 7 (odd divisor near the fastest, 3% fast, everything: D=33, 8 frames): PASS
+case 8 (odd divisor near the fastest, 3% slow, everything: D=47, 8 frames): PASS
+case 9 (random 0: D=69, T=1.0158 D: D=69, 5 frames): PASS
+case 10 (random 1: D=34, T=1.0112 D: D=34, 7 frames): PASS
+case 11 (random 2: D=936, T=1.0208 D: D=936, 9 frames): PASS
+case 12 (random 3: D=447, T=0.9700 D: D=447, 9 frames): PASS
+case 13 (random 4: D=52, T=1.0300 D: D=52, 1 frames): PASS
+case 14 (random 5: D=60, T=0.9907 D: D=60, 2 frames): PASS
+case 15 (random 6: D=554, T=1.0300 D: D=554, 5 frames): PASS
+case 16 (random 7: D=731, T=0.9700 D: D=731, 11 frames): PASS
+RATE bytes=11 cycles=133740
+ACCEPT PASS
+== seed 2
+case 0 (115200 baud, exact sender, text: D=87, 12 frames): PASS
+case 1 (fastest rate, sender 3% fast, back to back: D=32, 12 frames): PASS
+case 2 (fastest rate, sender 3% slow, back to back: D=32, 12 frames): PASS
+case 3 (slowest rate, sender 3% fast: D=10000, 3 frames): PASS
+case 4 (slowest rate, sender 3% slow: D=10000, 3 frames): PASS
+case 5 (framing errors, sender 3% slow: D=521, 8 frames): PASS
+case 6 (breaks, sender 3% fast: D=1042, 7 frames): PASS
+case 7 (odd divisor near the fastest, 3% fast, everything: D=33, 8 frames): PASS
+case 8 (odd divisor near the fastest, 3% slow, everything: D=47, 8 frames): PASS
+case 9 (random 0: D=7768, T=0.9734 D: D=7768, 1 frames): PASS
+case 10 (random 1: D=136, T=0.9700 D: D=136, 1 frames): PASS
+case 11 (random 2: D=307, T=1.0297 D: D=307, 6 frames): PASS
+case 12 (random 3: D=3111, T=1.0244 D: D=3111, 3 frames): PASS
+case 13 (random 4: D=568, T=0.9912 D: D=568, 8 frames): PASS
+case 14 (random 5: D=867, T=1.0300 D: D=867, 10 frames): PASS
+case 15 (random 6: D=165, T=0.9885 D: D=165, 9 frames): PASS
+case 16 (random 7: D=433, T=0.9700 D: D=433, 12 frames): PASS
+RATE bytes=12 cycles=79537
+ACCEPT PASS
+== seed 3
+case 0 (115200 baud, exact sender, text: D=87, 12 frames): PASS
+case 1 (fastest rate, sender 3% fast, back to back: D=32, 12 frames): PASS
+case 2 (fastest rate, sender 3% slow, back to back: D=32, 12 frames): PASS
+case 3 (slowest rate, sender 3% fast: D=10000, 3 frames): PASS
+case 4 (slowest rate, sender 3% slow: D=10000, 3 frames): PASS
+case 5 (framing errors, sender 3% slow: D=521, 8 frames): PASS
+case 6 (breaks, sender 3% fast: D=1042, 7 frames): PASS
+case 7 (odd divisor near the fastest, 3% fast, everything: D=33, 8 frames): PASS
+case 8 (odd divisor near the fastest, 3% slow, everything: D=47, 8 frames): PASS
+case 9 (random 0: D=126, T=0.9922 D: D=126, 10 frames): PASS
+case 10 (random 1: D=70, T=0.9700 D: D=70, 11 frames): PASS
+case 11 (random 2: D=758, T=0.9867 D: D=758, 4 frames): PASS
+case 12 (random 3: D=5523, T=0.9976 D: D=5523, 5 frames): PASS
+case 13 (random 4: D=1100, T=0.9736 D: D=1100, 11 frames): PASS
+case 14 (random 5: D=51, T=0.9831 D: D=51, 10 frames): PASS
+case 15 (random 6: D=2318, T=1.0098 D: D=2318, 9 frames): PASS
+case 16 (random 7: D=6380, T=1.0194 D: D=6380, 1 frames): PASS
+RATE bytes=1 cycles=45527
+ACCEPT PASS
+== seed 4
+case 0 (115200 baud, exact sender, text: D=87, 12 frames): PASS
+case 1 (fastest rate, sender 3% fast, back to back: D=32, 12 frames): PASS
+case 2 (fastest rate, sender 3% slow, back to back: D=32, 12 frames): PASS
+case 3 (slowest rate, sender 3% fast: D=10000, 3 frames): PASS
+case 4 (slowest rate, sender 3% slow: D=10000, 3 frames): PASS
+case 5 (framing errors, sender 3% slow: D=521, 8 frames): PASS
+case 6 (breaks, sender 3% fast: D=1042, 7 frames): PASS
+case 7 (odd divisor near the fastest, 3% fast, everything: D=33, 8 frames): PASS
+case 8 (odd divisor near the fastest, 3% slow, everything: D=47, 8 frames): PASS
+case 9 (random 0: D=124, T=1.0300 D: D=124, 7 frames): PASS
+case 10 (random 1: D=585, T=0.9700 D: D=585, 8 frames): PASS
+case 11 (random 2: D=2337, T=1.0035 D: D=2337, 6 frames): PASS
+case 12 (random 3: D=4510, T=1.0108 D: D=4510, 1 frames): PASS
+case 13 (random 4: D=171, T=0.9700 D: D=171, 10 frames): PASS
+case 14 (random 5: D=1319, T=0.9829 D: D=1319, 4 frames): PASS
+case 15 (random 6: D=8074, T=1.0223 D: D=8074, 1 frames): PASS
+case 16 (random 7: D=6686, T=1.0266 D: D=6686, 2 frames): PASS
+RATE bytes=2 cycles=194163
+ACCEPT PASS
+== seed 5
+case 0 (115200 baud, exact sender, text: D=87, 12 frames): PASS
+case 1 (fastest rate, sender 3% fast, back to back: D=32, 12 frames): PASS
+case 2 (fastest rate, sender 3% slow, back to back: D=32, 12 frames): PASS
+case 3 (slowest rate, sender 3% fast: D=10000, 3 frames): PASS
+case 4 (slowest rate, sender 3% slow: D=10000, 3 frames): PASS
+case 5 (framing errors, sender 3% slow: D=521, 8 frames): PASS
+case 6 (breaks, sender 3% fast: D=1042, 7 frames): PASS
+case 7 (odd divisor near the fastest, 3% fast, everything: D=33, 8 frames): PASS
+case 8 (odd divisor near the fastest, 3% slow, everything: D=47, 8 frames): PASS
+case 9 (random 0: D=1146, T=1.0177 D: D=1146, 14 frames): PASS
+case 10 (random 1: D=982, T=0.9740 D: D=982, 6 frames): PASS
+case 11 (random 2: D=63, T=0.9700 D: D=63, 14 frames): PASS
+case 12 (random 3: D=75, T=0.9877 D: D=75, 8 frames): PASS
+case 13 (random 4: D=795, T=1.0201 D: D=795, 5 frames): PASS
+case 14 (random 5: D=239, T=1.0222 D: D=239, 12 frames): PASS
+case 15 (random 6: D=240, T=1.0214 D: D=240, 14 frames): PASS
+case 16 (random 7: D=73, T=1.0300 D: D=73, 11 frames): PASS
+RATE bytes=11 cycles=15190
+ACCEPT PASS

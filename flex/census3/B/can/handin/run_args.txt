@@ -1,0 +1,1 @@
+-mode 0=od -config in_base=1,set_base=0,set_count=1,in_msb_first=1,crc_poly=0x4CD1,crc_init=0,crc_in=1 -sampler enable=1,pin=0,prescale=5,blank=0,sample=16,wrap=31,misses=7,shift=1,stuff=5

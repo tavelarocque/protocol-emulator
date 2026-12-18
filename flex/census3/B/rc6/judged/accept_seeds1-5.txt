@@ -1,0 +1,95 @@
+== seed 1
+case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): PASS
+case 1 (nominal unit, edge bytes: 5 frames, unit 444.44 us, 10 words): PASS
+case 2 (fast remote (-1 %), every mark 138 us short: 3 frames, unit 440.00 us, 6 words): PASS
+case 3 (slow remote (+1 %), every mark 166 us long: 3 frames, unit 448.89 us, 6 words): PASS
+case 4 (fast remote (-1 %), every mark 166 us long: 3 frames, unit 440.00 us, 6 words): PASS
+case 5 (slow remote (+1 %), every mark 138 us short: 3 frames, unit 448.89 us, 6 words): PASS
+case 6 (marks alternately 138 us short and 166 us long: 3 frames, unit 446.67 us, 6 words): PASS
+case 7 (a key held: six frames every 106.667 ms: 6 frames, unit 442.22 us, 12 words): PASS
+case 8 (random 0: 1 frames, unit 441.19 us, 2 words): PASS
+case 9 (random 1: 4 frames, unit 444.40 us, 8 words): PASS
+case 10 (random 2: 4 frames, unit 447.43 us, 8 words): PASS
+case 11 (random 3: 3 frames, unit 440.91 us, 6 words): PASS
+case 12 (random 4: 2 frames, unit 443.39 us, 4 words): PASS
+case 13 (random 5: 4 frames, unit 444.69 us, 8 words): PASS
+case 14 (random 6: 3 frames, unit 446.76 us, 6 words): PASS
+case 15 (random 7: 3 frames, unit 448.82 us, 6 words): PASS
+RATE bytes=6 cycles=204331
+ACCEPT PASS
+== seed 2
+case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): PASS
+case 1 (nominal unit, edge bytes: 5 frames, unit 444.44 us, 10 words): PASS
+case 2 (fast remote (-1 %), every mark 138 us short: 3 frames, unit 440.00 us, 6 words): PASS
+case 3 (slow remote (+1 %), every mark 166 us long: 3 frames, unit 448.89 us, 6 words): PASS
+case 4 (fast remote (-1 %), every mark 166 us long: 3 frames, unit 440.00 us, 6 words): PASS
+case 5 (slow remote (+1 %), every mark 138 us short: 3 frames, unit 448.89 us, 6 words): PASS
+case 6 (marks alternately 138 us short and 166 us long: 3 frames, unit 446.67 us, 6 words): PASS
+case 7 (a key held: six frames every 106.667 ms: 6 frames, unit 442.22 us, 12 words): PASS
+case 8 (random 0: 1 frames, unit 448.50 us, 2 words): PASS
+case 9 (random 1: 2 frames, unit 443.21 us, 4 words): PASS
+case 10 (random 2: 1 frames, unit 441.89 us, 2 words): PASS
+case 11 (random 3: 4 frames, unit 441.41 us, 8 words): PASS
+case 12 (random 4: 1 frames, unit 448.01 us, 2 words): PASS
+case 13 (random 5: 4 frames, unit 448.28 us, 8 words): PASS
+case 14 (random 6: 2 frames, unit 442.89 us, 4 words): PASS
+case 15 (random 7: 2 frames, unit 446.00 us, 4 words): PASS
+RATE bytes=4 cycles=156462
+ACCEPT PASS
+== seed 3
+case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): PASS
+case 1 (nominal unit, edge bytes: 5 frames, unit 444.44 us, 10 words): PASS
+case 2 (fast remote (-1 %), every mark 138 us short: 3 frames, unit 440.00 us, 6 words): PASS
+case 3 (slow remote (+1 %), every mark 166 us long: 3 frames, unit 448.89 us, 6 words): PASS
+case 4 (fast remote (-1 %), every mark 166 us long: 3 frames, unit 440.00 us, 6 words): PASS
+case 5 (slow remote (+1 %), every mark 138 us short: 3 frames, unit 448.89 us, 6 words): PASS
+case 6 (marks alternately 138 us short and 166 us long: 3 frames, unit 446.67 us, 6 words): PASS
+case 7 (a key held: six frames every 106.667 ms: 6 frames, unit 442.22 us, 12 words): PASS
+case 8 (random 0: 5 frames, unit 442.12 us, 10 words): PASS
+case 9 (random 1: 5 frames, unit 444.17 us, 10 words): PASS
+case 10 (random 2: 5 frames, unit 441.35 us, 10 words): PASS
+case 11 (random 3: 5 frames, unit 442.39 us, 10 words): PASS
+case 12 (random 4: 2 frames, unit 440.87 us, 4 words): PASS
+case 13 (random 5: 6 frames, unit 445.97 us, 12 words): PASS
+case 14 (random 6: 1 frames, unit 446.06 us, 2 words): PASS
+case 15 (random 7: 6 frames, unit 448.81 us, 12 words): PASS
+RATE bytes=12 cycles=337104
+ACCEPT PASS
+== seed 4
+case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): PASS
+case 1 (nominal unit, edge bytes: 5 frames, unit 444.44 us, 10 words): PASS
+case 2 (fast remote (-1 %), every mark 138 us short: 3 frames, unit 440.00 us, 6 words): PASS
+case 3 (slow remote (+1 %), every mark 166 us long: 3 frames, unit 448.89 us, 6 words): PASS
+case 4 (fast remote (-1 %), every mark 166 us long: 3 frames, unit 440.00 us, 6 words): PASS
+case 5 (slow remote (+1 %), every mark 138 us short: 3 frames, unit 448.89 us, 6 words): PASS
+case 6 (marks alternately 138 us short and 166 us long: 3 frames, unit 446.67 us, 6 words): PASS
+case 7 (a key held: six frames every 106.667 ms: 6 frames, unit 442.22 us, 12 words): PASS
+case 8 (random 0: 1 frames, unit 442.10 us, 2 words): PASS
+case 9 (random 1: 1 frames, unit 444.26 us, 2 words): PASS
+case 10 (random 2: 3 frames, unit 443.57 us, 6 words): PASS
+case 11 (random 3: 1 frames, unit 441.53 us, 2 words): PASS
+case 12 (random 4: 1 frames, unit 448.38 us, 2 words): PASS
+case 13 (random 5: 3 frames, unit 447.17 us, 6 words): PASS
+case 14 (random 6: 3 frames, unit 446.51 us, 6 words): PASS
+case 15 (random 7: 4 frames, unit 441.58 us, 8 words): PASS
+RATE bytes=8 cycles=225082
+ACCEPT PASS
+== seed 5
+case 0 (the sheet's example: nominal unit, no distortion: 1 frames, unit 444.44 us, 2 words): PASS
+case 1 (nominal unit, edge bytes: 5 frames, unit 444.44 us, 10 words): PASS
+case 2 (fast remote (-1 %), every mark 138 us short: 3 frames, unit 440.00 us, 6 words): PASS
+case 3 (slow remote (+1 %), every mark 166 us long: 3 frames, unit 448.89 us, 6 words): PASS
+case 4 (fast remote (-1 %), every mark 166 us long: 3 frames, unit 440.00 us, 6 words): PASS
+case 5 (slow remote (+1 %), every mark 138 us short: 3 frames, unit 448.89 us, 6 words): PASS
+case 6 (marks alternately 138 us short and 166 us long: 3 frames, unit 446.67 us, 6 words): PASS
+case 7 (a key held: six frames every 106.667 ms: 6 frames, unit 442.22 us, 12 words): PASS
+case 8 (random 0: 6 frames, unit 445.54 us, 12 words): PASS
+case 9 (random 1: 2 frames, unit 444.17 us, 4 words): PASS
+case 10 (random 2: 2 frames, unit 440.12 us, 4 words): PASS
+case 11 (random 3: 4 frames, unit 447.71 us, 8 words): PASS
+case 12 (random 4: 2 frames, unit 447.75 us, 4 words): PASS
+case 13 (random 5: 2 frames, unit 441.47 us, 4 words): PASS
+case 14 (random 6: 6 frames, unit 444.79 us, 12 words): PASS
+case 15 (random 7: 1 frames, unit 441.30 us, 2 words): PASS
+RATE bytes=2 cycles=22942
+ACCEPT PASS
