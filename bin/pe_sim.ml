@@ -162,6 +162,11 @@ let run_cmd =
          "-bypass"
          (optional_with_default "0" string)
          ~doc:"HEX input pins read without the two-cycle synchroniser (SYNC_BYPASS)"
+     and inject =
+       flag
+         "-inject"
+         (optional string)
+         ~doc:"pin=P,edge=E,count=K,offset=O,length=D arm at cycle 0 (E: either, rising, falling or 0..3)"
      and sampler =
        flag
          "-sampler"
@@ -211,6 +216,7 @@ let run_cmd =
          in
          Sim_run.run
            ~lines
+           ?inject:(Option.map inject ~f:Sim_run.injector_of_string)
            ~sync_bypass:(Sim_run.parse_int bypass)
            ~sampler:(Sim_run.sampler_of_string sampler)
            ~threads:

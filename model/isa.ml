@@ -741,6 +741,91 @@ module Sampler = struct
   ;;
 end
 
+module Injector = struct
+  type t =
+    { mutable ctrl : int
+    ; mutable time : int
+    ; mutable armed : bool
+    ; mutable remaining : int
+    ; mutable elapsed : int option (* None until the K-th edge *)
+    ; mutable active : bool
+    ; mutable fired : bool
+    ; mutable overlap : bool
+    ; mutable pads : int
+    }
+
+  let create () =
+    { ctrl = 0
+    ; time = 0
+    ; armed = false
+    ; remaining = 0
+    ; elapsed = None
+    ; active = false
+    ; fired = false
+    ; overlap = false
+    ; pads = mask num_pins
+    }
+  ;;
+
+  let status t =
+    (t.remaining lsl 4)
+    lor (Bool.to_int t.overlap lsl 3)
+    lor (Bool.to_int t.fired lsl 2)
+    lor (Bool.to_int t.active lsl 1)
+    lor Bool.to_int t.armed
+  ;;
+
+  (* Apply at t_a, after the architectural pin update for that cycle.
+     The first edge eligible to count is the next step. *)
+  let write_ctrl t ~logical value =
+    t.ctrl <- value land 0xFFFF;
+    let k = t.ctrl lsr 8 in
+    t.armed <- t.ctrl land 0x20 <> 0 && k > 0;
+    t.elapsed <- None;
+    t.active <- false;
+    t.pads <- logical;
+    if t.armed
+    then (
+      t.remaining <- k;
+      t.fired <- false;
+      t.overlap <- false)
+  ;;
+
+  let write_time t value = t.time <- value land 0xFFFF
+
+  let step t ~previous ~logical =
+    t.pads <- logical;
+    if t.armed
+    then (
+      let target = 1 lsl (t.ctrl land 7) in
+      let edge = (previous lxor logical) land target <> 0 in
+      let passes =
+        match (t.ctrl lsr 3) land 3 with
+        | 1 -> logical land target <> 0
+        | 2 -> logical land target = 0
+        | _ -> true
+      in
+      (match t.elapsed with
+       | Some c -> t.elapsed <- Some (c + 1)
+       | None ->
+         if edge && passes
+         then (
+           t.remaining <- t.remaining - 1;
+           if t.remaining = 0 then t.elapsed <- Some 0));
+      Option.iter t.elapsed ~f:(fun c ->
+        let offset = t.time lsr 8 in
+        let finish = offset + (t.time land 255) in
+        t.active <- offset <= c && c < finish;
+        if t.active then t.pads <- logical lxor target;
+        if edge && c > 0 && c < finish then t.overlap <- true;
+        if c = finish
+        then (
+          t.armed <- false;
+          t.fired <- true;
+          t.elapsed <- None)))
+  ;;
+end
+
 type t =
   { programs : Instruction.t array array
     (* one memory per thread: thread n executes [programs.(n)] *)
@@ -766,6 +851,7 @@ type t =
   ; mutable cap_prev : int
   ; mutable cap_delta : int
   ; sampler : Sampler.t
+  ; injector : Injector.t
   ; mutable pin_out : int
   ; mutable cycle : int
   }
@@ -807,6 +893,7 @@ let create_separate ~programs ~pin_modes ~threads =
   ; cap_prev = 0
   ; cap_delta = 0
   ; sampler = Sampler.create ()
+  ; injector = Injector.create ()
   ; pin_out = mask num_pins (* all high: idle for UART, released for open-drain *)
   ; cycle = 0
   }
@@ -823,14 +910,14 @@ let create ~program ~pin_modes ~threads =
 
 let thread t i = t.threads.(i)
 let pin_out t = t.pin_out
+let pads t = t.injector.pads
 let cycle t = t.cycle
 
-(* The level on each physical pin, given what is driving it from outside.
-   This is the wire, as a logic analyser would see it. *)
-let lines t ~inputs =
+(* Internal readback uses L. An external logic analyser sees P instead. *)
+let resolve_lines t ~inputs ~outputs =
   List.init num_pins ~f:(fun i ->
     let ext = (inputs lsr i) land 1 in
-    let out = (t.pin_out lsr i) land 1 in
+    let out = (outputs lsr i) land 1 in
     let level =
       match t.pin_modes.(i) with
       | Input -> ext
@@ -840,6 +927,9 @@ let lines t ~inputs =
     level lsl i)
   |> List.fold ~init:0 ~f:( lor )
 ;;
+
+let lines t ~inputs = resolve_lines t ~inputs ~outputs:t.pin_out
+let pad_lines t ~inputs = resolve_lines t ~inputs ~outputs:(pads t)
 
 let write_pins pin_out ~base ~count v =
   let r = ref pin_out in
@@ -1202,6 +1292,7 @@ let step ?inputs_mid t ~inputs =
     t.cap_delta <- 0)
   else if cap_not_at_end && t.cap_triggered
   then t.cap_delta <- (t.cap_delta + 1) land 0xFF;
+  Injector.step t.injector ~previous:t.pin_out ~logical:!pin_out;
   t.pin_out <- !pin_out;
   (* The sampler's two samples of this cycle, half a cycle apart: the pin at
      the rising edge two cycles back, from the synchroniser, and at the

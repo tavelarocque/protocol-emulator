@@ -293,6 +293,20 @@ module Mutation = struct
     | Capture_ignores_mask (* capture treats all 8 pins as watched regardless of CAP_CTRL mask *)
     | Capture_ignores_trigger (* capture triggers immediately even when trig_en is set *)
     | Capture_delta_wraps_early (* capture emits heartbeat at delta 254 instead of 255 *)
+    | Inj_count_early (* trigger on edge K - 1 *)
+    | Inj_count_late (* trigger on edge K + 1 *)
+    | Inj_filter_inverted
+    | Inj_wrong_pin
+    | Inj_window_short
+    | Inj_window_long
+    | Inj_offset_early
+    | Inj_counts_pads
+    | Inj_rearms
+    | Inj_disarm_ignored
+    | Inj_drain_high
+    | Inj_off_lags
+    | Inj_misses_overlap
+    | Inj_leaks_into_logical
   [@@deriving sexp_of, enumerate, equal]
 end
 
@@ -874,7 +888,103 @@ let sampler_sample ?mutation (c : Signal.t Sampler_in.t) (s : Signal.t Sampler_s
   , pass )
 ;;
 
-let create ?mutation ?datapath ?(memory = Memory.Model) (i : _ I.t) : _ O.t =
+(* Both pin registers load on the same edge. Only the physical one sees
+   the window. [time] includes any write landing on this edge, while
+   [ctrl] names the current target and [data] holds a new arm command. *)
+let injector ?mutation ~spec ~ctrl ~time ~write_ctrl ~data ~pin_out ~final_pins ~pin_modes () =
+  let is m = Option.value_map mutation ~default:false ~f:(Mutation.equal m) in
+  let state name width =
+    let d = wire width in
+    d, (reg spec d -- name)
+  in
+  let remaining_d, remaining = state "inj_remaining" 8 in
+  let elapsed_d, elapsed = state "inj_elapsed" 9 in
+  let armed_d, armed = state "inj_armed" 1 in
+  let after_d, after = state "inj_after" 1 in
+  let fired_d, fired = state "inj_fired" 1 in
+  let overlap_d, overlap = state "inj_overlap" 1 in
+  let physical_d = wire num_pins in
+  let physical =
+    reg (Reg_spec.override spec ~clear_to:(ones num_pins)) physical_d -- "inj_pads"
+  in
+  let active = physical <>: pin_out in
+  let k = select data 15 8 in
+  let arm = write_ctrl &: bit data 5 &: (k <>:. 0) in
+  let cancel =
+    if is Inj_disarm_ignored then write_ctrl &: (~:active |: arm) else write_ctrl
+  in
+  let pin = select ctrl 2 0 in
+  let target = concat_lsb (List.init num_pins ~f:(fun p -> pin ==:. p)) in
+  let selected x = (x &: target) <>:. 0 in
+  let old = selected (if is Inj_counts_pads then physical else pin_out) in
+  let edge = old ^: selected final_pins in
+  let rising = if is Inj_filter_inverted then old else ~:old in
+  let passes = mux (select ctrl 4 3) [ vdd; rising; ~:rising; vdd ] in
+  let terminal =
+    if is Inj_count_early then 2 else if is Inj_count_late then 0 else 1
+  in
+  let counting = armed &: ~:after &: ~:cancel &: passes in
+  let hit = (counting &: (remaining ==:. terminal)) &: edge in
+  let advance = after &: ~:cancel in
+  let offset = uresize (select time 15 8) 9 in
+  let offset = if is Inj_offset_early then offset -:. 1 else offset in
+  let length = uresize (select time 7 0) 9 in
+  let length =
+    if is Inj_window_short then length -:. 1
+    else if is Inj_window_long then length +:. 1
+    else length
+  in
+  let finish = offset +: length in
+  (* A live time write can move the endpoint behind c. Saturate beyond
+     every possible endpoint so a missed equality never wraps into a hit. *)
+  let c = mux2 (elapsed ==:. 511) elapsed (elapsed +:. 1) in
+  let before_end = c <: finish in
+  let done_now = (advance &: (c ==: finish)) |: ((finish ==:. 0) &: hit) in
+  let window =
+    (advance &: (c >=: offset) &: before_end)
+    |: ((offset ==:. 0) &: (length <>:. 0) &: hit)
+  in
+  let rearm = if is Inj_rearms then done_now else gnd in
+  armed_d <== mux2 cancel arm (rearm |: (armed &: ~:done_now));
+  remaining_d
+  <== mux2 arm k
+        (mux2 rearm (select ctrl 15 8)
+           (mux2 (counting &: edge) (remaining -:. 1) remaining));
+  after_d <== ((advance |: hit) &: ~:done_now);
+  elapsed_d <== mux2 advance c (zero 9);
+  fired_d <== (~:arm &: (fired |: done_now));
+  let mask =
+    if is Inj_wrong_pin then select target 6 0 @: bit target 7 else target
+  in
+  let damaged = final_pins ^: (repeat window num_pins &: mask) in
+  physical_d <== (if is Inj_off_lags then mux2 armed damaged pin_out else damaged);
+  (* Counting and inversion cannot coincide before the trigger. A detector
+     wired to P also sees self-generated transitions during the offset/window. *)
+  let extra_edge = if is Inj_counts_pads then old ^: selected damaged else edge in
+  let extra_edge = if is Inj_misses_overlap then extra_edge &: ~:window else extra_edge in
+  overlap_d <== (~:arm &: (overlap |: (advance &: before_end &: extra_edge)));
+  let status = remaining @: overlap @: fired @: active @: armed in
+  let mode p = select pin_modes ((2 * p) + 1) (2 * p) in
+  let pads_oe =
+    concat_lsb
+      (List.init num_pins ~f:(fun p ->
+         (mode p ==:. 1) |: ((mode p ==:. 2) &: ~:(bit physical p))))
+  in
+  let pads_out =
+    concat_lsb
+      (List.init num_pins ~f:(fun p ->
+         let drive =
+           if is Inj_drain_high then (mode p ==:. 1) |: (mode p ==:. 2) else mode p ==:. 1
+         in
+         drive &: bit physical p))
+  in
+  let logical_d = if is Inj_leaks_into_logical then damaged else final_pins in
+  logical_d, physical, pads_oe, pads_out, status
+;;
+
+let create_with_injector
+  ?mutation ?datapath ?(memory = Memory.Model) ~inj_ctrl ~inj_time ~inj_write (i : _ I.t)
+  =
   let is m = Option.value_map mutation ~default:false ~f:(Mutation.equal m) in
   let spec = Reg_spec.create ~clock:i.clock ~clear:i.clear () in
   (* --- The shared pin register. Resets to all ones: idle-high for UART,
@@ -1233,16 +1343,11 @@ let create ?mutation ?datapath ?(memory = Memory.Model) (i : _ I.t) : _ O.t =
       Thread_state.iter2 d { out.next with pin_out = zero num_pins } ~f:( <== );
       out.next.pin_out)
   in
-  pin_next <== final_pins;
-  (* Pads: push-pull drives the bit; open-drain drives low only for a 0. *)
-  let pads_oe =
-    concat_lsb
-      (List.init num_pins ~f:(fun p ->
-         (mode p ==:. 1) |: ((mode p ==:. 2) &: ~:(bit pin_out p))))
+  let logical_d, physical, pads_oe, pads_out, status =
+    injector ?mutation ~spec ~ctrl:inj_ctrl ~time:inj_time ~write_ctrl:inj_write
+      ~data:i.prog_data ~pin_out ~final_pins ~pin_modes:i.pin_modes ()
   in
-  let pads_out =
-    concat_lsb (List.init num_pins ~f:(fun p -> (mode p ==:. 1) &: bit pin_out p))
-  in
+  pin_next <== logical_d;
   let thread_out n : _ Thread_out.t =
     let _, (q : _ Thread_state.t) = List.Assoc.find_exn threads ~equal:Int.equal n in
     let _, _, _, (tx : Tiny_fifo.t), (rx : Tiny_fifo.t) = List.nth_exn fifos n in
@@ -1277,4 +1382,15 @@ let create ?mutation ?datapath ?(memory = Memory.Model) (i : _ I.t) : _ O.t =
   ; t2 = thread_out 2
   ; t3 = thread_out 3
   }
+  , physical
+  , status
+;;
+
+(* The standalone core interface used by existing datapath checks. *)
+let create ?mutation ?datapath ?memory i =
+  let core, _, _ =
+    create_with_injector ?mutation ?datapath ?memory
+      ~inj_ctrl:(zero 16) ~inj_time:(zero 16) ~inj_write:gnd i
+  in
+  core
 ;;

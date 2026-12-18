@@ -52,6 +52,9 @@
      0x5E       CAP_STATUS (read): the capture's state
      0x60       PAIR (global): 0 = the banks at 0x40 and 0x50 reach threads
                 0 and 1, 1 = threads 2 and 3
+     0x65       INJ_CTRL (global): pin, edge filter, arm and edge count
+     0x66       INJ_TIME (global): length [7:0] and offset [15:8]
+     0x70       INJ_STATUS (read): remaining [11:4], overlap, fired, active, armed
      0x68       BUF_CTRL (global): the packet buffer. [1:0] = 1 play into a
                 thread's TX FIFO, 2 record from its RX FIFO, 3 capture
                 edges, 0 leave it to the host; [3:2] = which thread
@@ -140,6 +143,9 @@ module Addr = struct
   let cap_ctrl = 0x57
   let cap_status = 0x5E
   let pair = 0x60
+  let inj_ctrl = 0x65
+  let inj_time = 0x66
+  let inj_status = 0x70
   let buf_ctrl = 0x68
   let buf_ptr = 0x69
   let buf_end = 0x6A
@@ -230,6 +236,8 @@ let create ?mutation ?memory (i : _ I.t) : _ O.t =
   let pin_modes = config "cfg_pin_modes" 16 in
   let sync_bypass = config "cfg_sync_bypass" 8 in
   let load = config ~init:0x30 "cfg_load" 8 in
+  let inj_ctrl = config "cfg_inj_ctrl" 16 in
+  let inj_time = config "cfg_inj_time" 16 in
   let cap_ctrl = config "cfg_cap_ctrl" 13 in
   let buf_ctrl = config "cfg_buf_ctrl" 4 in
   let buf_end = config "cfg_buf_end" Pe_core.buffer_bits in
@@ -333,9 +341,12 @@ let create ?mutation ?memory (i : _ I.t) : _ O.t =
     core_in
   in
   let buf_read = wire 1 in
-  let core =
-    Pe_core.create
+  let core, _, inj_status =
+    Pe_core.create_with_injector
       ?memory
+      ~inj_ctrl:inj_ctrl.value
+      ~inj_time:(mux2 (write_to Addr.inj_time) data_now inj_time.value)
+      ~inj_write:(write_to Addr.inj_ctrl)
       { Pe_core.I.clock = i.clock
       ; clear = i.clear
       ; prog_we =
@@ -388,6 +399,9 @@ let create ?mutation ?memory (i : _ I.t) : _ O.t =
   let read_addr = select cmd_now 6 0 in
   let table = Array.create ~len:(Addr.last + 2) (zero 16) in
   table.(Addr.ctrl) <- uresize ctrl.value 16;
+  table.(Addr.inj_ctrl) <- inj_ctrl.value;
+  table.(Addr.inj_time) <- inj_time.value;
+  table.(Addr.inj_status) <- uresize inj_status 16;
   table.(Addr.pair) <- uresize pair.value 16;
   table.(Addr.pin_modes) <- pin_modes.value;
   table.(Addr.sync_bypass) <- uresize sync_bypass.value 16;
@@ -444,6 +458,8 @@ let create ?mutation ?memory (i : _ I.t) : _ O.t =
              [ miso_shift <-- sll miso_shift.value 1 ]
          ]
      ; when_ (write_to Addr.ctrl) [ ctrl <-- select data_now 4 0 ]
+     ; when_ (write_to Addr.inj_ctrl) [ inj_ctrl <-- data_now ]
+     ; when_ (write_to Addr.inj_time) [ inj_time <-- data_now ]
      ; when_ (write_to Addr.pair) [ pair <-- select data_now 0 0 ]
      ; when_ (write_to Addr.pin_modes) [ pin_modes <-- data_now ]
      ; when_ (write_to Addr.sync_bypass) [ sync_bypass <-- select data_now 7 0 ]
