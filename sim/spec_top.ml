@@ -136,7 +136,12 @@ let create ?plant (i : _ T.I.t) : _ T.O.t =
   and smp_sync = config ~name:"cfg_smp_sync" ~width:8 0x6E
   (* SMP_PRE: "[9:0] = its prescaler; [12:10] = how many pins on from its
      own the threads see the recovered bit; [15:13] = stuff bits". *)
-  and smp_pre = config ~name:"cfg_smp_pre" ~width:16 0x67 in
+  and smp_pre = config ~name:"cfg_smp_pre" ~width:16 0x67
+  (* The output fault injector (docs/v2.6/injector-spec.md). INJ_CTRL:
+     "[2:0] target pin, [4:3] edge filter, [5] arm, [15:8] K"; INJ_TIME:
+     "[7:0] D, [15:8] O". Both global, not banked. *)
+  and inj_ctrl = config ~name:"cfg_inj_ctrl" ~width:16 0x65
+  and inj_time = config ~name:"cfg_inj_time" ~width:16 0x66 in
   (* The sampler's pin as the falling clock edge finds it: the one register
      here that does not change on rising edges. *)
   let smp_fall =
@@ -244,6 +249,13 @@ let create ?plant (i : _ T.I.t) : _ T.O.t =
           ; stuff = select smp_pre 15 13
           ; fall = smp_fall
           }
+      ; (* The injector sees each register as it will be after this edge:
+           "a write of INJ_TIME takes effect from the cycle after it". *)
+        inj =
+          { ctrl = mux2 (written 0x65) data inj_ctrl
+          ; time = mux2 (written 0x66) data inj_time
+          ; write = written 0x65
+          }
       ; t0 = thread_in 0
       ; t1 = thread_in 1
       ; t2 = thread_in 2
@@ -277,6 +289,10 @@ let create ?plant (i : _ T.I.t) : _ T.O.t =
     ; 0x67, vdd, smp_pre
     ; (* SMP_STATUS: "bit 0 = carrier, bit 1 = sync word seen" *)
       0x6F, vdd, concat_lsb [ core.smp.state.carrier; core.smp.state.synced ]
+    ; 0x65, vdd, inj_ctrl
+    ; 0x66, vdd, inj_time
+    ; (* INJ_STATUS, read only *)
+      0x70, vdd, core.inj_status
     ]
     @ List.concat_mapi banks ~f:(fun n regs ->
       let t = P.O.thread core n in

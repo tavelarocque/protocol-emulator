@@ -85,7 +85,7 @@ let%test_unit "disarm or re-arm during inversion, zero K, sticky flags" =
   assert (Inj.status t = 16)
 ;;
 
-let%test_unit "live timing moves the window, including a missed finish equality" =
+let%test_unit "live timing moves the window, and an end moved behind c still closes it" =
   let t = Inj.create () in
   arm t ~logical:1 ~pin:0 ~edge:0 ~count:1 ~offset:0 ~length:5;
   Inj.step t ~previous:1 ~logical:0;
@@ -102,9 +102,11 @@ let%test_unit "live timing moves the window, including a missed finish equality"
   arm t ~logical:0 ~pin:0 ~edge:0 ~count:1 ~offset:0 ~length:5;
   Inj.step t ~previous:0 ~logical:1;
   Inj.write_time t 0;
+  Inj.step t ~previous:1 ~logical:1;
+  assert (Inj.status t = 4 && t.pads = 1);
   for _ = 1 to 520 do
     Inj.step t ~previous:1 ~logical:1;
-    assert (Inj.status t = 1 && t.pads = 1)
+    assert (Inj.status t = 4 && t.pads = 1)
   done
 ;;
 
@@ -159,7 +161,7 @@ let circuit ?mutation () =
   let pin_out = reg (Reg_spec.override spec ~clear_to:(ones 8)) d in
   let logical_d, physical, oe, out, status =
     Rtl.injector ?mutation ~spec ~ctrl:(input "ctrl" 16) ~time:(input "time" 16)
-      ~write_ctrl:(input "write_ctrl" 1) ~data:(input "data" 16) ~pin_out
+      ~write_ctrl:(input "write_ctrl" 1) ~pin_out
       ~final_pins:(input "final_pins" 8) ~pin_modes:(input "modes" 16) ()
   in
   d <== logical_d;
@@ -181,10 +183,9 @@ let compare_cycles ?mutation () =
     let t = !model in
     Option.iter time ~f:(Inj.write_time t);
     put "clear" 1 (Bool.to_int reset);
-    put "ctrl" 16 t.ctrl;
+    put "ctrl" 16 (Option.value write ~default:t.ctrl);
     put "time" 16 t.time;
     put "write_ctrl" 1 (Bool.to_int (Option.is_some write));
-    put "data" 16 (Option.value write ~default:0);
     put "final_pins" 8 logical;
     put "modes" 16 modes;
     Cyclesim.cycle sim;

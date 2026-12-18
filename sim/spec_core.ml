@@ -147,6 +147,69 @@ let sampler_sample (c : _ P.Sampler_in.t) (s : _ P.Sampler_state.t) level =
   , passed )
 ;;
 
+(* The injector. Each clock is one of four cases, taken in this order: a
+   write of INJ_CTRL; the phase after the K-th edge; counting edges while
+   armed; idle. [c] and [t] are INJ_CTRL and INJ_TIME as they will be after
+   this edge, [l] the pin register and [l'] its next value. Returns P and
+   INJ_STATUS. Written from that section, but by someone who had already
+   read the RTL's injector, so it is a separate description and not a blind
+   one. formal/legacy_mode.py checks one property without this file. *)
+let injector spec ~high (inj : _ P.Injector_in.t) ~l ~l' =
+  let state name width = let d = wire width in d, reg spec d -- name in
+  let remaining', remaining = state "inj_remaining" 8 in
+  let elapsed', elapsed = state "inj_elapsed" 9 in
+  let armed', armed = state "inj_armed" 1 in
+  let after', after = state "inj_after" 1 in
+  let fired', fired = state "inj_fired" 1 in
+  let overlap', overlap = state "inj_overlap" 1 in
+  let pads' = wire P.num_pins in
+  let pads = reg high pads' -- "inj_pads" in
+  let c = inj.ctrl and t = inj.time in
+  let p = select c 2 0 and filter = select c 4 3 and k = select c 15 8 in
+  let o = uresize (select t 15 8) 9 and d = uresize (select t 7 0) 9 in
+  let end_ = o +: d in
+  let level = mux p (bits_lsb l) and level' = mux p (bits_lsb l') in
+  let e = level ^: level' in
+  let passes = mux filter [ vdd; level ==:. 0; level ==:. 1; vdd ] in
+  (* After the K-th edge: c counts up from it, stopping at 511. *)
+  let count = mux2 (elapsed ==:. 511) elapsed (elapsed +:. 1) in
+  let done_after = count >=: end_ in
+  (* Counting: the K-th edge is the one that takes [remaining] from 1. *)
+  let counted = e &: passes in
+  let kth = counted &: (remaining ==:. 1) in
+  let arming = select c 5 5 &: (k <>:. 0) in
+  let is_write = inj.write
+  and is_after = ~:(inj.write) &: after
+  and is_counting = ~:(inj.write) &: ~:after &: armed in
+  let case ~write ~after:a ~counting ~idle =
+    mux2 is_write write (mux2 is_after a (mux2 is_counting counting idle))
+  in
+  armed'
+  <== case ~write:arming ~after:(armed &: ~:done_after)
+        ~counting:(~:(kth &: (end_ ==:. 0))) ~idle:armed;
+  after'
+  <== case ~write:gnd ~after:(~:done_after) ~counting:(kth &: (end_ <>:. 0)) ~idle:gnd;
+  elapsed'
+  <== case ~write:(zero 9) ~after:(mux2 done_after (zero 9) count) ~counting:(zero 9)
+        ~idle:(zero 9);
+  remaining'
+  <== case ~write:(mux2 arming k remaining) ~after:remaining
+        ~counting:(mux2 counted (remaining -:. 1) remaining) ~idle:remaining;
+  fired'
+  <== case ~write:(fired &: ~:arming) ~after:(fired |: done_after)
+        ~counting:(fired |: (kth &: (end_ ==:. 0))) ~idle:fired;
+  overlap'
+  <== case ~write:(overlap &: ~:arming) ~after:(overlap |: (e &: (count <: end_)))
+        ~counting:overlap ~idle:overlap;
+  let w' =
+    case ~write:gnd ~after:((o <=: count) &: (count <: end_))
+      ~counting:(kth &: (o ==:. 0) &: (d <>:. 0)) ~idle:gnd
+  in
+  let one_hot = mux p (List.init P.num_pins ~f:(fun q -> of_int ~width:P.num_pins (1 lsl q))) in
+  pads' <== (l' ^: (one_hot &: repeat w' P.num_pins));
+  pads, remaining @: overlap @: fired @: (pads <>: l) @: armed
+;;
+
 let create ?(planted_chain_bug = false) (i : _ P.I.t) : _ P.O.t =
   let spec = Reg_spec.create ~clock:i.clock ~clear:i.clear () in
   let high = Reg_spec.override spec ~clear_to:(ones P.num_pins) in
@@ -502,13 +565,18 @@ let create ?(planted_chain_bug = false) (i : _ P.I.t) : _ P.O.t =
       s.next.pin_out)
   in
   pin_out_next <== final_pins;
-  (* Pads: "push-pull drives the bit; open-drain drives low only for a 0". *)
+  (* The output fault injector, from docs/v2.6/injector-spec.md, "Register-
+     level definition". The pads are driven from its register P, which is
+     the pin register with at most one bit inverted. *)
+  let inj_pads, inj_status = injector spec ~high i.inj ~l:pin_out ~l':final_pins in
+  (* Pads: "push-pull drives the bit; open-drain drives low only for a 0",
+     of P. *)
   let pads_oe =
     concat_lsb
       (List.init P.num_pins ~f:(fun p ->
-         push_pull p |: (open_drain p &: (bit pin_out p ==:. 0))))
+         push_pull p |: (open_drain p &: (bit inj_pads p ==:. 0))))
   and pads_out =
-    concat_lsb (List.init P.num_pins ~f:(fun p -> mux2 (push_pull p) (bit pin_out p) gnd))
+    concat_lsb (List.init P.num_pins ~f:(fun p -> mux2 (push_pull p) (bit inj_pads p) gnd))
   in
   let out (s : _ P.Thread_state.t) ~div ~(tx : Fifo.t) ~(rx : Fifo.t) : _ P.Thread_out.t =
     { rx_data = rx.head
@@ -540,6 +608,7 @@ let create ?(planted_chain_bug = false) (i : _ P.I.t) : _ P.O.t =
   ; buf_word
   ; cap = cap_out
   ; smp = { state = smp; strobe = smp_strobe; mid = smp_mid }
+  ; inj_status
   ; t0 = out' 0
   ; t1 = out' 1
   ; t2 = out' 2

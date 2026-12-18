@@ -244,5 +244,19 @@ let%expect_test "every planted bug in the core is caught" =
     Capture_ignores_mask         caught by program #6
     Capture_ignores_trigger      caught by program #8
     Capture_delta_wraps_early    caught by program #101
+    Inj_count_early              caught by program #5
+    Inj_count_late               caught by program #5
+    Inj_filter_inverted          caught by program #5
+    Inj_wrong_pin                caught by program #5
+    Inj_window_short             caught by program #7
+    Inj_window_long              caught by program #7
+    Inj_offset_early             caught by program #5
+    Inj_counts_pads              caught by program #35
+    Inj_rearms                   caught by program #7
+    Inj_disarm_ignored           caught by program #5
+    Inj_drain_high               caught by program #1
+    Inj_off_lags                 caught by program #1
+    Inj_misses_overlap           caught by program #45
+    Inj_leaks_into_logical       caught by program #5
     |}]
 ;;

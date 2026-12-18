@@ -171,6 +171,17 @@ module Capture_out = struct
   [@@deriving hardcaml]
 end
 
+(* The glitch injector's two host registers, each as it will be after any
+   write landing on this edge, and the strobe of a write to INJ_CTRL. *)
+module Injector_in = struct
+  type 'a t =
+    { ctrl : 'a [@bits 16]
+    ; time : 'a [@bits 16]
+    ; write : 'a
+    }
+  [@@deriving hardcaml]
+end
+
 module I = struct
   type 'a t =
     { clock : 'a
@@ -199,6 +210,7 @@ module I = struct
     ; buf_read : 'a (* the host has taken the word at the pointer, which moves on *)
     ; cap : 'a Capture_in.t [@rtlprefix "cap_"]
     ; smp : 'a Sampler_in.t [@rtlprefix "smp_"]
+    ; inj : 'a Injector_in.t [@rtlprefix "inj_"]
     ; t0 : 'a Thread_in.t [@rtlprefix "t0_"]
     ; t1 : 'a Thread_in.t [@rtlprefix "t1_"]
     ; t2 : 'a Thread_in.t [@rtlprefix "t2_"]
@@ -224,6 +236,7 @@ module O = struct
     ; buf_word : 'a [@bits 16] (* the word at the pointer *)
     ; cap : 'a Capture_out.t [@rtlprefix "cap_"]
     ; smp : 'a Sampler_out.t [@rtlprefix "smp_"]
+    ; inj_status : 'a [@bits 12] (* INJ_STATUS *)
     ; t0 : 'a Thread_out.t [@rtlprefix "t0_"]
     ; t1 : 'a Thread_out.t [@rtlprefix "t1_"]
     ; t2 : 'a Thread_out.t [@rtlprefix "t2_"]
@@ -889,9 +902,10 @@ let sampler_sample ?mutation (c : Signal.t Sampler_in.t) (s : Signal.t Sampler_s
 ;;
 
 (* Both pin registers load on the same edge. Only the physical one sees
-   the window. [time] includes any write landing on this edge, while
-   [ctrl] names the current target and [data] holds a new arm command. *)
-let injector ?mutation ~spec ~ctrl ~time ~write_ctrl ~data ~pin_out ~final_pins ~pin_modes () =
+   the window. [ctrl] and [time] include any write landing on this edge; in
+   the cycle of a write to [ctrl] nothing counts and no window is open, so
+   only its arm bit and K matter then. *)
+let injector ?mutation ~spec ~ctrl ~time ~write_ctrl ~pin_out ~final_pins ~pin_modes () =
   let is m = Option.value_map mutation ~default:false ~f:(Mutation.equal m) in
   let state name width =
     let d = wire width in
@@ -908,8 +922,8 @@ let injector ?mutation ~spec ~ctrl ~time ~write_ctrl ~data ~pin_out ~final_pins 
     reg (Reg_spec.override spec ~clear_to:(ones num_pins)) physical_d -- "inj_pads"
   in
   let active = physical <>: pin_out in
-  let k = select data 15 8 in
-  let arm = write_ctrl &: bit data 5 &: (k <>:. 0) in
+  let k = select ctrl 15 8 in
+  let arm = write_ctrl &: bit ctrl 5 &: (k <>:. 0) in
   let cancel =
     if is Inj_disarm_ignored then write_ctrl &: (~:active |: arm) else write_ctrl
   in
@@ -935,11 +949,13 @@ let injector ?mutation ~spec ~ctrl ~time ~write_ctrl ~data ~pin_out ~final_pins 
     else length
   in
   let finish = offset +: length in
-  (* A live time write can move the endpoint behind c. Saturate beyond
-     every possible endpoint so a missed equality never wraps into a hit. *)
+  (* c never passes 510 while armed (done at c >= finish <= 510); the
+     saturation only fixes what an unreachable state 511 does. *)
   let c = mux2 (elapsed ==:. 511) elapsed (elapsed +:. 1) in
   let before_end = c <: finish in
-  let done_now = (advance &: (c ==: finish)) |: ((finish ==:. 0) &: hit) in
+  (* Done once c reaches the end or passes it: a live time write may move
+     the end behind c, and the window must still close. *)
+  let done_now = (advance &: ~:before_end) |: ((finish ==:. 0) &: hit) in
   let window =
     (advance &: (c >=: offset) &: before_end)
     |: ((offset ==:. 0) &: (length <>:. 0) &: hit)
@@ -951,7 +967,8 @@ let injector ?mutation ~spec ~ctrl ~time ~write_ctrl ~data ~pin_out ~final_pins 
         (mux2 rearm (select ctrl 15 8)
            (mux2 (counting &: edge) (remaining -:. 1) remaining));
   after_d <== ((advance |: hit) &: ~:done_now);
-  elapsed_d <== mux2 advance c (zero 9);
+  (* c is kept only while the window phase goes on: zero otherwise. *)
+  elapsed_d <== mux2 (advance &: ~:done_now) c (zero 9);
   fired_d <== (~:arm &: (fired |: done_now));
   let mask =
     if is Inj_wrong_pin then select target 6 0 @: bit target 7 else target
@@ -982,9 +999,7 @@ let injector ?mutation ~spec ~ctrl ~time ~write_ctrl ~data ~pin_out ~final_pins 
   logical_d, physical, pads_oe, pads_out, status
 ;;
 
-let create_with_injector
-  ?mutation ?datapath ?(memory = Memory.Model) ~inj_ctrl ~inj_time ~inj_write (i : _ I.t)
-  =
+let create ?mutation ?datapath ?(memory = Memory.Model) (i : _ I.t) =
   let is m = Option.value_map mutation ~default:false ~f:(Mutation.equal m) in
   let spec = Reg_spec.create ~clock:i.clock ~clear:i.clear () in
   (* --- The shared pin register. Resets to all ones: idle-high for UART,
@@ -1343,9 +1358,9 @@ let create_with_injector
       Thread_state.iter2 d { out.next with pin_out = zero num_pins } ~f:( <== );
       out.next.pin_out)
   in
-  let logical_d, physical, pads_oe, pads_out, status =
-    injector ?mutation ~spec ~ctrl:inj_ctrl ~time:inj_time ~write_ctrl:inj_write
-      ~data:i.prog_data ~pin_out ~final_pins ~pin_modes:i.pin_modes ()
+  let logical_d, _physical, pads_oe, pads_out, inj_status =
+    injector ?mutation ~spec ~ctrl:i.inj.ctrl ~time:i.inj.time ~write_ctrl:i.inj.write
+      ~pin_out ~final_pins ~pin_modes:i.pin_modes ()
   in
   pin_next <== logical_d;
   let thread_out n : _ Thread_out.t =
@@ -1377,20 +1392,10 @@ let create_with_injector
   ; buf_word
   ; cap = cap_out
   ; smp = { state = smp_state; strobe = smp_strobe; mid = smp_mid }
+  ; inj_status
   ; t0 = thread_out 0
   ; t1 = thread_out 1
   ; t2 = thread_out 2
   ; t3 = thread_out 3
   }
-  , physical
-  , status
-;;
-
-(* The standalone core interface used by existing datapath checks. *)
-let create ?mutation ?datapath ?memory i =
-  let core, _, _ =
-    create_with_injector ?mutation ?datapath ?memory
-      ~inj_ctrl:(zero 16) ~inj_time:(zero 16) ~inj_write:gnd i
-  in
-  core
 ;;

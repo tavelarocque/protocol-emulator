@@ -366,6 +366,20 @@ let%expect_test "every planted RTL bug is refuted with a counterexample" =
     Capture_ignores_mask         SAT: counterexample found
     Capture_ignores_trigger      SAT: counterexample found
     Capture_delta_wraps_early    SAT: counterexample found
+    Inj_count_early              SAT: counterexample found
+    Inj_count_late               SAT: counterexample found
+    Inj_filter_inverted          SAT: counterexample found
+    Inj_wrong_pin                SAT: counterexample found
+    Inj_window_short             SAT: counterexample found
+    Inj_window_long              SAT: counterexample found
+    Inj_offset_early             SAT: counterexample found
+    Inj_counts_pads              SAT: counterexample found
+    Inj_rearms                   SAT: counterexample found
+    Inj_disarm_ignored           SAT: counterexample found
+    Inj_drain_high               SAT: counterexample found
+    Inj_off_lags                 SAT: counterexample found
+    Inj_misses_overlap           SAT: counterexample found
+    Inj_leaks_into_logical       SAT: counterexample found
     |}]
 ;;
 
@@ -414,5 +428,19 @@ let%expect_test "every planted RTL bug is refuted by the whole-core spec" =
     Capture_ignores_mask         SAT: counterexample found
     Capture_ignores_trigger      SAT: counterexample found
     Capture_delta_wraps_early    SAT: counterexample found
+    Inj_count_early              SAT: counterexample found
+    Inj_count_late               SAT: counterexample found
+    Inj_filter_inverted          SAT: counterexample found
+    Inj_wrong_pin                SAT: counterexample found
+    Inj_window_short             SAT: counterexample found
+    Inj_window_long              SAT: counterexample found
+    Inj_offset_early             SAT: counterexample found
+    Inj_counts_pads              SAT: counterexample found
+    Inj_rearms                   SAT: counterexample found
+    Inj_disarm_ignored           SAT: counterexample found
+    Inj_drain_high               SAT: counterexample found
+    Inj_off_lags                 SAT: counterexample found
+    Inj_misses_overlap           SAT: counterexample found
+    Inj_leaks_into_logical       SAT: counterexample found
     |}]
 ;;

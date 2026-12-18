@@ -341,12 +341,10 @@ let create ?mutation ?memory (i : _ I.t) : _ O.t =
     core_in
   in
   let buf_read = wire 1 in
-  let core, _, inj_status =
-    Pe_core.create_with_injector
+  let live (r : Variable.t) a = mux2 (write_to a) data_now r.value in
+  let core =
+    Pe_core.create
       ?memory
-      ~inj_ctrl:inj_ctrl.value
-      ~inj_time:(mux2 (write_to Addr.inj_time) data_now inj_time.value)
-      ~inj_write:(write_to Addr.inj_ctrl)
       { Pe_core.I.clock = i.clock
       ; clear = i.clear
       ; prog_we =
@@ -387,6 +385,11 @@ let create ?mutation ?memory (i : _ I.t) : _ O.t =
           ; stuff = select smp_pre.value 15 13
           ; fall = smp_fall
           }
+      ; inj =
+          { ctrl = live inj_ctrl Addr.inj_ctrl
+          ; time = live inj_time Addr.inj_time
+          ; write = write_to Addr.inj_ctrl
+          }
       ; t0 = bank_in 0
       ; t1 = bank_in 1
       ; t2 = bank_in 2
@@ -401,7 +404,7 @@ let create ?mutation ?memory (i : _ I.t) : _ O.t =
   table.(Addr.ctrl) <- uresize ctrl.value 16;
   table.(Addr.inj_ctrl) <- inj_ctrl.value;
   table.(Addr.inj_time) <- inj_time.value;
-  table.(Addr.inj_status) <- uresize inj_status 16;
+  table.(Addr.inj_status) <- uresize core.inj_status 16;
   table.(Addr.pair) <- uresize pair.value 16;
   table.(Addr.pin_modes) <- pin_modes.value;
   table.(Addr.sync_bypass) <- uresize sync_bypass.value 16;

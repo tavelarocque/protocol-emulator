@@ -1,6 +1,7 @@
-# v2.6 output fault injector: specification (draft 1, 2026-12-18)
+# v2.6 output fault injector: specification (draft 2, 2026-12-18)
 
-Status: design only. Nothing here is claimed in the docs until it is built and verified.
+Status: RTL, reference model and proofs are built and pass locally; not laid out yet. Nothing
+here is claimed in the other docs until the full flow passes.
 
 ## Purpose
 
@@ -41,7 +42,7 @@ readback or capture. Only the pads see the damage.
 | 0x66 | INJ_TIME (r/w) | [7:0] | D, window length in cycles (0 to 255) |
 | | | [15:8] | O, offset from the K-th edge in cycles (0 to 255) |
 | 0x70 | INJ_STATUS (r) | [0] | armed (counting edges, or in the offset or window) |
-| | | [1] | window active, `W(t)` |
+| | | [1] | window active, `W(t)` (read as P differs from L) |
 | | | [2] | fired: the window completed since the last arm |
 | | | [3] | overlap: another edge on p after the K-th edge, before the window ended |
 | | | [11:4] | edges still to count |
@@ -56,8 +57,8 @@ new value from t_a on).
 
 1. **Arm.** A write with arm = 1 and K >= 1 resets the injector: armed = 1, remaining = K,
    fired = 0, overlap = 0, and any window in progress is cancelled from t_a. A write with
-   arm = 0, or with K = 0, disarms: armed = 0, and the window is cancelled from t_a. Fired and
-   overlap keep their values when disarming.
+   arm = 0, or with K = 0, disarms: armed = 0, and the window is cancelled from t_a. Fired,
+   overlap and the remaining count keep their values when disarming.
 2. **Count.** While armed and still counting, each edge on p at cycle `t >= t_a + 1` that
    passes the filter decrements remaining. The edge that takes remaining from 1 to 0 is the
    K-th edge, at cycle `t_e`.
@@ -69,9 +70,11 @@ new value from t_a on).
    - every other bit of P equals L.
    - At `t_e` with O = 0 and D >= 1, `P(t_e)[p] = L(t_e - 1)[p]`, so the edge is delayed by
      exactly D cycles, provided no other edge falls inside the window.
-5. **Finish.** At the first cycle with `c = O + D`, armed drops to 0 and fired rises to 1.
-   With D = 0 this happens at `c = O`, and P never differs from L. The injector is one-shot:
-   a new arm write is needed to fire again.
+5. **Finish.** At the first cycle with `c >= O + D`, armed drops to 0 and fired rises to
+   1. With D = 0 this happens at `c = O`, and P never differs from L. It is `>=`, not `=`,
+   so that a live INJ_TIME write moving the end behind c still closes the window (draft 1
+   said `=`, which would have left the injector armed for ever; found in the RTL draft).
+   The injector is one-shot: a new arm write is needed to fire again.
 6. **Overlap.** Any edge on p (of either direction, filter ignored) at a cycle t with
    `t_e < t < t_e + O + D` sets overlap = 1. Inside the window the inversion follows the
    logical level, so an edge inside the window also reaches the pad inverted. That is the
@@ -79,6 +82,34 @@ new value from t_a on).
 7. **Mode changes** while armed are allowed. The pads follow the formulas above from cycle to
    cycle.
 8. **Reset:** INJ_CTRL = 0, INJ_TIME = 0, disarmed, W = 0, fired = 0, overlap = 0, P = 0xFF.
+
+## Register-level definition (what the proofs pair)
+
+The proofs start from every state of every register, reachable or not, so the next value of
+each injector register is fixed here, not only what the pads show.
+
+State: `remaining` (8 bits), `elapsed` (9), `armed`, `after` (the phase after the K-th edge),
+`fired`, `overlap`, and `P` (8, reset 0xFF). The others reset to 0.
+
+Each clock, with `L` the pin register, `L'` its next value, `C` and `T` INJ_CTRL and INJ_TIME
+as they will be after this edge, and `w` a write of INJ_CTRL landing on this edge:
+
+- `p = C[2:0]`, `K = C[15:8]`, `O = T[15:8]`, `D = T[7:0]`, `end = O + D` (9 bits).
+- `e`: an edge on p, `L[p] <> L'[p]`. It passes the filter when the filter is 1 and `L[p] = 0`,
+  2 and `L[p] = 1`, or 0 or 3.
+- **A write** (`w`): `armed' = C[5] and K <> 0`, `after' = 0`, `elapsed' = 0`, `W' = 0`. When
+  arming, `remaining' = K`, `fired' = 0`, `overlap' = 0`; otherwise those three keep.
+- **Otherwise, after the K-th edge** (`after = 1`, whatever `armed` holds): `c = elapsed + 1`,
+  stopping at 511. `W' = (O <= c < end)`. `overlap' = overlap or (e and c < end)`. If
+  `c >= end` the window is done: `armed' = 0`, `after' = 0`, `fired' = 1`, `elapsed' = 0`.
+  Otherwise `elapsed' = c` and the rest keep.
+- **Otherwise, counting** (`armed = 1`): an edge that passes the filter takes
+  `remaining' = remaining - 1`, modulo 256. If remaining was 1 it is the K-th edge: `c = 0`,
+  `W' = (O = 0 and D >= 1)`, and either `end = 0` (done at once: `armed' = 0`, `fired' = 1`)
+  or `after' = 1`. `elapsed' = 0`.
+- **Otherwise** (idle) everything keeps, and `elapsed' = 0`, `W' = 0`.
+- `P' = L'` with bit p XORed with `W'`.
+- INJ_STATUS is `remaining @ overlap @ fired @ (P <> L) @ armed`, MSB first.
 
 ## Implementation notes (RTL)
 

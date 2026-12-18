@@ -67,6 +67,9 @@ type capture_state =
 
 type state =
   { pin_out : int
+  ; pads_out : int
+  ; pads_oe : int
+  ; inj_status : int
   ; buf_ptr : int
   ; buf_read : int option (* the word the host read from the buffer this cycle *)
   ; cap : capture_state
@@ -128,6 +131,12 @@ module Scenario = struct
     { mode = Off; thread = 0; first = 0; loaded = []; length = 0; script = []; random = false }
   ;;
 
+  (* A host write to the output fault injector. *)
+  type inj_action =
+    | Inj_ctrl of int
+    | Inj_time of int
+  [@@deriving sexp_of]
+
   type t =
     { name : string
     ; words : int array array (* each thread's whole memory *)
@@ -146,10 +155,31 @@ module Scenario = struct
     ; sampler : Isa.Sampler_config.t (* at the start *)
     ; sampler_random : bool (* the host rewrites the sampler's registers as the trial runs *)
     ; pins : pins
+    ; inj_script : (int * inj_action) list (* (cycle, action) *)
+    ; inj_random : bool (* the host also arms and retimes the injector at random *)
     ; cycles : int
     }
   [@@deriving sexp_of]
 end
+
+(* A random injector write. Mostly short offsets and windows and small
+   counts, so that in a trial the injector is armed, fires and is rearmed
+   many times; sometimes K = 0 (a disarm) or values over the whole range. *)
+let random_inj_action rs : Scenario.inj_action =
+  let rand n = Random.State.int rs n in
+  let small () = if rand 4 = 0 then rand 256 else rand 6 in
+  if rand 3 = 0
+  then Inj_time ((small () lsl 8) lor small ())
+  else (
+    let k =
+      match rand 8 with
+      | 0 -> 0
+      | 1 -> 1 + rand 255
+      | _ -> 1 + rand 3
+    in
+    let arm = if rand 5 = 0 then 0 else 1 in
+    Inj_ctrl ((k lsl 8) lor (rand 4 lsl 6) lor (arm lsl 5) lor (rand 4 lsl 3) lor rand 8))
+;;
 
 (* A sampler configuration. The timing numbers are mostly small, so that in
    a few hundred cycles of random pins edges are accepted and ignored, bit
@@ -342,6 +372,10 @@ let random_scenario ~seed ~cycles =
     ; sampler
     ; sampler_random = true
     ; pins
+    ; inj_script = []
+    ; (* From the seed, not the random stream, so the other choices of
+         every trial are as they were before the injector. *)
+      inj_random = seed % 2 = 0
     ; cycles
     }
   , rs )
@@ -665,6 +699,9 @@ let run ?coverage ?mutation ~rs (s : Scenario.t) =
   (* The sampler's registers are levels the host holds too. *)
   let sampler = ref s.sampler in
   let runs = ref 0 in
+  (* The injector's random writes have their own stream, for the same
+     reason. *)
+  let inj_rs = Random.State.make [| String.hash s.name; s.cycles |] in
   let rec loop cycle =
     if cycle >= s.cycles
     then None
@@ -823,6 +860,23 @@ let run ?coverage ?mutation ~rs (s : Scenario.t) =
                 (if e
                  then "(program write to a running thread: ignored)"
                  else "(program write to a stopped thread)"))));
+      (* The host's injector writes: INJ_CTRL and INJ_TIME as they will be
+         after this edge, and the strobe of an INJ_CTRL write. *)
+      let inj_action =
+        match List.Assoc.find s.inj_script cycle ~equal:Int.equal with
+        | Some a -> Some a
+        | None when s.inj_random && Random.State.int inj_rs 60 = 0 ->
+          Some (random_inj_action inj_rs)
+        | None -> None
+      in
+      let inj = model.injector in
+      set i.inj.ctrl (match inj_action with Some (Inj_ctrl v) -> v | _ -> inj.ctrl);
+      set i.inj.time (match inj_action with Some (Inj_time v) -> v | _ -> inj.time);
+      set i.inj.write (match inj_action with Some (Inj_ctrl _) -> 1 | _ -> 0);
+      (match inj_action with
+       | Some (Inj_ctrl v) -> Isa.write_injector_ctrl model v
+       | Some (Inj_time v) -> Isa.Injector.write_time inj v
+       | None -> ());
       let events_before = Hashtbl.copy model.sampler.events in
       Cyclesim.cycle sim;
       Isa.step model ~inputs_mid:pins_mid ~inputs:pins;
@@ -956,8 +1010,24 @@ let run ?coverage ?mutation ~rs (s : Scenario.t) =
         ; done_ = Isa.cap_done model
         }
       in
+      let model_pads which =
+        let pads = Isa.pads model in
+        List.foldi (Array.to_list model.pin_modes) ~init:0 ~f:(fun p acc (m : Isa.Pin_mode.t) ->
+          let high = pads land (1 lsl p) <> 0 in
+          let on =
+            match which, m with
+            | `Out, Push_pull -> high
+            | `Oe, Push_pull -> true
+            | `Oe, Open_drain -> not high
+            | _ -> false
+          in
+          if on then acc lor (1 lsl p) else acc)
+      in
       let rtl =
         { pin_out = get o.pin_out
+        ; pads_out = get o.pads_out
+        ; pads_oe = get o.pads_oe
+        ; inj_status = get o.inj_status
         ; buf_ptr = get o.buf_ptr
         ; buf_read = rtl_read
         ; cap = rtl_cap
@@ -967,6 +1037,9 @@ let run ?coverage ?mutation ~rs (s : Scenario.t) =
       in
       let expected =
         { pin_out = Isa.pin_out model
+        ; pads_out = model_pads `Out
+        ; pads_oe = model_pads `Oe
+        ; inj_status = Isa.Injector.status model.injector
         ; buf_ptr = Isa.buffer_ptr model
         ; buf_read = model_read
         ; cap = model_cap

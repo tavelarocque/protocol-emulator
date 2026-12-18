@@ -818,7 +818,7 @@ module Injector = struct
         t.active <- offset <= c && c < finish;
         if t.active then t.pads <- logical lxor target;
         if edge && c > 0 && c < finish then t.overlap <- true;
-        if c = finish
+        if c >= finish
         then (
           t.armed <- false;
           t.fired <- true;
@@ -852,6 +852,8 @@ type t =
   ; mutable cap_delta : int
   ; sampler : Sampler.t
   ; injector : Injector.t
+  ; mutable injector_write : int option
+    (* a host write of INJ_CTRL landing at the end of the next step *)
   ; mutable pin_out : int
   ; mutable cycle : int
   }
@@ -894,6 +896,7 @@ let create_separate ~programs ~pin_modes ~threads =
   ; cap_delta = 0
   ; sampler = Sampler.create ()
   ; injector = Injector.create ()
+  ; injector_write = None
   ; pin_out = mask num_pins (* all high: idle for UART, released for open-drain *)
   ; cycle = 0
   }
@@ -911,6 +914,12 @@ let create ~program ~pin_modes ~threads =
 let thread t i = t.threads.(i)
 let pin_out t = t.pin_out
 let pads t = t.injector.pads
+
+(* A host write of INJ_CTRL, landing on the clock edge that ends the next
+   step: in that cycle the injector takes the write instead of counting. A
+   write of INJ_TIME is [Injector.write_time] before the step: its new value
+   is seen at the same edge. *)
+let write_injector_ctrl t value = t.injector_write <- Some value
 let cycle t = t.cycle
 
 (* Internal readback uses L. An external logic analyser sees P instead. *)
@@ -1292,7 +1301,11 @@ let step ?inputs_mid t ~inputs =
     t.cap_delta <- 0)
   else if cap_not_at_end && t.cap_triggered
   then t.cap_delta <- (t.cap_delta + 1) land 0xFF;
-  Injector.step t.injector ~previous:t.pin_out ~logical:!pin_out;
+  (match t.injector_write with
+   | Some value ->
+     t.injector_write <- None;
+     Injector.write_ctrl t.injector ~logical:!pin_out value
+   | None -> Injector.step t.injector ~previous:t.pin_out ~logical:!pin_out);
   t.pin_out <- !pin_out;
   (* The sampler's two samples of this cycle, half a cycle apart: the pin at
      the rising edge two cycles back, from the synchroniser, and at the

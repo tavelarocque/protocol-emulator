@@ -40,6 +40,7 @@ let make
   ?(sampler = Isa.Sampler_config.off)
   ?(capture = Isa.Capture_config.off)
   ?(pins = Scenario.Random_pins)
+  ?(inj_script = [])
   ?(cycles = 400)
   ~name
   ~target
@@ -79,6 +80,8 @@ let make
       ; sampler
       ; sampler_random = false
       ; pins
+      ; inj_script
+      ; inj_random = false
       ; cycles
       }
   ; target
@@ -752,6 +755,51 @@ lp:     jmp lp
     ]
 ;;
 
+(* The output fault injector, armed over and over by the host on an
+   unchanged firmware that toggles pins 0 and 1: either edge, rising,
+   falling, an open-drain target, an edge inside a window, a disarm in the
+   middle of a window, a zero-length window, and a count too large to
+   finish. *)
+let injector =
+  let ctrl ~pin ~filter ~k = Scenario.Inj_ctrl ((k lsl 8) lor 0x20 lor (filter lsl 3) lor pin)
+  and time ~offset ~length = Scenario.Inj_time ((offset lsl 8) lor length) in
+  make
+    ~name:"injector: armed, fired, overlapped, disarmed and rearmed on a running firmware"
+    ~target:
+      [ "Inj_count_early"; "Inj_count_late"; "Inj_filter_inverted"; "Inj_wrong_pin"
+      ; "Inj_window_short"; "Inj_window_long"; "Inj_offset_early"; "Inj_counts_pads"
+      ; "Inj_rearms"; "Inj_disarm_ignored"; "Inj_drain_high"; "Inj_off_lags"
+      ; "Inj_misses_overlap"; "Inj_leaks_into_logical" ]
+    ~modes:(Array.init Isa.num_pins ~f:(fun p -> if p = 1 then Isa.Pin_mode.Open_drain else Push_pull))
+    ~inj_script:
+      [ 5, time ~offset:0 ~length:3
+      ; 6, ctrl ~pin:0 ~filter:0 ~k:2
+      ; 40, time ~offset:2 ~length:3
+      ; 41, ctrl ~pin:0 ~filter:1 ~k:3
+      ; 90, ctrl ~pin:1 ~filter:2 ~k:1
+      ; 130, time ~offset:1 ~length:20
+      ; 131, ctrl ~pin:0 ~filter:0 ~k:1
+      ; 140, Inj_ctrl 0
+      ; 170, ctrl ~pin:0 ~filter:0 ~k:1
+      ; 230, time ~offset:0 ~length:0
+      ; 231, ctrl ~pin:0 ~filter:0 ~k:1
+      ; 260, ctrl ~pin:0 ~filter:0 ~k:255
+      ]
+    [ ( 0
+      , {|
+lp:     set pins, 3 [2]
+        set pins, 0 [4]
+        set pins, 1 [1]
+        set pins, 2 [6]
+        jmp lp
+|}
+      , { cfg with set_base = 0; set_count = 2 } )
+    ; 20, {|
+lp:     jmp lp
+|}, cfg
+    ]
+;;
+
 let all =
   [ pin_fight
   ; chain_backpressure
@@ -774,6 +822,7 @@ let all =
   ; sampler_prescaled
   ; alu
   ; capture
+  ; injector
   ]
 ;;
 

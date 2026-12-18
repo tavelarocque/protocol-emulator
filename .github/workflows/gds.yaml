@@ -218,7 +218,7 @@ jobs:
       - name: Run SDF timing-annotated gate-level tests
         env:
           REQUIRE_SIGROK: 1
-          COCOTB_TESTCASE: test_registers,test_echo,test_uart_tx,test_spi_fast,test_i2c_register_read,test_can,test_usb_device_acks_setup,test_ethernet,test_ethernet_receive,test_mvb,test_lfast_sipi
+          COCOTB_TESTCASE: test_registers,test_echo,test_uart_tx,test_spi_fast,test_i2c_register_read,test_can,test_usb_device_acks_setup,test_ethernet,test_ethernet_receive,test_mvb,test_lfast_sipi,test_inject_spi_clock
         run: |
           set -o pipefail
           cp gl/tt_submission/tt_um_tavelarocque_protocol_emulator.v test/gate_level_netlist.v
@@ -297,6 +297,9 @@ jobs:
             | tee -a "$GITHUB_STEP_SUMMARY"
 
   viewer:
+    # Main only: this job publishes the live site, and a side branch's run
+    # would replace main's layout, tour and playground there.
+    if: github.ref == 'refs/heads/main'
     needs: gds
     runs-on: ubuntu-24.04
     permissions:
