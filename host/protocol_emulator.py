@@ -58,7 +58,7 @@ CRC_INIT = 0x63  # and what the register starts from, the same way
 INJ_CTRL, INJ_TIME, INJ_STATUS = 0x65, 0x66, 0x70
 SMP_PRE = 0x67  # the bit sampler: prescaler, pin shift, stuff bits
 SMP_CTRL, SMP_TIME, SMP_SYNC = 0x6C, 0x6D, 0x6E
-CAP_CTRL = 0x57  # 50 MHz RLE capture: [7:0] mask, [10:8] trig pin, [11] level, [12] trig_en
+CAP_CTRL = 0x57  # RLE capture, a sample a clock: [7:0] mask, [10:8] trig pin, [11] level, [12] trig_en
 CAP_STATUS = 0x5E  # bit 0 = triggered, bit 1 = done
 BUF_CTRL = 0x68  # shared 1024x16 SRAM buffer mode (0=off, 1=TX, 2=RX, 3=capture)
 BUF_PTR = 0x69
@@ -394,11 +394,14 @@ class Chip:
         }
 
     def capture_start(self, mask=0xFF, trig_pin=0, trig_level=0, trig_en=False,
-                      words=BUF_WORDS):
-        """Arm the on-chip 50 MHz RLE edge-timestamp capture in the shared
-        1024x16 SRAM buffer (BUF_CTRL mode 3)."""
-        if not 1 <= words <= BUF_WORDS:
-            raise ValueError("capture word count out of range")
+                      words=BUF_WORDS - 1):
+        """Arm the on-chip RLE edge-timestamp capture, a sample a clock, in
+        the shared 1024x16 SRAM buffer (BUF_CTRL mode 3). It fills words 0
+        to [words] - 1 and stops. BUF_END is 10 bits, so at most 1023 words:
+        1024 would be written as 0, the pointer's start, and the capture
+        would end at once with nothing in it."""
+        if not 1 <= words <= BUF_WORDS - 1:
+            raise ValueError("capture word count must be 1 to %d" % (BUF_WORDS - 1))
         self.write(BUF_CTRL, 0)
         ctrl = ((mask & 0xFF) | ((trig_pin & 7) << 8)
                 | ((1 if trig_level else 0) << 11)

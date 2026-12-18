@@ -13489,6 +13489,31 @@ async def test_onchip_capture(dut):
     small_st = await read_small_status()
     assert small_st["triggered"] and small_st["done"] and small_st["words"] == 2, small_st
 
+    # The default length, untriggered: it must capture (heartbeats on an idle
+    # line, one every 256 clocks), not end at once with no words, and a
+    # length the 10-bit BUF_END cannot hold must be refused.
+    @bridge
+    def default_capture():
+        chip.capture_start(mask=0x01, trig_en=False)
+
+    await default_capture()
+    await ClockCycles(dut.clk, 2_000)
+
+    @bridge
+    def read_default_status():
+        st = chip.capture_status()
+        try:
+            chip.capture_start(mask=0x01, words=pe.BUF_WORDS)
+            refused = False
+        except ValueError:
+            refused = True
+        return st, refused
+
+    default_st, refused = await read_default_status()
+    assert default_st["triggered"] and not default_st["done"], default_st
+    assert 2 <= default_st["words"] < pe.BUF_WORDS - 1, default_st
+    assert refused, "capture_start accepted 1024 words"
+
 
 # --- Four threads (v2.5) ---------------------------------------------------
 #
