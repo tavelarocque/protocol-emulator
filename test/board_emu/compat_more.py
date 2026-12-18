@@ -181,6 +181,59 @@ _chip.pc = EthernetTx.LINK
 print("ethernet tx sent", _e.sent())
 _show("ethernet tx", _chip)
 
+
+def _ethernet_port_check():
+    # Raw SPI calls recorded at 2226143b, including batch boundaries and
+    # STATUS reads. Exercise padding and the odd first word on one instance.
+    class Port:
+        status = 0x7280
+
+        def __init__(self):
+            self.calls = []
+
+        def transfer(self, word):
+            self.calls.append(word)
+            return self.status if word == 0x4a0000 else 0
+
+        def transfer_many(self, words):
+            self.calls.append(words)
+            return [0] * len(words)
+
+    cfg = [0xc20010, 0xc30010, 0xc40000, 0xc50010, 0xc60073,
+           0xcbfa00, 0xcc0020, 0xcd0000, 0xcf0014]
+    expected = ([0xc00000, 0xd00030, 0x801234, 0x815678, 0xd00030,
+                 0xe18320, 0xe2edb8, 0xe3ffff, 0xe4ffff, 0xc70005, 0xc10071]
+                + cfg + [0xc00001, 0xc00000, 0xc10033] + cfg
+                + [0xe80000, 0xe90000, [0xeb6261, 0xeb0063] + [0xeb0000] * 28,
+                   0xe80000, 0xe90000, 0xea001e, 0xe80001, 0xc00001, 0x4a0000,
+                   0xc00000, 0xc10035] + cfg
+                + [0xe80000, 0xe90000, [0xeb6100] + [0xeb6362] * 30,
+                   0xe80000, 0xe90000, 0xea001f, 0xe80001, 0xc00001, 0x4a0000])
+    for options in ({}, {"keep_link": False}):
+        port = Port()
+        tx = EthernetTx(pe.Chip(port), [0x1234, 0x5678], **options)
+        for frame in (b"abc", b"a" + b"bc" * 30):
+            tx.send(frame)
+            assert tx.sent()
+        assert port.calls == expected
+
+    # Disabled, mid-frame, or idle with a leftover FIFO word. Only STATUS
+    # may be read before rejecting the send.
+    port = Port()
+    tx = EthernetTx(pe.Chip(port), _image, keep_link=True)
+    for status in (0x7200, 0x4080, 0x7281):
+        port.status = status
+        port.calls = []
+        try:
+            tx.send(b"abc")
+        except RuntimeError:
+            assert port.calls == [0x4a0000]
+        else:
+            raise AssertionError("unsafe Ethernet send accepted")
+
+
+_ethernet_port_check()
+
 _chip = _Recorder()
 set_sampler(_chip, pin=4, blank=0, sample=9, wrap=19, sync=0x7E, misses=7, invert=True)
 set_sampler(_chip, pin=7, blank=3, sample=1, wrap=6)

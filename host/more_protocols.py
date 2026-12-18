@@ -464,9 +464,12 @@ class EthernetTx:
     LINK = 113  # eth_tx_link: where the program sends link pulses between frames
     TICK = 115  # eth_tx_tick: its timeout vector, which counts the waits between pulses
 
-    def __init__(self, chip, image, clock_hz=40_000_000, link_us=16_000):
+    def __init__(self, chip, image, clock_hz=40_000_000, link_us=16_000,
+                 keep_link=False):
         """[link_us] is the time between link pulses, 16 ms by default (the
-        standard allows 8 to 24 ms; tests shorten it)."""
+        standard allows 8 to 24 ms; tests shorten it). With keep_link,
+        pulses continue during upload. Use one owner of the chip, starting
+        from reset, and a fast port for the final handoff."""
         if clock_hz != 40_000_000:
             raise ValueError("10BASE-T transmit needs a 40 MHz clock")
         link_ticks = clock_hz // 1_000_000 * link_us // 10  # a tenth of it, in clocks
@@ -474,8 +477,13 @@ class EthernetTx:
             raise ValueError("link pulses %d us apart are out of range" % link_us)
         self.chip = chip
         self.link_ticks = link_ticks
+        self.keep_link = keep_link
+        self._end = None
+        self._parking = False
         chip.stop()
         chip.load(image)
+        if keep_link:
+            chip.bank(0)  # set_crc writes the currently selected pair
         set_crc(chip, 0xEDB88320, 0xFFFFFFFF)
         self.buffer = Buffer(chip)
         # Pins reset high. Both high is no voltage across the pair, which is
@@ -492,21 +500,67 @@ class EthernetTx:
     def send(self, frame):
         """Send one frame: destination address to the end of the data, no
         frame check sequence. Shorter than 60 bytes, it is padded with
-        zeros. Returns at once; [sent] says when it is on the wire."""
+        zeros. With keep_link, wait for [sent] before calling again.
+        Returns after launch, while the frame is still going out."""
         frame = bytes(frame)
+        if self.keep_link and len(frame) > 1514:
+            raise ValueError("Ethernet frame exceeds 1514 bytes without FCS")
         frame += bytes(max(0, 60 - len(frame)))
         odd = len(frame) & 1
         if odd:
             frame = b"\x00" + frame  # the first word holds one byte, in its top half
         words = [frame[k] | (frame[k + 1] << 8) for k in range(0, len(frame), 2)]
+        if self.keep_link:
+            return self._send_link(words, self.START + 2 * odd)
         self.chip.stop()
         self._configure(self.START + 2 * odd)
         self.buffer.load(words)
         self.buffer.play(len(words))
         self.chip.run()
 
+    def _send_link(self, words, start):
+        chip = self.chip
+        if self._parking:
+            raise RuntimeError("Ethernet TX park incomplete, reset required")
+        s = chip.status()
+        if not s["enabled"] or not self.LINK <= s["pc"] <= self.LINK + 4:
+            raise RuntimeError("Ethernet TX busy or disabled")
+        if s["tx_level"]:
+            raise RuntimeError("Ethernet TX FIFO not empty")
+        if self._end is not None and self.buffer.position() != self._end:
+            raise RuntimeError("Ethernet TX playback incomplete")
+
+        self.buffer.load(words)
+        chip.write(BUF_PTR, 0)
+        chip.write(BUF_END, len(words))
+        chip.write(pe.START, start)
+        # Only the empty pull is a stable low acknowledgement. STOP reloads
+        # PAGE from START before playback can feed that pull.
+        launch = [(pe.CTRL, 0), (pe.TIMEOUT_VECTOR, self.TICK),
+                  (BUF_CTRL, 1), (pe.CTRL, 1)]
+        self._parking = True
+        chip.write(pe.TIMEOUT_VECTOR, self.START)
+        for _ in range(512):  # even at 5 MHz SCK this spans a full wait
+            s = chip.status()
+            if not s["enabled"] or s["tx_level"]:
+                raise RuntimeError("unexpected Ethernet TX state during park")
+            if s["pc"] == self.START:
+                chip.write_many(launch)
+                self._end = len(words)
+                self._parking = False
+                return
+            if not self.LINK <= s["pc"] <= self.LINK + 4:
+                raise RuntimeError("unexpected Ethernet TX PC during park")
+        # Never stop blindly. Leave playback off and the low pull requested.
+        # Even if the vector write was lost, using just the top side-set bit
+        # makes all idle instructions drive TD+ low. TD- is already low.
+        chip.write(pe.SIDESET, 0x10)
+        raise RuntimeError("Ethernet TX park timed out, reset required")
+
     def sent(self):
         """True once the frame is out and the program is back to link pulses."""
+        if self._parking:
+            return False
         return self.LINK <= self.chip.status()["pc"] <= self.LINK + 4
 
 

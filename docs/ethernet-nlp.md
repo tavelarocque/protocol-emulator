@@ -9,9 +9,10 @@ finish the short handoff promptly once it requests the park. It can pause
 arbitrarily during the long upload. The simulated maximum upload contained
 two 100 ns pulses spaced 16.000650 ms apart.
 
-This is a design and a [Hardcaml SPI prototype](../sim/nlp/ethernet_nlp.ml).
-The shipping [EthernetTx.send](../host/more_protocols.py) still stops before
-upload. No changes to the RTL, firmware image or production driver.
+The shipping [EthernetTx](../host/more_protocols.py) implements the
+[Hardcaml SPI prototype](../sim/nlp/ethernet_nlp.ml) when constructed with
+`keep_link=True`. The default still stops before upload. Both paths use
+the same RTL and firmware image.
 
 ## Why this works
 
@@ -58,15 +59,15 @@ Do not run the constructor's unconditional stop again on a live transmitter.
    through all writes. Stage pointer, end and START while still running.
    START is only sampled for initialization while disabled.
 3. Request the park and poll STATUS until enabled at 51 with TX empty.
-   Leave playback off. A real driver should bound the poll, fail on an
-   unexpected state and never fall back to a blind stop. Exclude concurrent
+   Leave playback off. The driver allows 512 status reads, rejects an
+   unexpected state and never falls back to a blind stop. Exclude concurrent
    `sent()`, `send()` and other register users during the handoff.
 4. Batch the final four writes. Stopping first guarantees a fresh PAGE
    before the FIFO can feed the pull. Playback prefills while disabled.
    After the final CTRL write the existing `sent()` PC check works again.
 
-Equivalent host code, with the lock held and the above checks and packing
-already done, inside `EthernetTx`:
+This sketch of the handoff assumes serialized access and omits the
+driver's preflight checks, packing and error recovery.
 
 ```python
 chip = self.chip
@@ -76,7 +77,7 @@ chip.write(pe.BUF_PTR, 0)
 chip.write(pe.BUF_END, len(words))
 chip.write(pe.START + bank, self.START + 2 * odd)
 chip.write(pe.TIMEOUT_VECTOR + bank, self.START)  # always park at 51
-for _ in range(512):  # also bound elapsed time in the board driver
+for _ in range(512):  # limits SPI reads, not host scheduling delays
     s = chip.status(0)
     if not s["enabled"] or s["tx_level"]:
         raise RuntimeError("unexpected Ethernet TX state")
@@ -87,6 +88,13 @@ else:
 chip.write_many([(pe.CTRL, 0), (pe.TIMEOUT_VECTOR + bank, self.TICK),
                  (pe.BUF_CTRL, 1), (pe.CTRL, 1)])
 ```
+
+On poll exhaustion the driver leaves playback off and thread 0 enabled.
+It writes `SIDESET=0x10` so that even if the park request was lost, only
+the top side-set bit drives TD+. That bit is zero throughout the idle
+loop, and TD- is already low. A pulse in progress finishes its delay.
+The call raises `RuntimeError` and the driver refuses further sends.
+Reset the chip and construct a fresh driver before resuming.
 
 For intentional shutdown wait for frame completion, leave the buffer off,
 use the same park request and acknowledgement, then write CTRL 0 and
@@ -195,18 +203,34 @@ payload, FCS and start of idle. A shutdown vector write committed two
 clocks into that last pulse. Both pins remained driven low across the
 acknowledged stops, including over 2000 clocks after shutdown.
 
-**Additional directed tests before changing the driver**
+**Shipping driver.** From `test/` with cocotb and Icarus installed, run
 
-- Run the Python sequence through cocotb for padded, even and odd lengths
-  including 61, 1513 and 1514 bytes. Repeat sends without resetting. Check
-  FIFO empty, pointer at end, one FCS per frame and the frame gap.
+```sh
+make COCOTB_TEST_MODULES=test COCOTB_TESTCASE=test_ethernet,test_ethernet_keep_link,test_ethernet_receive
+```
+
+The [cocotb test](../test/test.py) uses the Python driver, a 40 MHz core
+and six core clocks per SPI half-period. With the default link interval,
+the 757 data writes took 33.291050 ms including a 27.5 ms host pause
+after four words. Both pulses during upload lasted 100 ns. The largest
+rising-edge gap was 16.000650 ms. Without resetting, the driver uploaded
+31 words in 0.237150 ms for the next frame. Its park request committed
+50 ns into a pulse that lasted the full 100 ns. The
+[independent checker](../flex/ethernet_check/eth10_check.py) decoded the
+1514-byte and 61-byte frames from the pads with matching payloads and
+valid FCS. Dropping the next park write produced a timeout after 512
+status reads. Both pads stayed driven low for the following 16.000650 ms.
+
+**Remaining directed tests**
+
+- Extend the keep-link test to padded and 1513-byte frames.
 - Sweep request commits around the last wait expiry, every high clock
   and the return low. Check complete pulses, silence and exactly one
   decoded frame. Repeat for shutdown and check output enables and levels
   until restart. Include a raw stop in mid-pulse as a negative control.
 - Vary SPI phase and speed through 5 MHz, add multi-period pauses during
   loading, and measure the park-to-launch bound under host scheduling
-  stress. Inject busy/stale FIFOs, a missing acknowledgement and competing
-  buffer requests. Require rejection without early playback or blind STOP.
+  stress. Inject competing buffer requests and stale FIFO words in simulation.
+  Require rejection without early playback or blind STOP.
 - Scope the loaded differential pair for the Clause 14 waveform and
   silence limits, then check link retention on a fixed 10BASE-T partner.

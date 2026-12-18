@@ -8732,6 +8732,135 @@ async def test_ethernet(dut):
     assert all(4000 <= gap <= 4060 for gap in gaps), f"link pulses not 10 waits of 400 apart: {gaps}"
 
 
+@cocotb.test(timeout_time=80, timeout_unit="ms")
+async def test_ethernet_keep_link(dut):
+    """40 MHz, unshortened 16 ms link interval. Pause during a maximum
+    upload, request the next handoff mid-pulse, then lose a park write."""
+    import time
+    import pytest
+    sys.path.insert(0, os.path.join(HERE, "..", "flex", "ethernet_check"))
+    import eth10_check
+    sys.path.pop(0)
+
+    await reset(dut, period_ps=25_000)
+    port = sim_port(dut)
+    chip = pe.Chip(port)
+    tx = await bridge(more.EthernetTx)(chip, firmware("eth_tx"), keep_link=True)
+    epoch = get_sim_time("ps")
+    changes = []
+    pulse_times = []
+
+    def now_ns(offset_ps=0):
+        return int(get_sim_time("ps") - epoch - offset_ps) // 1000
+
+    async def watch():
+        last = 0
+        while True:
+            await FallingEdge(dut.clk)
+            pair = int(dut.uio_out.value) & 3
+            assert int(dut.uio_oe.value) & 3 == 3 and pair != 3
+            if pair != last:
+                # Sample halfway through the clock, timestamp the rising edge.
+                t = now_ns(12_500)
+                changes.append((t, ("idle", "1", "0")[pair]))
+                if not last and pair == 1:
+                    pulse_times.append(time.monotonic())
+                last = pair
+
+    # Time the BUF_DATA batch on the actual bit-banged port, pauses included.
+    upload = []
+    transfer_many = port.transfer_many
+    transfer_one = port.transfer
+
+    @resume
+    async def mark():
+        upload.append(now_ns())
+
+    @resume
+    async def pause():
+        await ClockCycles(dut.clk, 1_100_000)
+
+    def batch(words):
+        if words[0] >> 16 != (0x80 | pe.BUF_DATA):
+            return transfer_many(words)
+        mark()
+        if len(upload) == 1:
+            result = transfer_many(words[:4])
+            pause()
+            result += transfer_many(words[4:])
+        else:
+            result = transfer_many(words)
+        mark()
+        return result
+
+    @resume
+    async def align():
+        # The last SCK rise is 48 half-periods into a BitBangPort write.
+        # Allow three clocks for sampling, synchronization and commit.
+        start = frame_end + (640_021 + 2 - 48 * HALF - 3) * 25
+        await ClockCycles(dut.clk, (start - now_ns()) // 25)
+
+    park_word = ((0x80 | pe.TIMEOUT_VECTOR) << 16) | tx.START
+
+    def transaction(word):
+        if word == park_word and len(upload) == 4:
+            align()
+        return transfer_one(word)
+
+    port.transfer_many = batch
+    port.transfer = transaction
+    watcher = cocotb.start_soon(watch())
+    rng = random.Random(8023)
+    for n, size in enumerate((1514, 61)):
+        frame = bytes.fromhex("ffffffffffff02004e4554310800") + rng.randbytes(size - 14)
+        await bridge(tx.send)(frame)
+        if n == 0:
+            with pytest.raises(RuntimeError, match="busy"):
+                await bridge(tx.send)(frame)
+        await ClockCycles(dut.clk, 32 * (size + 12) + 64)
+        assert await bridge(tx.sent)()
+        assert await bridge(tx.buffer.position)() == (size + 1) // 2
+        assert (await bridge(chip.status)())["tx_level"] == 0
+
+        # Check every burst, including pulses too short for analyze() to report.
+        *pulses, packet = eth10_check.bursts(changes, differential=True)
+        assert len(pulses) == (2 if n == 0 else 1), len(pulses)
+        for pulse in pulses:
+            t = pulse[0][0]
+            assert pulse == [(t, "1"), (t + 100, "idle")], pulse[:4]
+        a, b = upload[-2:]
+        if n == 0:
+            assert a <= pulses[0][0][0] and pulses[-1][-1][0] <= b
+            gap = max(q[0][0] - p[0][0] for p, q in zip(pulses, pulses[1:]))
+            assert gap == 16_000_650
+            dut._log.info("NLP width 100 ns, largest gap %d ns (%.3f s wall)",
+                          gap, pulse_times[1] - pulse_times[0])
+        else:
+            assert t - frame_end == 640_021 * 25
+        assert 100 < packet[0][0] - t < 2_000_000
+        dut._log.info("%d bytes, upload %d ns, last pulse to preamble %d ns",
+                      size, b - a, packet[0][0] - t)
+        decoded = eth10_check.check_frame(packet, differential=True)
+        assert decoded["valid"], decoded["errors"]
+        assert decoded["destination"] == "ff:ff:ff:ff:ff:ff"
+        assert decoded["source"] == "02:00:4e:45:54:31"
+        assert decoded["type_length"] == 0x0800
+        assert decoded["payload_hex"] == frame[14:].hex()
+        frame_end = packet[-1][0]
+        changes.clear()
+
+    # Drop just the park request. Even after another full pulse interval
+    # the pads must stay driven low, with no blind STOP or playback.
+    port.transfer = lambda word: 0 if word == park_word else transfer_one(word)
+    with pytest.raises(RuntimeError, match="park timed out"):
+        await bridge(tx.send)(frame)
+    assert await bridge(chip.read)(pe.CTRL) == 1
+    assert await bridge(chip.read)(pe.BUF_CTRL) == 0
+    await ClockCycles(dut.clk, 640_026)
+    assert not changes, changes[:4]
+    watcher.cancel()
+
+
 def ethernet_line(frame, start_ps, bit_ps=100_000, jitter_ps=0, rng=None, bad_fcs=False):
     """The times, in ps, at which a 10BASE-T pair changes level for one
     frame, starting low, written from IEEE 802.3's description of the wire:
