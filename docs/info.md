@@ -252,6 +252,10 @@ is started at 113, it sends a link pulse, TD+ high for 100 ns, every ten
 waits of TIMEOUT ticks (TIMEOUT 64000 for 16 ms; TIMEOUT_VECTOR 115).
 `EthernetTx` in `host/more_protocols.py` does all of it: creating it
 starts the link pulses, and `send(frame)` sends a frame.
+By default `send` stops the program while it uploads the frame, so no link
+pulses go out then. With `keep_link=True` they stay up during the upload:
+in simulation, 16.0 ms apart through a 33 ms upload in which the host
+paused for 27.5 ms ([`ethernet-nlp.md`](ethernet-nlp.md)).
 
 10BASE-T Ethernet receive: `test/eth_rx.hex` (14 words), the pair on P2
 through a line receiver; P3 is taken too. The bit sampler recovers the
