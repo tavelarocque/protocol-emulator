@@ -1,0 +1,5 @@
+(executable
+ (name ethernet_nlp)
+ (libraries core pe_test pe_model pe_hw)
+ (preprocess
+  (pps ppx_jane)))
