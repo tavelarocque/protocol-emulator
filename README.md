@@ -472,6 +472,8 @@ timing/  the timing checker: how long each loop of a program takes, from the
          listing, tested against the reference model on random programs
 sim/     OCaml tests: ISA, lockstep harness, random and directed differential tests,
          formal proof, firmware, chip-level tests
+bringup/ for the day there is a board: first-power checklist, bench steps, analyser
+         captures and their judges, a results sheet (checked in simulation only)
 host/    MicroPython driver for the demo board, RP2040 or RP2350 (tested in cocotb, unchanged,
          and in MicroPython on an emulated board: test/board_emu)
          protocol_emulator.py is the driver; more_protocols.py and the other

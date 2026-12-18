@@ -66,7 +66,7 @@ it set on MISO.
 | 0x65 | INJ_CTRL (global): the output injector. [2:0] its pin; [4:3] the edges it counts: 1 rising, 2 falling, 0 or 3 either; bit 5 arm; [15:8] which edge to act on, 1 to 255 (0 disarms) |
 | 0x66 | INJ_TIME (global), in clock cycles: [7:0] how long the pad is inverted, [15:8] how long after the edge that starts |
 | 0x70 | INJ_STATUS (global, read): bit 0 armed, bit 1 the pad is inverted now, bit 2 fired, bit 3 another edge fell before the window's end, [11:4] edges still to count |
-| 0x68 | BUF_CTRL (global): the packet buffer. Bits [1:0] = 1 play into a thread's TX FIFO, 2 record from its RX FIFO, 3 on-chip RLE pin capture, one sample a clock ({delta[7:0], pins[7:0]} per edge or 255-cycle heartbeat), 0 leave it to the host; bits [3:2] which thread (modes 1 and 2) |
+| 0x68 | BUF_CTRL (global): the packet buffer. Bits [1:0] = 1 play into a thread's TX FIFO, 2 record from its RX FIFO, 3 on-chip RLE pin capture, one sample a clock ({delta[7:0], pins[7:0]} at each edge, delta being the cycles since the last word less 1; with no edge, a word every 256 cycles), 0 leave it to the host; bits [3:2] which thread (modes 1 and 2) |
 | 0x69 | BUF_PTR (global): the buffer's pointer, 0 to 1023. A write sets it; it reads back as it stands |
 | 0x6A | BUF_END (global): playing, recording and capture stop when the pointer gets here |
 | 0x6B | BUF_DATA (global): a write stores at the pointer, a read returns the word there, and each moves the pointer on; only while BUF_CTRL is 0 |

@@ -1,4 +1,3 @@
-# Untested on hardware: no chip exists yet. Checked in simulation only.
 name: board
 on: [push, workflow_dispatch]
 jobs:

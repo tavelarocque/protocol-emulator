@@ -1,4 +1,3 @@
-// Untested on hardware: no chip exists yet. Checked in simulation only.
 // SPDX-FileCopyrightText: © 2026 Tave La Rocque
 // SPDX-License-Identifier: Apache-2.0
 //
