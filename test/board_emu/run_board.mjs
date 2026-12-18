@@ -1,3 +1,4 @@
+// Untested on hardware: no chip exists yet. Checked in simulation only.
 // SPDX-FileCopyrightText: © 2026 Tave La Rocque
 // SPDX-License-Identifier: Apache-2.0
 //
@@ -7,7 +8,8 @@
 // driver" tests (test/test.py), so what passed under CPython is shown to
 // work, in MicroPython, at the board's speed.
 //
-//   node run_board.mjs [scenario ...]     (default: all but usb)
+//   node run_board.mjs [scenario ...]     (default: eight driver scenarios)
+//   node run_board.mjs bringup
 //   node run_board.mjs swd --mutant cpython-only-call --expect-fail
 //
 // Scenarios: uart, flash, i2c_device, spi_device, jtag, swd, onewire, ps2.
@@ -53,6 +55,28 @@ function powerOn(opts) {
 }
 
 const SCENARIOS = {
+  bringup() {
+    const kit = readFileSync(join(TEST, '..', 'bringup', 'bringup.py'), 'latin1');
+    // The emulated filesystem has no uploaded files. Supply the real image.
+    const [, err] = board.exec(`
+import sys, __main__
+sys.modules["protocol_emulator"] = __main__
+${kit}
+def load_hex(path):
+    assert path == "uart_tx.hex"
+    return ${image('uart_tx')}
+`);
+    if (err) throw new Error(err);
+    const rx = uartReceiver(8700);
+    powerOn({ devMode: 3, device: rx });
+    const [out, error] = board.exec('summary([link(chip), uart(chip)])');
+    if (error) throw new Error(error);
+    console.log(out.trim());
+    const got = String.fromCharCode(...rx.bytes);
+    return [out.includes('Summary PASS 1 FAIL 0 LOOK 1') && got === 'hello' && !rx.framingErrors,
+      `UART "${got}", ${rx.framingErrors} framing errors`];
+  },
+
   // test_host_driver_uart_and_spi, first half: UART TX into a receiver.
   uart() {
     const divisor = 16;
@@ -201,7 +225,7 @@ const args = process.argv.slice(2);
 const m = args.indexOf('--mutant');
 const mutant = m < 0 ? null : args.splice(m, 2)[1];
 const expectFail = args.includes('--expect-fail') ? (args.splice(args.indexOf('--expect-fail'), 1), true) : false;
-const names = args.length ? args : Object.keys(SCENARIOS);
+const names = args.length ? args : Object.keys(SCENARIOS).filter(name => name !== 'bringup');
 let driver = readFileSync(join(HERE, '..', '..', 'host', 'protocol_emulator.py'), 'latin1');
 if (mutant) {
   const [from, to] = MUTANTS[mutant];

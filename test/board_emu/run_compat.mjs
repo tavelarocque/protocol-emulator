@@ -1,3 +1,4 @@
+// Untested on hardware: no chip exists yet. Checked in simulation only.
 // SPDX-FileCopyrightText: © 2026 Tave La Rocque
 // SPDX-License-Identifier: Apache-2.0
 //
@@ -10,7 +11,7 @@
 // each on a fresh board beside the driver alone. No chip is needed, so
 // this takes seconds of emulated time.
 //
-//   node run_compat.mjs [--driver FILE] [--cpu-slowdown K]
+//   node run_compat.mjs [--bringup] [--driver FILE] [--cpu-slowdown K]
 
 import { readFileSync } from 'fs';
 import { execFileSync } from 'child_process';
@@ -27,12 +28,38 @@ const driverPath = i < 0 ? join(HERE, '..', '..', 'host', 'protocol_emulator.py'
 const driver = readFileSync(driverPath, 'latin1');
 const compat = readFileSync(join(HERE, 'compat.py'), 'latin1');
 
-const cpython = py(driver + '\n' + compat).trim();
+const asModule = 'import sys, __main__\nsys.modules["protocol_emulator"] = __main__\n';
 
 const j = process.argv.indexOf('--cpu-slowdown');
 const cpuSlowdown = j < 0 ? 1 : Number(process.argv[j + 1]);
 const board = new Board(join(HERE, 'build', 'tt-demo-rp2040-v2.0.4.uf2'), { cpuSlowdown });
 board.boot();
+
+if (process.argv.includes('--bringup')) {
+  // Load modules one at a time into the raw REPL, just like the drivers below.
+  const source = path => readFileSync(join(HERE, path), 'latin1');
+  const parts = [driver, asModule, source('../../bringup/bringup.py')];
+  for (const [name, path] of [
+    ['selftest', '../../examples/selftest/selftest.py'],
+    ['i2c2_protocols', '../../host/i2c2_protocols.py'],
+    ['misc_protocols', '../../host/misc_protocols.py'],
+    ['ws2812_host', '../../examples/ws2812/host.py'],
+  ]) {
+    parts.push(source(path) + `\nsys.modules["${name}"] = __main__\n`);
+  }
+  parts.push(source('compat_bringup.py'));
+  const expected = py(parts.join('\n')).trim();
+  const actual = parts.map(code => {
+    const [out, err] = board.exec(code);
+    if (err) throw new Error(out + err);
+    return out;
+  }).join('').replace(/\r\n/g, '\n').trim();
+  if (actual !== expected) throw new Error('bringup.py differs: ' + actual.slice(-500));
+  console.log(`bringup.py: MicroPython and CPython agree (${actual.length} characters of results)`);
+  process.exit(0);
+}
+
+const cpython = py(driver + '\n' + compat).trim();
 const [o, e] = board.exec(driver + '\n' + compat);
 const micropython = (o + e).trim();
 
@@ -45,7 +72,6 @@ console.log(`MicroPython and CPython agree (${cpython.length} characters of resu
 
 // The second module imports the first by name. Here neither is a file, so
 // the namespace the driver was run in is given that name.
-const asModule = 'import sys, __main__\nsys.modules["protocol_emulator"] = __main__\n';
 const more = readFileSync(join(HERE, '..', '..', 'host', 'more_protocols.py'), 'latin1')
   ;
 const compatMore = readFileSync(join(HERE, 'compat_more.py'), 'latin1');

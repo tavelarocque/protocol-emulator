@@ -1,3 +1,4 @@
+# Untested on hardware: no chip exists yet. Checked in simulation only.
 name: board
 on: [push, workflow_dispatch]
 jobs:
@@ -23,6 +24,12 @@ jobs:
       - name: The driver computes the same in MicroPython as in CPython
         working-directory: test/board_emu
         run: node run_compat.mjs
+
+      - name: Bring-up kit in MicroPython and link and UART against RTL
+        working-directory: test/board_emu
+        run: |
+          node run_compat.mjs --bringup
+          node run_board.mjs bringup
 
       - name: Every protocol class of the driver on the emulated board
         working-directory: test/board_emu
