@@ -236,9 +236,10 @@ attempted passed; `pxx1` failed CRC, `ir_irmp` had no runnable judge) and
 gave the five catalogue protocols no round had written blind (`cjtag`,
 `sae_j1850_vpw`, `ir_sirc`, `sle44xx`, `sdq`) to programmers from another
 company's model, Google's Gemini, on v2.4: Part A, 5 of 5 passed, against
-a prediction of 4 or 5; its Part B, ten receivers, has not run yet. Across
-the three rounds, 50 of 52 attempted protocols passed; rounds 1 and 2's
-hidden tests rejected 190 of 225 (84%) single-number mutants; and all 50
+a prediction of 4 or 5; its Part B, ten receivers, 10 of 10 passed, against
+a prediction of 6 to 9. Across
+the three rounds, 60 of 62 attempted protocols passed; rounds 1 and 2's
+hidden tests rejected 190 of 225 (84%) single-number mutants; and all 60
 passing hand-ins (and the pilot's 3 programs) also run on the Hardcaml RTL
 in CI through the chip's SPI slave port and packet buffer, matching
 cycle-for-cycle on pin events and RX words (`census_rtl` job). Together

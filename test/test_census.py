@@ -13,7 +13,12 @@ Invoked by flex/run_on_chip.py with CENSUS_JOB pointing to a JSON file:
     "inputs": 255,
     "stimulus": [[cycle, hex_val], ...],
     "cycles": 10000,
-    "out_path": "/tmp/.../chip_out.txt"
+    "out_path": "/tmp/.../chip_out.txt",
+    "threads": [0, 1],            (optional; default [0])
+    "words1": [...], "config1": {...},  (thread 1's program and settings)
+    "sampler": {"enable": 1, "pin": 0, ...} or null,
+    "bypass": 0,                  (pins read without the input synchroniser)
+    "rx_thread": 1                (whose RX FIFO the packet buffer records)
   }
 
 Program memory, thread configuration, pin modes, and TX data are loaded
@@ -21,7 +26,17 @@ over the SPI slave port. TX streams of more than 4 words use the chip's
 hardware 1024-word packet buffer in PLAY mode so words enter thread 0's
 TX FIFO at 1 word/cycle, matching pe_sim without any testbench backdoor.
 When len(tx) <= 4, the packet buffer runs in RECORD mode so up to 1023
-RX words are captured without overflowing thread 0's 4-deep RX FIFO.
+RX words are captured from one thread's RX FIFO (rx_thread) without
+overflowing its 4-deep RX FIFO. Words left in any thread's RX FIFO at the
+end are read out too, written as "rx W" for thread 0 and "rx1 W" for
+thread 1, as pe_sim names them.
+
+pe_sim turns the bit sampler on in cycle 0 with the threads; over SPI it has
+to be turned on by its own write. That write is the last before the threads
+are started, timed so the sampler runs a whole number of its bit times
+(prescale x (wrap + 1) cycles; wrap + 1 with no prescaler) before them. Its
+prescaler and bit clock then stand at the threads' start where pe_sim's
+stand at cycle 0.
 """
 
 import json
@@ -104,6 +119,13 @@ async def test_census_program(dut):
     stimulus = [(int(c), int(v) & 0xFF) for c, v in job.get("stimulus", [])]
     cycles = int(job["cycles"])
     out_path = job["out_path"]
+    threads = tuple(int(t) for t in job.get("threads", [0]))
+    words1 = job.get("words1", [])
+    cfg1 = job.get("config1", {})
+    sampler = job.get("sampler")
+    bypass = int(job.get("bypass", 0)) & 0xFF
+    rx_thread = int(job.get("rx_thread", 0))
+    assert rx_thread in threads, "rx_thread must be one of the threads run"
 
     clock = Clock(dut.clk, 100_000, unit="ps")  # 10 MHz
     clock.start()
@@ -118,42 +140,57 @@ async def test_census_program(dut):
 
     chip = pe.Chip(sim_port(dut))
 
+    def configure(thread, c):
+        auto = (
+            (1 if c.get("autopull", 0) else 0)
+            | (2 if c.get("autopush", 0) else 0)
+            | (4 if c.get("crc_invert", 0) else 0)
+            | (8 if c.get("crc_in", 0) else 0)
+        )
+        chip.configure(
+            thread=thread,
+            start=c.get("start", 0),
+            out_base=c.get("out_base", 0),
+            out_count=c.get("out_count", 1),
+            set_base=c.get("set_base", 0),
+            set_count=c.get("set_count", 1),
+            in_base=c.get("in_base", 0),
+            threshold=c.get("threshold", 8),
+            timeout_vector=c.get("timeout_vector", 0),
+            timeout=c.get("timeout", 0),
+            sideset_base=c.get("sideset_base", 0),
+            sideset_count=c.get("sideset_count", 0),
+            clkdiv=c.get("clkdiv", 0),
+            out_msb_first=bool(c.get("out_msb_first", 0)),
+            in_msb_first=bool(c.get("in_msb_first", 0)),
+            auto=auto,
+        )
+        bank = chip.bank(thread)
+        crc_poly = int(c.get("crc_poly", 0)) & 0xFFFFFFFF
+        crc_init = int(c.get("crc_init", 0)) & 0xFFFFFFFF
+        chip.write(pe.CRC_POLY + bank, crc_poly & 0xFFFF)
+        chip.write(pe.CRC_POLY + 1 + bank, (crc_poly >> 16) & 0xFFFF)
+        chip.write(pe.CRC_INIT + bank, crc_init & 0xFFFF)
+        chip.write(pe.CRC_INIT + 1 + bank, (crc_init >> 16) & 0xFFFF)
+
     @bridge
     def setup_chip():
         chip.stop()
         chip.write(BUF_CTRL, 0)
         chip.load(words, threads=(0,))
-        auto = (
-            (1 if cfg.get("autopull", 0) else 0)
-            | (2 if cfg.get("autopush", 0) else 0)
-            | (4 if cfg.get("crc_invert", 0) else 0)
-            | (8 if cfg.get("crc_in", 0) else 0)
-        )
-        chip.configure(
-            thread=0,
-            start=cfg.get("start", 0),
-            out_base=cfg.get("out_base", 0),
-            out_count=cfg.get("out_count", 1),
-            set_base=cfg.get("set_base", 0),
-            set_count=cfg.get("set_count", 1),
-            in_base=cfg.get("in_base", 0),
-            threshold=cfg.get("threshold", 8),
-            timeout_vector=cfg.get("timeout_vector", 0),
-            timeout=cfg.get("timeout", 0),
-            sideset_base=cfg.get("sideset_base", 0),
-            sideset_count=cfg.get("sideset_count", 0),
-            clkdiv=cfg.get("clkdiv", 0),
-            out_msb_first=bool(cfg.get("out_msb_first", 0)),
-            in_msb_first=bool(cfg.get("in_msb_first", 0)),
-            auto=auto,
-        )
-        crc_poly = int(cfg.get("crc_poly", 0)) & 0xFFFFFFFF
-        crc_init = int(cfg.get("crc_init", 0)) & 0xFFFFFFFF
-        chip.write(pe.CRC_POLY, crc_poly & 0xFFFF)
-        chip.write(pe.CRC_POLY + 1, (crc_poly >> 16) & 0xFFFF)
-        chip.write(pe.CRC_INIT, crc_init & 0xFFFF)
-        chip.write(pe.CRC_INIT + 1, (crc_init >> 16) & 0xFFFF)
+        configure(0, cfg)
+        if 1 in threads:
+            chip.load(words1, threads=(1,))
+            configure(1, cfg1)
         chip.set_pin_modes(modes)
+        chip.write(pe.SYNC_BYPASS, bypass)
+        chip.write(pe.SMP_CTRL, 0)
+        if sampler:
+            chip.write(pe.SMP_PRE, sampler["prescale"] | (sampler["shift"] << 10)
+                       | (sampler["stuff"] << 13))
+            chip.write(pe.SMP_TIME, sampler["blank"] | (sampler["sample"] << 5)
+                       | (sampler["wrap"] << 10))
+            chip.write(pe.SMP_SYNC, sampler["sync"])
 
         if tx and len(tx) > pe.FIFO_DEPTH:
             assert len(tx) <= 1023, f"TX stream too long for packet buffer ({len(tx)})"
@@ -167,7 +204,7 @@ async def test_census_program(dut):
                 chip.write(pe.TX_FIFO, w & 0xFFFF)
             chip.write(BUF_PTR, 0)
             chip.write(BUF_END, 1023)
-            chip.write(BUF_CTRL, 2)  # RECORD from thread 0 RX FIFO
+            chip.write(BUF_CTRL, 2 | (rx_thread << 2))  # RECORD from that thread's RX FIFO
 
     await setup_chip()
     # Give packet buffer a few cycles to pre-fill TX FIFO before starting thread 0.
@@ -207,38 +244,67 @@ async def test_census_program(dut):
 
     watcher = cocotb.start_soon(watch_and_drive())
 
+    clock_count = {"n": 0}
+
+    async def count_cycles():
+        while True:
+            await RisingEdge(dut.clk)
+            clock_count["n"] += 1
+
+    counter = cocotb.start_soon(count_cycles())
+
+    @resume
+    async def idle(n):
+        await ClockCycles(dut.clk, n)
+
     @bridge
     def start_thread():
-        chip.run(threads=(0,))
+        if sampler and sampler["enable"]:
+            # Each write takes the same number of cycles, D, and takes effect
+            # at the same point in it, so the gap between the sampler's start
+            # and the threads' is the idle time plus D.
+            period = (sampler["wrap"] + 1) * (sampler["prescale"] or 1)
+            before = clock_count["n"]
+            chip.write(pe.SMP_CTRL, 1 | (sampler["pin"] << 1)
+                       | (sampler["invert"] << 4) | (sampler["sync_enable"] << 5)
+                       | (sampler["misses"] << 6))
+            d = clock_count["n"] - before
+            pad = (-d) % period
+            if pad:
+                idle(pad)
+        chip.run(threads=threads)
 
     await start_thread()
     await done_ev.wait()
     watcher.kill()
+    counter.kill()
 
     recording = len(tx) <= pe.FIFO_DEPTH
 
     @bridge
     def collect_rx():
         chip.stop()
-        got = []
+        got = {t: [] for t in threads}
         if recording:
             count = chip.read(BUF_PTR)
             chip.write(BUF_CTRL, 0)
             chip.write(BUF_PTR, 0)
             for _ in range(count):
-                got.append(chip.read(BUF_DATA))
+                got[rx_thread].append(chip.read(BUF_DATA))
         else:
             chip.write(BUF_CTRL, 0)
-        while True:
-            w = chip.try_pop(0)
-            if w is None:
-                break
-            got.append(w)
+        for t in threads:
+            while True:
+                w = chip.try_pop(t)
+                if w is None:
+                    break
+                got[t].append(w)
         return got
 
     rx_words = await collect_rx()
-    for w in rx_words:
-        lines_out.append(f"rx {w}")
+    for t in threads:
+        for w in rx_words[t]:
+            lines_out.append(f"{'rx' if t == 0 else f'rx{t}'} {w}")
 
     with open(out_path, "w") as f:
         for line in lines_out:

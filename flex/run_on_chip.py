@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: © 2026 Tave La Rocque
 # SPDX-License-Identifier: Apache-2.0
-"""Run all 50 passing blind census firmware hand-ins (Round 1, Round 2 Parts A
-and B, and Round 3 Part A) and the 3 programs of the census pilot on the actual
+"""Run all 60 passing blind census firmware hand-ins (Round 1, Round 2 Parts A
+and B, and Round 3 Parts A and B) and the 3 programs of the census pilot on the actual
 Hardcaml RTL (or post-layout gate netlist) through the chip's SPI slave port
 and packet buffer, and compare both pin events (cycle-for-cycle) and RX words
 against the reference model
@@ -11,7 +11,7 @@ against the reference model
 Usage:
   python3 flex/run_on_chip.py [--gates] [--all] [--check-model] [PROTOCOL ...]
 
-By default runs all 50 passing blind-census hand-ins and the 3 pilot programs. Pass --check-model to
+By default runs all 60 passing blind-census hand-ins and the 3 pilot programs. Pass --check-model to
 validate assembly, reference model execution, and RX quiescence locally
 without invoking iverilog/cocotb.
 """
@@ -90,10 +90,11 @@ def _i2c_target_stim():
     return stim
 
 
-# All 50 passing blind-census hand-ins (18 Round 1 + 8 Round 2 Part A + 19 Round 2 Part B
-# + 5 Round 3 Part A)
+# All 60 passing blind-census hand-ins (18 Round 1 + 8 Round 2 Part A + 19 Round 2 Part B
+# + 5 Round 3 Part A + 10 Round 3 Part B, the last added after CASES below)
 # and the 3 pilot programs.
-# Each entry is (round_dir, tx_words, stimulus_events, cycles).
+# Each entry is (round_dir, tx_words, stimulus_events, cycles), and for some a
+# fifth field, the program's name when it is not the key.
 CASES = {
     # --- Round 1 (flex/census/<name>/full/, 18 protocols) ---
     "ac97": (
@@ -463,6 +464,21 @@ CASES = {
     ),
 }
 
+# --- Round 3 Part B (flex/census3/B/<name>/handin/, 10 receivers): each hidden
+# test's first case (seed 1), its words, stimulus and cycles exactly as the test
+# passed them to pe_sim, recorded in flex/census3/rtl_cases_B.json. CAN, S/PDIF
+# and Wiegand were also earlier hand-ins, so these three run as <name>_r3b; a
+# fifth field names the program, <name>.s ---
+with open(os.path.join(ROOT, "flex", "census3", "rtl_cases_B.json")) as _f:
+    for _name, _case in json.load(_f).items():
+        CASES[_name + "_r3b" if _name in CASES else _name] = (
+            f"flex/census3/B/{_name}/handin",
+            _case["tx"],
+            [tuple(e) for e in _case["stimulus"]],
+            _case["cycles"],
+            _name,
+        )
+
 
 def find_node():
     node = shutil.which("node")
@@ -474,14 +490,31 @@ def find_node():
     sys.exit("node not found on PATH (needed for docs/playground.html reference model)")
 
 
-def parse_run_args(path):
-    """Parse run_args.txt (-config k=v,... and -mode P=pp|od|in).
+HANDIN_FLAGS = ("config", "mode", "sampler", "bypass", "config1", "thread1")
 
-    Returns (config_ints, config_raw_strs, modes) so 32-bit hex literals like
-    crc_poly=0xEDB88320 are preserved verbatim for js_of_ocaml's Int.of_string.
+
+def parse_kv(val, config, config_raw):
+    for kv in val.split(","):
+        kv = kv.strip()
+        if not kv:
+            continue
+        k, v = kv.split("=", 1)
+        k, v = k.strip(), v.strip()
+        config[k] = int(v, 0)
+        config_raw[k] = v
+
+
+def parse_run_args(path):
+    """Parse run_args.txt: -config k=v,..., -mode P=pp|od|in, and for a
+    second thread -thread1 FILE and -config1 k=v,..., and -sampler k=v,...
+    and -bypass N, as pe_sim takes them.
+
+    Raw strings are kept so 32-bit hex literals like crc_poly=0xEDB88320
+    reach js_of_ocaml's Int.of_string verbatim.
     """
     tokens = shlex.split(open(path).read())
-    config, config_raw, modes = {}, {}, {}
+    r = {"config": {}, "config_raw": {}, "config1": {}, "config1_raw": {},
+         "modes": {}, "thread1": None, "sampler": "", "bypass": "0"}
     i = 0
     while i < len(tokens):
         flag = tokens[i]
@@ -489,20 +522,46 @@ def parse_run_args(path):
             i += 1
             continue
         val = tokens[i + 1]
-        if flag.startswith("-c"):
-            for kv in val.split(","):
-                kv = kv.strip()
-                if not kv:
-                    continue
-                k, v = kv.split("=", 1)
-                k, v = k.strip(), v.strip()
-                config[k] = int(v, 0)
-                config_raw[k] = v
-        elif flag.startswith("-m"):
+        name = flag.lstrip("-")
+        if name not in HANDIN_FLAGS:
+            matches = [f for f in HANDIN_FLAGS if f.startswith(name)]
+            if len(matches) != 1:
+                sys.exit(f"{path}: flag {flag} is unknown or ambiguous")
+            name = matches[0]
+        if name == "config":
+            parse_kv(val, r["config"], r["config_raw"])
+        elif name == "config1":
+            parse_kv(val, r["config1"], r["config1_raw"])
+        elif name == "mode":
             p, m = val.split("=", 1)
-            modes[int(p.strip())] = m.strip().lower()
+            r["modes"][int(p.strip())] = m.strip().lower()
+        elif name == "thread1":
+            r["thread1"] = os.path.join(os.path.dirname(path), val)
+        elif name == "sampler":
+            r["sampler"] = val
+        elif name == "bypass":
+            r["bypass"] = val
         i += 2
-    return config, config_raw, modes
+    return r
+
+
+def sampler_dict(text):
+    """The -sampler string as the fields of the chip's sampler registers,
+    with pe_sim's defaults: all 0, and on once any key is given."""
+    keys = ("enable", "pin", "invert", "sync_enable", "misses", "blank",
+            "sample", "wrap", "sync", "prescale", "shift", "stuff")
+    parts = [x for x in text.split(",") if x.strip()]
+    if not parts:
+        return None
+    d = {k: 0 for k in keys}
+    d["enable"] = 1
+    for kv in parts:
+        k, v = kv.split("=", 1)
+        k = k.strip()
+        if k not in keys:
+            sys.exit(f"-sampler: unknown key {k}")
+        d[k] = int(v.strip(), 0)
+    return d
 
 
 def extract_playground_js(tmpdir):
@@ -515,21 +574,22 @@ def extract_playground_js(tmpdir):
     return js_path
 
 
-def run_reference_js(node_bin, js_path, source_text, config_str, modes_list, tx, stimulus, cycles):
+def run_reference_js(node_bin, js_path, threads, modes_list, tx, stimulus, cycles, sampler="", bypass="0"):
     """Assemble and run via the exact JS reference model from docs/playground.html."""
     driver = r"""
 const fs = require("fs");
 const job = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
 const pe = require(job.js_path).peModel;
-const asm = pe.assemble(job.source);
+const asm = pe.assemble(job.threads[0].source);
 if (!asm.ok) { console.error("ASM FAIL:", asm.message); process.exit(1); }
 const run = pe.run({
-  threads: [{ source: job.source, config: job.config, tx: job.tx }],
+  threads: job.threads.map((t, i) => ({ source: t.source, config: t.config, tx: i === 0 ? job.tx : "" })),
   modes: job.modes,
   cycles: job.cycles,
   inputs: "0xFF",
   stimulus: job.stimulus,
-  bypass: "0",
+  bypass: job.bypass,
+  sampler: job.sampler,
   lines: false,
 });
 if (!run.ok) { console.error("RUN FAIL:", run.message); process.exit(1); }
@@ -546,8 +606,9 @@ fs.writeFileSync(job.out_path, JSON.stringify({
         with open(job_in, "w") as f:
             json.dump({
                 "js_path": js_path,
-                "source": source_text,
-                "config": config_str,
+                "threads": [{"source": src, "config": cfg} for src, cfg in threads],
+                "sampler": sampler,
+                "bypass": bypass,
                 "modes": modes_list,
                 "tx": tx_text,
                 "stimulus": stim_text,
@@ -561,16 +622,48 @@ fs.writeFileSync(job.out_path, JSON.stringify({
         return res["words"], res["output"]
 
 
+def assemble_js(node_bin, js_path, source_text):
+    """The words the reference assembler makes of a program."""
+    driver = r"""
+const fs = require("fs");
+const pe = require(process.argv[1]).peModel;
+const asm = pe.assemble(fs.readFileSync(process.argv[2], "utf8"));
+if (!asm.ok) { console.error("ASM FAIL:", asm.message); process.exit(1); }
+console.log(JSON.stringify(asm.words.map((w) => parseInt(w, 16))));
+"""
+    with tempfile.NamedTemporaryFile("w", suffix=".s", delete=False) as f:
+        f.write(source_text)
+        src = f.name
+    try:
+        r = subprocess.run([node_bin, "-e", driver, js_path, src], capture_output=True, text=True)
+    finally:
+        os.unlink(src)
+    if r.returncode != 0:
+        raise RuntimeError(f"reference assembler failed: {r.stderr.strip()}")
+    return json.loads(r.stdout)
+
+
 def pins_lines(text):
     return [l.strip() for l in text.splitlines() if l.strip().startswith("pins ")]
 
 
+RX_TAGS = ("rx", "rx1", "rx2", "rx3")
+
+
 def model_rx_words(text):
-    return [int(l.split()[2]) for l in text.splitlines() if l.strip().startswith("rx ")]
+    """(tag, word) for each word pushed, thread 0's first, then thread 1's
+    ("rx CYCLE WORD", "rx1 CYCLE WORD", ...)."""
+    got = [l.split() for l in text.splitlines()]
+    return [(t, int(f[2])) for t in RX_TAGS for f in got if f and f[0] == t]
 
 
 def chip_rx_words(text):
-    return [int(l.split()[1]) for l in text.splitlines() if l.strip().startswith("rx ")]
+    got = [l.split() for l in text.splitlines()]
+    return [(t, int(f[1])) for t in RX_TAGS for f in got if f and f[0] == t]
+
+
+def rx_threads(rx):
+    return sorted({RX_TAGS.index(t) for t, _ in rx})
 
 
 def first_diff(a, b, label="event"):
@@ -585,7 +678,7 @@ def first_diff(a, b, label="event"):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--gates", action="store_true", help="run on post-layout gate netlist (GATES=yes)")
-    ap.add_argument("--all", action="store_true", help="run all 50 passing blind-census protocols and the 3 pilot programs (default)")
+    ap.add_argument("--all", action="store_true", help="run all 60 passing blind-census protocols and the 3 pilot programs (default)")
     ap.add_argument("--check-model", action="store_true", help="verify assembly, reference output, and RX quiescence locally without RTL sim")
     ap.add_argument("protocols", nargs="*", help="specific protocol names to run")
     args = ap.parse_args()
@@ -604,27 +697,31 @@ def main():
     with tempfile.TemporaryDirectory(prefix="census-chip-") as tmp:
         js_path = extract_playground_js(tmp)
         for name in names:
-            rel_dir, tx, stimulus, cycles = CASES[name]
+            rel_dir, tx, stimulus, cycles, *stem = CASES[name]
             folder = os.path.join(ROOT, rel_dir)
-            s_file = os.path.join(folder, f"{name}.s")
+            s_file = os.path.join(folder, f"{stem[0] if stem else name}.s")
             args_file = os.path.join(folder, "run_args.txt")
             source_text = open(s_file).read()
-            config, config_raw, modes = parse_run_args(args_file)
-            config_str = ",".join(f"{k}={v}" for k, v in config_raw.items())
+            ra = parse_run_args(args_file)
+            config, modes = ra["config"], ra["modes"]
+            threads = [(source_text, ",".join(f"{k}={v}" for k, v in ra["config_raw"].items()))]
+            if ra["thread1"]:
+                threads.append((open(ra["thread1"]).read(),
+                                ",".join(f"{k}={v}" for k, v in ra["config1_raw"].items())))
             modes_list = [f"{p}={m}" for p, m in sorted(modes.items())]
+            run_ref = lambda n_cycles: run_reference_js(
+                node_bin, js_path, threads, modes_list, tx, stimulus, n_cycles,
+                sampler=ra["sampler"], bypass=ra["bypass"])
 
-            words, model_out = run_reference_js(
-                node_bin, js_path, source_text, config_str, modes_list, tx, stimulus, cycles
-            )
+            words, model_out = run_ref(cycles)
             model_pins = pins_lines(model_out)
             model_rx = model_rx_words(model_out)
 
             if args.check_model:
-                _, model_out_tail = run_reference_js(
-                    node_bin, js_path, source_text, config_str, modes_list, tx, stimulus, cycles + 1000
-                )
+                _, model_out_tail = run_ref(cycles + 1000)
                 rx_stable = model_rx == model_rx_words(model_out_tail)
-                ok = (len(model_pins) > 1 or len(model_rx) > 0) and rx_stable and not (len(tx) > 4 and len(model_rx) > 4)
+                ok = ((len(model_pins) > 1 or len(model_rx) > 0) and rx_stable
+                      and not (len(tx) > 4 and len(model_rx) > 4) and len(rx_threads(model_rx)) <= 1)
                 status = "OK" if ok else "CHECK_FAIL"
                 if not ok:
                     failures += 1
@@ -642,6 +739,12 @@ def main():
                     "name": name,
                     "words": words,
                     "config": config,
+                    "threads": [0, 1] if ra["thread1"] else [0],
+                    "words1": assemble_js(node_bin, js_path, threads[1][0]) if ra["thread1"] else [],
+                    "config1": ra["config1"],
+                    "sampler": sampler_dict(ra["sampler"]),
+                    "bypass": int(ra["bypass"], 0),
+                    "rx_thread": (rx_threads(model_rx) or [0])[0],
                     "modes": {str(k): v for k, v in modes.items()},
                     "tx": tx,
                     "inputs": 0xFF,

@@ -185,7 +185,7 @@ footer code { font-size: 12px; }
       <div>
         <h3>The instruments are checked too</h3>
         <p>Each hidden test had to reject broken waveforms before use, and rounds 1 and 2's were then run against mutated copies of the passing programs, rejecting 190 of 225 (84%), with every survivor traced.</p>
-        <p>The sessions ran on the reference model. The 50 passing hand-ins of rounds 1 and 2 and round 3's Part A, and the pilot's 3 programs, also run on the Hardcaml RTL in CI (<code>census_rtl</code>), through the SPI port and packet buffer, matching the reference model cycle for cycle on pin events and RX words: 53 of 53.</p>
+        <p>The sessions ran on the reference model. All 60 passing hand-ins of the three rounds, and the pilot's 3 programs, also run on the Hardcaml RTL in CI (<code>census_rtl</code>), through the SPI port and packet buffer, matching the reference model cycle for cycle on pin events and RX words: 63 of 63.</p>
         <h3>Then the whole catalogue</h3>
         <p>sigrok and DSView ship decoders for 72 protocols read from pins. Four are parallel buses of 11 to 16 lines, wider than the chip's 8 pins. All of the other 68 run on the chip as firmware, in simulation, each judged by the catalogue's own decoder; 34 of them have been written blind, plus 10 receivers written blind, counted separately. <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/COVERAGE.md"><code>flex/COVERAGE.md</code></a> lists all 72 with the evidence for each, and CI recomputes it on every push.</p>
       </div>

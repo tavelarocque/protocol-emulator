@@ -126,10 +126,10 @@ adds.
    the kit, and an
    ablation ran the first eight protocols five times each, once on the full
    chip and twice each without the delay field and without side-set (40 of
-   40 passed, some programs at twice the length). Finally, the 50 passing
-   hand-ins of rounds 1 and 2 and round 3's Part A, and the pilot's 3
+   40 passed, some programs at twice the length). Finally, all 60 passing
+   hand-ins of the three rounds, and the pilot's 3
    programs, replay on the Hardcaml RTL through
-   the SPI port, matching the reference model cycle for cycle (53 of 53).
+   the SPI port, matching the reference model cycle for cycle (63 of 63).
 2. **Judges this project did not write, with a planted fault.** Of 161
    chip-level tests, 132 hand the recorded pins to an outside decoder
    (sigrok's, or for 55 protocols one it does not ship, fetched at a fixed
@@ -168,7 +168,7 @@ them in full.
 | Second tier, counted separately: protocols the catalogues decode on top of another, judged by that decoder | 61 of 62 run (1 made by the chip's program, 2 split, 58 framed by the host driver; [`COVERAGE.md`](../flex/COVERAGE.md#the-second-tier-protocols-stacked-on-another)) |
 | Protocols with a program of their own on the chip, one per specification | 100 (71 in the repository's tests, 5 of them since rebuilt blind; 29 first written blind) |
 | Protocols in the repository's chip-level tests | 122 (those 71, and 51 devices such as EEPROMs, radios and sensors, driven through the same engines) |
-| Blind hand-ins passing | 26 of 27 on protocols the outside lists chose; 60 of 62 in all three rounds; 53 of 53 programs from before round 3's Part B match the RTL cycle for cycle |
+| Blind hand-ins passing | 26 of 27 on protocols the outside lists chose; 60 of 62 in all three rounds; 63 of 63 programs, with the pilot's 3, match the RTL cycle for cycle |
 
 | Verification | |
 |---|---|
@@ -194,7 +194,7 @@ and has been tested only against a sender written here; USB is low speed
 and host only. Receiving was the thinner side of the blind evidence until
 round 3's second part: 11 of the 62 hand-ins only receive, 9 of them from
 that part, ten receivers drawn at random from twenty roles this project
-listed, all ten passing. Its hand-ins do not yet replay on the RTL. The census was judged on the reference model,
+listed, all ten passing, and their programs replay on the RTL cycle for cycle. The census was judged on the reference model,
 and its programmers were AI agents, not people (section 4). The rest is in
 section 7 of the report.
 

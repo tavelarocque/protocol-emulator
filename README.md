@@ -106,8 +106,8 @@ programs, and how each session was run, is set out in the census method in
 Removing a feature never made a protocol impossible. Without the delay
 field some programs doubled in length; without side-set one protocol that
 moves two lines at once was 31 to 64 percent slower. The original sessions
-ran on the reference model; the 50 passing hand-ins of rounds 1 and 2
-and round 3's Part A, and the pilot's 3 programs, also run on the Hardcaml RTL in CI
+ran on the reference model; all 60 passing hand-ins of the three rounds,
+and the pilot's 3 programs, also run on the Hardcaml RTL in CI
 (`census_rtl`) through the SPI port and packet buffer, matching the reference model
 cycle-for-cycle on both pin events and RX words. The
 draw, every task sheet, hidden test and hand-in, and every departure from
@@ -294,7 +294,7 @@ The 60 passing blind-census hand-ins across the three rounds and the
 pilot's 3 programs are not in this table: their programs, task sheets and hidden
 tests are in [`flex/census/`](flex/census), [`flex/census2/`](flex/census2),
 [`flex/census3/`](flex/census3) and [`flex/pilot/`](flex/pilot), and CI
-(`census_rtl`) runs 53 of them (all but round 3's Part B) on the
+(`census_rtl`) runs all 63 on the
 Hardcaml RTL against the reference model.
 
 | Protocol | Role | Instructions | Checked against |
@@ -451,7 +451,7 @@ a bug.
 | Is every instruction defined? | Yes, all 65,536 words | exhaustive round trips, and the spec's datapath matched on every word |
 | Do the protocols work? | Each judged by an independent oracle | third-party device models and sigrok's decoders in cocotb, on the RTL and the gate netlist |
 | Do the protocols hold up with post-layout cell delays? | 33/33 runs across 3 corners | 11 core protocol and driver tests annotated with extracted post-layout SDF cell `IOPATH` delays, the fast, slow and typical corners each compiled for its own delays (`gl_sdf`; runs before 3e1bfb6 repeated the fast corner, [`metrics.md`](docs/metrics.md)); wire delays and setup/hold are covered by OpenSTA |
-| Do the blind-census programs run on the RTL? | 53 of 53: 50 passing hand-ins and the pilot's 3 programs | every passing hand-in from the three rounds, and the pilot's programs, loaded over SPI into the Hardcaml RTL, matching the reference model cycle-for-cycle on pins and RX words (`census_rtl`) |
+| Do the blind-census programs run on the RTL? | 63 of 63: 60 passing hand-ins and the pilot's 3 programs | every passing hand-in from the three rounds, and the pilot's programs, loaded over SPI into the Hardcaml RTL, matching the reference model cycle-for-cycle on pins and RX words (`census_rtl`) |
 | Does the host driver work? | The same file, unchanged | in cocotb, then in MicroPython on an emulated board (rp2040js) wired to the RTL |
 | Would the tests notice a bug? | 741 planted bugs, all caught | kept in the repo; the suite fails if one survives |
 | Did the random tests reach everything? | Coverage is counted | any instruction, stall or timeout never seen fails the build |
