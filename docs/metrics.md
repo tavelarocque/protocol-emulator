@@ -395,7 +395,7 @@ met 50 MHz with 0.50 ns to spare; the four-thread layout targets 25 ns
 | Slew, capacitance and antenna violations; LVS and routing DRC errors | 0 |
 | Tiny Tapeout precheck | passes |
 | Netlist proven equal to the RTL (`gl_equiv`) | 2,713 signals: every output, every flip-flop and every input of the five memories |
-| cocotb suite on the gate-level netlist (`gl_test`) | 140 of 140 |
+| cocotb suite on the gate-level netlist (`gl_test`) | 161 of 161 (run 49641255120, c72338a) |
 | Netlist with the layout's cell delays (`gl_sdf`) | 11 of 11 at each of the three corners, each compiled for its own delays; 27,201 cells and 60,832 delay paths |
 | The gds job | about 80 minutes (105 on `repair-eco`) |
 
