@@ -144,6 +144,35 @@ let sampler_to_string (c : Isa.Sampler_config.t) =
        ])
 ;;
 
+let injector_of_string s =
+  let fields =
+    List.map (String.split s ~on:',') ~f:(fun kv ->
+      match String.lsplit2 kv ~on:'=' with
+      | Some (k, v) -> String.strip k, String.strip v
+      | None -> failwithf "-inject: %s is not key=value" kv ())
+  in
+  let field name max_value =
+    let v =
+      match List.Assoc.find fields name ~equal:String.equal with
+      | Some v -> v
+      | None -> failwithf "-inject: missing %s" name ()
+    in
+    let n =
+      match name, String.lowercase v with
+      | "edge", "either" -> 0
+      | "edge", "rising" -> 1
+      | "edge", "falling" -> 2
+      | _ -> parse_int v
+    in
+    if n < 0 || n > max_value then failwithf "-inject: %s out of range" name ();
+    n
+  in
+  if List.length fields <> 5
+  then failwith "-inject: expected pin,edge,count,offset,length";
+  let ctrl = field "pin" 7 lor (field "edge" 3 lsl 3) lor 0x20 lor (field "count" 255 lsl 8) in
+  ctrl, (field "offset" 255 lsl 8) lor field "length" 255
+;;
+
 let modes_of_flags flags =
   let modes = Array.create ~len:Isa.num_pins Isa.Pin_mode.Input in
   List.iter flags ~f:(fun f ->
@@ -210,6 +239,7 @@ let run
   ?(lines = false)
   ?(sync_bypass = 0)
   ?(sampler = Isa.Sampler_config.off)
+  ?inject
   ~threads
   ~pin_modes
   ~cycles
@@ -226,6 +256,9 @@ let run
   in
   Isa.set_sync_bypass m sync_bypass;
   Isa.set_sampler m sampler;
+  Option.iter inject ~f:(fun (ctrl, time) ->
+    Isa.Injector.write_time m.injector time;
+    Isa.Injector.write_ctrl m.injector ~logical:(Isa.pin_out m) ctrl);
   let pending = Array.of_list_map threads ~f:(fun t -> Queue.of_list t.tx) in
   let inputs = ref inputs in
   let changes = Queue.of_list stimulus in
@@ -241,7 +274,7 @@ let run
        inputs := v;
        ignore (Queue.dequeue changes : (int * int) option)
      | _ -> ());
-    let pins = (if lines then Isa.lines m ~inputs:!inputs else Isa.pin_out m) land 0xFF in
+    let pins = (if lines then Isa.pad_lines m ~inputs:!inputs else Isa.pads m) land 0xFF in
     if pins <> !last
     then (
       emit (sprintf "%s %d %02x" label c pins);
