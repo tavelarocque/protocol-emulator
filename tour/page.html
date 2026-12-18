@@ -13,7 +13,7 @@
   One self-contained file. The only thing it loads from elsewhere is Tiny
   Tapeout's layout viewer, in a frame. It lives in docs/ and is published
   beside the viewer, the playground and the demo on GitHub Pages, so links
-  to files in the repository are absolute (the protocols-v26 branch on
+  to files in the repository are absolute (the main branch on
   GitHub), and the two pages published beside it are linked relatively.
 
   Every number on it is copied from README.md, docs/submission.md or
@@ -121,11 +121,11 @@ footer code { font-size: 12px; }
     <div>
       <h1>Protocol Emulator: a tour</h1>
       <p>A programmable I/O chip, an entry in the <a href="https://blog.janestreet.com/protocol-emulator-asic-competition/">Jane Street protocol emulator competition</a>: a four-thread CPU in the style of the RP2040's PIO, whose instructions read pins, write pins and count cycles, so every protocol it speaks is firmware loaded over SPI at run time. Written in Hardcaml.</p>
-      <p>This page says what the chip is, why to believe what is claimed for it, and where each proof is. The five-minute summary for judges is <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/docs/submission.md"><code>docs/submission.md</code></a>.</p>
+      <p>This page says what the chip is, why to believe what is claimed for it, and where each proof is. The five-minute summary for judges is <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/submission.md"><code>docs/submission.md</code></a>.</p>
     </div>
     <div class="status">
       <b>Designed for tapeout</b>
-      <p>Through <a href="https://tinytapeout.com">Tiny Tapeout</a> on IHP 130 nm CMOS5L, 8x4 tiles. It passes the Tiny Tapeout precheck and the signoff checks: 0 DRC, LVS, antenna, slew or capacitance violations. Designed for 40 MHz: timing closes at 40 MHz at every corner, with 4.45 ns to spare at the slow one (<a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/docs/metrics.md"><code>metrics.md</code></a>).</p>
+      <p>Through <a href="https://tinytapeout.com">Tiny Tapeout</a> on IHP 130 nm CMOS5L, 8x4 tiles. It passes the Tiny Tapeout precheck and the signoff checks: 0 DRC, LVS, antenna, slew or capacitance violations. Designed for 40 MHz: timing closes at 40 MHz at every corner, with 4.45 ns to spare at the slow one (<a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/metrics.md"><code>metrics.md</code></a>).</p>
       <p>Everything shown is simulation, formal proof and an emulated board: nothing has run on an FPGA or on silicon.</p>
     </div>
   </header>
@@ -143,50 +143,51 @@ footer code { font-size: 12px; }
   <!-- 1 ------------------------------------------------------------------>
   <section id="census" aria-labelledby="census-h">
     <h2 id="census-h"><span class="n">1</span>Protocols nobody here chose</h2>
-    <p class="lead">Can the chip be programmed for protocols it was not designed for? To answer that without choosing the protocols, a census was run under rules pushed before it started (<a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/flex/PREREG.md"><code>flex/PREREG.md</code></a>). Twenty protocols were drawn from sigrok's decoder list, which this project did not write, leaving out those the chip already had, in an order set by a public randomness beacon.</p>
-    <p>Each was written blind, in a fresh session that had never seen the project, with only a task sheet, the instruction-set document (<a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/docs/isa.md"><code>docs/isa.md</code></a>) and the simulator. A hidden test the session never saw handed the recorded pins to sigrok's own decoder for that protocol and checked the timing limits the decoder does not. Who wrote the blind programs, and how each session was run, is set out in <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/docs/submission.md#1-flexibility-protocols-nobody-here-chose">the census method in <code>docs/submission.md</code></a>.</p>
+    <p class="lead">Can the chip be programmed for protocols it was not designed for? To answer that without choosing the protocols, a census was run under rules pushed before it started (<a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/PREREG.md"><code>flex/PREREG.md</code></a>). Twenty protocols were drawn from sigrok's decoder list, which this project did not write, leaving out those the chip already had, in an order set by a public randomness beacon.</p>
+    <p>Each was written blind, in a fresh session that had never seen the project, with only a task sheet, the instruction-set document (<a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/isa.md"><code>docs/isa.md</code></a>) and the simulator. A hidden test the session never saw handed the recorded pins to sigrok's own decoder for that protocol and checked the timing limits the decoder does not. Who wrote the blind programs, and how each session was run, is set out in <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/submission.md#1-flexibility-protocols-nobody-here-chose">the census method in <code>docs/submission.md</code></a>.</p>
 
     <div class="tiles">
       <div class="tile">
         <span class="big">18 of 18</span>
         <span class="what">attempted, passed on the first and only hand-in</span>
-        <span class="more">20 drawn; the Z80 and Intel 8048 memory buses need 11 and 14 parallel lines, and the chip has 8 protocol pins. Predicted before the draw: 12 to 16 of 20. <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/flex/RESULTS.md"><code>flex/RESULTS.md</code></a></span>
+        <span class="more">20 drawn; the Z80 and Intel 8048 memory buses need 11 and 14 parallel lines, and the chip has 8 protocol pins. Predicted before the draw: 12 to 16 of 20. <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS.md"><code>flex/RESULTS.md</code></a></span>
       </div>
       <div class="tile">
-        <span class="big">50 of 52</span>
+        <span class="big">60 of 62</span>
         <span class="what">blind hand-ins passed, in all three rounds</span>
-        <span class="more">26 of 27 on protocols the outside lists chose. The two failures, FrSky PXX1 and low-speed USB, are reported in full. <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/flex/RESULTS2.md"><code>RESULTS2.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/flex/RESULTS3.md"><code>RESULTS3.md</code></a></span>
+        <span class="more">26 of 27 on protocols the outside lists chose. The two failures, FrSky PXX1 and low-speed USB, are reported in full. <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS2.md"><code>RESULTS2.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS3.md"><code>RESULTS3.md</code></a></span>
       </div>
       <div class="tile">
         <span class="big">741 of 741</span>
         <span class="what">planted bugs caught</span>
-        <span class="more">49 in the hardware, 3 in the specifications, 14 in host drivers and 675 in firmware, kept in the repository as code; the build fails if one survives. <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/docs/verification-layers.md"><code>docs/verification-layers.md</code></a></span>
+        <span class="more">49 in the hardware, 3 in the specifications, 14 in host drivers and 675 in firmware, kept in the repository as code; the build fails if one survives. <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/verification-layers.md"><code>docs/verification-layers.md</code></a></span>
       </div>
     </div>
 
     <div class="cols">
       <div class="wide">
         <table>
-          <caption>Every round <span>(rules pushed before each attempt and each draw: <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/flex/PREREG.md">PREREG.md</a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/flex/PREREG2.md">PREREG2.md</a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/flex/PREREG3.md">PREREG3.md</a>)</span></caption>
+          <caption>Every round <span>(rules pushed before each attempt and each draw: <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/PREREG.md">PREREG.md</a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/PREREG2.md">PREREG2.md</a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/PREREG3.md">PREREG3.md</a>)</span></caption>
           <thead><tr><th scope="col">Round</th><th scope="col">Passed</th><th scope="col">Predicted in advance</th></tr></thead>
           <tbody>
-            <tr><td>Round 1: 20 drawn from sigrok's list (2 need more than 8 pins) (<a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/flex/RESULTS.md">RESULTS.md</a>)</td><td class="num">18 of 18 attempted</td><td>12 to 16 of 20</td></tr>
-            <tr><td>Round 2, Part A: every remaining sigrok and DSView decoder (<a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/flex/RESULTS2.md">RESULTS2.md</a>)</td><td class="num">8 of 9 attempted</td><td>6 to 9 of 10</td></tr>
+            <tr><td>Round 1: 20 drawn from sigrok's list (2 need more than 8 pins) (<a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS.md">RESULTS.md</a>)</td><td class="num">18 of 18 attempted</td><td>12 to 16 of 20</td></tr>
+            <tr><td>Round 2, Part A: every remaining sigrok and DSView decoder (<a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS2.md">RESULTS2.md</a>)</td><td class="num">8 of 9 attempted</td><td>6 to 9 of 10</td></tr>
             <tr class="sum"><td>Protocols chosen by the outside lists</td><td class="num">26 of 27 attempted</td><td></td></tr>
             <tr><td>Round 2, Part B: 20 of this repository's own protocols, rebuilt blind</td><td class="num">19 of 20</td><td>17 to 20 of 20</td></tr>
-            <tr><td>Round 3, Part A: the 5 catalogue protocols no round had written blind (<a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/flex/RESULTS3.md">RESULTS3.md</a>)</td><td class="num">5 of 5</td><td>4 or 5 of 5</td></tr>
-            <tr class="sum"><td>All blind hand-ins</td><td class="num">50 of 52</td><td></td></tr>
+            <tr><td>Round 3, Part A: the 5 catalogue protocols no round had written blind (<a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS3.md">RESULTS3.md</a>)</td><td class="num">5 of 5</td><td>4 or 5 of 5</td></tr>
+            <tr><td>Round 3, Part B: 10 receivers drawn from 20 receiving roles of this repository's protocols</td><td class="num">10 of 10</td><td>6 to 9 of 10</td></tr>
+            <tr class="sum"><td>All blind hand-ins</td><td class="num">60 of 62</td><td></td></tr>
             <tr><td>Round 1's second question: the first 8 again, once on the full chip and twice each on chips without the delay field and without side-set</td><td class="num">40 of 40</td><td></td></tr>
           </tbody>
         </table>
-        <p class="note">Round 2, Part B passed CAN as a transmitter only. Numbers from <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/README.md#protocols-nobody-here-chose">the README</a> and <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/docs/submission.md#1-flexibility-protocols-nobody-here-chose"><code>docs/submission.md</code></a>.</p>
+        <p class="note">Round 2, Part B passed CAN as a transmitter only. Numbers from <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/README.md#protocols-nobody-here-chose">the README</a> and <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/submission.md#1-flexibility-protocols-nobody-here-chose"><code>docs/submission.md</code></a>.</p>
       </div>
       <div>
         <h3>The instruments are checked too</h3>
         <p>Each hidden test had to reject broken waveforms before use, and rounds 1 and 2's were then run against mutated copies of the passing programs, rejecting 190 of 225 (84%), with every survivor traced.</p>
-        <p>The sessions ran on the reference model. All 50 passing hand-ins and the pilot's 3 programs also run on the Hardcaml RTL in CI (<code>census_rtl</code>), through the SPI port and packet buffer, matching the reference model cycle for cycle on pin events and RX words: 53 of 53.</p>
+        <p>The sessions ran on the reference model. The 50 passing hand-ins of rounds 1 and 2 and round 3's Part A, and the pilot's 3 programs, also run on the Hardcaml RTL in CI (<code>census_rtl</code>), through the SPI port and packet buffer, matching the reference model cycle for cycle on pin events and RX words: 53 of 53.</p>
         <h3>Then the whole catalogue</h3>
-        <p>sigrok and DSView ship decoders for 72 protocols read from pins. Four are parallel buses of 11 to 16 lines, wider than the chip's 8 pins. All of the other 68 run on the chip as firmware, in simulation, each judged by the catalogue's own decoder; 34 of them have been written blind. <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/flex/COVERAGE.md"><code>flex/COVERAGE.md</code></a> lists all 72 with the evidence for each, and CI recomputes it on every push.</p>
+        <p>sigrok and DSView ship decoders for 72 protocols read from pins. Four are parallel buses of 11 to 16 lines, wider than the chip's 8 pins. All of the other 68 run on the chip as firmware, in simulation, each judged by the catalogue's own decoder; 34 of them have been written blind, plus 10 receivers written blind, counted separately. <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/COVERAGE.md"><code>flex/COVERAGE.md</code></a> lists all 72 with the evidence for each, and CI recomputes it on every push.</p>
       </div>
     </div>
   </section>
@@ -206,7 +207,7 @@ footer code { font-size: 12px; }
     <div class="cols" style="margin-top: 26px">
       <div class="wide">
         <table>
-          <caption>The v2.5 layout <span>(<a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/docs/metrics.md"><code>docs/metrics.md</code></a>)</span></caption>
+          <caption>The v2.5 layout <span>(<a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/metrics.md"><code>docs/metrics.md</code></a>)</span></caption>
           <tbody>
             <tr><th scope="row">Area</th><td>8x4 tiles; 29,589 standard cells, 2,033 flip-flops, 5 SRAM macros; 46.5% utilised</td></tr>
             <tr><th scope="row">Timing at a 25 ns target</th><td>met at every corner: +4.45 ns setup slack (slow), +0.094 ns hold slack (fast)</td></tr>
@@ -216,7 +217,7 @@ footer code { font-size: 12px; }
         </table>
       </div>
       <div>
-        <p><a href="https://htmlpreview.github.io/?https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/docs/chip.html"><code>docs/chip.html</code></a> is the v2.5 layout in 3D, every cell where the tools placed it and coloured by its block, with the reference model running firmware on two of the four threads in the page and lighting the flip-flops that hold a 1. It is one file with no network access.</p>
+        <p><a href="https://htmlpreview.github.io/?https://github.com/tavelarocque/protocol-emulator/blob/main/docs/chip.html"><code>docs/chip.html</code></a> is the v2.5 layout in 3D, every cell where the tools placed it and coloured by its block, with the reference model running firmware on two of the four threads in the page and lighting the flip-flops that hold a 1. It is one file with no network access.</p>
       </div>
     </div>
   </section>
@@ -229,13 +230,13 @@ footer code { font-size: 12px; }
       <div class="diagram">
 <!--FIGURE-->
       </div>
-      <figcaption><b>Figure 2.</b> The README's block diagram, <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/docs/img/architecture.svg"><code>docs/img/architecture.svg</code></a>. Checked against the RTL: four threads, their memories, FIFOs and pin priority in <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/hw/pe_core.ml"><code>hw/pe_core.ml</code></a> (<code>num_threads = 4</code>, <code>program_size = 256</code>, <code>buffer_size = 1024</code>), the FIFO depth in <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/hw/tiny_fifo.ml"><code>hw/tiny_fifo.ml</code></a>, the pins, register banks, PAIR and CHAIN in <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/hw/top.ml"><code>hw/top.ml</code></a>, four 256-word and one 1024-word SRAM macro in the generated <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/src/protocol_emulator.v"><code>src/protocol_emulator.v</code></a>, and the instruction set in <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/docs/isa.md"><code>docs/isa.md</code></a>. On a narrow screen, scroll it sideways.</figcaption>
+      <figcaption><b>Figure 2.</b> The README's block diagram, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/img/architecture.svg"><code>docs/img/architecture.svg</code></a>. Checked against the RTL: four threads, their memories, FIFOs and pin priority in <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/hw/pe_core.ml"><code>hw/pe_core.ml</code></a> (<code>num_threads = 4</code>, <code>program_size = 256</code>, <code>buffer_size = 1024</code>), the FIFO depth in <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/hw/tiny_fifo.ml"><code>hw/tiny_fifo.ml</code></a>, the pins, register banks, PAIR and CHAIN in <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/hw/top.ml"><code>hw/top.ml</code></a>, four 256-word and one 1024-word SRAM macro in the generated <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/src/protocol_emulator.v"><code>src/protocol_emulator.v</code></a>, and the instruction set in <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/isa.md"><code>docs/isa.md</code></a>. On a narrow screen, scroll it sideways.</figcaption>
     </figure>
 
     <div class="cols" style="margin-top: 26px">
       <div class="wide">
         <table class="pins">
-          <caption>The pins <span>(<a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/info.yaml"><code>info.yaml</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/hw/top.ml"><code>hw/top.ml</code></a>)</span></caption>
+          <caption>The pins <span>(<a href="https://github.com/tavelarocque/protocol-emulator/blob/main/info.yaml"><code>info.yaml</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/hw/top.ml"><code>hw/top.ml</code></a>)</span></caption>
           <thead><tr><th scope="col">Pin</th><th scope="col">Use</th></tr></thead>
           <tbody>
             <tr><td>ui_in[0]</td><td>SCK, the host port's clock (SPI mode 0, at most 1/8 of the core clock)</td></tr>
@@ -252,7 +253,7 @@ footer code { font-size: 12px; }
       </div>
       <div>
         <p>Each host transaction is 24 bits: a read or write bit, a 7-bit register address and 16 data bits. Two banks of per-thread registers reach threads 0 and 1, or, with PAIR set, threads 2 and 3. One write to CTRL starts or stops any of the four threads in the same cycle.</p>
-        <p>Every instruction takes one cycle plus its 0 to 15 cycle delay field, unless it waits on a pin or a FIFO, so a program's timing can be read off its listing. When several threads write one pin in the same cycle, the highest-numbered wins. The full list of what the core adds to PIO is in <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/README.md#architecture">the README</a>.</p>
+        <p>Every instruction takes one cycle plus its 0 to 15 cycle delay field, unless it waits on a pin or a FIFO, so a program's timing can be read off its listing. When several threads write one pin in the same cycle, the highest-numbered wins. The full list of what the core adds to PIO is in <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/README.md#architecture">the README</a>.</p>
       </div>
     </div>
   </section>
@@ -262,10 +263,10 @@ footer code { font-size: 12px; }
     <h2 id="four-h"><span class="n">4</span>Four protocols at once, live</h2>
     <div class="cols">
       <div>
-        <p>v2.5 doubled the threads to four with no instruction changed. The chip-level test <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/test/test.py#L{{test:test_four_protocols_four_threads}}"><code>test_four_protocols_four_threads</code></a> loads UART, Wiegand, DMX512 and I2S, one program to a thread, each in its own program memory, starts all four with one write, and hands each protocol's pins to sigrok's decoder for it. On each protocol's line it then forces one fault, which that decoder must notice. A second test, <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/test/test.py#L{{test:test_four_threads_timing_isolation}}"><code>test_four_threads_timing_isolation</code></a>, shows that thread 0's pin is the same, cycle by cycle, whether it runs alone or beside three busy threads.</p>
+        <p>v2.5 doubled the threads to four with no instruction changed. The chip-level test <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/test/test.py#L{{test:test_four_protocols_four_threads}}"><code>test_four_protocols_four_threads</code></a> loads UART, Wiegand, DMX512 and I2S, one program to a thread, each in its own program memory, starts all four with one write, and hands each protocol's pins to sigrok's decoder for it. On each protocol's line it then forces one fault, which that decoder must notice. A second test, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/test/test.py#L{{test:test_four_threads_timing_isolation}}"><code>test_four_threads_timing_isolation</code></a>, shows that thread 0's pin is the same, cycle by cycle, whether it runs alone or beside three busy threads.</p>
         <p>The playground runs the same four programs, with the test's settings and TX words, in your browser: the reference model and the assembler compiled to JavaScript. Change any of the four programs and run it again.</p>
         <a class="open solid" href="playground.html#four">Run the four protocols in the playground</a>
-        <p class="note" style="margin-top: 14px">How it is checked: when the playground is built, each protocol's pins are read back by the receiver its model test uses (<a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/sim/test_tx_engines.ml"><code>sim/test_tx_engines.ml</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/model/uart_model.ml"><code>model/uart_model.ml</code></a>), and the build stops if one cannot read its protocol. <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/playground/exact.js"><code>playground/exact.js</code></a>, run by <code>dune runtest</code> in CI, runs this preset and the 12 others both in the page's JavaScript and in the native <code>pe_sim</code>, and requires the same output, line for line.</p>
+        <p class="note" style="margin-top: 14px">How it is checked: when the playground is built, each protocol's pins are read back by the receiver its model test uses (<a href="https://github.com/tavelarocque/protocol-emulator/blob/main/sim/test_tx_engines.ml"><code>sim/test_tx_engines.ml</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/model/uart_model.ml"><code>model/uart_model.ml</code></a>), and the build stops if one cannot read its protocol. <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/playground/exact.js"><code>playground/exact.js</code></a>, run by <code>dune runtest</code> in CI, runs this preset and the 12 others both in the page's JavaScript and in the native <code>pe_sim</code>, and requires the same output, line for line.</p>
       </div>
       <div class="demo">
         <table>
@@ -290,16 +291,16 @@ footer code { font-size: 12px; }
       <table>
         <thead><tr><th scope="col">Question</th><th scope="col">Answer</th><th scope="col">Evidence</th></tr></thead>
         <tbody>
-          <tr><td>Does it run protocols nobody here chose?</td><td>18 of 18 attempted in round 1; 50 of 52 blind hand-ins in all</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/flex/RESULTS.md"><code>flex/RESULTS.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/flex/RESULTS2.md"><code>RESULTS2.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/flex/RESULTS3.md"><code>RESULTS3.md</code></a>; the rules: <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/flex/PREREG.md"><code>PREREG.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/flex/PREREG2.md"><code>PREREG2.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/flex/PREREG3.md"><code>PREREG3.md</code></a>; every task sheet, hidden test and hand-in: <a href="https://github.com/tavelarocque/protocol-emulator/tree/protocols-v26/flex"><code>flex/</code></a></td></tr>
-          <tr><td>Every catalogue protocol that fits 8 pins?</td><td>68 of 68, each judged by the catalogue's own decoder</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/flex/COVERAGE.md"><code>flex/COVERAGE.md</code></a>, recomputed by CI on every push</td></tr>
-          <tr><td>Does the RTL match the specification?</td><td>Proven, for the whole chip: one clock of the top level equals one clock of an independent specification, for every state and every input</td><td>SAT equivalence (Hardcaml_verify and Z3): <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/sim/test_formal.ml"><code>sim/test_formal.ml</code></a> against <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/sim/spec_top.ml"><code>sim/spec_top.ml</code></a>; the argument: <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/docs/design-and-verification.md#3-how-the-evidence-chains"><code>design-and-verification.md</code>, section 3</a></td></tr>
-          <tr><td>Does the gate netlist match the RTL?</td><td>Proven, after every layout: 2,713 signals, every output, every flip-flop and every input of the five memories</td><td>Yosys: <a href="https://github.com/tavelarocque/protocol-emulator/tree/protocols-v26/gl_equiv"><code>gl_equiv/</code></a>, run by the <code>gds</code> workflow</td></tr>
-          <tr><td>Is the memory in the proofs the memory on the chip?</td><td>Proven against IHP's models of the SRAM macros</td><td>Yosys: <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/formal/sram_equiv.py"><code>formal/sram_equiv.py</code></a></td></tr>
-          <tr><td>Do the protocols work?</td><td>161 chip-level tests; 132 hand the recorded pins to a decoder this project did not write, and in 129 of those a fault forced on the wire must change its verdict</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/README.md#protocols">the protocols table</a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/test/test.py"><code>test/test.py</code></a></td></tr>
-          <tr><td>Would the tests notice a bug?</td><td>741 planted bugs, all caught; the build fails if one survives</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/docs/verification-layers.md"><code>docs/verification-layers.md</code></a></td></tr>
-          <tr><td>Can a program's timing be read off its listing?</td><td>Yes: a checker follows every path through a loop, tested against the reference model on 190,550 loop turns of 300 random programs</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/timing/timing.ml"><code>timing/timing.ml</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/examples/TIMING.md"><code>examples/TIMING.md</code></a></td></tr>
-          <tr><td>Does the layout pass its checks?</td><td>Yes, at 40 MHz at every corner; Tiny Tapeout precheck passes</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/docs/metrics.md"><code>docs/metrics.md</code></a>; the <a href="https://github.com/tavelarocque/protocol-emulator/actions/workflows/gds.yaml"><code>gds</code> workflow</a></td></tr>
-          <tr><td>What does it not show?</td><td>Nothing has run on an FPGA or on silicon, and 40 MHz rests on static timing analysis; the rest of the limits are listed</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/docs/submission.md#3-the-numbers"><code>docs/submission.md</code>, section 3</a></td></tr>
+          <tr><td>Does it run protocols nobody here chose?</td><td>18 of 18 attempted in round 1; 60 of 62 blind hand-ins in all</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS.md"><code>flex/RESULTS.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS2.md"><code>RESULTS2.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS3.md"><code>RESULTS3.md</code></a>; the rules: <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/PREREG.md"><code>PREREG.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/PREREG2.md"><code>PREREG2.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/PREREG3.md"><code>PREREG3.md</code></a>; every task sheet, hidden test and hand-in: <a href="https://github.com/tavelarocque/protocol-emulator/tree/main/flex"><code>flex/</code></a></td></tr>
+          <tr><td>Every catalogue protocol that fits 8 pins?</td><td>68 of 68, each judged by the catalogue's own decoder</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/COVERAGE.md"><code>flex/COVERAGE.md</code></a>, recomputed by CI on every push</td></tr>
+          <tr><td>Does the RTL match the specification?</td><td>Proven, for the whole chip: one clock of the top level equals one clock of an independent specification, for every state and every input</td><td>SAT equivalence (Hardcaml_verify and Z3): <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/sim/test_formal.ml"><code>sim/test_formal.ml</code></a> against <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/sim/spec_top.ml"><code>sim/spec_top.ml</code></a>; the argument: <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/design-and-verification.md#3-how-the-evidence-chains"><code>design-and-verification.md</code>, section 3</a></td></tr>
+          <tr><td>Does the gate netlist match the RTL?</td><td>Proven, after every layout: 2,713 signals, every output, every flip-flop and every input of the five memories</td><td>Yosys: <a href="https://github.com/tavelarocque/protocol-emulator/tree/main/gl_equiv"><code>gl_equiv/</code></a>, run by the <code>gds</code> workflow</td></tr>
+          <tr><td>Is the memory in the proofs the memory on the chip?</td><td>Proven against IHP's models of the SRAM macros</td><td>Yosys: <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/formal/sram_equiv.py"><code>formal/sram_equiv.py</code></a></td></tr>
+          <tr><td>Do the protocols work?</td><td>161 chip-level tests; 132 hand the recorded pins to a decoder this project did not write, and in 129 of those a fault forced on the wire must change its verdict</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/README.md#protocols">the protocols table</a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/test/test.py"><code>test/test.py</code></a></td></tr>
+          <tr><td>Would the tests notice a bug?</td><td>741 planted bugs, all caught; the build fails if one survives</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/verification-layers.md"><code>docs/verification-layers.md</code></a></td></tr>
+          <tr><td>Can a program's timing be read off its listing?</td><td>Yes: a checker follows every path through a loop, tested against the reference model on 190,550 loop turns of 300 random programs</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/timing/timing.ml"><code>timing/timing.ml</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/examples/TIMING.md"><code>examples/TIMING.md</code></a></td></tr>
+          <tr><td>Does the layout pass its checks?</td><td>Yes, at 40 MHz at every corner; Tiny Tapeout precheck passes</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/metrics.md"><code>docs/metrics.md</code></a>; the <a href="https://github.com/tavelarocque/protocol-emulator/actions/workflows/gds.yaml"><code>gds</code> workflow</a></td></tr>
+          <tr><td>What does it not show?</td><td>Nothing has run on an FPGA or on silicon, and 40 MHz rests on static timing analysis; the rest of the limits are listed</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/submission.md#3-the-numbers"><code>docs/submission.md</code>, section 3</a></td></tr>
         </tbody>
       </table>
     </div>
@@ -308,10 +309,10 @@ footer code { font-size: 12px; }
       <div>
         <h3>Read next</h3>
         <ul class="read">
-          <li><a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/docs/submission.md"><b><code>docs/submission.md</code></b></a><span>The summary for judges, in the order the competition weighs things, every claim linked to its evidence.</span></li>
-          <li><a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/docs/design-and-verification.md"><b><code>docs/design-and-verification.md</code></b></a><span>The report: design decisions and their alternatives, how the layers of evidence chain into a claim about the chip, the real bugs found, and what is not covered.</span></li>
-          <li><a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/docs/verification-layers.md"><b><code>docs/verification-layers.md</code></b></a><span>Every layer of verification and every planted bug.</span></li>
-          <li><a href="https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/README.md#protocols"><b>The protocols table</b></a><span>Every protocol, its role, its size in instructions, and what judges it.</span></li>
+          <li><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/submission.md"><b><code>docs/submission.md</code></b></a><span>The summary for judges, in the order the competition weighs things, every claim linked to its evidence.</span></li>
+          <li><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/design-and-verification.md"><b><code>docs/design-and-verification.md</code></b></a><span>The report: design decisions and their alternatives, how the layers of evidence chain into a claim about the chip, the real bugs found, and what is not covered.</span></li>
+          <li><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/verification-layers.md"><b><code>docs/verification-layers.md</code></b></a><span>Every layer of verification and every planted bug.</span></li>
+          <li><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/README.md#protocols"><b>The protocols table</b></a><span>Every protocol, its role, its size in instructions, and what judges it.</span></li>
         </ul>
       </div>
       <div>
@@ -319,7 +320,7 @@ footer code { font-size: 12px; }
         <ul class="read">
           <li><a href="playground.html"><b>The playground</b></a><span>Edit the firmware and run it in the page, on the reference model compiled to JavaScript.</span></li>
           <li><a href="demo.html"><b>The demo</b></a><span>Eight recorded runs of the reference model, each with the pins, the listing and the bench.</span></li>
-          <li><a href="https://htmlpreview.github.io/?https://github.com/tavelarocque/protocol-emulator/blob/protocols-v26/docs/chip.html"><b><code>docs/chip.html</code></b></a><span>The v2.5 layout in 3D, cell by cell, with firmware running in the page.</span></li>
+          <li><a href="https://htmlpreview.github.io/?https://github.com/tavelarocque/protocol-emulator/blob/main/docs/chip.html"><b><code>docs/chip.html</code></b></a><span>The v2.5 layout in 3D, cell by cell, with firmware running in the page.</span></li>
           <li><a href="https://github.com/tavelarocque/protocol-emulator/actions"><b>CI</b></a><span>Every push runs the OCaml suite and the proofs (<a href="https://github.com/tavelarocque/protocol-emulator/actions/workflows/ocaml.yaml"><code>ocaml</code></a>), the cocotb suite (<a href="https://github.com/tavelarocque/protocol-emulator/actions/workflows/test.yaml"><code>test</code></a>), the census on the RTL (<a href="https://github.com/tavelarocque/protocol-emulator/actions/workflows/census_rtl.yaml"><code>census_rtl</code></a>) and the layout with its gate-level tests and netlist proof (<a href="https://github.com/tavelarocque/protocol-emulator/actions/workflows/gds.yaml"><code>gds</code></a>).</span></li>
         </ul>
       </div>
@@ -327,7 +328,7 @@ footer code { font-size: 12px; }
   </section>
 
   <footer>
-    Made by <code>bin/tour_page.ml</code> from <code>tour/page.html</code>; the figure is <code>docs/img/architecture.svg</code>. Every number on this page is copied from <code>README.md</code>, <code>docs/submission.md</code> or <code>docs/metrics.md</code> and links to its evidence. Set in IBM Plex. The 3D view is Tiny Tapeout's viewer, loaded in a frame; nothing else is fetched. <a href="https://github.com/tavelarocque/protocol-emulator/tree/protocols-v26">Source, tests and proofs</a>.
+    Made by <code>bin/tour_page.ml</code> from <code>tour/page.html</code>; the figure is <code>docs/img/architecture.svg</code>. Every number on this page is copied from <code>README.md</code>, <code>docs/submission.md</code> or <code>docs/metrics.md</code> and links to its evidence. Set in IBM Plex. The 3D view is Tiny Tapeout's viewer, loaded in a frame; nothing else is fetched. <a href="https://github.com/tavelarocque/protocol-emulator/tree/main">Source, tests and proofs</a>.
   </footer>
 </div>
 </body>

@@ -1,8 +1,8 @@
 # Flexibility census, round 3: results
 
-The rules for round 3 were fixed in [`PREREG3.md`](PREREG3.md) and pushed before any round-3 protocol was attempted. This file reports what happened under those rules, failures included, and every place where the run did not follow them exactly. The evidence is in [`census3/`](census3/): the examiner and reviewer briefs, the kit hashes, and for Part A ([`census3/A/`](census3/A/)) every task sheet, every hidden test, the review made before any attempt, every hand-in with its programmer's own notes, and the organiser's judging log ([`census3/A/A-log.md`](census3/A/A-log.md)).
+The rules for round 3 were fixed in [`PREREG3.md`](PREREG3.md) and pushed before any round-3 protocol was attempted. This file reports what happened under those rules, failures included, and every place where the run did not follow them exactly. The evidence is in [`census3/`](census3/): the examiner and reviewer briefs, the kit hashes, and for each part ([`census3/A/`](census3/A/), [`census3/B/`](census3/B/)) every task sheet, every hidden test, the review made before any attempt, every hand-in with its programmer's own notes, and the organiser's judging log ([`census3/A/A-log.md`](census3/A/A-log.md), [`census3/B/B-log.md`](census3/B/B-log.md)).
 
-Part A is complete and reported below. Part B has not been drawn yet: its draw script ([`census3/B/draw.py`](census3/B/draw.py)) was committed and pushed before its random value existed, and it uses drand round 6725846, published at 2026-12-14 00:00 UTC.
+Both parts are complete. **Part A: 5 of 5 passed. Part B: 10 of 10 passed**, against a prediction of 6 to 9.
 
 ## Part A in one paragraph
 
@@ -89,13 +89,49 @@ The SLE 4442 programmer also reported two typos in its task sheet's example stim
 
 ## Part B
 
-Not yet drawn. [`census3/B/draw.py`](census3/B/draw.py) was committed and pushed on 2026-12-11, before drand round 6725846 (2026-12-14 00:00 UTC) existed. It refuses any other round, checks the signature against the randomness, sorts PREREG3's 20 receiver lines by SHA-256, and marks the first 10 as attempted.
+### The draw
+
+[`census3/B/draw.py`](census3/B/draw.py) was committed and pushed on 2026-12-11, before drand round 6725846 (2026-12-14 00:00 UTC) existed. It refuses any other round, checks the signature against the randomness, sorts PREREG3's 20 receiver lines by SHA-256, and marks the first 10 as attempted. Its output, [`census3/B/ORDER3.md`](census3/B/ORDER3.md), was committed before any task sheet existed. All three receivers named in advance as likeliest to fail (CAN, USB Power Delivery, S/PDIF) were drawn.
+
+### Results
+
+| Order | Receiver | Decoder (sigrok) | Clock | Result | Length | Words | Runs | Time (UTC) |
+|---|---|---|---|---|---|---|---|---|
+| 1 | USB Power Delivery, BMC, CRC checked | `usb_power_delivery` | 50 MHz | pass | 212 (26 + 186, two threads) | 242 | 26 | 18:55 to 19:06, 12-17 |
+| 2 | CAN, destuffing, CRC and acknowledge | `can` | 10 MHz | pass | 95 | 101 | 25 | 19:07 to 19:16, 12-17 |
+| 3 | SAE J1850 VPW | `sae_j1850_vpw` | 10 MHz | pass | 85 | 95 | 30 | 19:16 to 19:25, 12-17 |
+| 4 | UART, 8N1, sender up to 3% off | `uart` | 10 MHz | pass | 27 | 27 | 31 | 19:25 to 19:31, 12-17 |
+| 5 | Sony SIRC, 12, 15 and 20 bits | `ir_sirc` | 1 MHz | pass | 59 | 59 | 19 | 19:32 to 19:39, 12-17 |
+| 6 | Wiegand, 26 and 34 bits | `wiegand` | 1 MHz | pass | 124 | 125 | 21 | 19:40 to 19:47, 12-17 |
+| 7 | RC-6, mode 0 | `ir_rc6` | 1 MHz | pass | 34 | 34 | 30 | 19:48 to 19:55, 12-17 |
+| 8 | S/PDIF, biphase mark | `spdif` | 50 MHz | pass | 159 | 176 | 34 | 02:48 to 02:59, 12-18 |
+| 9 | TDM audio, slot count from the host | `tdm_audio` | 50 MHz | pass | 52 | 52 | 40 | 03:00 to 03:07, 12-18 |
+| 10 | PS/2, host receiving scan codes | `ps2` | 10 MHz | pass | 20 | 20 | 17 | 03:07 to 03:12, 12-18 |
+
+The columns mean what they do in Part A. Every programmer was Gemini 4 Neon through Antigravity, as in Part A, with the same brief word for word. Every hand-in was judged on seeds 1 to 5 of its hidden test ([`census3/B/<name>/judged/`](census3/B/)) after its kit was checked against [`census3/KIT-hashes3.txt`](census3/KIT-hashes3.txt) and [`census3/TASK-hashes3.txt`](census3/TASK-hashes3.txt). No kit had changed. Nine receivers drive no pin; CAN pulls the bus low to acknowledge each frame whose CRC is right. Nine are one thread; USB Power Delivery splits the work across two. A session took 5 to 11 minutes and 17 to 40 simulator runs, out of about 80 allowed.
+
+### The review before any attempt
+
+One reviewer read every sheet and hidden test before any programmer started ([`census3/B/REVIEW3_B.md`](census3/B/REVIEW3_B.md)). There were no BLOCK verdicts: three OK and seven FIX. Five of them included the same small fault, a judge reading pin modes differently from `pe_sim`; the rest were values copied from the repository's tests (CAN's identifier and three data bytes, PS/2's bit timing in one fixed case) and RC-6's earliest push times, stricter than the sheet gave a reason for. Each examiner made its changes, recorded under "Changes after review" in its `hidden/README.md`, before any programmer started.
+
+### Did anyone see the firmware?
+
+As in Part A: each kit was a folder outside the repository holding only `TASK.md`, `isa.md` and `pe_sim`, registered as its own project, and every programmer's transcript was read. Every read, write and command was inside its kit, and every scratch file was deleted before hand-in.
+
+## Where the run did not follow the rules exactly: Part B
+
+- **USB Power Delivery's first session ended on the quota.** It read the sheet and `isa.md` and ran `pe_sim` once, then stopped on the agent environment's usage quota before writing any file. It is not a hand-in. A fresh session with the same brief was launched once the quota reset.
+- **The platform revived that first session.** On 2026-12-17, before the fresh launch, the agent environment posted "Continue where you left off." into the abandoned session on its own (source `limit-resume`), and the session wrote a hand-in. The rules allow no resumed session, so it was set aside unread and unjudged ([`census3/B/usb_pd/auto-resumed/`](census3/B/usb_pd/auto-resumed/)) before anyone ran or read it. The hand-in judged is the fresh session's.
+- **S/PDIF's first session ended on the quota** after writing a program and its arguments but no notes, so it did not hand in. Its two files were set aside unread and unjudged ([`census3/B/spdif/quota-cut/`](census3/B/spdif/quota-cut/)), and a fresh session with the same brief was launched once the quota reset. Its thread shows one run only: it was not revived.
+- **The census paused twice**: from USB Power Delivery's first session (2026-12-15 00:51) to its fresh one (2026-12-17 18:55), and from S/PDIF's first session (2026-12-17 20:01) to its fresh one (2026-12-18 02:48). The kits did not change; their hashes were checked again before each launch.
+
+Each departure is logged, with times and hashes, in [`census3/B/B-log.md`](census3/B/B-log.md).
 
 ## Measured against the prediction
 
 - **Part A:** predicted 4 or 5 of 5; 5 of 5 passed. The likeliest to fail, cJTAG, passed.
-- **Part B:** predicted 6 to 9 of 10; not yet run.
+- **Part B:** predicted 6 to 9 of 10; 10 of 10 passed, above the prediction. The three named likeliest to fail (CAN, USB Power Delivery, S/PDIF) were all drawn and all passed.
 
 ## What this does and does not show
 
-Part A answers the gap that rounds 1 and 2 left open: every programmer in those rounds ran on the same model family as the assistant that wrote the chip and its documents. Here, a model from another company read the same frozen `isa.md` and wrote five protocols it had never been given, all passing on the first and only hand-in. Everything else from rounds 1 and 2 still holds. The programmers are AI agents, not people. The tasks are the examiners' readings of public sources, which leave some legal variations out and say so. A pass is in the chip's simulator, `pe_sim`, judged by an outside decoder; nothing has run on an FPGA or silicon. Five protocols, chosen because they had never been written blind, are a small sample.
+Part A answers the gap that rounds 1 and 2 left open: every programmer in those rounds ran on the same model family as the assistant that wrote the chip and its documents. Here, a model from another company read the same frozen `isa.md` and wrote five protocols it had never been given, all passing on the first and only hand-in. Everything else from rounds 1 and 2 still holds. The programmers are AI agents, not people. The tasks are the examiners' readings of public sources, which leave some legal variations out and say so. A pass is in the chip's simulator, `pe_sim`, judged by an outside decoder; nothing has run on an FPGA or silicon. Five protocols, chosen because they had never been written blind, are a small sample. Part B's ten receivers were drawn at random from twenty roles this project listed, so they say how the chip handles receiving in general, but the list itself was this project's choice, and the repository already runs each of these protocols in some role.

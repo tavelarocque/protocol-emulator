@@ -60,23 +60,26 @@ documents; section 4 says how they were run.
 | **Protocols chosen by the outside lists** | **26 of 27 attempted** | |
 | Round 2, Part B: 20 of this repository's own protocols, rebuilt blind | 19 of 20 (CAN as a transmitter only) | 17 to 20 of 20 |
 | Round 3, Part A: the 5 catalogue protocols no round had written blind, programmers from another company's model | 5 of 5 | 4 or 5 of 5 |
-| All blind hand-ins | 50 of 52 | |
+| Round 3, Part B: 10 receivers drawn from 20 receiving roles of this repository's protocols, the same programmers | 10 of 10 | 6 to 9 of 10 |
+| All blind hand-ins | 60 of 62 | |
 
 Eight protocols were named in advance as the likeliest to fail. The six
 that fit on 8 pins (FlexRay, LPC, AC'97, the SD card's native bus, FSI and
 CAN FD) all passed; the other two, the Z80 and Intel 8048 memory buses,
 need 11 and 14 parallel lines. Round 3 named Compact JTAG as its likeliest
-to fail; it passed, at 195 instructions. A blind program took a median of 17
-simulator runs (6 to 46) from task sheet to hand-in. Of the 52 hand-ins, 28
-only transmit, 22 also read the line, and 2 only receive.
+to fail; it passed, at 195 instructions. Its Part B named CAN, USB Power
+Delivery and S/PDIF; all three were drawn, and all three passed. A blind
+program took a median of 18 simulator runs (6 to 46) from task sheet to
+hand-in. Of the 62 hand-ins, 28 only transmit, 23 also read the line, and
+11 only receive.
 
-One thing narrowed Part A's list. On 24 November, a day after round 1's
+One thing narrowed round 2's Part A list. On 24 November, a day after round 1's
 rules were pushed and two days before round 2's, the repository added its
 own firmware, written with full access, for nine protocols on the newer
 sigrok list (caliper, cJTAG, J1850 VPW, LFAST, PJDL, SDQ, SIRC, SLE 44xx and
 XY2-100). Round 2's rules leave out protocols the repository already runs,
-so Part A's list had 10 protocols rather than 19. Four of the nine (caliper,
-PJDL, LFAST, XY2-100) were later drawn for Part B and rebuilt blind, and
+so round 2's Part A list had 10 protocols rather than 19. Four of the nine (caliper,
+PJDL, LFAST, XY2-100) were later drawn for round 2's Part B and rebuilt blind, and
 passed. Round 3 rebuilt the other five blind, and all five passed.
 
 **Then the whole catalogue.** sigrok and DSView ship decoders for 72
@@ -84,7 +87,8 @@ protocols read from pins. Four are parallel buses of 11 to 16 lines, wider
 than the chip's 8 pins. **All of the other 68 run as firmware on the
 chip, in simulation, each judged by the catalogue's own decoder**: 34
 written blind (31 in the census, 3 in its pilot), the other 34 only in the
-repository's chip-level tests.
+repository's chip-level tests. Separately, 10 receivers have been written
+blind, in round 3's Part B; they are counted on their own, not in the 34.
 [`COVERAGE.md`](../flex/COVERAGE.md) lists every protocol with its
 evidence, and CI recomputes the count from the repository on every push.
 
@@ -122,8 +126,9 @@ adds.
    the kit, and an
    ablation ran the first eight protocols five times each, once on the full
    chip and twice each without the delay field and without side-set (40 of
-   40 passed, some programs at twice the length). Finally, all 50 passing
-   hand-ins and the pilot's 3 programs replay on the Hardcaml RTL through
+   40 passed, some programs at twice the length). Finally, the 50 passing
+   hand-ins of rounds 1 and 2 and round 3's Part A, and the pilot's 3
+   programs, replay on the Hardcaml RTL through
    the SPI port, matching the reference model cycle for cycle (53 of 53).
 2. **Judges this project did not write, with a planted fault.** Of 161
    chip-level tests, 132 hand the recorded pins to an outside decoder
@@ -146,7 +151,8 @@ adds.
    ([`TIMING.md`](../examples/TIMING.md) covers all 113 programs). 741 bugs
    are planted as code, and the build fails if any survives
    ([`verification-layers.md`](verification-layers.md)): 49 in the
-   hardware (37 in the core RTL, 5 in the gate netlist), 3 in the
+   hardware (37 in the core RTL, 5 in the gate netlist, 3 in the UART
+   bring-up, 2 in the SPI host port and 2 in the memory description), 3 in the
    specifications, 14 in host drivers and 675 in firmware. The AI
    assistant that wrote most of the RTL also chose the bugs planted in it.
 
@@ -162,7 +168,7 @@ them in full.
 | Second tier, counted separately: protocols the catalogues decode on top of another, judged by that decoder | 61 of 62 run (1 made by the chip's program, 2 split, 58 framed by the host driver; [`COVERAGE.md`](../flex/COVERAGE.md#the-second-tier-protocols-stacked-on-another)) |
 | Protocols with a program of their own on the chip, one per specification | 100 (71 in the repository's tests, 5 of them since rebuilt blind; 29 first written blind) |
 | Protocols in the repository's chip-level tests | 122 (those 71, and 51 devices such as EEPROMs, radios and sensors, driven through the same engines) |
-| Blind hand-ins passing | 26 of 27 on protocols the outside lists chose; 50 of 52 in all three rounds; 53 of 53 programs match the RTL cycle for cycle |
+| Blind hand-ins passing | 26 of 27 on protocols the outside lists chose; 60 of 62 in all three rounds; 53 of 53 programs from before round 3's Part B match the RTL cycle for cycle |
 
 | Verification | |
 |---|---|
@@ -185,10 +191,10 @@ on static timing analysis. The MVB test clocks the chip at 48 MHz, which the
 same analysis of the same layout also meets, with 0.29 ns of setup slack at
 the slow corner. The Ethernet receiver needs a clean, short link
 and has been tested only against a sender written here; USB is low speed
-and host only. Receiving is the thinner side of the blind evidence: only 2
-of the 52 hand-ins only receive, and the kit for rounds 1 and 2 could not
-configure the bit sampler; round 3's second part, ten receivers with a kit
-that can, has not run yet. The census was judged on the reference model,
+and host only. Receiving was the thinner side of the blind evidence until
+round 3's second part: 11 of the 62 hand-ins only receive, 9 of them from
+that part, ten receivers drawn at random from twenty roles this project
+listed, all ten passing. Its hand-ins do not yet replay on the RTL. The census was judged on the reference model,
 and its programmers were AI agents, not people (section 4). The rest is in
 section 7 of the report.
 
@@ -200,7 +206,8 @@ ten commits carry its co-author line. I set the goals, chose what to
 build and what to leave out, and approved every change before it was
 pushed. Among my decisions: freezing the hardware at v1.4 and reopening it
 only for protocols that needed it, then freezing it again at v2.3 and
-reopening it once, for v2.4, to bring PXX1 onto the chip; repairing the layout's slew
+reopening it twice, for v2.4 to bring PXX1 onto the chip and for v2.5's
+four threads; repairing the layout's slew
 and capacitance warnings before submitting; making the pre-registered
 blind census the headline evidence; and the direction of the demo page.
 
@@ -240,8 +247,15 @@ receiver hold and an SDQ session, and both were changed before any
 attempt; a message was typed into the Compact JTAG programmer's session a
 minute after its hand-in, and changed no file; and SIRC's judge loads
 IRMP's library, which the examiner compiled on macOS from sigrok's
-unchanged source. Whether this repository is in Gemini's training data is
-not known.
+unchanged source. Its Part B (ten receivers: USB Power Delivery, CAN,
+J1850 VPW, UART, SIRC, Wiegand, RC-6, S/PDIF, TDM audio and PS/2) ran the
+same way, all ten passing on their first counted hand-in, with 17 to 40
+simulator runs each. Two sessions, USB Power Delivery's and S/PDIF's
+first, stopped on the agent environment's usage quota before handing in;
+each protocol was relaunched as a fresh session with the same brief. The
+platform later revived the stopped USB Power Delivery session on its own,
+and that session's files were set aside unread and unjudged. Whether this
+repository is in Gemini's training data is not known.
 
 None of this asks you to trust the AI's judgement. The protocols are
 judged by decoders and device models other people wrote, and the proofs

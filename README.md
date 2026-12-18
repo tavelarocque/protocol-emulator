@@ -17,7 +17,8 @@ slow one ([`docs/metrics.md`](docs/metrics.md)).
 **Every protocol in two outside decoder catalogues that fits its 8 pins,
 68 of 68, runs as firmware on the chip in simulation**, each judged by
 the catalogue's own decoder; 34 of them have been written blind, in fresh
-sessions that had never seen this repository.
+sessions that had never seen this repository, plus 10 receivers written
+blind, counted separately.
 
 **A tour in one page:** [`docs/tour.html`](docs/tour.html) ([open it here](https://tavelarocque.github.io/protocol-emulator/tour.html)).
 
@@ -70,8 +71,10 @@ each, and CI recomputes it from the repository on every push.
 
 34 of the 68 have been written blind, in fresh sessions with only the
 instruction-set document and the simulator: 29 on v2.3 (26 in the census, 3
-in its pilot) and 5 on v2.4 in round 3.
-Across all 50 passing blind hand-ins, a session needed a median of 17
+in its pilot) and 5 on v2.4 in round 3. Separately, 10 receivers were
+written blind in round 3's Part B; they are counted on their own, not in
+the 34.
+Across all 60 passing blind hand-ins, a session needed a median of 18
 simulator runs (6 to 46) to get from a task sheet to a program that passed a
 hidden test it never saw, and the programs ran a median of 62 instructions
 (13 to 247).
@@ -103,8 +106,8 @@ programs, and how each session was run, is set out in the census method in
 Removing a feature never made a protocol impossible. Without the delay
 field some programs doubled in length; without side-set one protocol that
 moves two lines at once was 31 to 64 percent slower. The original sessions
-ran on the reference model; all 50 passing hand-ins across the three
-rounds, and the pilot's 3 programs, also run on the Hardcaml RTL in CI
+ran on the reference model; the 50 passing hand-ins of rounds 1 and 2
+and round 3's Part A, and the pilot's 3 programs, also run on the Hardcaml RTL in CI
 (`census_rtl`) through the SPI port and packet buffer, matching the reference model
 cycle-for-cycle on both pin events and RX words. The
 draw, every task sheet, hidden test and hand-in, and every departure from
@@ -121,6 +124,9 @@ failures, FrSky PXX1 and low-speed USB, are reported in full.
 Round 3 ([`flex/RESULTS3.md`](flex/RESULTS3.md), rules in
 [`flex/PREREG3.md`](flex/PREREG3.md)): the 5 catalogue protocols no earlier
 round had written blind, each written from the documents alone, passed 5 of 5.
+Then 10 receivers, drawn from 20 receiving roles of this repository's
+protocols, passed 10 of 10 against a prediction of 6 to 9, the three named
+likeliest to fail (CAN, USB Power Delivery, S/PDIF) among them.
 
 ## What else runs
 
@@ -284,11 +290,11 @@ the largest engines are OpenTherm, 137 instructions for both ends, and
 RailCom's locomotive decoder, 134 spread over all four pages of its
 memory; the EM4100 tag uses 119, the MVB train bus 112, and Ethernet
 transmit 70.
-The 50 passing blind-census hand-ins across the three rounds and the
+The 60 passing blind-census hand-ins across the three rounds and the
 pilot's 3 programs are not in this table: their programs, task sheets and hidden
 tests are in [`flex/census/`](flex/census), [`flex/census2/`](flex/census2),
 [`flex/census3/`](flex/census3) and [`flex/pilot/`](flex/pilot), and CI
-(`census_rtl`) runs all 53 on the
+(`census_rtl`) runs 53 of them (all but round 3's Part B) on the
 Hardcaml RTL against the reference model.
 
 | Protocol | Role | Instructions | Checked against |
