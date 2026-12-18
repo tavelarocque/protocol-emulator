@@ -55,6 +55,7 @@ CLKDIV = 0x4D
 SHIFT = 0x4F
 CRC_POLY = 0x61  # a thread's CRC polynomial: the low half, then the high half
 CRC_INIT = 0x63  # and what the register starts from, the same way
+INJ_CTRL, INJ_TIME, INJ_STATUS = 0x65, 0x66, 0x70
 SMP_PRE = 0x67  # the bit sampler: prescaler, pin shift, stuff bits
 SMP_CTRL, SMP_TIME, SMP_SYNC = 0x6C, 0x6D, 0x6E
 CAP_CTRL = 0x57  # 50 MHz RLE capture: [7:0] mask, [10:8] trig pin, [11] level, [12] trig_en
@@ -365,6 +366,32 @@ class Chip:
         if (self.read(STATUS + self.bank(thread)) >> 4) & 7 == 0:
             return None
         return self.read(RX_FIFO + self.bank(thread))
+
+    def inject_arm(self, pin, edge, count, offset, length):
+        """Invert one pad for length clocks, offset clocks after edge #count.
+        Edge is 0 or 3 (either), 1 (rising), or 2 (falling). Count 0 disarms.
+        """
+        if not (0 <= pin < 8 and 0 <= edge <= 3 and 0 <= count <= 255
+                and 0 <= offset <= 255 and 0 <= length <= 255):
+            raise ValueError("injector setting out of range")
+        # Timing is live, so cancel any previous window before changing it.
+        self.inject_disarm()
+        self.write(INJ_TIME, (offset << 8) | length)
+        self.write(INJ_CTRL, (count << 8) | 0x20 | (edge << 3) | pin)
+
+    def inject_disarm(self):
+        """Cancel counting or inversion, preserving fired and overlap."""
+        self.write(INJ_CTRL, 0)
+
+    def inject_status(self):
+        s = self.read(INJ_STATUS)
+        return {
+            "armed": bool(s & 1),
+            "active": bool(s & 2),
+            "fired": bool(s & 4),
+            "overlap": bool(s & 8),
+            "remaining": (s >> 4) & 0xFF,
+        }
 
     def capture_start(self, mask=0xFF, trig_pin=0, trig_level=0, trig_en=False,
                       words=BUF_WORDS):
