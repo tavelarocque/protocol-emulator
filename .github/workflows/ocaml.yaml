@@ -30,6 +30,10 @@ jobs:
           for seed in 1 2 3; do
             PE_SIM=_build/default/bin/pe_sim.exe python3 examples/ws2812/accept.py examples/ws2812 $seed
           done
+      - name: One bit damaged by the injector is the one bit the checker finds (examples/glitch, flex/can_check)
+        run: |
+          python3 flex/can_check/selftest.py
+          python3 examples/glitch/glitch.py
       - name: The program memory the proofs use equals IHP's model of the SRAM macro (formal/sram_equiv.py)
         run: |
           pip install yowasp-yosys==0.70.0.0.post1259

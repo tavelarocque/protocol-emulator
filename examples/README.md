@@ -91,6 +91,7 @@ them, so they cannot drift.
 | [`morse_tx.s`](morse_tx.s) | Morse code keyed by the chip | 19 |
 | [`echo.s`](echo.s) | TX FIFO to RX FIFO, for bring-up | 5 |
 | [`ws2812/`](ws2812) | WS2812 LEDs: the blind firmware test, with its task and hidden test | 16 |
+| [`glitch/`](glitch) | One wrong bit on purpose: the output injector damages a CAN frame and an SBUS message, programs unchanged | `can_tx.s`, `sbus_tx.s` |
 
 Two-thread images (full-duplex UART, SPI beside UART, the I2C-to-SPI
 bridge, the USB host, PS/2, CAN) place two of these in one image; see

@@ -1049,6 +1049,10 @@ async def test_thirdparty_spi_controller(dut):
 import sys  # noqa: E402
 
 sys.path.insert(0, os.path.join(HERE, "..", "host"))
+sys.path.insert(0, os.path.join(HERE, "..", "examples", "glitch"))
+sys.path.insert(0, os.path.join(HERE, "..", "flex", "can_check"))
+import can_check
+import glitch
 import protocol_emulator as pe
 import more_protocols as more
 import extra_protocols as extra
@@ -12998,6 +13002,135 @@ async def test_inject_uart(dut):
             "armed": False, "active": False, "remaining": 0,
             "fired": enabled, "overlap": enabled,
         }
+
+
+@cocotb.test(timeout_time=100, timeout_unit="ms")
+async def test_glitch_can(dut):
+    """One bit of a CAN frame damaged on the wire by the output injector, the
+    firmware unchanged (examples/glitch). The same frame goes out three times
+    to another node: clean, with one data bit turned from dominant to
+    recessive, and clean again with the injector left alone. The node takes
+    the first and last and refuses the middle one for its CRC, and the chip,
+    which did not see the damage, reports it unacknowledged. A CAN checker
+    that shares no code with the node, the driver or the firmware
+    (flex/can_check) must find a CRC error in that frame alone. sigrok's CAN
+    decoder reads the fields: it prints the CRC but does not check it."""
+    ident, data = glitch.IDENT, glitch.DATA
+    bit_cycles = glitch.CLOCK_HZ // glitch.BITRATE
+    _, at = glitch.can_plan(ident, data, glitch.BYTE, glitch.BIT, bit_cycles)
+    await reset(dut)
+    node = CanNode()
+    task = cocotb.start_soon(can_node(dut, node))
+    trace = sigrok.Trace(dut, {"rxd": lambda: dut.can_bus.value})
+    results = await bridge(lambda: glitch.can_session(pe.Chip(sim_port(dut)), firmware("can")))()
+    await ClockCycles(dut.clk, 12 * bit_cycles)
+    trace.stop()
+    task.cancel()
+    acked, status = [r[0] for r in results], [r[1] for r in results]
+    assert acked == [True, False, True], acked
+    assert node.got == [(ident, data)] * 2, node.got
+    # Fired once, with no other edge under the window; sending again does not
+    # arm it again.
+    assert [s["fired"] for s in status] == [False, True, True], status
+    assert not any(s["armed"] or s["overlap"] or s["remaining"] for s in status), status
+
+    # On the wire: each frame's start, found after 11 recessive bit times.
+    level = trace.level("rxd")
+    starts = [t for (u, _), (t, v) in zip([(-11 * bit_cycles, 1)] + level, level)
+              if v == 0 and t - u >= 11 * bit_cycles]
+    assert len(starts) == 3, starts
+    bits = glitch.frame_bits(ident, data)
+    wire, source = glitch.stuff(bits)
+
+    def read(start):
+        return [[v for t, v in level if t <= start + k * bit_cycles + bit_cycles // 2][-1]
+                for k in range(len(wire))]
+
+    clean, damaged, again = map(read, starts)
+    assert clean == again == wire
+    assert [k for k in range(len(wire)) if damaged[k] != wire[k]] == [at]
+
+    wrong = list(data)
+    wrong[glitch.BYTE] |= 1 << glitch.BIT
+    crc = sigrok.can_crc15(ident, data)
+    assert sigrok.can_crc15(ident, wrong) != crc
+    frames = can_check.decode([(100 * t, v) for t, v in level], glitch.BITRATE, end_ns=100 * trace.n)
+    first = source.index(len(bits) - 15)  # the first CRC bit, on the wire
+    for n, (frame, start, sent) in enumerate(zip(frames, starts, (data, wrong, data))):
+        assert (frame["status"], frame["id"], frame["data"]) == ("decoded", ident, sent), frame
+        assert frame["start_ns"] == 100 * start, (frame, start)
+        assert frame["crc_received"] == crc, frame
+        assert frame["crc_computed"] == sigrok.can_crc15(ident, sent), frame
+        errors = [(e["kind"], e["field"], e["wire_index"], e["span"]) for e in frame["errors"]]
+        want = [("crc", "crc", first, 15), ("ack_missing", "ack", len(wire) + 1, 1)]
+        assert errors == (want if n == 1 else []), (n, errors, want)
+    assert len(frames) == 3, frames
+    dut._log.info("can_check: data %s, CRC sent 0x%04X, computed 0x%04X, at wire bit %d",
+                  bytes(wrong).hex(" "), crc, frames[1]["crc_computed"], first)
+
+    if sigrok.available():
+        found = trace.decode("can:can_rx=rxd:nominal_bitrate=62500", "can=fields:warnings")
+        assert sigrok.can_frames([text for _, _, text in found]) == [
+            (ident, data, crc, "ACK"), (ident, wrong, crc, "NACK"), (ident, data, crc, "ACK")]
+
+
+@cocotb.test(timeout_time=100, timeout_unit="ms")
+async def test_glitch_sbus(dut):
+    """One bit of an SBUS message inverted on the wire by the output injector,
+    the firmware unchanged (examples/glitch). The same 25 bytes go out three
+    times: clean, with one data bit of byte 6 inverted, and clean again with
+    the injector left alone. sigrok's UART decoder checks the even parity
+    that the firmware computed. It must report one parity error, on byte 6's
+    parity bit in the second message, and every other byte as sent."""
+    bit_cycles = glitch.CLOCK_HZ // glitch.SBUS_BAUD
+    message = i2c2.SbusTx.message(glitch.SBUS_CHANNELS)
+    _, at = glitch.sbus_plan(message, glitch.SBUS_BYTE, glitch.SBUS_BIT, bit_cycles)
+    await reset(dut)
+    trace = pin_trace(dut, sbus=0)
+    chip = pe.Chip(sim_port(dut))
+
+    def gap():
+        for _ in range(10):  # each a whole SPI read: past the last byte, and a rest
+            chip.status()
+
+    status = await bridge(lambda: glitch.sbus_session(chip, firmware("sbus_tx"), gap))()
+    await ClockCycles(dut.clk, 20 * bit_cycles)
+    trace.stop()
+    assert [s["fired"] for s in status] == [False, True, True], status
+    assert not any(s["armed"] or s["overlap"] or s["remaining"] for s in status), status
+
+    level = trace.level("sbus")[1:]  # [0]: before the pin drives
+    wire = glitch.sbus_wire(message)
+    starts, t = [], 0
+    for when, v in level[1:]:
+        if v == 1 and when >= t:
+            starts.append(when)
+            t = when + len(wire) * bit_cycles
+    assert len(starts) == 3, starts
+
+    def read(start):
+        return [[v for t, v in level if t <= start + k * bit_cycles + bit_cycles // 2][-1]
+                for k in range(len(wire))]
+
+    clean, damaged, again = map(read, starts)
+    assert clean == again == wire
+    assert [k for k in range(len(wire)) if damaged[k] != wire[k]] == [at]
+
+    if sigrok.available():
+        uart = "uart:rx=sbus:baudrate=100000:parity=even:stop_bits=2.0:invert_rx=yes"
+        first = level[0][0]
+        got = [int(text, 16) for text in texts(trace.decode(uart, "uart=rx-data", start=first))]
+        wrong = list(message)
+        wrong[glitch.SBUS_BYTE] ^= 1 << glitch.SBUS_BIT
+        assert got == message + wrong + message, got
+        errors = trace.decode(uart, "uart=rx-parity-err", start=first)
+        assert len(errors) == 1, errors
+        a, b, text = errors[0]
+        parity = 12 * glitch.SBUS_BYTE + 9
+        dut._log.info("sigrok: %s, at bits %.2f to %.2f of the message (the parity bit is %d)",
+                      text, (a - starts[1]) / bit_cycles, (b - starts[1]) / bit_cycles, parity)
+        assert text == "Parity error", errors
+        assert abs(a - starts[1] - parity * bit_cycles) <= bit_cycles // 10, (errors, starts)
 
 
 @cocotb.test(timeout_time=20, timeout_unit="ms")
