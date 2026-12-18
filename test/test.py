@@ -12928,6 +12928,26 @@ async def test_output_injector(dut):
     await write(dut, PIN_MODES, 0x5555)
     assert int(dut.uio_out.value) == 0xFF
 
+    # Reprogram the timing while active. The old window is interrupted
+    # on the write clock and resumes at the newly programmed offset.
+    await write(dut, pe.INJ_TIME, 255)
+    await write(dut, pe.INJ_CTRL, 0x120)
+    samples = []
+    watcher = cocotb.start_soon(injector_samples(dut, samples))
+    await write(dut, CTRL, 1)
+    change = len(samples) + 48 * 4 + 3
+    await transfer(dut, True, pe.INJ_TIME, (230 << 8) | 4, half=4)
+    await ClockCycles(dut.clk, 40)
+    watcher.cancel()
+    assert first < change < first + 230
+    for t, actual in enumerate(samples):
+        low = t >= first and (t - first) % 3 == 0
+        invert = first <= t < change or first + 230 <= t < first + 234
+        assert actual == (0xFF ^ int(low) ^ int(invert), 0xFF), (t, actual)
+    assert await read(dut, pe.INJ_STATUS) == 12
+    await write(dut, pe.INJ_CTRL, 0x20)  # K=0 disarms, preserving both flags
+    assert await read(dut, pe.INJ_STATUS) == 12
+
 
 @cocotb.test(timeout_time=20, timeout_unit="ms")
 async def test_inject_uart(dut):
@@ -12946,11 +12966,12 @@ async def test_inject_uart(dut):
             chip.inject_arm(pin=0, edge=2, count=1, offset=4 * divisor, length=divisor)
         else:
             chip.inject_disarm()
+        chip.capture_start(mask=1, trig_pin=0, trig_level=0, trig_en=True, words=16)
         return chip.inject_status()
 
     @bridge
-    def status():
-        return chip.inject_status()
+    def readback():
+        return chip.inject_status(), pe.capture_expand(chip.capture_read())
 
     for enabled in (False, True):
         before = await configure(enabled)
@@ -12968,7 +12989,12 @@ async def test_inject_uart(dut):
             decoded = [b for _, b in uart_bytes(trace, "tx", 10_000_000 // divisor)]
             assert decoded == [expected], decoded
             dut._log.info("sigrok UART, injection %s: 0x%02X", enabled, decoded[0])
-        assert await status() == {
+        status, events = await readback()
+        # The internal capture still sees all ten alternating levels of 0x55.
+        assert [(t, pins & 1) for t, pins in events if t < 10 * divisor] == [
+            (i * divisor, i % 2) for i in range(10)
+        ]
+        assert status == {
             "armed": False, "active": False, "remaining": 0,
             "fired": enabled, "overlap": enabled,
         }
