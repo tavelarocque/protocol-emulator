@@ -133,7 +133,7 @@ footer code { font-size: 12px; }
     </div>
     <div class="status">
       <b>Designed for tapeout</b>
-      <p>Through <a href="https://tinytapeout.com">Tiny Tapeout</a> on IHP 130 nm CMOS5L, 8x4 tiles. It passes the Tiny Tapeout precheck and the signoff checks: 0 DRC, LVS, antenna, slew or capacitance violations. Designed for 40 MHz: timing closes at 40 MHz at every corner, with 4.45 ns to spare at the slow one (<a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/metrics.md"><code>metrics.md</code></a>).</p>
+      <p>Through <a href="https://tinytapeout.com">Tiny Tapeout</a> on IHP 130 nm CMOS5L, 8x4 tiles. It passes the Tiny Tapeout precheck and the signoff checks: 0 DRC, LVS, antenna, slew or capacitance violations. Designed for 40 MHz: timing closes at 40 MHz at every corner, with 3.73 ns to spare at the slow one (<a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/metrics.md"><code>metrics.md</code></a>).</p>
       <p>Everything shown is simulation, formal proof and an emulated board: nothing has run on an FPGA or on silicon.</p>
     </div>
   </header>
@@ -203,24 +203,24 @@ footer code { font-size: 12px; }
   <!-- 2 ------------------------------------------------------------------>
   <section id="layout" aria-labelledby="layout-h">
     <h2 id="layout-h"><span class="n">2</span>The layout in 3D</h2>
-    <p>The v2.5 layout as Tiny Tapeout's flow built it in CI, in Tiny Tapeout's own GDS viewer. Drag to turn it, scroll or pinch to zoom.</p>
+    <p>The v2.6 layout as Tiny Tapeout's flow built it in CI, in Tiny Tapeout's own GDS viewer. Drag to turn it, scroll or pinch to zoom.</p>
     <figure>
       <div class="viewer">
-        <iframe src="https://gds-viewer.tinytapeout.com/?pdk=ihp-sg13cmos5l&amp;model=https%3A%2F%2Ftavelarocque.github.io%2Fprotocol-emulator%2Ftinytapeout.oas" title="The v2.5 layout in Tiny Tapeout's 3D GDS viewer" loading="lazy" allow="fullscreen" allowfullscreen></iframe>
+        <iframe src="https://gds-viewer.tinytapeout.com/?pdk=ihp-sg13cmos5l&amp;model=https%3A%2F%2Ftavelarocque.github.io%2Fprotocol-emulator%2Ftinytapeout.oas" title="The v2.6 layout in Tiny Tapeout's 3D GDS viewer" loading="lazy" allow="fullscreen" allowfullscreen></iframe>
       </div>
-      <figcaption><b>Figure 1.</b> The layout the <code>gds</code> workflow last published to GitHub Pages. When this page was written that was <a href="https://github.com/tavelarocque/protocol-emulator/actions/runs/49477691100">run 49477691100</a>, on commit <a href="https://github.com/tavelarocque/protocol-emulator/commit/6ace279811c095150d819db20a5df7f1419de380">6ace279</a>; the hardware has not changed since. The viewer needs WebGL; if the frame stays empty, open it on its own.</figcaption>
+      <figcaption><b>Figure 1.</b> The layout the <code>gds</code> workflow last published to GitHub Pages. The v2.6 layout was first built in <a href="https://github.com/tavelarocque/protocol-emulator/actions/runs/50513893061">run 50513893061</a>, on commit <a href="https://github.com/tavelarocque/protocol-emulator/commit/f03385f3aface1248a5e7b19bf456e5a50b842f5">f03385f</a>, from the RTL and layout settings used here. The viewer needs WebGL; if the frame stays empty, open it on its own.</figcaption>
     </figure>
     <a class="open" href="https://gds-viewer.tinytapeout.com/?pdk=ihp-sg13cmos5l&amp;model=https%3A%2F%2Ftavelarocque.github.io%2Fprotocol-emulator%2Ftinytapeout.oas">Open the 3D viewer in its own tab</a>
 
     <div class="cols" style="margin-top: 26px">
       <div class="wide">
         <table>
-          <caption>The v2.5 layout <span>(<a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/metrics.md"><code>docs/metrics.md</code></a>)</span></caption>
+          <caption>The v2.6 layout <span>(<a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/metrics.md"><code>docs/metrics.md</code></a>)</span></caption>
           <tbody>
-            <tr><th scope="row">Area</th><td>8x4 tiles; 29,589 standard cells, 2,033 flip-flops, 5 SRAM macros; 46.5% utilised</td></tr>
-            <tr><th scope="row">Timing at a 25 ns target</th><td>met at every corner: +4.45 ns setup slack (slow), +0.094 ns hold slack (fast)</td></tr>
+            <tr><th scope="row">Area</th><td>8x4 tiles; 30,367 standard cells, 2,094 flip-flops, 5 SRAM macros; 47.4% utilised</td></tr>
+            <tr><th scope="row">Timing at a 25 ns target</th><td>met at every corner: +3.73 ns setup slack (slow), +0.060 ns hold slack (fast)</td></tr>
             <tr><th scope="row">Checks</th><td>0 DRC, LVS, antenna, slew or capacitance violations; Tiny Tapeout precheck passes</td></tr>
-            <tr><th scope="row">Power</th><td>6.37 mW typical</td></tr>
+            <tr><th scope="row">Power</th><td>6.55 mW typical</td></tr>
           </tbody>
         </table>
       </div>
@@ -401,7 +401,7 @@ footer code { font-size: 12px; }
     <h2 id="four-h"><span class="n">4</span>Four protocols at once, live</h2>
     <div class="cols">
       <div>
-        <p>v2.5 doubled the threads to four with no instruction changed. The chip-level test <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/test/test.py#L13542"><code>test_four_protocols_four_threads</code></a> loads UART, Wiegand, DMX512 and I2S, one program to a thread, each in its own program memory, starts all four with one write, and hands each protocol's pins to sigrok's decoder for it. On each protocol's line it then forces one fault, which that decoder must notice. A second test, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/test/test.py#L13599"><code>test_four_threads_timing_isolation</code></a>, shows that thread 0's pin is the same, cycle by cycle, whether it runs alone or beside three busy threads.</p>
+        <p>v2.5 doubled the threads to four with no instruction changed. The chip-level test <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/test/test.py#L13567"><code>test_four_protocols_four_threads</code></a> loads UART, Wiegand, DMX512 and I2S, one program to a thread, each in its own program memory, starts all four with one write, and hands each protocol's pins to sigrok's decoder for it. On each protocol's line it then forces one fault, which that decoder must notice. A second test, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/test/test.py#L13624"><code>test_four_threads_timing_isolation</code></a>, shows that thread 0's pin is the same, cycle by cycle, whether it runs alone or beside three busy threads.</p>
         <p>The playground runs the same four programs, with the test's settings and TX words, in your browser: the reference model and the assembler compiled to JavaScript. Change any of the four programs and run it again.</p>
         <a class="open solid" href="playground.html#four">Run the four protocols in the playground</a>
         <p class="note" style="margin-top: 14px">How it is checked: when the playground is built, each protocol's pins are read back by the receiver its model test uses (<a href="https://github.com/tavelarocque/protocol-emulator/blob/main/sim/test_tx_engines.ml"><code>sim/test_tx_engines.ml</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/model/uart_model.ml"><code>model/uart_model.ml</code></a>), and the build stops if one cannot read its protocol. <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/playground/exact.js"><code>playground/exact.js</code></a>, run by <code>dune runtest</code> in CI, runs this preset and the 12 others both in the page's JavaScript and in the native <code>pe_sim</code>, and requires the same output, line for line.</p>
@@ -432,13 +432,13 @@ footer code { font-size: 12px; }
           <tr><td>Does it run protocols nobody here chose?</td><td>18 of 18 attempted in round 1; 60 of 62 blind hand-ins in all</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS.md"><code>flex/RESULTS.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS2.md"><code>RESULTS2.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS3.md"><code>RESULTS3.md</code></a>; the rules: <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/PREREG.md"><code>PREREG.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/PREREG2.md"><code>PREREG2.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/PREREG3.md"><code>PREREG3.md</code></a>; every task sheet, hidden test and hand-in: <a href="https://github.com/tavelarocque/protocol-emulator/tree/main/flex"><code>flex/</code></a></td></tr>
           <tr><td>Every catalogue protocol that fits 8 pins?</td><td>68 of 68, each judged by the catalogue's own decoder</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/COVERAGE.md"><code>flex/COVERAGE.md</code></a>, recomputed by CI on every push</td></tr>
           <tr><td>Does the RTL match the specification?</td><td>Proven, for the whole chip: one clock of the top level equals one clock of an independent specification, for every state and every input</td><td>SAT equivalence (Hardcaml_verify and Z3): <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/sim/test_formal.ml"><code>sim/test_formal.ml</code></a> against <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/sim/spec_top.ml"><code>sim/spec_top.ml</code></a>; the argument: <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/design-and-verification.md#3-how-the-evidence-chains"><code>design-and-verification.md</code>, section 3</a></td></tr>
-          <tr><td>Does the gate netlist match the RTL?</td><td>Proven, after every layout: 2,713 signals, every output, every flip-flop and every input of the five memories</td><td>Yosys: <a href="https://github.com/tavelarocque/protocol-emulator/tree/main/gl_equiv"><code>gl_equiv/</code></a>, run by the <code>gds</code> workflow</td></tr>
+          <tr><td>Does the gate netlist match the RTL?</td><td>Proven, after every layout: 2,772 signals, every output, every flip-flop and every input of the five memories</td><td>Yosys: <a href="https://github.com/tavelarocque/protocol-emulator/tree/main/gl_equiv"><code>gl_equiv/</code></a>, run by the <code>gds</code> workflow</td></tr>
           <tr><td>Is the memory in the proofs the memory on the chip?</td><td>Proven against IHP's models of the SRAM macros</td><td>Yosys: <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/formal/sram_equiv.py"><code>formal/sram_equiv.py</code></a></td></tr>
           <tr><td>Do the protocols work?</td><td>168 chip-level tests; 135 hand the recorded pins to a decoder this project did not write, and in 132 of those a fault on the wire must change its verdict</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/README.md#protocols">the protocols table</a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/test/test.py"><code>test/test.py</code></a></td></tr>
           <tr><td>Would the tests notice a bug?</td><td>755 planted bugs, all caught; the build fails if one survives</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/verification-layers.md"><code>docs/verification-layers.md</code></a></td></tr>
           <tr><td>Can a program's timing be read off its listing?</td><td>Yes: a checker follows every path through a loop, tested against the reference model on 190,550 loop turns of 300 random programs</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/timing/timing.ml"><code>timing/timing.ml</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/examples/TIMING.md"><code>examples/TIMING.md</code></a></td></tr>
           <tr><td>Does the layout pass its checks?</td><td>Yes, at 40 MHz at every corner; Tiny Tapeout precheck passes</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/metrics.md"><code>docs/metrics.md</code></a>; the <a href="https://github.com/tavelarocque/protocol-emulator/actions/workflows/gds.yaml"><code>gds</code> workflow</a></td></tr>
-          <tr><td>What does it not show?</td><td>Nothing has run on an FPGA or on silicon, and 40 MHz rests on static timing analysis; the rest of the limits are listed</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/submission.md#4-how-it-was-verified"><code>docs/submission.md</code>, section 3</a></td></tr>
+          <tr><td>What does it not show?</td><td>Nothing has run on an FPGA or on silicon, and 40 MHz rests on static timing analysis; the rest of the limits are listed</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/submission.md#5-what-this-project-does-not-claim"><code>docs/submission.md</code>, section 5</a></td></tr>
         </tbody>
       </table>
     </div>

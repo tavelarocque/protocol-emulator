@@ -12,8 +12,8 @@ here. All 68 in sigrok's and DSView's catalogues that fit 8 pins run on it,
 and 34 of the 68 have been written blind, by AI agents given only a task
 sheet, the instruction-set document and a simulator. It is written in
 Hardcaml and designed for tapeout on Tiny Tapeout's IHP 130 nm CMOS5L
-process, 8x4 tiles. Timing closes at 40 MHz at every corner of the v2.5
-layout; v2.6 adds the output injector, and its layout is not signed off yet.
+process, 8x4 tiles. Timing closes at 40 MHz at every corner of
+its layout.
 
 **The headline: it can also be wrong on purpose.** The same firmware sends
 the same message. The chip inverts one chosen bit on its way to the pad,
@@ -197,7 +197,7 @@ adds.
    clock of the whole chip's RTL equals one clock of an independent
    specification written from the instruction-set document (a SAT proof,
    from every state). After every layout, Yosys proves the post-layout
-   netlist equal to the RTL (2,713 signal pairs), and the SRAM models used
+   netlist equal to the RTL (2,772 signal pairs), and the SRAM models used
    in the proofs equal IHP's.
 4. **Timing read off the listing, and bugs planted everywhere.** An
    instruction takes one tick plus its delay unless it waits, so a checker
@@ -220,23 +220,22 @@ them in full.
 | What was checked | Result | Evidence |
 |---|---|---|
 | One clock of the chip's RTL equals one clock of an independent specification, for every state and every input | proved (SAT) | [`sim/test_formal.ml`](../sim/test_formal.ml) |
-| The gate netlist equals the RTL, after layout | proved, 2,713 signals (v2.5 layout) | [`gl_equiv/`](../gl_equiv) |
+| The gate netlist equals the RTL, after layout | proved, 2,772 signals (v2.6 layout) | [`gl_equiv/`](../gl_equiv) |
 | Chip-level tests through the SPI port and the pins, on the RTL | 168 | [`test/test.py`](../test/test.py) |
 | Of those, judged by a decoder this project did not write | 135, and in 132 a fault on the wire must change the verdict | [`test/sigrok.py`](../test/sigrok.py) |
-| The chip-level tests on the gate netlist | 161 of 161 (v2.5 layout; the 7 added since have not run there yet) | [`gl_test`](../.github/workflows/gds.yaml) |
-| Tests with the layout's cell delays, at three corners | 33 of 33 (v2.5 layout) | [`gl_sdf`](../.github/workflows/gds.yaml) |
+| The chip-level tests on the gate netlist | 164 of 164 (v2.6 layout; the 4 added since have not run there yet) | [`gl_test`](../.github/workflows/gds.yaml) |
+| Tests with the layout's cell delays, at three corners | 36 of 36 (v2.6 layout) | [`gl_sdf`](../.github/workflows/gds.yaml) |
 | Blind-written programs on the RTL, cycle for cycle against the reference model | 63 of 63 | [`test/test_census.py`](../test/test_census.py) |
 | Bugs planted on purpose, all caught | 755: 63 hardware, 3 specification, 14 driver, 675 firmware | [`verification-layers.md`](verification-layers.md) |
-| Setup slack at 40 MHz, slow corner | +4.45 ns (v2.5 layout) | [`metrics.md`](metrics.md) |
-| Hold slack, fast corner | +0.094 ns (v2.5 layout) | [`metrics.md`](metrics.md) |
-| DRC, LVS, antenna, slew and capacitance violations; Tiny Tapeout precheck | 0; passes (v2.5 layout) | [`metrics.md`](metrics.md) |
-| v2.6's own layout, with the output injector | not signed off yet | [`v2.6/injector-spec.md`](v2.6/injector-spec.md) |
+| Setup slack at 40 MHz, slow corner | +3.73 ns (v2.6 layout) | [`metrics.md`](metrics.md) |
+| Hold slack, fast corner | +0.060 ns (v2.6 layout) | [`metrics.md`](metrics.md) |
+| DRC, LVS, antenna, slew and capacitance violations; Tiny Tapeout precheck | 0; passes (v2.6 layout) | [`metrics.md`](metrics.md) |
 <!-- summary:end -->
 
 The table is [`metrics.md`](metrics.md)'s, copied by a script; CI fails if
-a copy or a count is wrong. That file has every layout's figures: v2.5 is
-29,589 standard cells, 2,033 flip-flops and 5 SRAM macros, 46.5% utilised,
-6.37 mW typical.
+a copy or a count is wrong. That file has every layout's figures: v2.6 is
+30,367 standard cells, 2,094 flip-flops and 5 SRAM macros, 47.4% utilised,
+6.55 mW typical.
 
 ## 5. What this project does not claim
 
@@ -244,13 +243,16 @@ a copy or a count is wrong. That file has every layout's figures: v2.5 is
   and an emulated board. Nothing has run on an FPGA or on a chip, and
   40 MHz rests on static timing analysis. Slack moves by about a nanosecond
   from one layout run to the next.
-- **A signed-off v2.6.** The layout figures are v2.5's. Until v2.6's own
-  layout passes every check, the injector is a feature of the RTL, and v2.5
-  is the design to judge for tapeout.
+- **That the injector was free.** v2.6's first layout missed 40 MHz by
+  0.06 ns, on the injector's own paths, and the second left one pin over its
+  slew limit. The third, kept, is clean, with 3.73 ns of setup slack at the
+  slow corner where v2.5 has 4.45, and 0.060 ns of hold slack at the fast
+  one where v2.5 has 0.094.
 - **More than 40 MHz.** v2.4 claimed 50 MHz with two threads; that is
-  retired. The MVB test clocks the chip at 48 MHz, which the same analysis
-  of v2.5's layout also meets, with 0.29 ns of setup slack at the slow
-  corner: a check of that layout, not a clock claimed.
+  retired. The MVB test clocks the chip at 48 MHz and passes, but the
+  simulations leave out the wires' delays. Static timing analysis of v2.5's
+  layout met that clock, by 0.29 ns at the slow corner; v2.6's has not been
+  analysed there, and by subtraction would miss it by about 0.4 ns.
 - **A 10BASE-T receiver to the standard.** At 40 MHz it takes every frame
   with each edge up to 6 ns from its place, against the 13.5 ns the
   standard asks, so it needs a clean, short link. It has been tested only

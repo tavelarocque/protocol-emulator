@@ -11,17 +11,16 @@ bugs do not add up, or if a layout figure is not in the tables below.
 | What was checked | Result | Evidence |
 |---|---|---|
 | One clock of the chip's RTL equals one clock of an independent specification, for every state and every input | proved (SAT) | [`sim/test_formal.ml`](../sim/test_formal.ml) |
-| The gate netlist equals the RTL, after layout | proved, 2,713 signals (v2.5 layout) | [`gl_equiv/`](../gl_equiv) |
+| The gate netlist equals the RTL, after layout | proved, 2,772 signals (v2.6 layout) | [`gl_equiv/`](../gl_equiv) |
 | Chip-level tests through the SPI port and the pins, on the RTL | 168 | [`test/test.py`](../test/test.py) |
 | Of those, judged by a decoder this project did not write | 135, and in 132 a fault on the wire must change the verdict | [`test/sigrok.py`](../test/sigrok.py) |
-| The chip-level tests on the gate netlist | 161 of 161 (v2.5 layout; the 7 added since have not run there yet) | [`gl_test`](../.github/workflows/gds.yaml) |
-| Tests with the layout's cell delays, at three corners | 33 of 33 (v2.5 layout) | [`gl_sdf`](../.github/workflows/gds.yaml) |
+| The chip-level tests on the gate netlist | 164 of 164 (v2.6 layout; the 4 added since have not run there yet) | [`gl_test`](../.github/workflows/gds.yaml) |
+| Tests with the layout's cell delays, at three corners | 36 of 36 (v2.6 layout) | [`gl_sdf`](../.github/workflows/gds.yaml) |
 | Blind-written programs on the RTL, cycle for cycle against the reference model | 63 of 63 | [`test/test_census.py`](../test/test_census.py) |
 | Bugs planted on purpose, all caught | 755: 63 hardware, 3 specification, 14 driver, 675 firmware | [`verification-layers.md`](verification-layers.md) |
-| Setup slack at 40 MHz, slow corner | +4.45 ns (v2.5 layout) | [`metrics.md`](metrics.md) |
-| Hold slack, fast corner | +0.094 ns (v2.5 layout) | [`metrics.md`](metrics.md) |
-| DRC, LVS, antenna, slew and capacitance violations; Tiny Tapeout precheck | 0; passes (v2.5 layout) | [`metrics.md`](metrics.md) |
-| v2.6's own layout, with the output injector | not signed off yet | [`v2.6/injector-spec.md`](v2.6/injector-spec.md) |
+| Setup slack at 40 MHz, slow corner | +3.73 ns (v2.6 layout) | [`metrics.md`](metrics.md) |
+| Hold slack, fast corner | +0.060 ns (v2.6 layout) | [`metrics.md`](metrics.md) |
+| DRC, LVS, antenna, slew and capacitance violations; Tiny Tapeout precheck | 0; passes (v2.6 layout) | [`metrics.md`](metrics.md) |
 <!-- summary:end -->
 
 ## Every layout
@@ -29,16 +28,17 @@ bugs do not add up, or if a layout figure is not in the tables below.
 From the GDS build reports. Timing is checked at each build's target clock
 at the worst (slow, hot) corner: 50 MHz (20 ns) for the 6x4 builds, 40 MHz
 (25 ns) for v1.4 on the ttihp27a flow, 50 MHz again from v2.0 to v2.4,
-and 40 MHz (25 ns) for v2.5's four threads. The tests in this repository
+and 40 MHz (25 ns) for v2.5 and v2.6, with four threads. The tests in this repository
 run the chip at 10 MHz for most protocols, 12 MHz for USB, 25 MHz for
-LFAST, 40 MHz for Ethernet, ADAT, SWire and TM1637 and 48 MHz for MVB. MVB's clock is above v2.5's
-target; static timing analysis of the v2.5 layout at 48 MHz meets it at
-every corner, with +0.29 ns of setup slack at the slow one (below).
+LFAST, 40 MHz for Ethernet, ADAT, SWire and TM1637 and 48 MHz for MVB. MVB's clock is
+above the 40 MHz target. The v2.5 layout met it, by 0.29 ns at the slow
+corner; the v2.6 layout has not been analysed at 48 MHz and is not
+expected to meet it there (below).
 
 **Retired:** "timing closes at 50 MHz", claimed for v2.0 to v2.4. From
 v2.5 the claim is 40 MHz.
 
-| Design | Std cells | Utilisation (6x4; last seven rows 8x4) | Setup slack | Hold slack |
+| Design | Std cells | Utilisation (6x4; 8x4 from v1.4 on the ttihp27a flow) | Setup slack | Hold slack |
 |--------|-----------|-------------------|-------------|------------|
 | UART bring-up | 328 | 0.5% | +12.4 ns | +0.17 ns |
 | Full chip v0 (SPI + 1-thread core, 32 words) | 8,002 | 12.5% | +6.3 ns | +0.14 ns |
@@ -54,6 +54,7 @@ v2.5 the claim is 40 MHz.
 | Full chip v2.3, laid out again with wider repair margins | 15,065, and 3 macros | 23.8% | +1.24 ns | +0.10 ns |
 | **Full chip v2.4** (adds 1-cycle bitwise ALU and mode-3 50 MHz RLE capture), 8x4, 20 ns target | 15,588, and 3 macros | 27.7% (18.5% stdcells) | +0.50 ns | +0.12 ns |
 | **Full chip v2.5** (four threads, each with its own program memory), 8x4, 25 ns target | 29,589, and 5 macros | 46.5% (36.4% stdcells) | +4.45 ns | +0.094 ns |
+| **Full chip v2.6** (adds the output injector), 8x4, 25 ns target | 30,367, and 5 macros | 47.4% (37.4% stdcells) | +3.73 ns | +0.060 ns |
 
 The first v1.4 build missed 50 MHz by 0.14 ns on one path, at the slow
 corner only (1.08 V, 125 °C). The current build, the same logic with its
@@ -489,3 +490,62 @@ starts at sram0, not through the new buffer, so this is the run-to-run
 movement the sections above describe, and it is still 0.72 ns above the
 first layout. Hold slack at the fast corner is 0.013 ns below the first
 layout's, at +0.094 ns.
+
+## v2.6: the output injector
+
+v2.6 adds the output injector to v2.5: 61 flip-flops, three registers and
+a second pin register in front of the pads. From the CI run of commit
+f03385f (the `gds`, `precheck`, `gl_equiv`, `gl_test` and `gl_sdf` jobs,
+run 50513893061) and the layout's `metrics.json`:
+
+| | v2.6 | v2.5, for comparison |
+|---|---|---|
+| Standard cells | 30,367, and 5 SRAM macros | 29,589, and 5 |
+| Flip-flops | 2,094 | 2,033 |
+| Utilisation | 47.4% (37.4% standard cells) | 46.5% (36.4%) |
+| Wire | 1.62 m | 1.51 m |
+| Setup slack at a 25 ns target, slow / typical / fast | +3.73 / +6.66 / +6.88 ns | +4.45 / +5.85 / +6.36 ns |
+| Hold slack, fast / typical / slow | +0.060 / +0.224 / +0.510 ns | +0.094 / +0.270 / +0.574 ns |
+| Reported power | 6.55 mW | 6.37 mW |
+| Slew, capacitance and antenna violations; LVS and routing DRC errors | 0 | 0 |
+| Tiny Tapeout precheck | passes | passes |
+| Netlist proven equal to the RTL (`gl_equiv`) | 2,772 signals | 2,713 signals |
+| cocotb suite on the gate-level netlist (`gl_test`) | 164 of 164 | 161 of 161 |
+| Netlist with the layout's cell delays (`gl_sdf`) | 12 of 12 at each of the three corners (36 of 36) | 11 of 11 (33 of 33) |
+| The gds job | 115 minutes | about 80 minutes |
+
+It took two repairs to get there. The injector watches the pins, so its
+edge counter sits at the end of the chip's longest path:
+
+| gds run | First layout (2226143, 50378896869) | Setup margin (a1b9e1b, 50444541910) | And three buffers (f03385f, 50513893061, kept) |
+|---|---|---|---|
+| Setup slack, slow corner | **-0.06 ns**, 5 paths | +3.70 ns | +3.73 ns |
+| Hold slack, fast corner | +0.038 ns | +0.062 ns | +0.060 ns |
+| Slew violations, slow corner | 0 | **1** (`sram2/A_WEN`, 0.621 ns against 0.595) | 0 |
+
+- **The setup margin.** The flow's setup repair runs before routing, where
+  it saw about 6 ns of slack on those paths and so did nothing. It is now
+  asked for 9 ns (`PL_RESIZER_SETUP_SLACK_MARGIN`). The worst path is no
+  longer the injector's: it starts at a program memory, as v2.5's does.
+- **The buffers.** In that layout one weak buffer drove a memory's write
+  enable, seven gates and about 200 um of wire. A buffer now sits beside
+  that pin, and beside two read enables with nearly as much wire on a weak
+  driver, placed by the step that v2.5 uses for `sram3/A_DOUT[8]`.
+
+Another layout tried the other way round, with the injector counting its
+edge one clock later (branch `v26-inj-pipe`, run 50460794272). It also
+closed, at +3.64 ns, and left the same pin over its slew limit, so the RTL
+was left as it was.
+
+**What v2.6 costs in margin.** 0.72 ns of setup slack at the slow corner
+and 0.034 ns of hold slack at the fast one, against v2.5. Both are still
+met, and slack moves by about a nanosecond from one layout run to the next.
+
+**MVB's 48 MHz is not met by this layout, as far as can be told without
+the run.** v2.5's layout lost 4.17 ns at the slow corner between 25 ns and
+20.833 ns, which is the whole difference between the periods. Taken off
+v2.6's +3.73 ns that leaves about -0.4 ns. The MVB test still passes at
+48 MHz, on the RTL, on the netlist and on the netlist with the cells'
+delays at all three corners (`gl_sdf`), but none of those has the wires'
+delays or checks setup. So on v2.6 MVB is shown to work, and its timing at
+the slow corner is not. The clock claimed is 40 MHz.

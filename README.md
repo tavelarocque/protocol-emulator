@@ -11,8 +11,7 @@ to a thread. It is an entry for the
 [Jane Street protocol emulator competition](https://blog.janestreet.com/protocol-emulator-asic-competition/)
 by Tave La Rocque, written in Hardcaml and designed for tapeout through
 [Tiny Tapeout](https://tinytapeout.com) on IHP 130 nm CMOS5L (8x4 tiles).
-Timing closes at 40 MHz at every corner of the v2.5 layout; v2.6 adds the
-output injector below, and its layout is not signed off yet.
+Timing closes at 40 MHz at every corner of its layout.
 
 **It can also be wrong on purpose.** The same firmware sends the same
 message; the chip inverts one chosen bit on its way to the pad; an outside
@@ -30,7 +29,7 @@ show the rest.
 |---|---|---|
 | ✅ | RTL | [`hw/`](hw) (Hardcaml), [`src/`](src) (the Verilog it generates) |
 | ✅ | Tests | [`test/`](test) (chip level, on the RTL and the gates), [`sim/`](sim) (model, differential, proofs) |
-| ✅ | GDS, and the Tiny Tapeout precheck passing (v2.5 layout) | the [`gds` workflow](../../actions/workflows/gds.yaml); every figure in [`docs/metrics.md`](docs/metrics.md) |
+| ✅ | GDS, and the Tiny Tapeout precheck passing (v2.6 layout) | the [`gds` workflow](../../actions/workflows/gds.yaml); every figure in [`docs/metrics.md`](docs/metrics.md) |
 | ✅ | Architecture and instruction set | [below](#architecture), [`docs/isa.md`](docs/isa.md), datasheet in [`docs/info.md`](docs/info.md) |
 | ✅ | Assembler and simulator | [`model/asm.ml`](model/asm.ml), [`bin/pe_sim.ml`](bin/pe_sim.ml), and the [playground](https://tavelarocque.github.io/protocol-emulator/playground.html) |
 | ✅ | Example programs | [`examples/`](examples), one file to a protocol engine |
@@ -149,17 +148,16 @@ they test those engines and are not in the 100.
 | What was checked | Result | Evidence |
 |---|---|---|
 | One clock of the chip's RTL equals one clock of an independent specification, for every state and every input | proved (SAT) | [`sim/test_formal.ml`](sim/test_formal.ml) |
-| The gate netlist equals the RTL, after layout | proved, 2,713 signals (v2.5 layout) | [`gl_equiv/`](gl_equiv) |
+| The gate netlist equals the RTL, after layout | proved, 2,772 signals (v2.6 layout) | [`gl_equiv/`](gl_equiv) |
 | Chip-level tests through the SPI port and the pins, on the RTL | 168 | [`test/test.py`](test/test.py) |
 | Of those, judged by a decoder this project did not write | 135, and in 132 a fault on the wire must change the verdict | [`test/sigrok.py`](test/sigrok.py) |
-| The chip-level tests on the gate netlist | 161 of 161 (v2.5 layout; the 7 added since have not run there yet) | [`gl_test`](.github/workflows/gds.yaml) |
-| Tests with the layout's cell delays, at three corners | 33 of 33 (v2.5 layout) | [`gl_sdf`](.github/workflows/gds.yaml) |
+| The chip-level tests on the gate netlist | 164 of 164 (v2.6 layout; the 4 added since have not run there yet) | [`gl_test`](.github/workflows/gds.yaml) |
+| Tests with the layout's cell delays, at three corners | 36 of 36 (v2.6 layout) | [`gl_sdf`](.github/workflows/gds.yaml) |
 | Blind-written programs on the RTL, cycle for cycle against the reference model | 63 of 63 | [`test/test_census.py`](test/test_census.py) |
 | Bugs planted on purpose, all caught | 755: 63 hardware, 3 specification, 14 driver, 675 firmware | [`verification-layers.md`](docs/verification-layers.md) |
-| Setup slack at 40 MHz, slow corner | +4.45 ns (v2.5 layout) | [`metrics.md`](docs/metrics.md) |
-| Hold slack, fast corner | +0.094 ns (v2.5 layout) | [`metrics.md`](docs/metrics.md) |
-| DRC, LVS, antenna, slew and capacitance violations; Tiny Tapeout precheck | 0; passes (v2.5 layout) | [`metrics.md`](docs/metrics.md) |
-| v2.6's own layout, with the output injector | not signed off yet | [`v2.6/injector-spec.md`](docs/v2.6/injector-spec.md) |
+| Setup slack at 40 MHz, slow corner | +3.73 ns (v2.6 layout) | [`metrics.md`](docs/metrics.md) |
+| Hold slack, fast corner | +0.060 ns (v2.6 layout) | [`metrics.md`](docs/metrics.md) |
+| DRC, LVS, antenna, slew and capacitance violations; Tiny Tapeout precheck | 0; passes (v2.6 layout) | [`metrics.md`](docs/metrics.md) |
 <!-- summary:end -->
 
 The numbers are copied from [`docs/metrics.md`](docs/metrics.md) by a
@@ -174,9 +172,9 @@ into one argument, the real bugs they found and what they cannot catch:
 - **No silicon, no FPGA.** Everything here is simulation, formal proof, a
   finished layout and an emulated demo board. 40 MHz rests on static timing
   analysis.
-- **v2.6's layout is not signed off.** The layout figures are v2.5's. The
-  injector is proved and tested on the RTL only until its own layout
-  passes.
+- **The margins are what one layout run gives.** v2.6's layout has 3.73 ns
+  of setup slack at the slow corner and 0.060 ns of hold slack at the fast
+  one, both less than v2.5's. Nothing above 40 MHz is claimed.
 - **The Ethernet receiver needs a clean, short link.** At 40 MHz it takes
   every frame with each edge up to 6 ns from its place; the standard asks
   for 13.5 ns. It has been tested only against a sender written here.
@@ -185,8 +183,10 @@ into one argument, the real bugs they found and what they cannot catch:
   separate description, and the proof is only as strong as it is.
 - **The injector is digital.** One pin, one window of at most 255 clock
   cycles at a time, in whole cycles; no voltages and no edge rates.
-- **MVB's 48 MHz is a check of one layout**, v2.5's, and not a clock
-  claimed.
+- **MVB runs above the claimed clock.** Its test clocks the chip at 48 MHz
+  and passes, but the simulations leave out the wires' delays. In static
+  timing analysis v2.5's layout met 48 MHz; v2.6's is expected to miss it,
+  by about 0.4 ns at the slow corner.
 - **USB is low speed and host only**, and the CAN node sends no error
   frames.
 

@@ -3,8 +3,8 @@
 **Untested on hardware: no chip exists yet. Checked in simulation only.**
 
 Print [the sheet](SHEET.md). This chip is designed for tapeout. Timing
-closes at 40 MHz on the [v2.5 layout](../README.md). These tests need the
-v2.6 injector. A simulated clock sweep gives no silicon speed guarantee.
+closes at 40 MHz on the [v2.6 layout](../docs/metrics.md). These tests need
+the v2.6 injector. A simulated clock sweep gives no silicon speed guarantee.
 
 ## 1. Before power
 
