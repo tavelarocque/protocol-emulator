@@ -904,23 +904,49 @@ let sampler_sample ?mutation (c : Signal.t Sampler_in.t) (s : Signal.t Sampler_s
 (* Both pin registers load on the same edge. Only the physical one sees
    the window. [ctrl] and [time] include any write landing on this edge; in
    the cycle of a write to [ctrl] nothing counts and no window is open, so
-   only its arm bit and K matter then. *)
+   only its arm bit and K matter then.
+
+   The pins' next value comes at the end of the chip's longest path, so as
+   little as possible waits for it. An edge is only noted as it happens
+   ([inj_seen] for one that counts, [inj_also] for one after the K-th), and
+   the state is brought up to date from those flags one clock later. What
+   the rest of this function calls [remaining], [armed], [after], [fired]
+   and [overlap] has the last clock's edge in it already, and so does
+   INJ_STATUS, so nothing outside can tell. sim/test_formal.ml proves that
+   against the description without the flags. *)
 let injector ?mutation ~spec ~ctrl ~time ~write_ctrl ~pin_out ~final_pins ~pin_modes () =
   let is m = Option.value_map mutation ~default:false ~f:(Mutation.equal m) in
   let state name width =
     let d = wire width in
     d, (reg spec d -- name)
   in
-  let remaining_d, remaining = state "inj_remaining" 8 in
+  let remaining_d, remaining_q = state "inj_remaining" 8 in
   let elapsed_d, elapsed = state "inj_elapsed" 9 in
-  let armed_d, armed = state "inj_armed" 1 in
-  let after_d, after = state "inj_after" 1 in
-  let fired_d, fired = state "inj_fired" 1 in
-  let overlap_d, overlap = state "inj_overlap" 1 in
+  let armed_d, armed_q = state "inj_armed" 1 in
+  let after_d, after_q = state "inj_after" 1 in
+  let fired_d, fired_q = state "inj_fired" 1 in
+  let overlap_d, overlap_q = state "inj_overlap" 1 in
+  (* The last clock's edge: one was counted; offset and length were both 0
+     in that clock; one fell between the K-th and the window's end. *)
+  let seen_d, seen = state "inj_seen" 1 in
+  let nil_d, nil = state "inj_nil" 1 in
+  let also_d, also = state "inj_also" 1 in
   let physical_d = wire num_pins in
   let physical =
     reg (Reg_spec.override spec ~clear_to:(ones num_pins)) physical_d -- "inj_pads"
   in
+  let terminal =
+    if is Inj_count_early then 2 else if is Inj_count_late then 0 else 1
+  in
+  (* Bring the state up to date. The K-th edge starts the offset and the
+     window, or with both 0 is the end as well. *)
+  let kth = seen &: (remaining_q ==:. terminal) in
+  let ended = kth &: nil in
+  let remaining = remaining_q -: uresize seen 8 in
+  let armed = if is Inj_rearms then armed_q else armed_q &: ~:ended in
+  let after = after_q |: (kth &: ~:nil) in
+  let fired = fired_q |: ended in
+  let overlap = overlap_q |: also in
   let active = physical <>: pin_out in
   let k = select ctrl 15 8 in
   let arm = write_ctrl &: bit ctrl 5 &: (k <>:. 0) in
@@ -930,15 +956,12 @@ let injector ?mutation ~spec ~ctrl ~time ~write_ctrl ~pin_out ~final_pins ~pin_m
   let pin = select ctrl 2 0 in
   let target = concat_lsb (List.init num_pins ~f:(fun p -> pin ==:. p)) in
   let selected x = (x &: target) <>:. 0 in
-  let old = selected (if is Inj_counts_pads then physical else pin_out) in
+  let before = if is Inj_counts_pads then physical else pin_out in
+  let old = selected before in
   let edge = old ^: selected final_pins in
   let rising = if is Inj_filter_inverted then old else ~:old in
   let passes = mux (select ctrl 4 3) [ vdd; rising; ~:rising; vdd ] in
-  let terminal =
-    if is Inj_count_early then 2 else if is Inj_count_late then 0 else 1
-  in
   let counting = armed &: ~:after &: ~:cancel &: passes in
-  let hit = (counting &: (remaining ==:. terminal)) &: edge in
   let advance = after &: ~:cancel in
   let offset = uresize (select time 15 8) 9 in
   let offset = if is Inj_offset_early then offset -:. 1 else offset in
@@ -955,31 +978,39 @@ let injector ?mutation ~spec ~ctrl ~time ~write_ctrl ~pin_out ~final_pins ~pin_m
   let before_end = c <: finish in
   (* Done once c reaches the end or passes it: a live time write may move
      the end behind c, and the window must still close. *)
-  let done_now = (advance &: ~:before_end) |: ((finish ==:. 0) &: hit) in
-  let window =
-    (advance &: (c >=: offset) &: before_end)
-    |: ((offset ==:. 0) &: (length <>:. 0) &: hit)
-  in
+  let done_now = advance &: ~:before_end in
   let rearm = if is Inj_rearms then done_now else gnd in
+  seen_d <== (counting &: edge);
+  nil_d <== (finish ==:. 0);
   armed_d <== mux2 cancel arm (rearm |: (armed &: ~:done_now));
-  remaining_d
-  <== mux2 arm k
-        (mux2 rearm (select ctrl 15 8)
-           (mux2 (counting &: edge) (remaining -:. 1) remaining));
-  after_d <== ((advance |: hit) &: ~:done_now);
+  remaining_d <== mux2 (arm |: rearm) k remaining;
+  after_d <== (advance &: ~:done_now);
   (* c is kept only while the window phase goes on: zero otherwise. *)
   elapsed_d <== mux2 (advance &: ~:done_now) c (zero 9);
   fired_d <== (~:arm &: (fired |: done_now));
   let mask =
     if is Inj_wrong_pin then select target 6 0 @: bit target 7 else target
   in
-  let damaged = final_pins ^: (repeat window num_pins &: mask) in
+  (* The window, from the clock after the K-th edge on. *)
+  let window = advance &: (c >=: offset) &: before_end in
+  (* With offset 0 it opens on the K-th edge itself. If this clock would
+     bring that edge, the pad takes the pin's old level whether the edge
+     comes (and is inverted) or not (and nothing changes): so the pads need
+     not wait to know. *)
+  let hold =
+    counting &: (remaining ==:. terminal) &: (offset ==:. 0) &: (length <>:. 0)
+  in
+  let damaged =
+    let held = repeat hold num_pins &: mask in
+    held &: before |: (~:held &: (final_pins ^: (repeat window num_pins &: mask)))
+  in
   physical_d <== (if is Inj_off_lags then mux2 armed damaged pin_out else damaged);
   (* Counting and inversion cannot coincide before the trigger. A detector
      wired to P also sees self-generated transitions during the offset/window. *)
   let extra_edge = if is Inj_counts_pads then old ^: selected damaged else edge in
   let extra_edge = if is Inj_misses_overlap then extra_edge &: ~:window else extra_edge in
-  overlap_d <== (~:arm &: (overlap |: (advance &: before_end &: extra_edge)));
+  also_d <== (advance &: before_end &: extra_edge);
+  overlap_d <== (~:arm &: overlap);
   let status = remaining @: overlap @: fired @: active @: armed in
   let mode p = select pin_modes ((2 * p) + 1) (2 * p) in
   let pads_oe =

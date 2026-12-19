@@ -150,64 +150,148 @@ let sampler_sample (c : _ P.Sampler_in.t) (s : _ P.Sampler_state.t) level =
 (* The injector. Each clock is one of four cases, taken in this order: a
    write of INJ_CTRL; the phase after the K-th edge; counting edges while
    armed; idle. [c] and [t] are INJ_CTRL and INJ_TIME as they will be after
-   this edge, [l] the pin register and [l'] its next value. Returns P and
-   INJ_STATUS. Written from that section, but by someone who had already
-   read the RTL's injector, so it is a separate description and not a blind
-   one. formal/legacy_mode.py checks one property without this file. *)
+   this edge, [l] the pin register and [l'] its next value. [next] returns
+   the next state and whether the pad is inverted in the next clock. Written
+   from that section, but by someone who had already read the RTL's
+   injector, so it is a separate description and not a blind one.
+   formal/legacy_mode.py checks one property without this file. *)
+module Injector = struct
+  module State = struct
+    type 'a t =
+      { remaining : 'a [@bits 8]
+      ; elapsed : 'a [@bits 9]
+      ; armed : 'a
+      ; after : 'a
+      ; fired : 'a
+      ; overlap : 'a
+      }
+    [@@deriving hardcaml]
+  end
+
+  let next (s : _ State.t) (inj : _ P.Injector_in.t) ~l ~l' =
+    let { State.remaining; elapsed; armed; after; fired; overlap } = s in
+    let c = inj.ctrl and t = inj.time in
+    let p = select c 2 0 and filter = select c 4 3 and k = select c 15 8 in
+    let o = uresize (select t 15 8) 9 and d = uresize (select t 7 0) 9 in
+    let end_ = o +: d in
+    let level = mux p (bits_lsb l) and level' = mux p (bits_lsb l') in
+    let e = level ^: level' in
+    let passes = mux filter [ vdd; level ==:. 0; level ==:. 1; vdd ] in
+    (* After the K-th edge: c counts up from it, stopping at 511. *)
+    let count = mux2 (elapsed ==:. 511) elapsed (elapsed +:. 1) in
+    let done_after = count >=: end_ in
+    (* Counting: the K-th edge is the one that takes [remaining] from 1. *)
+    let counted = e &: passes in
+    let kth = counted &: (remaining ==:. 1) in
+    let arming = select c 5 5 &: (k <>:. 0) in
+    let is_write = inj.write
+    and is_after = ~:(inj.write) &: after
+    and is_counting = ~:(inj.write) &: ~:after &: armed in
+    let case ~write ~after:a ~counting ~idle =
+      mux2 is_write write (mux2 is_after a (mux2 is_counting counting idle))
+    in
+    let armed' =
+      case ~write:arming ~after:(armed &: ~:done_after)
+        ~counting:(~:(kth &: (end_ ==:. 0))) ~idle:armed
+    and after' =
+      case ~write:gnd ~after:(~:done_after) ~counting:(kth &: (end_ <>:. 0)) ~idle:gnd
+    and elapsed' =
+      case ~write:(zero 9) ~after:(mux2 done_after (zero 9) count) ~counting:(zero 9)
+        ~idle:(zero 9)
+    and remaining' =
+      case ~write:(mux2 arming k remaining) ~after:remaining
+        ~counting:(mux2 counted (remaining -:. 1) remaining) ~idle:remaining
+    and fired' =
+      case ~write:(fired &: ~:arming) ~after:(fired |: done_after)
+        ~counting:(fired |: (kth &: (end_ ==:. 0))) ~idle:fired
+    and overlap' =
+      case ~write:(overlap &: ~:arming) ~after:(overlap |: (e &: (count <: end_)))
+        ~counting:overlap ~idle:overlap
+    and w' =
+      case ~write:gnd ~after:((o <=: count) &: (count <: end_))
+        ~counting:(kth &: (o ==:. 0) &: (d <>:. 0)) ~idle:gnd
+    in
+    ( { State.remaining = remaining'
+      ; elapsed = elapsed'
+      ; armed = armed'
+      ; after = after'
+      ; fired = fired'
+      ; overlap = overlap'
+      }
+    , w' )
+  ;;
+
+  (* The chip keeps that state in another form, as late as its registers
+     allow: [base] is the state as if the pin had not moved in the last
+     clock, and three flags say what its moving changed. The proof of the
+     whole chip pairs registers by name, so this side has to keep them the
+     same way. [now] gives the state itself, and [step] is written with
+     [next] above, not from the RTL. test_formal.ml proves that the two
+     forms always agree: now (step f) = next (now f). *)
+  module Late = struct
+    type 'a t =
+      { base : 'a State.t [@rtlprefix "base_"]
+      ; seen : 'a (* an edge was counted *)
+      ; nil : 'a (* offset + length was 0 *)
+      ; also : 'a (* an edge fell after the K-th and before the end *)
+      }
+    [@@deriving hardcaml]
+  end
+
+  let now (f : _ Late.t) : _ State.t =
+    let kth = f.seen &: (f.base.remaining ==:. 1) in
+    { remaining = mux2 f.seen (f.base.remaining -:. 1) f.base.remaining
+    ; elapsed = f.base.elapsed
+    ; armed = mux2 (kth &: f.nil) gnd f.base.armed
+    ; after = mux2 (kth &: ~:(f.nil)) vdd f.base.after
+    ; fired = mux2 (kth &: f.nil) vdd f.base.fired
+    ; overlap = mux2 f.also vdd f.base.overlap
+    }
+  ;;
+
+  let step (f : _ Late.t) inj ~l ~l' : _ Late.t * _ =
+    let s = now f in
+    let still, _ = next s inj ~l ~l':l in
+    (* With [overlap] low before, whether it goes high is this clock's doing. *)
+    let moved, w' = next { s with overlap = gnd } inj ~l ~l' in
+    ( { base = still
+      ; seen = moved.remaining <>: still.remaining
+      ; nil = inj.time ==:. 0
+      ; also = moved.overlap
+      }
+    , w' )
+  ;;
+end
+
+(* Returns P and INJ_STATUS. *)
 let injector spec ~high (inj : _ P.Injector_in.t) ~l ~l' =
-  let state name width = let d = wire width in d, reg spec d -- name in
-  let remaining', remaining = state "inj_remaining" 8 in
-  let elapsed', elapsed = state "inj_elapsed" 9 in
-  let armed', armed = state "inj_armed" 1 in
-  let after', after = state "inj_after" 1 in
-  let fired', fired = state "inj_fired" 1 in
-  let overlap', overlap = state "inj_overlap" 1 in
+  let f' = Injector.Late.Of_signal.wires () in
+  let r name d = reg spec d -- name in
+  let f : _ Injector.Late.t =
+    { base =
+        { remaining = r "inj_remaining" f'.base.remaining
+        ; elapsed = r "inj_elapsed" f'.base.elapsed
+        ; armed = r "inj_armed" f'.base.armed
+        ; after = r "inj_after" f'.base.after
+        ; fired = r "inj_fired" f'.base.fired
+        ; overlap = r "inj_overlap" f'.base.overlap
+        }
+    ; seen = r "inj_seen" f'.seen
+    ; nil = r "inj_nil" f'.nil
+    ; also = r "inj_also" f'.also
+    }
+  in
+  let stepped, w' = Injector.step f inj ~l ~l' in
+  Injector.Late.Of_signal.( <== ) f' stepped;
   let pads' = wire P.num_pins in
   let pads = reg high pads' -- "inj_pads" in
-  let c = inj.ctrl and t = inj.time in
-  let p = select c 2 0 and filter = select c 4 3 and k = select c 15 8 in
-  let o = uresize (select t 15 8) 9 and d = uresize (select t 7 0) 9 in
-  let end_ = o +: d in
-  let level = mux p (bits_lsb l) and level' = mux p (bits_lsb l') in
-  let e = level ^: level' in
-  let passes = mux filter [ vdd; level ==:. 0; level ==:. 1; vdd ] in
-  (* After the K-th edge: c counts up from it, stopping at 511. *)
-  let count = mux2 (elapsed ==:. 511) elapsed (elapsed +:. 1) in
-  let done_after = count >=: end_ in
-  (* Counting: the K-th edge is the one that takes [remaining] from 1. *)
-  let counted = e &: passes in
-  let kth = counted &: (remaining ==:. 1) in
-  let arming = select c 5 5 &: (k <>:. 0) in
-  let is_write = inj.write
-  and is_after = ~:(inj.write) &: after
-  and is_counting = ~:(inj.write) &: ~:after &: armed in
-  let case ~write ~after:a ~counting ~idle =
-    mux2 is_write write (mux2 is_after a (mux2 is_counting counting idle))
+  let one_hot =
+    mux (select inj.ctrl 2 0)
+      (List.init P.num_pins ~f:(fun q -> of_int ~width:P.num_pins (1 lsl q)))
   in
-  armed'
-  <== case ~write:arming ~after:(armed &: ~:done_after)
-        ~counting:(~:(kth &: (end_ ==:. 0))) ~idle:armed;
-  after'
-  <== case ~write:gnd ~after:(~:done_after) ~counting:(kth &: (end_ <>:. 0)) ~idle:gnd;
-  elapsed'
-  <== case ~write:(zero 9) ~after:(mux2 done_after (zero 9) count) ~counting:(zero 9)
-        ~idle:(zero 9);
-  remaining'
-  <== case ~write:(mux2 arming k remaining) ~after:remaining
-        ~counting:(mux2 counted (remaining -:. 1) remaining) ~idle:remaining;
-  fired'
-  <== case ~write:(fired &: ~:arming) ~after:(fired |: done_after)
-        ~counting:(fired |: (kth &: (end_ ==:. 0))) ~idle:fired;
-  overlap'
-  <== case ~write:(overlap &: ~:arming) ~after:(overlap |: (e &: (count <: end_)))
-        ~counting:overlap ~idle:overlap;
-  let w' =
-    case ~write:gnd ~after:((o <=: count) &: (count <: end_))
-      ~counting:(kth &: (o ==:. 0) &: (d <>:. 0)) ~idle:gnd
-  in
-  let one_hot = mux p (List.init P.num_pins ~f:(fun q -> of_int ~width:P.num_pins (1 lsl q))) in
   pads' <== (l' ^: (one_hot &: repeat w' P.num_pins));
-  pads, remaining @: overlap @: fired @: (pads <>: l) @: armed
+  let s = Injector.now f in
+  pads, s.remaining @: s.overlap @: s.fired @: (pads <>: l) @: s.armed
 ;;
 
 let create ?(planted_chain_bug = false) (i : _ P.I.t) : _ P.O.t =

@@ -280,6 +280,70 @@ let%expect_test "a bug planted in the spec core breaks the whole-core proof" =
     |}]
 ;;
 
+(* The injector's state is kept in a deferred form (Spec_core.Injector.Late):
+   an edge is noted in a flag and applied one clock later. Both sides of the
+   proofs above keep it that way, so they cannot show that the form is only a
+   form. This does: from every deferred state, under every input, one step and
+   then bringing the state up to date gives what bringing it up to date and
+   then one step of the plain description gives, the pad's inversion
+   included. Both forms are all 0 after a reset, so they never part. *)
+module Injector_forms = struct
+  module I = struct
+    type 'a t =
+      { f : 'a Spec_core.Injector.Late.t [@rtlprefix "f_"]
+      ; inj : 'a P.Injector_in.t [@rtlprefix "i_"]
+      ; l : 'a [@bits 8]
+      ; next_l : 'a [@bits 8]
+      }
+    [@@deriving hardcaml]
+  end
+
+  module O = struct
+    type 'a t =
+      { s : 'a Spec_core.Injector.State.t [@rtlprefix "s_"]
+      ; inverted : 'a
+      }
+    [@@deriving hardcaml]
+  end
+
+  module C = Circuit.With_interface (I) (O)
+  open Spec_core.Injector
+
+  let plain (i : _ I.t) : _ O.t =
+    let s, inverted = next (now i.f) i.inj ~l:i.l ~l':i.next_l in
+    { s; inverted }
+  ;;
+
+  (* [forget] plants a bug: one of the three flags is never set. *)
+  let deferred ?forget (i : _ I.t) : _ O.t =
+    let f, inverted = step i.f i.inj ~l:i.l ~l':i.next_l in
+    let f =
+      match forget with
+      | None -> f
+      | Some `Seen -> { f with seen = Signal.gnd }
+      | Some `Nil -> { f with nil = Signal.gnd }
+      | Some `Also -> { f with also = Signal.gnd }
+    in
+    { s = now f; inverted }
+  ;;
+
+  let circuit create = C.create_exn ~name:"injector" create
+end
+
+let%expect_test "the injector's deferred form is equivalent to the plain one" =
+  let open Injector_forms in
+  print_endline (prove (circuit deferred) (circuit plain));
+  List.iter [ `Seen; `Nil; `Also ] ~f:(fun forget ->
+    print_endline (prove (circuit (deferred ~forget)) (circuit plain)));
+  [%expect
+    {|
+    UNSAT: equivalent
+    SAT: counterexample found
+    SAT: counterexample found
+    SAT: counterexample found
+    |}]
+;;
+
 (* --- 2b. The whole chip ------------------------------------------------------ *)
 
 module Top_circuit = Circuit.With_interface (Pe_hw.Top.I) (Pe_hw.Top.O)

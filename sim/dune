@@ -3,4 +3,4 @@
  (libraries core hardcaml hardcaml_waveterm hardcaml_verify pe_hw pe_model)
  (inline_tests)
  (preprocess
-  (pps ppx_jane)))
+  (pps ppx_jane ppx_hardcaml)))

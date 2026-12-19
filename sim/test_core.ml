@@ -247,7 +247,7 @@ let%expect_test "every planted bug in the core is caught" =
     Inj_count_early              caught by program #5
     Inj_count_late               caught by program #5
     Inj_filter_inverted          caught by program #5
-    Inj_wrong_pin                caught by program #5
+    Inj_wrong_pin                caught by program #1
     Inj_window_short             caught by program #7
     Inj_window_long              caught by program #7
     Inj_offset_early             caught by program #5

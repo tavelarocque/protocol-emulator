@@ -46,12 +46,14 @@ expose -input w:*.cut[*]
 async2sync
 """
 
-# The invariant: P = L, disarmed, not after a K-th edge, cycle count 0.
+# The invariant: P = L, disarmed, not after a K-th edge, cycle count 0, and
+# no counted edge waiting to be applied.
 INVARIANT = [
     (U + "inj_pads", U + "pin_out"),
     (U + "inj_armed", "0"),
     (U + "inj_after", "0"),
     (U + "inj_elapsed", "0"),
+    (U + "inj_seen", "0"),
 ]
 NEVER_WRITTEN = [(U + "cfg_inj_ctrl", "0"), (U + "cfg_inj_time", "0")]
 
