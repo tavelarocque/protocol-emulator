@@ -367,10 +367,10 @@ Hardcaml RTL against the reference model.
 | SLE 4442 memory card | reader | 40 | the card written from its data sheet; sigrok's newer SLE44xx decoder |
 | Compact JTAG (IEEE 1149.7) | probe, OScan1 | 55 | a target written from IEEE 1149.7; sigrok's newer cJTAG decoder |
 | PJON over PJDL | sender, any of PJDL's modes | 56 | sigrok's newer PJDL and PJON decoders |
-| NXP LFAST with SIPI | sender, 5 Mbit/s at 50 MHz | 33 | sigrok's newer LFAST and SIPI decoders |
+| NXP LFAST with SIPI | sender, 5 Mbit/s at 25 MHz | 33 | sigrok's newer LFAST and SIPI decoders |
 | MIL-STD-1553B | bus controller at 1 Mbit/s, with a second thread reading every word back | 53 + 23 | a remote terminal written from the standard; sigrok's 1553 decoder from pull request #28 |
 | ARINC 429 | sender, 100 kbit/s | 38 | two ARINC 429 decoders, by Aleksandr-Kai and by FrancescoTalotta |
-| SpaceWire | sender, data and strobe, 2 Mbit/s here, 10 at 50 MHz | 45 + 13 | sigrok's SpaceWire decoder from pull request #82 |
+| SpaceWire | sender, data and strobe, 2 Mbit/s at 10 MHz, 5 clocks a bit | 45 + 13 | sigrok's SpaceWire decoder from pull request #82 |
 | ISO 7816-3 smart card | reader, with the card's clock on the other thread | 62 + 2 | a card written from ISO 7816-3; two ISO 7816 decoders, by svenso and by arthursimas1 |
 | TPM 2.0 over SPI (TCG TIS) | on the SPI controller, wait states polled in one selection | no new firmware | the TPM written from the TCG specifications; sigrok's TPM decoders from pull request #88, and ghecko's |
 | KNX TP1 | sender that reads the receiver's ACK | 63 | a device written from the TP1 rules; two KNX decoders, by mwalle and by the selfbus project |
@@ -489,8 +489,9 @@ test/    cocotb testbench (RTL and gate-level) + generated firmware .hex;
 gl_equiv/ Yosys proof that the post-layout netlist equals the RTL (run in CI)
 formal/  Yosys proof that the memories the tests and proofs use equal IHP's
          models of the SRAM macros (run in CI)
-flex/    the flexibility census: PREREG.md, RESULTS.md, PREREG2.md, RESULTS2.md,
-         census/ and census2/ (every task sheet, hidden test and hand-in),
+flex/    the flexibility census: PREREG.md, RESULTS.md and the same for rounds 2
+         and 3, COVERAGE.md; census/, census2/ and census3/ (every task sheet,
+         hidden test and hand-in),
          run_on_chip.py (RTL verification harness), pilot/;
          can_check/ and ethernet_check/: frame checkers that share no code with the rest
 docs/    submission.md (the summary for judges), design-and-verification.md (the report),

@@ -1,6 +1,7 @@
 # Protocol emulator v2.6 | Bench record
 
 **Untested on hardware: no chip exists yet. Checked in simulation only.**
+The setup code for demo board v3 (step 3) has never been run anywhere.
 
 Date __________ Operator __________________ Board / revision __________________
 

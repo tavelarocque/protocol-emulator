@@ -355,9 +355,9 @@ The flow repeats itself exactly: the first v2.3 layout and a second one
 of the same sources agreed in every pass's violation count and to the
 micrometre of wire (748,366 um). So a rebuild of these sources gives this
 layout again, and a change to the RTL starts from a routing run with
-little to spare and 1.24 ns at the slow corner. Two tests run the chip
-at 48 and 50 MHz (MVB and LFAST); the rest ask for 40 MHz at most, which
-has 5 ns more.
+little to spare and 1.24 ns at the slow corner. At the time,
+two tests ran the chip at 48 and 50 MHz (MVB and LFAST; LFAST's now uses
+25 MHz); the rest ask for 40 MHz at most, which has 5 ns more.
 
 **What the reports also show.** They list 83 pins that drive more than
 the eight loads the flow aims for (140 on the first layout), nearly all

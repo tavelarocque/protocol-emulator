@@ -13,6 +13,15 @@ Tiny Tapeout names the [RP2350 for the IHP competition][competition].
 The [ETR board guide][etr] identifies the RP2350B. Confirm the actual
 breakout, board revision and jumper positions against the supplied
 schematic. For revision-specific settings, **check on the board**.
+
+**The setup code for this board has never been run.** `board()` and
+`reset()` in [`bringup.py`](bringup.py) select the project, set the clock
+and release reset through SDK v3. They were written from the SDK's source,
+pinned in the links below. No RP2350 board has run them, the emulator here
+is an RP2040, and no test calls them. The same goes for `demos()` and
+`sweep()`, which call `reset()`. Run the setup one line at a time in
+step 3. If one fails, suspect this code before the chip.
+
 The RP2040 column below is for [board emulation](../test/board_emu/README.md)
 and comparison. Do not assume an older board fits the breakout.
 
@@ -286,7 +295,7 @@ model. Icarus can report a missing `firmware.hex` from the unused
 [picosoc model](../test/spiflash.v). That model has no 9F command. The deliberate FAIL with INJ 0,0,0 must be followed by rejection
 of three clean messages. The [RP2040 emulator](../test/board_emu/README.md)
 compares SPI requests on a recorder. It also checks the link and receives
-hello against RTL. Neither run exercises the v3 SDK setup, analogue pad
+hello against RTL. Neither run exercises the board setup code, analogue pad
 behaviour, USB capture hardware or a real external part.
 
 [competition]: https://tinytapeout.com/competitions/jane-street-tt-protocol-emulator/
