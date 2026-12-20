@@ -25,7 +25,7 @@ _show("knx", _chip)
 # the words of a long slave frame, and what is refused.
 _chip = _Recorder()
 _m = Mvb(_chip, _image)
-Mvb(_chip, _image, clock_hz=96_000_000)
+Mvb(_chip, _image, clock_hz=72_000_000)
 _m.send([Mvb.master(0x123, 4), Mvb.slave([0xCAFE, 0x0042])])
 print("mvb words", Mvb.words(Mvb.master(0xFFF, 32)), Mvb.words(Mvb.slave(list(range(16)))))
 for _bad in [lambda: Mvb.master(0x123, 3), lambda: Mvb.slave([1, 2, 3]), lambda: Mvb(_chip, _image, clock_hz=50_000_000)]:

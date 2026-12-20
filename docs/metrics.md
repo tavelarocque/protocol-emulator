@@ -30,10 +30,9 @@ at the worst (slow, hot) corner: 50 MHz (20 ns) for the 6x4 builds, 40 MHz
 (25 ns) for v1.4 on the ttihp27a flow, 50 MHz again from v2.0 to v2.4,
 and 40 MHz (25 ns) for v2.5 and v2.6, with four threads. The tests in this repository
 run the chip at 10 MHz for most protocols, 12 MHz for USB, 25 MHz for
-LFAST, 40 MHz for Ethernet, ADAT, SWire and TM1637 and 48 MHz for MVB. MVB's clock is
-above the 40 MHz target. The v2.5 layout met it, by 0.29 ns at the slow
-corner; the v2.6 layout has not been analysed at 48 MHz and is not
-expected to meet it there (below).
+LFAST, 36 MHz for MVB and 40 MHz for Ethernet, ADAT, SWire and TM1637, so
+none is above the 40 MHz target. (MVB's test ran at 48 MHz until its
+program was rewritten for 36; below.)
 
 **Retired:** "timing closes at 50 MHz", claimed for v2.0 to v2.4. From
 v2.5 the claim is 40 MHz.
@@ -358,7 +357,7 @@ micrometre of wire (748,366 um). So a rebuild of these sources gives this
 layout again, and a change to the RTL starts from a routing run with
 little to spare and 1.24 ns at the slow corner. At the time,
 two tests ran the chip at 48 and 50 MHz (MVB and LFAST; LFAST's now uses
-25 MHz); the rest ask for 40 MHz at most, which has 5 ns more.
+25 MHz and MVB's 36); the rest ask for 40 MHz at most, which has 5 ns more.
 
 **What the reports also show.** They list 83 pins that drive more than
 the eight loads the flow aims for (140 on the first layout), nearly all
@@ -426,8 +425,8 @@ met 50 MHz with 0.50 ns to spare; the four-thread layout targets 25 ns
 | Netlist with the layout's cell delays (`gl_sdf`) | 11 of 11 at each of the three corners, each compiled for its own delays; 27,201 cells and 60,832 delay paths |
 | The gds job | about 80 minutes (105 on `repair-eco`) |
 
-**MVB's 48 MHz, checked on this layout.** The MVB test runs the chip at
-48 MHz, above the 40 MHz target. Static timing analysis of the same layout
+**48 MHz, checked on this layout.** The MVB test ran the chip at 48 MHz
+then, above the 40 MHz target (it now runs at 36 MHz). Static timing analysis of the same layout
 was run again at 20.833 ns with nothing else changed: the layout's own
 netlist, parasitics, libraries and SDC, in LibreLane 3.1.0.dev4's own
 container (workflow `sta48` on its own branch, run 49422804916, reading
@@ -541,11 +540,11 @@ was left as it was.
 and 0.034 ns of hold slack at the fast one, against v2.5. Both are still
 met, and slack moves by about a nanosecond from one layout run to the next.
 
-**MVB's 48 MHz is not met by this layout, as far as can be told without
-the run.** v2.5's layout lost 4.17 ns at the slow corner between 25 ns and
-20.833 ns, which is the whole difference between the periods. Taken off
-v2.6's +3.73 ns that leaves about -0.4 ns. The MVB test still passes at
-48 MHz, on the RTL, on the netlist and on the netlist with the cells'
-delays at all three corners (`gl_sdf`), but none of those has the wires'
-delays or checks setup. So on v2.6 MVB is shown to work, and its timing at
-the slow corner is not. The clock claimed is 40 MHz.
+**MVB, from 48 MHz to 36.** In the runs above the MVB test clocked the chip
+at 48 MHz, over the 40 MHz target, and this layout was not expected to meet
+that: v2.5's lost 4.17 ns at the slow corner between 25 ns and 20.833 ns,
+which off v2.6's +3.73 ns leaves about -0.4 ns. The program now makes a half
+bit in 12 clocks instead of 16, so its 1.5 Mbit/s comes from 36 MHz. At
+that clock the test passes on the RTL and, run on a workstation, on this
+layout's netlist (f03385f), without delays and with the cells' delays at all
+three corners. No test now runs the chip above 40 MHz.

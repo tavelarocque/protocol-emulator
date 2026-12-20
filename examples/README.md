@@ -61,7 +61,7 @@ them, so they cannot drift.
 | [`spacewire_chars.s`](spacewire_chars.s), [`spacewire_ds.s`](spacewire_ds.s) | SpaceWire characters and data-strobe encoder | 45 + 13 |
 | [`iso7816.s`](iso7816.s), [`iso7816_clk.s`](iso7816_clk.s) | ISO 7816-3 card reader and the card's clock | 62 + 2 |
 | [`knx_tx.s`](knx_tx.s) | KNX TP1 sender that reads the ACK | 63 |
-| [`mvb.s`](mvb.s) | MVB train bus, master and slave frames | 112 |
+| [`mvb.s`](mvb.s) | MVB train bus, master and slave frames | 113 |
 | [`ltc.s`](ltc.s) | SMPTE linear timecode | 78 |
 | [`dcc.s`](dcc.s) | DCC model railway command station, both rails | 63 |
 | [`opentherm.s`](opentherm.s) | OpenTherm room thermostat and boiler, both ends on two threads | 137 |

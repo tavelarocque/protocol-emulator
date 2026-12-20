@@ -126,7 +126,7 @@ let run ?(source = Firmware.mvb) ?(clkdiv = 1) frames_ =
   let words = List.concat_map frames_ ~f:(function `M w -> Firmware.mvb_words ~master:true [ w ] | `S ws -> Firmware.mvb_words ~master:false ws) in
   let pending = Queue.of_list words in
   let bits = List.sum (module Int) frames_ ~f:(function `M _ -> 24 | `S ws -> (16 * List.length ws) + (8 * ((List.length ws + 3) / 4))) in
-  let total = ((bits + (20 * List.length frames_)) * 32 * clkdiv) + 400 in
+  let total = ((bits + (20 * List.length frames_)) * 24 * clkdiv) + 400 in
   let line = Array.create ~len:total false
   and enable = Array.create ~len:total false in
   for t = 0 to total - 1 do
@@ -139,7 +139,7 @@ let run ?(source = Firmware.mvb) ?(clkdiv = 1) frames_ =
     line.(t) <- l land 1 = 1;
     enable.(t) <- l land 2 = 2
   done;
-  receive ~half:(16 * clkdiv) line enable
+  receive ~half:(12 * clkdiv) line enable
 ;;
 
 let expect frames_ = List.map frames_ ~f:(function `M w -> Master w | `S ws -> Slave ws)
@@ -148,7 +148,7 @@ let expect frames_ = List.map frames_ ~f:(function `M w -> Master w | `S ws -> S
    and the port's source answers with a slave frame of 32 bits. *)
 let poll = [ `M 0x1123; `S [ 0xCAFE; 0x0042 ] ]
 
-let%test_unit "program: 123 words" = [%test_result: int] (Array.length (Asm.assemble Firmware.mvb)) ~expect:123
+let%test_unit "program: 124 words" = [%test_result: int] (Array.length (Asm.assemble Firmware.mvb)) ~expect:124
 
 let%expect_test "a process data request and its answer" =
   List.iter (run poll) ~f:(fun f -> print_s [%sexp (f : frame)]);
@@ -182,17 +182,17 @@ let%expect_test "planted bugs" =
   in
   printf "the program as it is: %s\n" (if caught good then "WRONG" else "right");
   List.iter
-    [ "the master delimiter's NL a 0", fw ~pattern:"set pins, 2 [15]        ; 5, 6: NL\n        nop [15]" ~with_:"set pins, 2 [15]        ; 5, 6: NL\n        set pins, 3 [15]"
-    ; "the slave delimiter's last NH a 1", fw ~pattern:"set pins, 3 [14]        ; 17, 18: NH" ~with_:"set pins, 2 [14]        ; 17, 18: NH"
-    ; "a second half a tick early", fw ~pattern:"jmp x-- n1 [14]" ~with_:"jmp x-- n1 [13]"
-    ; "the check sequence over the delimiter too", fw ~pattern:"mov crc, null           ; 273" ~with_:"nop                     ; 273"
-    ; "the next block's not from 0", fw ~pattern:"mov crc, null           ; 21" ~with_:"nop                     ; 21"
+    [ "the master delimiter's NL a 0", fw ~pattern:"set pins, 2 [11]        ; 5, 6: NL\n        nop [11]" ~with_:"set pins, 2 [11]        ; 5, 6: NL\n        set pins, 3 [11]"
+    ; "the slave delimiter's last NH a 1", fw ~pattern:"set pins, 3 [10]        ; 17, 18: NH" ~with_:"set pins, 2 [10]        ; 17, 18: NH"
+    ; "a second half a tick early", fw ~pattern:"jmp x-- n1 [10]" ~with_:"jmp x-- n1 [9]"
+    ; "the check sequence over the delimiter too", fw ~pattern:"mov crc, null           ; 205" ~with_:"nop                     ; 205"
+    ; "the next block's not from 0", fw ~pattern:"mov crc, null [8]       ; 2..10" ~with_:"nop [8]                 ; 2..10"
     ; "no bit turned over", fw ~pattern:"jmp !x odd" ~with_:"jmp !x even"
     ; "the mask one bit off", fw ~pattern:"set x, 27" ~with_:"set x, 26"
     ; "blocks of 32 bits", fw ~pattern:"in y, 2" ~with_:"in y, 1"
     ; "the check bits in the wrong order", fw ~pattern:"ct:     in null, 1" ~with_:"ct:     nop       "
-    ; "an NL to end the frame", fw ~pattern:"set pins, 3 [15]        ; 32..47" ~with_:"set pins, 2 [15]        ; 32..47"
-    ; "a frame of one word with two", fw ~pattern:"jmp !y fl [10]" ~with_:"jmp !x fl [10]"
+    ; "an NL to end the frame", fw ~pattern:"set pins, 3 [15]        ; 24..39" ~with_:"set pins, 2 [15]        ; 24..39"
+    ; "a frame of one word with two", fw ~pattern:"jmp !y fl [6]" ~with_:"jmp !x fl [6]"
     ]
     ~f:(fun (name, source) -> printf "%-42s %s\n" name (if caught source then "caught" else "MISSED"));
   [%expect {|

@@ -740,8 +740,8 @@ let mvb () =
       id = "mvb"
     ; title = "MVB train bus"
     ; spec = "1.5 Mbit/s, 112 instructions"
-    ; clock_hz = 48_000_000
-    ; cycles = ((bits + (20 * List.length frames)) * 32) + 400
+    ; clock_hz = 36_000_000
+    ; cycles = ((bits + (20 * List.length frames)) * 24) + 400
     ; inputs = 0
     ; modes = [ 0, Push_pull; 1, Push_pull ]
     ; pins = [ 0, "MVB"; 1, "EN" ]
@@ -749,7 +749,7 @@ let mvb () =
     ; what =
         "IEC 61375 Multifunction Vehicle Bus: a master frame asking for process data port \
          0x123, and the slave frame that answers. Manchester code, start delimiters, and a \
-         check sequence after every 64 bits, made on the thread's CRC register. At 48 MHz, 16 \
+         check sequence after every 64 bits, made on the thread's CRC register. At 36 MHz, 12 \
          clocks are a half bit."
     ; model_test = "sim/test_mvb.ml"
     ; chip_test = "test_mvb"
@@ -757,7 +757,7 @@ let mvb () =
     }
   in
   let a, _ = levels p in
-  if not ([%equal: T.frame list] (T.receive ~half:16 (pin a 0) (pin a 1)) (T.expect frames))
+  if not ([%equal: T.frame list] (T.receive ~half:12 (pin a 0) (pin a 1)) (T.expect frames))
   then fail p "the test's MVB receiver does not read the frames";
   p
 ;;

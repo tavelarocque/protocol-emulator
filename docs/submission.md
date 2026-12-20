@@ -249,10 +249,7 @@ a copy or a count is wrong. That file has every layout's figures: v2.6 is
   slow corner where v2.5 has 4.45, and 0.060 ns of hold slack at the fast
   one where v2.5 has 0.094.
 - **More than 40 MHz.** v2.4 claimed 50 MHz with two threads; that is
-  retired. The MVB test clocks the chip at 48 MHz and passes, but the
-  simulations leave out the wires' delays. Static timing analysis of v2.5's
-  layout met that clock, by 0.29 ns at the slow corner; v2.6's has not been
-  analysed there, and by subtraction would miss it by about 0.4 ns.
+  retired. No test runs the chip above 40 MHz.
 - **A 10BASE-T receiver to the standard.** At 40 MHz it takes every frame
   with each edge up to 6 ns from its place, against the 13.5 ns the
   standard asks, so it needs a clean, short link. It has been tested only

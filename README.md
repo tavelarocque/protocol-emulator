@@ -183,10 +183,6 @@ into one argument, the real bugs they found and what they cannot catch:
   separate description, and the proof is only as strong as it is.
 - **The injector is digital.** One pin, one window of at most 255 clock
   cycles at a time, in whole cycles; no voltages and no edge rates.
-- **MVB runs above the claimed clock.** Its test clocks the chip at 48 MHz
-  and passes, but the simulations leave out the wires' delays. In static
-  timing analysis v2.5's layout met 48 MHz; v2.6's is expected to miss it,
-  by about 0.4 ns at the slow corner.
 - **USB is low speed and host only**, and the CAN node sends no error
   frames.
 
@@ -287,7 +283,7 @@ Assembly for each is in [`examples/`](examples); descriptions and limits
 are in [`docs/firmware.md`](docs/firmware.md). Each thread has 256 words;
 the largest engines are OpenTherm, 137 instructions for both ends, and
 RailCom's locomotive decoder, 134 spread over all four pages of its
-memory; the EM4100 tag uses 119, the MVB train bus 112, and Ethernet
+memory; the EM4100 tag uses 119, the MVB train bus 113, and Ethernet
 transmit 70.
 The 60 passing blind-census hand-ins across the three rounds and the
 pilot's 3 programs are not in this table: their programs, task sheets and hidden
@@ -374,7 +370,7 @@ Hardcaml RTL against the reference model.
 | ISO 7816-3 smart card | reader, with the card's clock on the other thread | 62 + 2 | a card written from ISO 7816-3; two ISO 7816 decoders, by svenso and by arthursimas1 |
 | TPM 2.0 over SPI (TCG TIS) | on the SPI controller, wait states polled in one selection | no new firmware | the TPM written from the TCG specifications; sigrok's TPM decoders from pull request #88, and ghecko's |
 | KNX TP1 | sender that reads the receiver's ACK | 63 | a device written from the TP1 rules; two KNX decoders, by mwalle and by the selfbus project |
-| MVB (IEC 61375 train bus) | master and slave frames, 1.5 Mbit/s | 112 | a receiver written from published descriptions (the standard's text was not available); yeckel's MVB decoder |
+| MVB (IEC 61375 train bus) | master and slave frames, 1.5 Mbit/s | 113 | a receiver written from published descriptions (the standard's text was not available); yeckel's MVB decoder |
 | SMPTE linear timecode | sender, 25 frames a second | 78 | sigrok's timecode decoder from pull request #136 |
 | DCC (NMRA S-9.2, model railways) | a command station's track signal, both rails | 63 | two DCC decoders: sigrok's from pull request #129, and littleyoda's |
 | OpenTherm (boilers and room thermostats) | the thermostat and the boiler at once, one program on two threads, each reading the other's line | 137 | sigrok's OpenTherm decoder from pull request #120 |

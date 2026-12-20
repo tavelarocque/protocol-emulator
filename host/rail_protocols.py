@@ -89,9 +89,9 @@ class KnxTp1:
 class Mvb:
     """MVB master and slave frames (mvb.hex), IEC 61375-3-1, at 1.5 Mbit/s:
     pin 0 the line driver's data, pin 1 its enable, both push-pull, low
-    while the bus is silent. A half bit is 16 ticks, so the core clock
-    must be a multiple of 48 MHz (no whole number of clocks makes a bit at
-    50 MHz). The chip makes the delimiters, the Manchester code, the check
+    while the bus is silent. A half bit is 12 ticks, so the core clock
+    must be a multiple of 36 MHz (no whole number of clocks makes a bit at
+    40 MHz). The chip makes the delimiters, the Manchester code, the check
     sequence after every 64 bits and the end delimiter; frames go through
     the packet buffer, as their words leave faster than the host port can
     push them. It sends; it does not read the bus."""
@@ -99,14 +99,14 @@ class Mvb:
     BUF_CTRL, BUF_PTR, BUF_END, BUF_DATA = 0x68, 0x69, 0x6A, 0x6B
     F_CODES = {2: 0, 4: 1, 8: 2, 16: 3, 32: 4}  # process data bytes: function code
 
-    def __init__(self, chip, image, clock_hz=48_000_000):
-        if clock_hz % 48_000_000:
-            raise ValueError("MVB needs a core clock that is a multiple of 48 MHz")
+    def __init__(self, chip, image, clock_hz=36_000_000):
+        if clock_hz % 36_000_000:
+            raise ValueError("MVB needs a core clock that is a multiple of 36 MHz")
         self.chip = chip
         chip.stop()
         chip.load(image)
         chip.configure(out_base=0, out_count=1, set_base=0, set_count=2, threshold=16,
-                       out_msb_first=True, clkdiv=clock_hz // 48_000_000, auto=4)
+                       out_msb_first=True, clkdiv=clock_hz // 36_000_000, auto=4)
         for addr, value in ((pe.CRC_POLY, 0xF4), (pe.CRC_POLY + 1, 0),
                             (pe.CRC_INIT, 0), (pe.CRC_INIT + 1, 0)):
             chip.write(addr, value)

@@ -4964,26 +4964,26 @@ async def test_knx_tp1(dut):
 async def test_mvb(dut):
     """MVB (IEC 61375-3-1): a master frame asking for process data port
     0x123, 4 bytes (function code 1), and a slave frame of 32 bits
-    answering it, back to back from the packet buffer. The chip at 48 MHz
-    (a period of 20.834 ns, the nearest the simulator's picoseconds give,
-    32 ppm slow), 16 clocks a half bit: 1.5 Mbit/s; at 50 MHz no whole
+    answering it, back to back from the packet buffer. The chip at 36 MHz
+    (a period of 27.778 ns, the nearest the simulator's picoseconds give,
+    8 ppm slow), 12 clocks a half bit: 1.5 Mbit/s; at 40 MHz no whole
     number of clocks makes an MVB bit. The chip makes the start
     delimiters, the Manchester code, each check sequence (CRC-7, the
     parity bit, inverted) and the end delimiter. The MVB decoder for sigrok
     by Libor Tomsik reads both frames and finds both check sequences
-    right. The recording's VCD has whole nanoseconds, so it says 20 ns a
-    sample and sigrok takes 50 MHz: the decoder counts samples (16 to its
-    half-bit tick at 50 MHz), and 16 is what the chip gives. The real bus
+    right. The recording's VCD has whole nanoseconds, so it says 27 ns a
+    sample and sigrok takes 37 MHz: the decoder counts samples (12 to its
+    half-bit tick at 37 MHz, as at 36), and 12 is what the chip gives. The real bus
     is RS-485 or transformer coupled: pin 0 is the line driver's data,
     pin 1 its enable. The decoder ends a frame at the first pair of half
     bits that is not a bit, and needs it before the line goes quiet: the
     chip's NH end delimiter, then the silent line, low, give it that. It
     does not check a master frame's length."""
-    await reset(dut, period_ps=20_834)
+    await reset(dut, period_ps=27_778)
     trace = sigrok.Trace(dut, {"mvb": lambda: int(dut.uio_out.value) & int(dut.uio_oe.value) & 1},
-                         clock_hz=48_000_000)
+                         clock_hz=36_000_000)
     enable = sigrok.Trace(dut, {"de": lambda: ((int(dut.uio_out.value) & int(dut.uio_oe.value)) >> 1) & 1},
-                          clock_hz=48_000_000)
+                          clock_hz=36_000_000)
     chip = pe.Chip(sim_port(dut))
     M = rail.Mvb
 
@@ -4995,7 +4995,7 @@ async def test_mvb(dut):
     await ClockCycles(dut.clk, 6_000)
     trace.stop()
     enable.stop()
-    # Two frames, each with every edge on its 16-clock half bits, and the
+    # Two frames, each with every edge on its 12-clock half bits, and the
     # driver enabled from its start bit to the end of its end delimiter.
     de = enable.level("de")
     frames = [(a, b) for (a, v), (b, _) in zip(de, de[1:]) if v == 1]
@@ -5003,15 +5003,15 @@ async def test_mvb(dut):
     edges = [t for t, _ in trace.level("mvb")][1:]
     for a, b in frames:
         inside = [t for t in edges if a <= t <= b]
-        assert inside[0] == a and inside[-1] == b and all((t - a) % 16 == 0 for t in inside), (a, b, inside)
-    assert [b - a for a, b in frames] == [16 * (18 + 48 + 2), 16 * (18 + 80 + 2)], frames
+        assert inside[0] == a and inside[-1] == b and all((t - a) % 12 == 0 for t in inside), (a, b, inside)
+    assert [b - a for a, b in frames] == [12 * (18 + 48 + 2), 12 * (18 + 80 + 2)], frames
     if sigrok.extra_available():
         found = trace.decode("mvb:mvb=mvb", extra=True)
         fields = [t for t in texts(found) if t not in ("0", "1")]
         assert fields == ["Master p", "0x31", "0x1", "0x123", "PD 4B", "291", "Slave p", "0x8c", "0xcafe0042"], fields
         # The slave frame's last data bit (0x0042's bit 0, a 0) turned to a 1.
-        s = frames[1][0] + 16 * (18 + 2 * 31)
-        wrong = texts(trace.forced("mvb", s, s + 16, 1).forced("mvb", s + 16, s + 32, 0).decode("mvb:mvb=mvb", extra=True))
+        s = frames[1][0] + 12 * (18 + 2 * 31)
+        wrong = texts(trace.forced("mvb", s, s + 12, 1).forced("mvb", s + 12, s + 24, 0).decode("mvb:mvb=mvb", extra=True))
         assert "CRC Error" in wrong and "0xcafe0042" not in wrong, [t for t in wrong if t not in ("0", "1")]
 
 

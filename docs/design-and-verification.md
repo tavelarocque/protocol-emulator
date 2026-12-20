@@ -16,7 +16,7 @@ pieces. The instruction set is in [`isa.md`](isa.md), the datasheet in
 | C1 | The RTL does what the instruction set and register map say, in every state, including states no test reaches | SAT equivalence proof of the whole chip against an independent spec; the spec checked against the reference model | Proof, for the RTL. The spec's agreement with the reference model is tested, not proven (section 3) |
 | C2 | The firmware implements each protocol correctly at the pins | Protocol oracles on the model and the RTL; device models written by other people from real datasheets and standards | Tests, judged by independent oracles |
 | C3 | The gate-level netlist behaves like the RTL | Formal equivalence of the post-layout netlist and the generated Verilog (Yosys, in CI after every layout); the cocotb suite rerun on the netlist; LVS | Proof, from the first cycle after a reset, on every output pin and every pin of the five memories, whatever the memories hold; Hardcaml's Verilog generation and the SRAM macro itself are trusted (section 7) |
-| C4 | The chip meets timing at 40 MHz, the claimed clock, and so at every clock the tests run it at but one: 10 MHz for most protocols, 12 MHz for USB, 25 for LFAST and 40 for Ethernet, ADAT, SWire and TM1637. The exception is MVB's 48 MHz | Static timing analysis of the 8x4 layout at a 25 ns target (40 MHz), three corners, v2.6 ([`metrics.md`](metrics.md)); 3-corner SDF cell-delay gate simulations (`gl_sdf`, 36/36 runs) | Setup and hold met at every corner, with +3.73 ns of setup slack at the slow one and +0.060 ns of hold slack at the fast one, and no slew or capacitance violation at any (section 7). Not shown at 48 MHz: v2.5's layout met it by 0.29 ns at the slow corner, and v2.6's has not been analysed there and by subtraction would miss by about 0.4 ns. Twelve core tests also pass on the post-layout netlist annotated with extracted cell `IOPATH` delays across fast, slow and typical SDF corners; wire delays and setup/hold checks still rest on OpenSTA. Retired: "timing closes at 50 MHz", claimed for v2.0 to v2.4 |
+| C4 | The chip meets timing at 40 MHz, the claimed clock, and so at every clock the tests run it at: 10 MHz for most protocols, 12 MHz for USB, 25 for LFAST, 36 for MVB and 40 for Ethernet, ADAT, SWire and TM1637 | Static timing analysis of the 8x4 layout at a 25 ns target (40 MHz), three corners, v2.6 ([`metrics.md`](metrics.md)); 3-corner SDF cell-delay gate simulations (`gl_sdf`, 36/36 runs) | Setup and hold met at every corner, with +3.73 ns of setup slack at the slow one and +0.060 ns of hold slack at the fast one, and no slew or capacitance violation at any (section 7). Twelve core tests also pass on the post-layout netlist annotated with extracted cell `IOPATH` delays across fast, slow and typical SDF corners; wire delays and setup/hold checks still rest on OpenSTA. Retired: "timing closes at 50 MHz", claimed for v2.0 to v2.4 |
 | C5 | A real host can drive it | The demo board's MicroPython driver, run unchanged against the chip in cocotb, and in MicroPython on an emulated demo board (rp2040js running Tiny Tapeout's firmware) wired to the RTL: 8/8 scenarios (UART, I2C, SPI controller and device, JTAG, SWD, 1-Wire and PS/2) plus timed USB handshakes against device models (CAN does not run there yet; the drivers added since v2.0 run there against a chip that only records what it is asked, and must ask the same as under CPython) | Tests in simulation and emulation; not yet run on hardware |
 | C6 | The chip runs protocols it was not designed for | Every protocol in sigrok's and DSView's catalogues that is decoded from pins and fits 8 pins: all 68 of 68 run as firmware, each judged by the catalogue's own decoder; 34 of them programmed blind from the instruction-set document alone, 29 on v2.3 and 5 on v2.4 ([`COVERAGE.md`](../flex/COVERAGE.md), section 2) | Complete over two outside lists, recomputed in CI; the blind programs were judged on the reference model and match the RTL cycle for cycle. `pxx1`, which failed in round 2 on v2.3, now runs on-chip via v2.4's 1-cycle `xor` instruction (`test_pxx1`) |
 | C7 | A program's timing can be read off its listing | Every instruction takes one tick plus its delay unless it stalls (C1 makes that the chip's behaviour); the timing checker follows every path through each loop and adds the ticks, and fails assembly when a declared `@period` does not hold ([`timing/timing.ml`](../timing/timing.ml), every firmware loop in [`examples/TIMING.md`](../examples/TIMING.md)) | Exact for paths that do not wait on a pin or a FIFO; the checker is tested against the reference model on 190,550 loop turns of 300 random programs, not proved |
@@ -646,18 +646,13 @@ tests, can one misreading pass every layer? Four rules answer it.
   the firmware author's responsibility. The host port requires each SCK
   phase to last at least 4 core clocks.
 - **Timing.** The tests run the chip at 10 MHz for most protocols, 12 MHz
-  for USB, 25 for LFAST, 40 for Ethernet, ADAT, SWire and TM1637 and 48
-  for MVB, and below 10 MHz for the slow ones. The v2.6 layout targets 25 ns (40 MHz) and meets
+  for USB, 25 for LFAST, 36 for MVB and 40 for Ethernet, ADAT, SWire and
+  TM1637, and below 10 MHz for the slow ones. The v2.6 layout targets 25 ns (40 MHz) and meets
   setup and hold at every corner, with 3.73 ns of setup slack at the slow
   corner, 6.66 ns at the typical one and 6.88 ns at the fast one, and
-  0.060 ns of hold slack at the fast corner. MVB's 48 MHz is above that
-  target, and this layout is not shown to meet it. v2.5's layout (4.45 ns
-  at the slow corner at 25 ns) was analysed again at 20.833 ns, with
-  nothing else changed, and met setup by 0.29 ns; the same 4.17 ns taken
-  off v2.6's slack leaves about -0.4 ns. So the MVB test, which passes on
-  the RTL, the netlist and the netlist with the cells' delays, does not
-  show that the slow corner is met: the wires' delays and the setup checks
-  are not in it. v2.0 to v2.4 were laid out
+  0.060 ns of hold slack at the fast corner. No test runs above that
+  target: MVB's ran at 48 MHz until its program was rewritten to make a
+  half bit in 12 clocks, at 36 MHz. v2.0 to v2.4 were laid out
   at 20 ns (50 MHz). v2.0 had about 4 ns to spare between
   flip-flops at the slow corner (1.08 V, 125 °C) and also met 25 ns and
   16 ns, the last with under 1 ns to spare. The v2.3 layout has 1.24 ns
