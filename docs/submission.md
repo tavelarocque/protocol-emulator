@@ -223,7 +223,7 @@ them in full.
 | The gate netlist equals the RTL, after layout | proved, 2,772 signals (v2.6 layout) | [`gl_equiv/`](../gl_equiv) |
 | Chip-level tests through the SPI port and the pins, on the RTL | 168 | [`test/test.py`](../test/test.py) |
 | Of those, judged by a decoder this project did not write | 135, and in 132 a fault on the wire must change the verdict | [`test/sigrok.py`](../test/sigrok.py) |
-| The chip-level tests on the gate netlist | 164 of 164 (v2.6 layout; the 4 added since have not run there yet) | [`gl_test`](../.github/workflows/gds.yaml) |
+| The chip-level tests on the gate netlist | 168 of 168 (v2.6 layout) | [`gl_test`](../.github/workflows/gds.yaml) |
 | Tests with the layout's cell delays, at three corners | 36 of 36 (v2.6 layout) | [`gl_sdf`](../.github/workflows/gds.yaml) |
 | Blind-written programs on the RTL, cycle for cycle against the reference model | 63 of 63 | [`test/test_census.py`](../test/test_census.py) |
 | Bugs planted on purpose, all caught | 755: 63 hardware, 3 specification, 14 driver, 675 firmware | [`verification-layers.md`](verification-layers.md) |

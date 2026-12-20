@@ -14,7 +14,7 @@ bugs do not add up, or if a layout figure is not in the tables below.
 | The gate netlist equals the RTL, after layout | proved, 2,772 signals (v2.6 layout) | [`gl_equiv/`](../gl_equiv) |
 | Chip-level tests through the SPI port and the pins, on the RTL | 168 | [`test/test.py`](../test/test.py) |
 | Of those, judged by a decoder this project did not write | 135, and in 132 a fault on the wire must change the verdict | [`test/sigrok.py`](../test/sigrok.py) |
-| The chip-level tests on the gate netlist | 164 of 164 (v2.6 layout; the 4 added since have not run there yet) | [`gl_test`](../.github/workflows/gds.yaml) |
+| The chip-level tests on the gate netlist | 168 of 168 (v2.6 layout) | [`gl_test`](../.github/workflows/gds.yaml) |
 | Tests with the layout's cell delays, at three corners | 36 of 36 (v2.6 layout) | [`gl_sdf`](../.github/workflows/gds.yaml) |
 | Blind-written programs on the RTL, cycle for cycle against the reference model | 63 of 63 | [`test/test_census.py`](../test/test_census.py) |
 | Bugs planted on purpose, all caught | 755: 63 hardware, 3 specification, 14 driver, 675 firmware | [`verification-layers.md`](verification-layers.md) |
@@ -510,7 +510,7 @@ run 50513893061) and the layout's `metrics.json`:
 | Slew, capacitance and antenna violations; LVS and routing DRC errors | 0 | 0 |
 | Tiny Tapeout precheck | passes | passes |
 | Netlist proven equal to the RTL (`gl_equiv`) | 2,772 signals | 2,713 signals |
-| cocotb suite on the gate-level netlist (`gl_test`) | 164 of 164 | 161 of 161 |
+| cocotb suite on the gate-level netlist (`gl_test`) | 168 of 168 (run 50585162473, a51d77c, whose layout is this one again) | 161 of 161 |
 | Netlist with the layout's cell delays (`gl_sdf`) | 12 of 12 at each of the three corners (36 of 36) | 11 of 11 (33 of 33) |
 | The gds job | 115 minutes | about 80 minutes |
 

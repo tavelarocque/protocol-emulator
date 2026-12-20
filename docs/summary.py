@@ -73,7 +73,7 @@ def check(table):
         errors.append("planted bugs: %d said, parts add to %d, the report lists %d"
                       % (total, sum(parts), listed))
     layouts = read("docs/metrics.md").split("## Every layout")[1]
-    for text in ("2,772 signals", "164 of 164", "36 of 36", "+3.73 ", "+0.060 "):
+    for text in ("2,772 signals", "168 of 168", "36 of 36", "+3.73 ", "+0.060 "):
         if text not in table or text not in layouts:
             errors.append("%r is not in both the summary and the layout tables" % text)
     return errors
