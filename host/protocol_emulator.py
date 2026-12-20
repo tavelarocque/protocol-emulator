@@ -395,13 +395,14 @@ class Chip:
 
     def capture_start(self, mask=0xFF, trig_pin=0, trig_level=0, trig_en=False,
                       words=BUF_WORDS - 1):
-        """Arm the on-chip RLE edge-timestamp capture, a sample a clock, in
-        the shared 1024x16 SRAM buffer (BUF_CTRL mode 3). It fills words 0
-        to [words] - 1 and stops. BUF_END is 10 bits, so at most 1023 words:
-        1024 would be written as 0, the pointer's start, and the capture
-        would end at once with nothing in it."""
-        if not 1 <= words <= BUF_WORDS - 1:
-            raise ValueError("capture word count must be 1 to %d" % (BUF_WORDS - 1))
+        """Arm the on-chip RLE edge-timestamp capture in the shared
+        1024x16 SRAM buffer (BUF_CTRL mode 3)."""
+        # A sample a clock, into words 0 to [words] - 1. BUF_END is 10 bits,
+        # so 1023 words at most: 1024 would be written as 0, the pointer's
+        # start, and the capture would end at once with nothing in it.
+        # (A comment: a docstring takes room in a MicroPython board's heap.)
+        if not 1 <= words < BUF_WORDS:
+            raise ValueError("capture word count out of range")
         self.write(BUF_CTRL, 0)
         ctrl = ((mask & 0xFF) | ((trig_pin & 7) << 8)
                 | ((1 if trig_level else 0) << 11)

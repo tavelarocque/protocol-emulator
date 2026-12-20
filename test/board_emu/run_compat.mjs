@@ -123,12 +123,15 @@ for (const name of LATER) {
   const cp = py(alone + '\n' + mod + '\n' + comp).trim().slice(aloneOut.length).trim();
   const fresh = new Board(join(HERE, 'build', 'tt-demo-rp2040-v2.0.4.uf2'), { cpuSlowdown });
   fresh.boot();
-  fresh.exec(driver);
-  fresh.exec(asModule + more);
-  fresh.exec(compatMore);
-  fresh.exec(extra);
-  fresh.exec(compatExtra);
+  // Collected after each part, as a program that loads them one by one would:
+  // left to itself MicroPython collects only when full, and what is free is
+  // then in pieces, at times none of them large enough for an MFM sector.
+  for (const part of [driver, asModule + more, compatMore, extra, compatExtra]) {
+    fresh.exec(part);
+    fresh.exec('import gc\ngc.collect()');
+  }
   const [oa, ea] = fresh.exec(mod);
+  fresh.exec('import gc\ngc.collect()');
   const [ob, eb] = fresh.exec(comp);
   const mp = (oa + ob + ea + eb).replace(/\r\n/g, '\n').trim();
   if (mp !== cp) {
