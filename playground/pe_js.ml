@@ -3,7 +3,7 @@
    native pe_sim. Everything here is a wrapper: the run is
    Pe_model.Sim_run, the same code bin/pe_sim.ml runs.
 
-   It defines one global object, peModel, with one function:
+   It defines one global object, peModel, with two functions:
 
      peModel.run(job) -> result
      peModel.assemble(source) -> { ok: true, words: ["04f1", ...] } or as run
@@ -11,8 +11,9 @@
    job: { threads: [{ source, config, tx }]  (one to four; config as
           pe_sim's -config, tx as its -tx file's text),
           modes: ["0=pp", ...], cycles, inputs: "0xFF", stimulus: text,
-          bypass: "0", lines: bool }
-   result: { ok: true, output: text, words: [..], instructions: [..] }
+          bypass: "0", lines: bool, inject: optional pe_sim -inject text }
+   result: { ok: true, output: text, words: [..], instructions: [..],
+             registers: [] or [INJ_CTRL, INJ_TIME] }
         or { ok: false, thread, line (0 when none), message } *)
 
 open! Core
@@ -67,9 +68,15 @@ let run job =
           }))
     in
     let out = Buffer.create 4096 in
+    let inject =
+      blame (-1) (fun () ->
+        Js.Optdef.to_option (get job "inject")
+        |> Option.map ~f:(fun s -> Sim_run.injector_of_string (Js.to_string s)))
+    in
     blame (-1) (fun () ->
       let modes = Js.to_array (get job "modes") |> Array.to_list |> List.map ~f:Js.to_string in
       Sim_run.run
+        ?inject
         ~lines:(Js.to_bool (get job "lines"))
         ~sync_bypass:(Sim_run.parse_int (opt_str job "bypass" ~default:"0"))
         ~sampler:(Sim_run.sampler_of_string (opt_str job "sampler" ~default:""))
@@ -86,6 +93,7 @@ let run job =
     Js.Unsafe.obj
       [| "ok", Js.Unsafe.inject Js._true
        ; "output", Js.Unsafe.inject (Js.string (Buffer.contents out))
+       ; "registers", Js.Unsafe.inject (ints (match inject with None -> [] | Some (c, t) -> [ c; t ]))
        ; "words", Js.Unsafe.inject (ints (List.map parsed ~f:(fun t -> Array.length t.program)))
        ; "instructions", Js.Unsafe.inject (ints (List.map sources ~f:Sim_run.instruction_count))
       |]

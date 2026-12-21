@@ -257,6 +257,8 @@ let run
   Isa.set_sync_bypass m sync_bypass;
   Isa.set_sampler m sampler;
   Option.iter inject ~f:(fun (ctrl, time) ->
+    (* Chip.inject_arm disarms before writing the live time register. *)
+    Isa.Injector.write_ctrl m.injector ~logical:(Isa.pin_out m) 0;
     Isa.Injector.write_time m.injector time;
     Isa.Injector.write_ctrl m.injector ~logical:(Isa.pin_out m) ctrl);
   let pending = Array.of_list_map threads ~f:(fun t -> Queue.of_list t.tx) in
