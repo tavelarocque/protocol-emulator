@@ -9,6 +9,9 @@ the repository. Each is a 1920x1080 PNG in two versions:
 these), and [assets/light/](assets/light/), if the cut goes light. The HTML
 behind each is in [assets/html/](assets/html/).
 
+On the day, follow the one-page
+[recording-checklist.md](recording-checklist.md).
+
 It opens on the glitch and climbs to the CAN finding: the same firmware,
 one flipped bit, and a third-party controller stores the next clean frame
 wrong.
