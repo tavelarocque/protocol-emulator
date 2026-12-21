@@ -104,7 +104,8 @@ first bit of the CRC sequence, and the controller raises a stuff error in
 the CRC sequence (ECC `A8`). The scorecard saw both codes.
 
 Run it with `test/third_party/can/repro/run.sh`. It needs `iverilog`, and
-optionally `sigrok-cli`. It exits non-zero if any run prints `FAIL` or
+optionally `sigrok-cli` (the command line of sigrok, an open-source
+logic-analyser suite whose decoders other people wrote). It exits non-zero if any run prints `FAIL` or
 `TIMEOUT`, or if any result differs from the ones below. The full output is
 saved in [out/all.txt](../test/third_party/can/repro/out/all.txt).
 

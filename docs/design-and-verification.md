@@ -6,7 +6,10 @@ bug that layer can and cannot catch. It ends with what is not covered. The
 README lists what exists; this document is the argument that connects those
 pieces. The instruction set is in [`isa.md`](isa.md), the datasheet in
 [`info.md`](info.md), the AI-assisted coverage work in
-[`coverage-closure.md`](coverage-closure.md), and the blind census rounds in
+[`coverage-closure.md`](coverage-closure.md), and the blind census rounds
+(pre-registered rounds in which protocols chosen from outside lists were
+programmed by fresh AI sessions that had only a task sheet, the
+instruction-set document and the simulator, and judged by hidden tests) in
 [`flex/RESULTS.md`](../flex/RESULTS.md) and [`flex/RESULTS2.md`](../flex/RESULTS2.md).
 
 ## 1. The claims
@@ -18,7 +21,7 @@ pieces. The instruction set is in [`isa.md`](isa.md), the datasheet in
 | C3 | The gate-level netlist behaves like the RTL | Formal equivalence of the post-layout netlist and the generated Verilog (Yosys, in CI after every layout); the cocotb suite rerun on the netlist; LVS | Proof, from the first cycle after a reset, on every output pin and every pin of the five memories, whatever the memories hold; Hardcaml's Verilog generation and the SRAM macro itself are trusted (section 7) |
 | C4 | The chip meets timing at 40 MHz, the claimed clock, and so at every clock the tests run it at: 10 MHz for most protocols, 12 MHz for low-speed USB, 25 for LFAST, 36 for MVB and 40 for Ethernet, ADAT, SWire and TM1637 | Static timing analysis of the 8x4 layout at a 25 ns target (40 MHz), three corners, v2.6 ([`metrics.md`](metrics.md)); 3-corner SDF cell-delay gate simulations (`gl_sdf`, 36/36 runs) | Setup and hold met at every corner, with +3.73 ns of setup slack at the slow one and +0.060 ns of hold slack at the fast one, and no slew or capacitance violation at any (section 7). Twelve core tests also pass on the post-layout netlist annotated with extracted cell `IOPATH` delays across fast, slow and typical SDF corners; wire delays and setup/hold checks still rest on OpenSTA. Retired: "timing closes at 50 MHz", claimed for v2.0 to v2.4 |
 | C5 | A real host can drive it | The demo board's MicroPython driver, run unchanged against the chip in cocotb, and in MicroPython on an emulated demo board (rp2040js running Tiny Tapeout's firmware) wired to the RTL: 8/8 scenarios (UART, I2C, SPI controller and device, JTAG, SWD, 1-Wire and PS/2) plus timed USB handshakes against device models (CAN does not run there yet; the drivers added since v2.0 run there against a chip that only records what it is asked, and must ask the same as under CPython) | Tests in simulation and emulation; not yet run on hardware |
-| C6 | The chip runs protocols it was not designed for | Every protocol in sigrok's and DSView's catalogues that is decoded from pins and fits 8 pins: all 68 of 68 run as firmware, each judged by the catalogue's own decoder; 34 of them programmed blind from the instruction-set document alone, 29 on v2.3 and 5 on v2.4 ([`COVERAGE.md`](../flex/COVERAGE.md), section 2) | Complete over two outside lists, recomputed in CI; the blind programs were judged on the reference model and match the RTL cycle for cycle. `pxx1`, which failed in round 2 on v2.3, now runs on-chip via v2.4's 1-cycle `xor` instruction (`test_pxx1`) |
+| C6 | The chip runs protocols it was not designed for | Every protocol in the catalogues of sigrok and DSView (open-source logic-analyser suites whose decoders other people wrote) that is decoded from pins and fits 8 pins: all 68 of 68 run as firmware, each judged by the catalogue's own decoder; 34 of them programmed blind from the instruction-set document alone, 29 on v2.3 and 5 on v2.4 ([`COVERAGE.md`](../flex/COVERAGE.md), section 2) | Complete over two outside lists, recomputed in CI; the blind programs were judged on the reference model and match the RTL cycle for cycle. `pxx1`, which failed in round 2 on v2.3, now runs on-chip via v2.4's 1-cycle `xor` instruction (`test_pxx1`) |
 | C7 | A program's timing can be read off its listing | Every instruction takes one tick plus its delay unless it stalls (C1 makes that the chip's behaviour); the timing checker follows every path through each loop and adds the ticks, and fails assembly when a declared `@period` does not hold ([`timing/timing.ml`](../timing/timing.ml), every firmware loop in [`examples/TIMING.md`](../examples/TIMING.md)) | Exact for paths that do not wait on a pin or a FIFO; the checker is tested against the reference model on 190,550 loop turns of 300 random programs, not proved |
 
 ## 2. Design
@@ -192,7 +195,8 @@ four devices read through the I2C controller's repeated START (above);
 step and direction, the DHT22 reader, TDM audio, the TLC5620, and Qi,
 EM4100 and Morse; seventeen devices on the I2C, MDIO, SPI, Microwire,
 UART, 1-Wire and JTAG controllers; then twelve engines judged by decoders
-the packaged sigrok does not ship (SENT, J1850 VPW, DShot, SBUS, XY2-100,
+the packaged sigrok does not ship (SENT, J1850 VPW, DShot, SBUS (a
+radio-control receiver's serial bus), XY2-100,
 a caliper's port, I3C, compact JTAG, PJON over PJDL, LFAST with SIPI,
 Sony SIRC and an SLE 4442 reader) with thirteen more devices; and last
 MIL-STD-1553B, ARINC 429, SpaceWire, an ISO 7816-3 card reader, KNX TP1,

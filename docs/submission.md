@@ -12,6 +12,18 @@ pre-registered blind census judged by outside decoders, 26 of 27 protocols
 selected from external lists passed, 20 of them at full wire speed with the
 chip clocked at or below its 40 MHz limit.
 
+**Terms.** [sigrok](https://sigrok.org) is an open-source logic-analyser
+suite whose protocol decoders, written by other people, read recorded pins
+and report what they decode and any error. SBUS is the inverted serial bus
+a radio-control receiver uses to pass its channels to servos and flight
+controllers, with a parity bit on every byte. The blind census is three
+pre-registered rounds in which each protocol's program was written by an AI
+agent in a fresh session, from a task sheet, the instruction-set document
+and the simulator alone, then judged by a hidden test that hands the
+recorded pins to an outside decoder ([section
+1](#1-flexibility-the-blind-census), with how the agents were run in
+section 6).
+
 ![An SBUS byte sent twice by the same firmware. Injector off, 0x37 is on the wire. Injector armed, one bit is inverted, 0x3F is on the wire, and sigrok reports a parity error](img/glitch.svg)
 
 <!-- video link goes here once the 2-minute cut is uploaded -->

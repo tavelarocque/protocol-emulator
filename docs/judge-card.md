@@ -18,11 +18,12 @@ at or below its 40 MHz limit.
 
 The five receivers are four open-source HDL cores (the USB one patched to
 run at low speed and for one bug, changes listed in
-[`test/usbhostslave/README.md`](../test/usbhostslave/README.md)) and
-sigrok's decoders, each judging every reachable position of one test frame
-in a pre-registered scorecard. Across all three census rounds, 60 of 62
-hand-ins passed; with the chip at or below its 40 MHz limit, 57 of 62, 47
-of them at full wire speed.
+[`test/usbhostslave/README.md`](../test/usbhostslave/README.md)) and the
+decoders of sigrok (an open-source logic-analyser suite, written by other
+people), each judging every reachable position of one test frame in a
+pre-registered scorecard. Across all three census rounds, 60 of 62 hand-ins
+passed; with the chip at or below its 40 MHz limit, 57 of 62, 47 of them at
+full wire speed.
 
 ## Eight numbers
 
@@ -31,7 +32,7 @@ of them at full wire speed.
 | Protocols are programs, not gates | **68 of 68** catalogue protocols that fit 8 pins run as firmware on the chip in simulation, each judged by the catalogue's own decoder | [`flex/COVERAGE.md`](../flex/COVERAGE.md) |
 | Flexibility, measured blind | **26 of 27** protocols chosen by outside lists and **60 of 62** blind hand-ins overall pass their hidden test, three pre-registered rounds. 24 passes were judged at 48 or 50 MHz and re-judged at 40 MHz, the rest at 40 MHz or below; with the chip at or below its 40 MHz limit, **25 of 27** and **57 of 62** still pass, 20 and 47 at the task's full wire rate | [`flex/RESULTS3.md`](../flex/RESULTS3.md), [`RESULTS2.md`](../flex/RESULTS2.md), [`RESULTS.md`](../flex/RESULTS.md), [`REJUDGE40-RESULTS.md`](../flex/REJUDGE40-RESULTS.md) |
 | Those programs on the RTL | **63 of 63** (the 60 and the pilot's 3), the same pin events on the same clock as the reference model and the same received words | [`flex/run_on_chip.py`](../flex/run_on_chip.py), CI job `census_rtl` |
-| It lies on purpose, firmware unchanged | **1** chosen bit inverted at the pad: sigrok reports the SBUS parity error; the CAN frame goes unacknowledged | [`examples/glitch`](../examples/glitch), `test_glitch_sbus`, `test_glitch_can` |
+| It lies on purpose, firmware unchanged | **1** chosen bit inverted at the pad: sigrok reports the parity error of SBUS (the radio-control receiver's serial bus); the CAN frame goes unacknowledged | [`examples/glitch`](../examples/glitch), `test_glitch_sbus`, `test_glitch_can` |
 | Third-party receivers judge the damage | **705** faults (436 one-bit flips, 269 held edges) at every reachable position of one test frame for each of **5** receivers this project did not write, with classification rules and predictions fixed in advance; all **436** null controls had no effect | [`scorecard.md`](scorecard.md), [`scorecard-prereg.md`](scorecard-prereg.md) |
 | What it caught | In RTL simulation of the pinned version, the OpenCores CAN controller rejected a damaged frame, then acknowledged the next clean frame and stored it with stale bytes, after **10** of the scorecard's 96 CAN faults (9 flips, 1 held edge). Reported upstream in 2009 and 2013 and never fixed. Reproduced with no chip in the loop: wrong in **8 of 8** stuff-error cases and in a CRC-error case, and right in all of them with a one-line patch or either upstream patch | [`can-finding.md`](can-finding.md) |
 | The tests test something | **755 of 755** planted bugs caught (63 hardware, 3 specification, 14 driver, 675 firmware) | [`verification-layers.md`](verification-layers.md) |

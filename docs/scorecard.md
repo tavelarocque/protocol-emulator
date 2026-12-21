@@ -2,7 +2,9 @@
 
 The CAN controller flagged ten damaged frames and then returned wrong
 bytes for their clean follow-ups. UART and I2C silently delivered wrong
-or incomplete messages in 220 faulted runs. USB and SBUS had no silent
+or incomplete messages in 220 faulted runs. USB and SBUS (the serial bus a
+radio-control receiver uses, judged by sigrok's decoders, an open-source
+logic-analyser suite's) had no silent
 acceptances or failed follow-ups.
 
 The [pre-registration](scorecard-prereg.md) fixes the frames, settings,
