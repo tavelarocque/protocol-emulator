@@ -351,7 +351,7 @@ activity rather than a simulated workload, the SRAM macros included).
   (section 1).
 - **A 10BASE-T receiver to the standard.** At 40 MHz it takes every frame
   with each edge up to 6 ns from its place, against the 13.5 ns the
-  standard asks, so it needs a clean, short link. It has been tested only
+  standard asks (IEEE Std 802.3, clause 14.3.1.3.1), so it needs a clean, short link. It has been tested only
   against a sender written here.
 - **A blind specification of the injector.** The description its proofs
   compare with the RTL was written after reading the RTL. The rest of that
@@ -475,8 +475,11 @@ judged by decoders and device models other people wrote, and the proofs
 run in established tools (Z3, Yosys). The second specification the proofs
 check against was also written with the assistant, but from the
 instruction-set document and separately from the RTL. Its mistakes do get
-through: after v2.4, the second model's audit found 23 counts in these
-documents that still described v2.3, now fixed, and CI recomputes the
+through: after v2.4, the second model's audit found counts in these
+documents that still described v2.3, fixed in commits
+[`a85d154`](https://github.com/tavelarocque/protocol-emulator/commit/a85d154)
+and
+[`5bf5d16`](https://github.com/tavelarocque/protocol-emulator/commit/5bf5d16), and CI recomputes the
 catalogue count on every push.
 
 ## Where to find everything

@@ -716,7 +716,8 @@ tests, can one misreading pass every layer? Four rules answer it.
   behind it, which a device ignores but the spec does not allow.
 - **Ethernet's limits.** The receiver stands less jitter than the
   standard asks. IEEE 802.3 has a 10BASE-T receiver accept edges up to
-  13.5 ns from their place; measured on the model, this one receives
+  13.5 ns from their place (clause 14.3.1.3.1; sources in
+  [`isa.md`](isa.md)); measured on the model, this one receives
   every frame with each edge up to 6 ns off at 40 MHz (and, on the
   model only, 10 ns at 50 MHz, a clock the chip is not claimed to reach),
   and loses frames beyond that. The cause is the sample spacing,

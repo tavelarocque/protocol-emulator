@@ -273,7 +273,8 @@ itself. `EthernetRx` in `host/more_protocols.py`: `listen()`, then
 `frames()`. There is one buffer, so the chip sends a frame or receives
 frames, not both at once. Each edge on the pair may be up to 6 ns from its
 place at 40 MHz and 10 ns at 50 MHz; the standard allows a sender and a
-long cable 13.5 ns, so use a short one.
+long cable 13.5 ns (IEEE Std 802.3, clause 14.3.1.3.1), so use a short
+one.
 
 ## External hardware
 

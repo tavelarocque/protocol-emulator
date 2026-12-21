@@ -203,7 +203,7 @@ into one argument, the real bugs they found and what they cannot catch:
   one, both less than v2.5's. Nothing above 40 MHz is claimed.
 - **The Ethernet receiver needs a clean, short link.** At 40 MHz it takes
   every frame with each edge up to 6 ns from its place; the standard asks
-  for 13.5 ns. It has been tested only against a sender written here.
+  for 13.5 ns (IEEE Std 802.3, clause 14.3.1.3.1). It has been tested only against a sender written here.
 - **The injector's specification is not blind.** The second description its
   proofs compare with the RTL was written after reading the RTL. It is a
   separate description, and the proof is only as strong as it is.

@@ -49,9 +49,13 @@ rates. All 436 reachable nulls had no effect. All 1,141 armed points
 the requested pad windows. The verifier checked both USB rails across
 DATA0. No fallback or sweep rerun was needed.
 
-The full run took 26 min 35 s with 16 workers on 18 CPUs, including fresh
-gates. Before it, the revised CAN, USB and I2C smoke run took 3 min 14 s.
-Its 35 points included 15 nulls and the additional USB hold at 98. All
+The full run used 16 workers (the CPU count was not saved). By the times
+saved in `results/*/timing.json`, its batches of points took 23,202
+worker-seconds and its five baseline runs 178 s, which `verify.py` turns
+into an ideal-scheduling estimate of 26.4 min. Its wall-clock time was not
+saved, and `run.py` now writes it to `results/run.json`. Before it, a smoke
+run of the revised CAN, USB and I2C benches checked 35 points, its time not
+saved either. They included 15 nulls and the additional USB hold at 98. All
 controls passed.
 
 ## Position maps

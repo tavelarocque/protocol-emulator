@@ -326,7 +326,11 @@ sample late and still be ignored, and a middle edge may show two samples
 early and still be accepted: 12.5 ns one way and 25 ns the other. At
 50 MHz (`blank` 7, `sample` 2, `wrap` 14) it is 20 ns both ways. IEEE 802.3
 asks a 10BASE-T receiver to accept edges up to 13.5 ns from where they
-belong, which is 27 ns between neighbours; this sampler does not meet that,
+belong, which is 27 ns between neighbours (IEEE Std 802.3-2012, clause
+14.3.1.3.1, "Receiver differential input signals"; the 13.5 ns covers the
+encoder, the AUI cable, the transmitting MAU, the twisted pair and noise,
+as budgeted in Annex B.4.1, and the UNH-IOL Clause 14 MAU test suite
+checks it as test 14.2.2); this sampler does not meet that,
 and no setting of it can, because a 12.5 ns or 10 ns sample is too coarse.
 It receives from a sender with clean edges over a short cable.
 `sim/test_ethernet_rx.ml` measures it: at 40 MHz every frame arrives with
