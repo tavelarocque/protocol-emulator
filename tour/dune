@@ -1,6 +1,7 @@
 ; docs/tour.html: the page a reader opens first. page.html is the page;
 ; bin/tour_page.ml puts in the type (demo/vendor/plex.css, IBM Plex, SIL OFL
-; 1.1) and the block diagram (docs/img/architecture.svg), checks its words
+; 1.1), the block diagram (docs/img/architecture.svg) and the wrong-bit figure
+; (docs/img/glitch.svg), checks its words
 ; against the README's rules, and the result is promoted into docs/. The
 ; gds workflow publishes it beside the layout viewer, the playground and
 ; the demo.
@@ -18,4 +19,5 @@
     %{dep:page.html}
     %{dep:../demo/vendor/plex.css}
     %{dep:../docs/img/architecture.svg}
+    %{dep:../docs/img/glitch.svg}
     %{dep:../test/test.py}))))

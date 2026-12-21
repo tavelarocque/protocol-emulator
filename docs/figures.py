@@ -54,7 +54,8 @@ def svg(title, note, changes, signals, start, end, marks, per_cycle):
     o = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" '
          'font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">'
          % (width, height, width),
-         '<rect width="100%%" height="100%%" fill="#ffffff"/>',
+         '<title>%s</title>' % title,
+         '<rect width="100%" height="100%" fill="#ffffff"/>',
          '<text x="16" y="22" font-size="14" font-weight="600" fill="%s">%s</text>'
          % (INK, title),
          '<text x="16" y="40" fill="%s">%s</text>' % (FAINT, note)]

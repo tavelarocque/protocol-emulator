@@ -1,11 +1,12 @@
 (* The tour (docs/tour.html): one page a reader opens first, with what the
    chip is, why to believe the claims and where each proof is.
 
-     tour_page.exe page.html plex.css architecture.svg test.py > tour.html
+     tour_page.exe page.html plex.css architecture.svg glitch.svg test.py > tour.html
 
    The page is tour/page.html with the type (demo/vendor/plex.css, as the
    demo and the playground carry it) and the block diagram
-   (docs/img/architecture.svg, the figure the README shows) put in, so it
+   (docs/img/architecture.svg) and the wrong-bit figure (docs/img/glitch.svg),
+   the two figures the README shows, put in, so it
    is one file that fetches nothing but the layout viewer it embeds. A
    link to a chip-level test is written [{{test:NAME}}] in the page and
    becomes the line of test/test.py that defines it, so it cannot drift.
@@ -54,16 +55,18 @@ let fill page (marker, text) =
 
 (* The SVG inline, scaled to its box; its title element names it for
    screen readers. *)
-let figure svg =
+let figure ~id svg =
   let svg = String.strip svg in
   if not (String.is_prefix svg ~prefix:"<svg ") then failwith "the figure is not an SVG";
+  if not (String.is_substring svg ~substring:"<title>")
+  then failwith "the figure has no <title> to name it";
   let svg =
     String.substr_replace_first
       svg
       ~pattern:"<svg "
-      ~with_:"<svg role=\"img\" aria-labelledby=\"archtitle\" "
+      ~with_:(sprintf "<svg role=\"img\" aria-labelledby=\"%s\" " id)
   in
-  String.substr_replace_first svg ~pattern:"<title>" ~with_:"<title id=\"archtitle\">"
+  String.substr_replace_first svg ~pattern:"<title>" ~with_:(sprintf "<title id=\"%s\">" id)
 ;;
 
 (* Each [{{test:NAME}}] becomes the line in test/test.py of [async def NAME(]. *)
@@ -91,17 +94,22 @@ let test_lines page ~test_py =
 
 let () =
   match Sys.get_argv () with
-  | [| _; template; fonts; svg; test_py |] ->
+  | [| _; template; fonts; svg; glitch; test_py |] ->
     let template = In_channel.read_all template in
     let svg = In_channel.read_all svg in
+    let glitch = In_channel.read_all glitch in
     check ~what:"tour/page.html" template;
     check ~what:"docs/img/architecture.svg" svg;
+    check ~what:"docs/img/glitch.svg" glitch;
     print_string
       (List.fold
-         [ "/*FONTS*/", In_channel.read_all fonts; "<!--FIGURE-->", figure svg ]
+         [ "/*FONTS*/", In_channel.read_all fonts
+         ; "<!--FIGURE-->", figure ~id:"archtitle" svg
+         ; "<!--GLITCH-->", figure ~id:"glitchtitle" glitch
+         ]
          ~init:(test_lines template ~test_py:(In_channel.read_all test_py))
          ~f:fill)
   | _ ->
-    prerr_endline "usage: tour_page.exe page.html plex.css architecture.svg test.py";
+    prerr_endline "usage: tour_page.exe page.html plex.css architecture.svg glitch.svg test.py";
     exit 2
 ;;

@@ -965,9 +965,9 @@ let both_scene () =
     ~capture:"TX, STEP and DIR while both threads run"
     ~bench:"a serial terminal and a stepper motor"
     ~what:
-      "The chip has two threads, each with its own program memory, FIFOs and clock divider. Here \
-       one sends serial text while the other runs a motor. Neither knows the other is there: the \
-       programs are the same two as in the scenes before, on different pins."
+      "The chip has four threads, each with its own program memory, FIFOs and clock divider. Here \
+       two of them run: one sends serial text while the other runs a motor. Neither knows the \
+       other is there: the programs are the same two as in the scenes before, on different pins."
     ~claim:"Both checks from the two scenes before are made again on this run."
     ~pins:[ 0, "TX", "push-pull"; 2, "STEP", "push-pull"; 3, "DIR", "push-pull" ]
     ~threads

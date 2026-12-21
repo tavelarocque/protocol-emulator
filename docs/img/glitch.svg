@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 975 210" width="975" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">
-<rect width="100%%" height="100%%" fill="#ffffff"/>
+<title>One wrong bit, on purpose: an SBUS byte, the same firmware twice (examples/glitch)</title>
+<rect width="100%" height="100%" fill="#ffffff"/>
 <text x="16" y="22" font-size="14" font-weight="600" fill="#1b1f24">One wrong bit, on purpose: an SBUS byte, the same firmware twice (examples/glitch)</text>
 <text x="16" y="40" fill="#6e7781">0x37 was sent. Injector armed, 0x3F is on the wire, and sigrok reports a parity error.</text>
 <line x1="111.0" y1="72" x2="111.0" y2="148" stroke="#d0d7de" stroke-dasharray="2 3"/>
