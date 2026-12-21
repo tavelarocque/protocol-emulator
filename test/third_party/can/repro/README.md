@@ -13,5 +13,8 @@ frames bit-banged from the CAN 2.0A specification.
   modified.
 - `run.sh` runs both versions, then the two patches proposed on the
   OpenCores tracker (issues #18 and #29) on temporary copies, and writes
-  the logs and VCDs to `out/`.
+  the logs and VCDs to `out/`, with the tool versions in
+  `out/versions.json`. It then checks the logs and exits non-zero if any
+  run printed `FAIL` or `TIMEOUT` or any result differs from the expected
+  one.
 - `decode.py` decodes `out/original.vcd` with sigrok's CAN decoder.

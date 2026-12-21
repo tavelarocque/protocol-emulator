@@ -12,9 +12,9 @@ implementation and far slower, and this shows what each of those does.
 
 ## What runs
 
-- **The board's MCU.** [rp2040js](https://github.com/wokwi/rp2040js)
-  (Wokwi, MIT) emulates the RP2040. It boots Tiny Tapeout's
-  [MicroPython firmware](https://github.com/TinyTapeout/tt-micropython-firmware)
+- **The board's MCU.** [rp2040js](https://github.com/wokwi/rp2040js/tree/8693315df527adce8bf2bc315aeb4a1ca61c02a3)
+  1.4.1 (Wokwi, MIT) emulates the RP2040. It boots Tiny Tapeout's
+  [MicroPython firmware](https://github.com/TinyTapeout/tt-micropython-firmware/tree/0fedc59a74053d0b664c48cd13015034d11e3f09)
   v2.0.4 (LGPL-2.1; MicroPython 1.24 with the TT SDK) for the TT06 to TT08
   boards, unmodified. The Makefile fetches it and checks its SHA-256.
 - **The chip and its devices.** `board.v` is the chip's RTL

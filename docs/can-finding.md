@@ -14,12 +14,14 @@ applied, and the tracker still lists both reports as open
 ([Upstream](#upstream)). Here the injector scorecard ran into it again
 independently, and the reproduction confirms it.
 
-- Source: [freecores/can](https://github.com/freecores/can) at
+- Source: [freecores/can](https://github.com/freecores/can/tree/470f0e7ab174dfef01a05f5d5ad01f28f6f4dc17) at
   `470f0e7ab174dfef01a05f5d5ad01f28f6f4dc17` (2006-04-25), file
-  `rtl/verilog/can_bsp.v`, CVS revision 1.52 (2004-11-18). It is vendored
+  [`rtl/verilog/can_bsp.v`](https://github.com/freecores/can/blob/470f0e7ab174dfef01a05f5d5ad01f28f6f4dc17/rtl/verilog/can_bsp.v), CVS revision 1.52 (2004-11-18). It is vendored
   unmodified as [test/third_party/can/can_bsp.v](../test/third_party/can/can_bsp.v),
   SHA-256 `2c3f6ed47e9f72a425c5b51980e2d0ac58640e540eb2b2a14ebe9dc2e5fc96e1`.
-- Simulator: Icarus Verilog 13.0, `-g2005`.
+- Simulator: Icarus Verilog 13.0, `-g2005`. The tool versions are saved
+  with the outputs in
+  [out/versions.json](../test/third_party/can/repro/out/versions.json).
 - Not run on an FPGA or in silicon. No later upstream revision exists;
   [Upstream](#upstream) lists the copies checked.
 
@@ -102,8 +104,9 @@ first bit of the CRC sequence, and the controller raises a stuff error in
 the CRC sequence (ECC `A8`). The scorecard saw both codes.
 
 Run it with `test/third_party/can/repro/run.sh`. It needs `iverilog`, and
-optionally `sigrok-cli`. The full output is saved in
-[out/all.txt](../test/third_party/can/repro/out/all.txt).
+optionally `sigrok-cli`. It exits non-zero if any run prints `FAIL` or
+`TIMEOUT`, or if any result differs from the ones below. The full output is
+saved in [out/all.txt](../test/third_party/can/repro/out/all.txt).
 
 ### Results
 
@@ -187,16 +190,22 @@ Checked on 2026-12-20. Nothing was posted, filed or commented anywhere.
   minutes earlier. It may be the same defect; that is not shown.
 - **Not fixed upstream.** The OpenCores SVN trunk's `can_bsp.v` is
   byte-identical to the vendored file, with Last-Modified 2004-11-22. On
-  [freecores/can](https://github.com/freecores/can) the last commit to the
-  file is `4575e19` (2004-11-22). That repository's three GitHub issues do
+  [freecores/can](https://github.com/freecores/can/tree/470f0e7ab174dfef01a05f5d5ad01f28f6f4dc17) the last commit to the
+  file is [`4575e19`](https://github.com/freecores/can/commit/4575e198240fb00298d521873eede8fda8085f0e)
+  (2004-11-22), and `470f0e7` was still the head of `master` on 2026-12-21. That repository's three GitHub issues do
   not mention the defect, and it has no pull requests.
-- **Not fixed in copies.** These copies keep the same clear condition:
-  - [dpiegdon/verilog-can](https://github.com/dpiegdon/verilog-can);
-  - [texane/can_controller](https://github.com/texane/can_controller);
-  - [joaopedrobuzattim/SJA1000-FD-Receiver](https://github.com/joaopedrobuzattim/SJA1000-FD-Receiver),
-    which widens the counter to 6 bits;
-  - [otto-tom/can_axi4lite](https://github.com/otto-tom/can_axi4lite),
-    whose patch to `can_bsp.v` changes only an address width.
+- **Not fixed in copies.** These copies keep the same clear condition,
+  `else if (sample_point & go_rx_crc_lim)`, at the head of each default
+  branch on 2026-12-21:
+  - [dpiegdon/verilog-can `can_bsp.v` lines 684 to 691](https://github.com/dpiegdon/verilog-can/blob/0744cb837db7a55c21d9d546fde1f30fc26de00f/can_bsp.v#L684-L691)
+    at `0744cb8` (2021-04-17);
+  - [texane/can_controller `firmware/hdl/rtl/verilog/can_bsp.v` lines 1018 to 1025](https://github.com/texane/can_controller/blob/e19911235e64cf021d780dee7e05b2c57e15b5e9/firmware/hdl/rtl/verilog/can_bsp.v#L1018-L1025)
+    at `e199112` (2016-03-03);
+  - [joaopedrobuzattim/SJA1000-FD-Receiver `hdl/can_bsp.sv` lines 921 to 928](https://github.com/joaopedrobuzattim/SJA1000-FD-Receiver/blob/e6dadddf00c1e969e42e2e9ebff27d2c053fa72b/hdl/can_bsp.sv#L921-L928)
+    at `e6daddd` (2025-07-30), which widens the counter to 6 bits;
+  - [otto-tom/can_axi4lite `hw_patches/can_bsp.patch`](https://github.com/otto-tom/can_axi4lite/blob/4f206343262a0032643138148753c057cb408f8e/hw_patches/can_bsp.patch)
+    at `4f20634` (2025-03-04), whose one hunk against `can_bsp.v` changes
+    only an address width.
 
   A research pass reported more forks and derivatives with the same code,
   including CTU's `sja1000-fdtol`. Only the four above were checked by hand.

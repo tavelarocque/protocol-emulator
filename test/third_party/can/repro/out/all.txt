@@ -138,3 +138,5 @@ frame 2:
       63430 ns  ACK slot: ACK
       63830 ns  ACK delimiter: 1
       64230 ns  End of frame
+
+All expected results seen.

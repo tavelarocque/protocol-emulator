@@ -14,7 +14,7 @@ The staged run used `--control-only`, then `--plan-only`, then `--reuse-controls
 
 ## Inputs and provenance
 
-- CPython 3.12.16, sigrok-cli 0.7.2, libsigrokdecode 0.5.3, macOS arm64. Round 1 and 2 controls use the default seed 1. Round 3 runs seeds 1 through 5. Self-tests use their own defaults.
+- CPython 3.12.16, sigrok-cli 0.7.2, libsigrokdecode 0.5.3, macOS arm64 ([versions.json](out/versions.json)). Round 1 and 2 controls use the default seed 1. Round 3 runs seeds 1 through 5. Self-tests use their own defaults.
 - Rounds 1 and 2 use the supplied Mac rebuild from 771319c. Its hash begins 76253ff8 instead of the pre-registered Linux 82b00ea2. Round 3 uses the original 2897858c binary. Full hashes are in [simulators.json](out/simulators.json).
 - [input-hashes.json](out/input-hashes.json) records the copied flex source inputs checked against the permitted worktree. [decoder-hashes.json](out/decoder-hashes.json) identifies Python sources and the downloaded archives.
 - Round 2A used the fetch script's mapping on a copy of Homebrew's packaged decoders. The source archives in decsrc came from GitHub codeload at DreamSourceLab/DSView 2e9e2c8e726df4ef5687d39b83d4f797cc44b574 and sigrokproject/libsigrokdecode 71f451443029322d57376214c330b518efd84f88. The published [ports.diff](ports.diff), absent from the scratch input, was copied from the permitted worktree. All six file patches applied with patch -p1. No Git was used.

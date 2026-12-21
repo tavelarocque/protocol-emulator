@@ -1,0 +1,41 @@
+{
+  "recorded": "2026-12-21T19:50:14+00:00",
+  "os": "macOS-27.2.1-arm64-arm-64bit",
+  "machine": "arm64",
+  "python": "3.12.16",
+  "cocotb": "2.0.1",
+  "iverilog": "Icarus Verilog version 13.0 (stable) (v13_0)",
+  "ocaml": "The OCaml toplevel, version 5.3.0",
+  "sigrok": {
+    "sigrok-cli": "sigrok-cli 0.7.2",
+    "libsigrok": "0.5.2/5:1:1",
+    "libsigrokdecode": "0.5.3/6:1:2"
+  },
+  "installed": {
+    "icarus-verilog": {
+      "version": "13.0",
+      "installed": "2026-12-09T18:23:39+00:00"
+    },
+    "sigrok-cli": {
+      "version": "0.7.2",
+      "installed": "2026-12-09T18:24:19+00:00"
+    },
+    "libsigrok": {
+      "version": "0.5.2_5",
+      "installed": "2026-12-09T18:24:17+00:00"
+    },
+    "libsigrokdecode": {
+      "version": "0.5.3_2",
+      "installed": "2026-12-09T18:24:18+00:00"
+    },
+    "python@3.12": {
+      "version": "3.12.16",
+      "installed": "2026-12-04T00:55:33+00:00"
+    },
+    "cocotb (project venv)": {
+      "version": "2.0.1",
+      "installed": "2026-12-09T18:31:19+00:00"
+    }
+  },
+  "note": "Recorded on 2026-12-21, after the run of 2026-12-20, on the machine that ran it. The run used the project venv's Python and cocotb and Homebrew's Icarus Verilog and sigrok; the install times below are all before the run, so these are the versions it used."
+}

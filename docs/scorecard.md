@@ -212,7 +212,11 @@ python plot.py
 To repeat the simulation, use the checked-in firmware images, the project's
 [test dependencies](../test/requirements.txt), Icarus Verilog 13,
 sigrok-cli 0.7.2 with libsigrokdecode 0.5.3 and the decoders pinned by
-[test/extra_decoders.sh](../test/extra_decoders.sh). With that environment
+[test/extra_decoders.sh](../test/extra_decoders.sh). The versions the
+recorded run used are in
+[results/versions.json](../scorecard/results/versions.json); the runner
+now writes that file, and `results/run.json` with the elapsed time and CPU
+count, on every run. With that environment
 active, run the following from the repository root in a fresh checkout.
 The runner replaces matching JSON files. Use fewer workers on a smaller
 machine, leaving two CPUs free.

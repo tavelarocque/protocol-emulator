@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
+from datetime import datetime, timezone
 from time import monotonic
 
 from classify import verdict
@@ -97,6 +99,10 @@ def main():
         parser.error("use positive sizes and leave two CPUs free")
     if len(set(args.receivers)) != len(args.receivers):
         parser.error("duplicate receiver")
+    RESULTS.mkdir(exist_ok=True)
+    subprocess.run([sys.executable, str(ROOT.parent / "test" / "tool_versions.py"),
+                    str(RESULTS / "versions.json")], check=True)
+    started, start = datetime.now(timezone.utc), monotonic()
     with ThreadPoolExecutor(args.jobs) as pool:
         gates = {rx: pool.submit(gate, rx, args.reuse_gate) for rx in args.receivers}
         configs = {rx: f.result() for rx, f in gates.items()}
@@ -117,6 +123,11 @@ def main():
             batches = info["batches"]
             print(rx, "worker seconds per point",
                   round(sum(x["seconds"] for x in batches) / sum(x["points"] for x in batches), 2))
+    save(RESULTS / "run.json", dict(
+        started=started.isoformat(timespec="seconds"),
+        elapsed_seconds=round(monotonic() - start, 1),
+        cpus=os.cpu_count(), jobs=args.jobs, full=args.full,
+        receivers=args.receivers))
 
 
 if __name__ == "__main__":

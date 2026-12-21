@@ -28,7 +28,8 @@ module Spi = Pe_model.Spi_model
 module Tx = Pe_test.Test_tx_engines
 
 let repo = "https://github.com/tavelarocque/protocol-emulator/blob/main/"
-let sigrok = "https://github.com/sigrokproject/libsigrokdecode/tree/master/decoders/"
+(* libsigrokdecode 0.5.3, the release the tests use *)
+let sigrok = "https://github.com/sigrokproject/libsigrokdecode/tree/97991a3919da6a07c4c87308ae66fb441bd512e3/decoders/"
 
 module Json = struct
   type t =
@@ -753,7 +754,7 @@ let mvb () =
          clocks are a half bit."
     ; model_test = "sim/test_mvb.ml"
     ; chip_test = "test_mvb"
-    ; decoder = "mvb (yeckel)", "https://github.com/yeckel/sigrok_mvb_decoder"
+    ; decoder = "mvb (yeckel)", "https://github.com/yeckel/sigrok_mvb_decoder/tree/5b7119c3117065ab4d47f8c5a16f9099fa34767d"
     }
   in
   let a, _ = levels p in
