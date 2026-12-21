@@ -4,10 +4,15 @@ Tave La Rocque
 
 **A protocol chip that can lie on purpose.** The same firmware sends the
 same frame twice, and the second time a hardware injector, separate from
-the firmware, flips one chosen bit at the pad; sigrok, which this project
-did not write, reports the error. Flexibility was measured the same way: in
-a pre-registered blind census judged by outside decoders, 60 of 62 programs
-written blind passed their hidden tests.
+the firmware, flips one chosen bit at the pad. Aimed at every reachable bit
+of one test frame for each of five receivers this project did not write, it
+caught a defect reported upstream in 2009 and never fixed: in RTL
+simulation of the pinned version, the OpenCores CAN controller stores the
+clean frame after a damaged one with stale bytes. Flexibility was measured
+the same way, in a pre-registered blind census judged by outside decoders:
+26 of 27 protocols chosen by outside lists, 60 of 62 hand-ins overall.
+Re-judged at the chip's 40 MHz clock, 25 of 27 and 57 of 62 still pass, 20
+and 47 of them at the full wire rate their task asked for.
 
 ![An SBUS byte sent twice by the same firmware. Injector off, 0x37 is on the wire. Injector armed, one bit is inverted, 0x3F is on the wire, and sigrok reports a parity error](img/glitch.svg)
 
@@ -18,8 +23,8 @@ written blind passed their hidden tests.
 
 | Claim | One number | Evidence |
 |---|---|---|
-| Protocols are programs, not gates | **68 of 68** protocols in sigrok's and DSView's catalogues that fit 8 pins run as firmware on the chip in simulation, each judged by the catalogue's own decoder | [section 1](#1-flexibility-protocols-nobody-here-chose) |
-| Flexibility, measured blind | **60 of 62** hand-ins pass their hidden test, three pre-registered rounds | [section 1](#1-flexibility-protocols-nobody-here-chose) |
+| Protocols are programs, not gates | **68 of 68** protocols in sigrok's and DSView's catalogues that fit 8 pins run as firmware on the chip in simulation, each judged by the catalogue's own decoder | [section 1](#1-flexibility-the-blind-census) |
+| Flexibility, measured blind | **26 of 27** protocols chosen by outside lists, **60 of 62** hand-ins overall, pass their hidden test, three pre-registered rounds; re-judged at 40 MHz, 25 of 27 and 57 of 62 (20 and 47 at the task's full wire rate) | [section 1](#1-flexibility-the-blind-census) |
 | It lies on purpose, firmware unchanged | **1** chosen bit inverted at the pad: sigrok reports the SBUS parity error; the CAN frame goes unacknowledged | [section 3](#3-one-wrong-bit-on-purpose) |
 | Bugs planted to test the tests | **755 of 755** caught | [section 4](#4-how-it-was-verified) |
 | The same tests on the gates | **168 of 168** on the v2.6 netlist | [section 4](#4-how-it-was-verified) |
@@ -38,8 +43,10 @@ written in Hardcaml and designed for tapeout on Tiny Tapeout's IHP 130 nm
 CMOS5L process, 8x4 tiles. Timing closes at 40 MHz at every corner of its
 layout, with +3.73 ns of setup slack at the slow corner and +0.060 ns of
 hold slack at the fast one, the thinnest margin. The RTL tests clock it at
-40 MHz or less; 24 of the 60 blind passes were judged on the reference
-model at 48 or 50 MHz.
+40 MHz or less. 24 of the 60 blind passes were first judged on the
+reference model at 48 or 50 MHz; re-judged at 40 MHz under a
+pre-registered rule, 11 still meet their task's wire rate, 10 only a
+slower one, and 3 fail (section 1).
 
 **How it differs from the RP2040's PIO**, which it starts from:
 
@@ -60,14 +67,14 @@ Every claim below links to its evidence, and the full argument is in
 [`design-and-verification.md`](design-and-verification.md).
 
 **What this project adds.** Four things: a pre-registered blind census that
-measures flexibility on protocols nobody here chose; outside decoders as
+measures flexibility, 26 of 27 passing on protocols nobody here chose; outside decoders as
 judges, whose verdict must change when one bit is wrong on the wire; loop
 timing read off the listing, where a `; @period` comment makes assembly fail
 if any path through a loop takes another time; and a fault injector between
 the program and the pads, so unchanged firmware can test the error checks of
 whatever is at the other end.
 
-## 1. Flexibility: protocols nobody here chose
+## 1. Flexibility: the blind census
 
 The competition's main question is whether the chip can be reprogrammed for
 protocols it was not designed for. Protocols this project picked cannot
@@ -88,15 +95,35 @@ The hidden test handed the recorded pins to the catalogue's own decoder and
 checked the timing limits the decoder does not. The agents stand in for a
 newcomer who has only the documents; section 6 says how they were run.
 
-| Blind census ([`RESULTS.md`](../flex/RESULTS.md), [`RESULTS2.md`](../flex/RESULTS2.md), [`RESULTS3.md`](../flex/RESULTS3.md)) | Passed | Predicted in advance |
-|---|---|---|
-| Round 1: 20 drawn from sigrok's list (2 need more than 8 pins) | 18 of 18 attempted | 12 to 16 of 20 |
-| Round 2, Part A: every remaining sigrok and DSView decoder | 8 of 9 attempted | 6 to 9 of 10 |
-| **Protocols chosen by the outside lists** | **26 of 27 attempted** | |
-| Round 2, Part B: 20 of this repository's own protocols, rebuilt blind | 19 of 20 (CAN as a transmitter only) | 17 to 20 of 20 |
-| Round 3, Part A: the 5 catalogue protocols no round had written blind, programmers from another company's model | 5 of 5 | 4 or 5 of 5 |
-| Round 3, Part B: 10 receivers drawn from 20 receiving roles of this repository's protocols, the same programmers | 10 of 10 | 6 to 9 of 10 |
-| All blind hand-ins | 60 of 62 | |
+| Blind census ([`RESULTS.md`](../flex/RESULTS.md), [`RESULTS2.md`](../flex/RESULTS2.md), [`RESULTS3.md`](../flex/RESULTS3.md)) | Passed | Predicted in advance | At 40 MHz: at the task's rate, at least slowed |
+|---|---|---|---|
+| Round 1: 20 drawn from sigrok's list (2 need more than 8 pins) | 18 of 18 attempted | 12 to 16 of 20 | 16, 18 |
+| Round 2, Part A: every remaining sigrok and DSView decoder | 8 of 9 attempted | 6 to 9 of 10 | 4, 7 |
+| **Protocols chosen by the outside lists, so nobody here chose them** | **26 of 27 attempted** | | **20, 25** |
+| Round 2, Part B: 20 of this repository's own protocols, rebuilt blind | 19 of 20 (CAN as a transmitter only) | 17 to 20 of 20 | 15, 18 |
+| Round 3, Part A: the 5 catalogue protocols no round had written blind, programmers from another company's model | 5 of 5 | 4 or 5 of 5 | 4, 5 |
+| Round 3, Part B: 10 receivers drawn from 20 receiving roles of this repository's protocols, the same programmers | 10 of 10 | 6 to 9 of 10 | 8, 9 |
+| All blind hand-ins | 60 of 62 | | 47, 57 |
+
+**At the chip's own clock.** Each task sheet fixed a simulated clock, and
+24 of the 60 passes were judged at 48 or 50 MHz, above the 40 MHz the
+layout closes at. The reference model counts cycles, so those passes said
+nothing about the wire rate at 40 MHz. They were re-judged there under
+rules pushed before the run ([`REJUDGE40.md`](../flex/REJUDGE40.md)), with
+the census record left as it was. 11 still meet their task's wire rate, 6
+of them by setting only their clock divider to keep the same time. 10 work
+only with the wire slowed by 40/f, because their bit timing is counted in
+instructions and the chip has no cycles to spare; CAN FD's 2 Mbit/s data
+phase is one. 3 fail: Quad SPI's page wait runs past its 4 ms limit,
+DShot600's bit is 80 cycles where 66.7 are needed, and the USB Power
+Delivery receiver cannot sample fast enough at its fastest legal rate,
+330 kbit/s. Two
+of the 11, caliper and DMX512, fail with the wire slowed and pass at their
+task's own rate; the rule did not say which comes first, so they could
+also be read as failures (45 and 55 of 62). The 40 MHz judges are copies
+of the originals with times converted, and their self-tests, written in
+cycles for the old clock, could not validate them; the details are in
+[`REJUDGE40-RESULTS.md`](../flex/REJUDGE40-RESULTS.md).
 
 Eight protocols were named in advance as the likeliest to fail. The six
 that fit on 8 pins (FlexRay, LPC, AC'97, the SD card's native bus, FSI and
@@ -268,6 +295,7 @@ them in full.
 | Tests with the layout's cell delays, at three corners | 36 of 36 (v2.6 layout) | [`gl_sdf`](../.github/workflows/gds.yaml) |
 | Blind census, three pre-registered rounds: hand-ins that pass their hidden test, judged by an outside decoder | 60 of 62 | [`flex/RESULTS3.md`](../flex/RESULTS3.md) and the two before it |
 | Those 60, and the pilot's 3 programs, replayed on the RTL: the same pin events on the same clock as the reference model, and the same received words (`census_rtl`) | 63 of 63 | [`flex/run_on_chip.py`](../flex/run_on_chip.py) |
+| The 24 of those 60 first judged at 48 or 50 MHz, re-judged at 40 MHz under a pre-registered rule: at the task's wire rate, only with the wire slowed, failing | 11, 10, 3 | [`flex/REJUDGE40-RESULTS.md`](../flex/REJUDGE40-RESULTS.md) |
 | Bugs planted on purpose, all caught | 755: 63 hardware, 3 specification, 14 driver, 675 firmware | [`verification-layers.md`](verification-layers.md) |
 | Setup slack at 40 MHz, slow corner | +3.73 ns (v2.6 layout) | [`metrics.md`](metrics.md) |
 | Hold slack, fast corner | +0.060 ns (v2.6 layout) | [`metrics.md`](metrics.md) |
@@ -291,9 +319,10 @@ a copy or a count is wrong. That file has every layout's figures: v2.6 is
   slow corner where v2.5 has 4.45, and 0.060 ns of hold slack at the fast
   one where v2.5 has 0.094.
 - **More than 40 MHz.** v2.4 claimed 50 MHz with two threads; that is
-  retired. No RTL or gate-level test runs the chip above 40 MHz; 24 of the
-  60 blind census passes were judged on the reference model, which counts
-  cycles, not nanoseconds, at 48 or 50 MHz.
+  retired. No RTL or gate-level test runs the chip above 40 MHz. 24 of the
+  60 blind census passes were first judged on the reference model at 48 or
+  50 MHz; at 40 MHz, 10 of them pass only with the wire slowed and 3 fail
+  (section 1).
 - **A 10BASE-T receiver to the standard.** At 40 MHz it takes every frame
   with each edge up to 6 ns from its place, against the 13.5 ns the
   standard asks, so it needs a clean, short link. It has been tested only

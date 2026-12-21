@@ -2,12 +2,12 @@
 
 Four versions of the README's and the submission's first sentences, for
 Tave to choose from or rewrite. The README and `submission.md` carry
-draft A for now, as a placeholder. Drafts A2 and D add the injector
-scorecard and the CAN finding; neither is on the first screen yet. Each draft keeps to what the evidence
+draft A2 for now, as a placeholder until Tave sends his own wording.
+Drafts A2 and D add the injector scorecard and the CAN finding. Each draft keeps to what the evidence
 supports today; the notes under each say which facts it rests on and what
 to watch.
 
-## Draft A: the claim first (in the README now)
+## Draft A: the claim first
 
 > **A protocol chip that can lie on purpose.** The same firmware sends the
 > same frame twice, and the second time a hardware injector, separate from
@@ -19,21 +19,25 @@ to watch.
 Rests on: `test_glitch_sbus` (sigrok's parity error on the flipped byte);
 `flex/RESULTS*.md` (60 of 62).
 
-## Draft A2: draft A with the scorecard
+## Draft A2: draft A with the scorecard (in the README and submission now: A2 placeholder, Tave to rewrite)
 
 > **A protocol chip that can lie on purpose.** The same firmware sends the
 > same frame twice, and the second time a hardware injector, separate from
-> the firmware, flips one chosen bit at the pad. Aimed at every reachable bit of
-> one test frame for each of five receivers this project did not write, it caught a defect reported
-> upstream in 2009 and never fixed: in RTL simulation of the pinned version,
-> the OpenCores CAN controller stores the clean frame after a damaged one
-> with stale bytes. Flexibility was measured
-> the same way: in a pre-registered blind census judged by outside decoders,
-> 60 of 62 programs written blind passed their hidden tests.
+> the firmware, flips one chosen bit at the pad. Aimed at every reachable bit
+> of one test frame for each of five receivers this project did not write, it
+> caught a defect reported upstream in 2009 and never fixed: in RTL
+> simulation of the pinned version, the OpenCores CAN controller stores the
+> clean frame after a damaged one with stale bytes. Flexibility was measured
+> the same way, in a pre-registered blind census judged by outside decoders:
+> 26 of 27 protocols chosen by outside lists, 60 of 62 hand-ins overall.
+> Re-judged at the chip's 40 MHz clock, 25 of 27 and 57 of 62 still pass, 20
+> and 47 of them at the full wire rate their task asked for.
 
 Rests on: `docs/scorecard.md` (five third-party receivers, every reachable
 position of one test frame, 10 CAN follow-ups stored wrong), `docs/can-finding.md` (the
-reproduction with no chip), `flex/RESULTS*.md` (60 of 62). It drops "sigrok
+reproduction with no chip), `flex/RESULTS*.md` (26 of 27, 60 of 62),
+`flex/REJUDGE40-RESULTS.md` (the 40 MHz counts). "Nobody here chose"
+belongs only to the 26 of 27. It drops "sigrok
 reports the error" for the SBUS glitch; the figure under it still shows it.
 
 ## Draft B: flexibility first

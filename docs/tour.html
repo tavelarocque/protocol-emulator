@@ -141,7 +141,7 @@ footer code { font-size: 12px; }
   <nav aria-label="On this page">
     <ol>
       <li><a href="#glitch"><span class="n">1</span>One wrong bit, on purpose</a></li>
-      <li><a href="#census"><span class="n">2</span>Protocols nobody here chose</a></li>
+      <li><a href="#census"><span class="n">2</span>The blind census</a></li>
       <li><a href="#layout"><span class="n">3</span>The layout in 3D</a></li>
       <li><a href="#chip"><span class="n">4</span>The chip in one figure</a></li>
       <li><a href="#four"><span class="n">5</span>Four protocols at once, live</a></li>
@@ -231,15 +231,15 @@ footer code { font-size: 12px; }
 
   <!-- 2 ------------------------------------------------------------------>
   <section id="census" aria-labelledby="census-h">
-    <h2 id="census-h"><span class="n">2</span>Protocols nobody here chose</h2>
+    <h2 id="census-h"><span class="n">2</span>The blind census</h2>
     <p class="lead">Can the chip be programmed for protocols it was not designed for? To answer that without choosing the protocols, a census was run under rules pushed before it started (<a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/PREREG.md"><code>flex/PREREG.md</code></a>). Twenty protocols were drawn from sigrok's decoder list, which this project did not write, leaving out those the chip already had, in an order set by a public randomness beacon.</p>
     <p>Each was written blind, in a fresh session that had never seen the project, with only a task sheet, the instruction-set document (<a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/isa.md"><code>docs/isa.md</code></a>) and the simulator. A hidden test the session never saw handed the recorded pins to sigrok's own decoder for that protocol and checked the timing limits the decoder does not. Who wrote the blind programs, and how each session was run, is set out in <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/submission.md#1-flexibility-protocols-nobody-here-chose">the census method in <code>docs/submission.md</code></a>.</p>
 
     <div class="tiles">
       <div class="tile">
-        <span class="big">60 of 62</span>
-        <span class="what">blind hand-ins passed, in all three rounds</span>
-        <span class="more">26 of 27 on protocols the outside lists chose. The two failures, FrSky PXX1 and low-speed USB, are reported in full. <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS2.md"><code>RESULTS2.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS3.md"><code>RESULTS3.md</code></a></span>
+        <span class="big">26 of 27</span>
+        <span class="what">protocols nobody here chose passed; 60 of 62 hand-ins in all</span>
+        <span class="more">24 passes were judged at 48 or 50 MHz. Re-judged at the chip's 40 MHz, 25 of 27 and 57 of 62 still pass, 20 and 47 at the task's full wire rate (<a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/REJUDGE40-RESULTS.md"><code>REJUDGE40-RESULTS.md</code></a>). The two failures, FrSky PXX1 and low-speed USB, are reported in full. <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS2.md"><code>RESULTS2.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS3.md"><code>RESULTS3.md</code></a></span>
       </div>
       <div class="tile">
         <span class="big">63 of 63</span>
@@ -257,19 +257,19 @@ footer code { font-size: 12px; }
       <div class="wide">
         <table>
           <caption>Every round <span>(rules pushed before each attempt and each draw: <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/PREREG.md">PREREG.md</a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/PREREG2.md">PREREG2.md</a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/PREREG3.md">PREREG3.md</a>)</span></caption>
-          <thead><tr><th scope="col">Round</th><th scope="col">Passed</th><th scope="col">Predicted in advance</th></tr></thead>
+          <thead><tr><th scope="col">Round</th><th scope="col">Passed</th><th scope="col">Predicted in advance</th><th scope="col">At 40 MHz: task's rate, at least slowed</th></tr></thead>
           <tbody>
-            <tr><td>Round 1: 20 drawn from sigrok's list (2 need more than 8 pins) (<a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS.md">RESULTS.md</a>)</td><td class="num">18 of 18 attempted</td><td>12 to 16 of 20</td></tr>
-            <tr><td>Round 2, Part A: every remaining sigrok and DSView decoder (<a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS2.md">RESULTS2.md</a>)</td><td class="num">8 of 9 attempted</td><td>6 to 9 of 10</td></tr>
-            <tr class="sum"><td>Protocols chosen by the outside lists</td><td class="num">26 of 27 attempted</td><td></td></tr>
-            <tr><td>Round 2, Part B: 20 of this repository's own protocols, rebuilt blind</td><td class="num">19 of 20</td><td>17 to 20 of 20</td></tr>
-            <tr><td>Round 3, Part A: the 5 catalogue protocols no round had written blind (<a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS3.md">RESULTS3.md</a>)</td><td class="num">5 of 5</td><td>4 or 5 of 5</td></tr>
-            <tr><td>Round 3, Part B: 10 receivers drawn from 20 receiving roles of this repository's protocols</td><td class="num">10 of 10</td><td>6 to 9 of 10</td></tr>
-            <tr class="sum"><td>All blind hand-ins</td><td class="num">60 of 62</td><td></td></tr>
-            <tr><td>Round 1's second question: the first 8 again, once on the full chip and twice each on chips without the delay field and without side-set</td><td class="num">40 of 40</td><td></td></tr>
+            <tr><td>Round 1: 20 drawn from sigrok's list (2 need more than 8 pins) (<a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS.md">RESULTS.md</a>)</td><td class="num">18 of 18 attempted</td><td>12 to 16 of 20</td><td class="num">16, 18</td></tr>
+            <tr><td>Round 2, Part A: every remaining sigrok and DSView decoder (<a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS2.md">RESULTS2.md</a>)</td><td class="num">8 of 9 attempted</td><td>6 to 9 of 10</td><td class="num">4, 7</td></tr>
+            <tr class="sum"><td>Protocols chosen by the outside lists, so nobody here chose them</td><td class="num">26 of 27 attempted</td><td></td><td class="num">20, 25</td></tr>
+            <tr><td>Round 2, Part B: 20 of this repository's own protocols, rebuilt blind</td><td class="num">19 of 20</td><td>17 to 20 of 20</td><td class="num">15, 18</td></tr>
+            <tr><td>Round 3, Part A: the 5 catalogue protocols no round had written blind (<a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS3.md">RESULTS3.md</a>)</td><td class="num">5 of 5</td><td>4 or 5 of 5</td><td class="num">4, 5</td></tr>
+            <tr><td>Round 3, Part B: 10 receivers drawn from 20 receiving roles of this repository's protocols</td><td class="num">10 of 10</td><td>6 to 9 of 10</td><td class="num">8, 9</td></tr>
+            <tr class="sum"><td>All blind hand-ins</td><td class="num">60 of 62</td><td></td><td class="num">47, 57</td></tr>
+            <tr><td>Round 1's second question: the first 8 again, once on the full chip and twice each on chips without the delay field and without side-set</td><td class="num">40 of 40</td><td></td><td class="num"></td></tr>
           </tbody>
         </table>
-        <p class="note">Round 2, Part B passed CAN as a transmitter only. Numbers from <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/README.md#protocols-nobody-here-chose">the README</a> and <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/submission.md#1-flexibility-protocols-nobody-here-chose"><code>docs/submission.md</code></a>.</p>
+        <p class="note">Round 2, Part B passed CAN as a transmitter only. Numbers from <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/README.md#the-blind-census">the README</a> and <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/submission.md#1-flexibility-the-blind-census"><code>docs/submission.md</code></a>; the 40 MHz column from <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/REJUDGE40-RESULTS.md"><code>flex/REJUDGE40-RESULTS.md</code></a>.</p>
       </div>
       <div>
         <h3>The instruments are checked too</h3>
@@ -510,7 +510,7 @@ footer code { font-size: 12px; }
       <table>
         <thead><tr><th scope="col">Question</th><th scope="col">Answer</th><th scope="col">Evidence</th></tr></thead>
         <tbody>
-          <tr><td>Does it run protocols nobody here chose?</td><td>60 of 62 blind hand-ins, three pre-registered rounds, judged by outside decoders; CI reruns the 60 and the pilot's 3 on the RTL, 63 of 63</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS.md"><code>flex/RESULTS.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS2.md"><code>RESULTS2.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS3.md"><code>RESULTS3.md</code></a>; the rules: <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/PREREG.md"><code>PREREG.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/PREREG2.md"><code>PREREG2.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/PREREG3.md"><code>PREREG3.md</code></a>; every task sheet, hidden test and hand-in: <a href="https://github.com/tavelarocque/protocol-emulator/tree/main/flex"><code>flex/</code></a></td></tr>
+          <tr><td>Does it run protocols nobody here chose?</td><td>26 of 27 protocols the outside lists chose, 60 of 62 blind hand-ins in all, three pre-registered rounds, judged by outside decoders; at the chip's 40 MHz, 25 of 27 and 57 of 62 (20 and 47 at the task's full wire rate); CI reruns the 60 and the pilot's 3 on the RTL, 63 of 63</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS.md"><code>flex/RESULTS.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS2.md"><code>RESULTS2.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS3.md"><code>RESULTS3.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/REJUDGE40-RESULTS.md"><code>REJUDGE40-RESULTS.md</code></a>; the rules: <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/PREREG.md"><code>PREREG.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/PREREG2.md"><code>PREREG2.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/PREREG3.md"><code>PREREG3.md</code></a>; every task sheet, hidden test and hand-in: <a href="https://github.com/tavelarocque/protocol-emulator/tree/main/flex"><code>flex/</code></a></td></tr>
           <tr><td>Every catalogue protocol that fits 8 pins?</td><td>68 of 68, each judged by the catalogue's own decoder</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/COVERAGE.md"><code>flex/COVERAGE.md</code></a>, recomputed by CI on every push</td></tr>
           <tr><td>Does the RTL match the specification?</td><td>Proven, for the whole chip: one clock of the top level equals one clock of a separate specification (sharing the RTL's interface types; its injector part was written after reading the RTL), for every state and every input</td><td>SAT equivalence (Hardcaml_verify and Z3): <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/sim/test_formal.ml"><code>sim/test_formal.ml</code></a> against <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/sim/spec_top.ml"><code>sim/spec_top.ml</code></a>; the argument: <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/design-and-verification.md#3-how-the-evidence-chains"><code>design-and-verification.md</code>, section 3</a></td></tr>
           <tr><td>Does the gate netlist match the RTL?</td><td>Proven, after every layout: 2,772 signals, every output, every flip-flop and every input of the five memories</td><td>Yosys: <a href="https://github.com/tavelarocque/protocol-emulator/tree/main/gl_equiv"><code>gl_equiv/</code></a>, run by the <code>gds</code> workflow</td></tr>

@@ -4,10 +4,15 @@
 
 **A protocol chip that can lie on purpose.** The same firmware sends the
 same frame twice, and the second time a hardware injector, separate from
-the firmware, flips one chosen bit at the pad; sigrok, which this project
-did not write, reports the error. Flexibility was measured the same way: in
-a pre-registered blind census judged by outside decoders, 60 of 62 programs
-written blind passed their hidden tests.
+the firmware, flips one chosen bit at the pad. Aimed at every reachable bit
+of one test frame for each of five receivers this project did not write, it
+caught a defect reported upstream in 2009 and never fixed: in RTL
+simulation of the pinned version, the OpenCores CAN controller stores the
+clean frame after a damaged one with stale bytes. Flexibility was measured
+the same way, in a pre-registered blind census judged by outside decoders:
+26 of 27 protocols chosen by outside lists, 60 of 62 hand-ins overall.
+Re-judged at the chip's 40 MHz clock, 25 of 27 and 57 of 62 still pass, 20
+and 47 of them at the full wire rate their task asked for.
 
 ![An SBUS byte sent twice by the same firmware. Injector off, 0x37 is on the wire. Injector armed, one bit is inverted, 0x3F is on the wire, and sigrok reports a parity error](docs/img/glitch.svg)
 
@@ -20,7 +25,7 @@ written blind passed their hidden tests.
 | Claim | One number | Evidence |
 |---|---|---|
 | Protocols are programs, not gates | **68 of 68** protocols in sigrok's and DSView's catalogues that fit 8 pins run as firmware on the chip in simulation, each judged by the catalogue's own decoder | [`flex/COVERAGE.md`](flex/COVERAGE.md) |
-| Flexibility, measured blind | **60 of 62** hand-ins pass their hidden test, three pre-registered rounds | [`flex/RESULTS3.md`](flex/RESULTS3.md) and the two before it |
+| Flexibility, measured blind | **26 of 27** protocols chosen by outside lists, **60 of 62** hand-ins overall, pass their hidden test, three pre-registered rounds; re-judged at 40 MHz, 25 of 27 and 57 of 62 (20 and 47 at the task's full wire rate) | [`flex/RESULTS3.md`](flex/RESULTS3.md) and the two before it, [`flex/REJUDGE40-RESULTS.md`](flex/REJUDGE40-RESULTS.md) |
 | It lies on purpose, firmware unchanged | **1** chosen bit inverted at the pad: the CAN frame is not acknowledged, sigrok reports the SBUS parity error | `test_glitch_can`, `test_glitch_sbus` |
 | Bugs planted to test the tests | **755 of 755** caught | [`docs/verification-layers.md`](docs/verification-layers.md) |
 | The same tests on the gates | **168 of 168** on the v2.6 netlist | [`gl_test`](.github/workflows/gds.yaml) |
@@ -37,8 +42,11 @@ by Tave La Rocque, written in Hardcaml and designed for tapeout through
 [Tiny Tapeout](https://tinytapeout.com) on IHP 130 nm CMOS5L (8x4 tiles).
 Timing closes at 40 MHz at every corner of its layout, with +3.73 ns of
 setup slack at the slow corner and +0.060 ns of hold slack at the fast one,
-the thinnest margin. The RTL tests clock it at 40 MHz or less; 24 of the 60
-blind passes were judged on the reference model at 48 or 50 MHz.
+the thinnest margin. The RTL tests clock it at 40 MHz or less. 24 of the 60
+blind passes were first judged on the reference model at 48 or 50 MHz;
+re-judged at 40 MHz under a pre-registered rule, 11 of them still meet
+their task's wire rate, 10 only a slower one, and 3 fail
+([`flex/REJUDGE40-RESULTS.md`](flex/REJUDGE40-RESULTS.md)).
 
 ## How it differs from PIO
 
@@ -93,7 +101,7 @@ checker, [`flex/can_check`](flex/can_check). Both run on the chip's RTL
 through its SPI port (`test_glitch_can`, `test_glitch_sbus`), and
 `python3 examples/glitch/glitch.py` runs both on the reference model.
 
-## Protocols nobody here chose
+## The blind census
 
 Can it be programmed for a protocol it was not designed for? Asking that of
 protocols we picked would prove little, so it was measured, as a
@@ -112,13 +120,18 @@ verification method of its own: **a pre-registered blind census.**
    checked the timing the decoder does not. Each hidden test first had to
    reject broken waveforms.
 
-| Blind census | Passed |
-|---|---|
-| Protocols the outside lists chose | **26 of 27** |
-| This repository's own protocols, rebuilt blind (CAN as a transmitter only) | 19 of 20 |
-| The 5 catalogue protocols no round had written blind | 5 of 5 |
-| 10 receivers drawn from 20 roles | 10 of 10 |
-| All hand-ins, three rounds | **60 of 62** |
+| Blind census | Passed | At 40 MHz: at the task's rate | At 40 MHz: at least slowed |
+|---|---|---|---|
+| Protocols the outside lists chose, so nobody here chose them | **26 of 27** | 20 of 27 | 25 of 27 |
+| This repository's own protocols, rebuilt blind (CAN as a transmitter only) | 19 of 20 | 15 of 20 | 18 of 20 |
+| The 5 catalogue protocols no round had written blind | 5 of 5 | 4 of 5 | 5 of 5 |
+| 10 receivers drawn from 20 roles | 10 of 10 | 8 of 10 | 9 of 10 |
+| All hand-ins, three rounds | **60 of 62** | 47 of 62 | 57 of 62 |
+
+The last two columns re-judge at 40 MHz the 24 passes first judged at 48
+or 50 MHz, under rules pushed before the run ([`REJUDGE40.md`](flex/REJUDGE40.md)),
+with the census record unchanged; the results, and where they can be read
+two ways, are in [`REJUDGE40-RESULTS.md`](flex/REJUDGE40-RESULTS.md).
 
 CI reruns those 60, and the pilot's 3 programs, on the RTL: the same pin
 events on the same clock as the reference model, and the same received
@@ -128,7 +141,7 @@ The two failures, FrSky PXX1 and low-speed USB, are reported in full
 ([`RESULTS.md`](flex/RESULTS.md), [`RESULTS2.md`](flex/RESULTS2.md),
 [`RESULTS3.md`](flex/RESULTS3.md)). Who wrote the blind programs, and how
 each session was run, is set out in
-[`docs/submission.md`](docs/submission.md#1-flexibility-protocols-nobody-here-chose).
+[`docs/submission.md`](docs/submission.md#1-flexibility-the-blind-census).
 
 **Every protocol in both catalogues that fits 8 pins, 68 of 68, runs as
 firmware on the chip in simulation**, each judged by the catalogue's own
@@ -152,6 +165,7 @@ each, and CI recomputes it on every push.
 | Tests with the layout's cell delays, at three corners | 36 of 36 (v2.6 layout) | [`gl_sdf`](.github/workflows/gds.yaml) |
 | Blind census, three pre-registered rounds: hand-ins that pass their hidden test, judged by an outside decoder | 60 of 62 | [`flex/RESULTS3.md`](flex/RESULTS3.md) and the two before it |
 | Those 60, and the pilot's 3 programs, replayed on the RTL: the same pin events on the same clock as the reference model, and the same received words (`census_rtl`) | 63 of 63 | [`flex/run_on_chip.py`](flex/run_on_chip.py) |
+| The 24 of those 60 first judged at 48 or 50 MHz, re-judged at 40 MHz under a pre-registered rule: at the task's wire rate, only with the wire slowed, failing | 11, 10, 3 | [`flex/REJUDGE40-RESULTS.md`](flex/REJUDGE40-RESULTS.md) |
 | Bugs planted on purpose, all caught | 755: 63 hardware, 3 specification, 14 driver, 675 firmware | [`verification-layers.md`](docs/verification-layers.md) |
 | Setup slack at 40 MHz, slow corner | +3.73 ns (v2.6 layout) | [`metrics.md`](docs/metrics.md) |
 | Hold slack, fast corner | +0.060 ns (v2.6 layout) | [`metrics.md`](docs/metrics.md) |

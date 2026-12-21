@@ -46,7 +46,10 @@ program you load. It's designed for tapeout, and timing closes at
 **4. Flexibility (0:34).** Is it flexible? I didn't get to pick the
 protocols. I pre-registered a blind census. AI agents that had never seen
 this project wrote the programs from a task sheet, and hidden tests,
-judged by outside decoders, scored them. Sixty of sixty-two passed.
+judged by outside decoders, scored them. Twenty-six of the twenty-seven
+protocols the outside lists chose passed, sixty of sixty-two overall. Run
+again at the chip's own forty megahertz, twenty-five of twenty-seven still
+pass.
 
 **5. The scorecard (0:52).** Then I aimed the injector at receivers I
 didn't write: four open-source cores and sigrok's decoders. I published
