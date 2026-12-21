@@ -244,13 +244,14 @@ reference model running firmware on it.
 
 **100 protocols have a program of their own here**, counted strictly: one
 protocol per specification, and only where the chip runs a program of its
-own for it. 71 are in this repository's chip-level tests (5 of them since
-rebuilt blind) and 29 were first written blind. Another 51 device protocols,
-such as EEPROMs, radios and a TPM 2.0, run on the same engines with the
-framing in the host driver; they are not in the 100. The table of every
-protocol, its role, its size in instructions and what judges it is in
+own for it. 71 are in this repository's chip-level tests (26 of them since
+rebuilt blind as well) and 29 were first written blind. Another 55 device
+protocols, such as EEPROMs, radios and a TPM 2.0, run on the same engines
+with the framing in the host driver; they are not in the 100. The table of
+every protocol, its role, its size in instructions and what judges it is in
 [`docs/protocols.md`](docs/protocols.md); the assembly is in
-[`examples/`](examples).
+[`examples/`](examples). Each of these counts is generated, with its
+members listed, in [`flex/COUNTS.md`](flex/COUNTS.md).
 
 ## Repository
 

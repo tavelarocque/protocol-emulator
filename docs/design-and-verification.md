@@ -186,7 +186,7 @@ from IEEE 802.3, and only the CRC-32 they check with is someone else's
 
 **On v2.3, with the hardware frozen again.** The RTL did not change from
 v2.3 until v2.4 added the bitwise ALU for FrSky PXX1 (only the layout's
-repair settings changed in between), and 64 of the 122 protocols came on
+repair settings changed in between), and 64 of the 126 protocols came on
 v2.3: 25 engines of their own, the four protocols framed by the driver on
 the infrared burst sender and the level stream sender, and 35 devices on
 engines the chip had. They came in groups, each judged

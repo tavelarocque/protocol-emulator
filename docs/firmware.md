@@ -142,7 +142,8 @@ packet buffer, so it sends a frame or receives frames, not both at once.
 existing engine at particular settings plus framing on the host, and are
 tested the same way, with sigrok's decoder for the device stacked on its
 decoder for the bus. The table lists the first twenty; the chip-level
-tests cover 51 device protocols in all:
+tests cover 55 device protocols in all, listed in
+[`flex/COUNTS.md`](../flex/COUNTS.md#device-protocols-on-shared-engines-55):
 
 | Protocol | Engine | Judged by |
 |---|---|---|
