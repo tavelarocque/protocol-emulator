@@ -2,17 +2,15 @@
 
 # protocol-emulator
 
-**A protocol chip that can lie on purpose.** The same firmware sends the
-same frame twice, and the second time a hardware injector, separate from
-the firmware, flips one chosen bit at the pad. Aimed at every reachable bit
-of one test frame for each of five receivers this project did not write, it
-caught a defect reported upstream in 2009 and never fixed: in RTL
-simulation of the pinned version, the OpenCores CAN controller stores the
-clean frame after a damaged one with stale bytes. Flexibility was measured
-the same way, in a pre-registered blind census judged by outside decoders:
-26 of 27 protocols chosen by outside lists, 60 of 62 hand-ins overall.
-Re-judged at the chip's 40 MHz clock, 25 of 27 and 57 of 62 still pass, 20
-and 47 of them at the full wire rate their task asked for.
+**A protocol emulator that can also act as the faulty part.** Each protocol
+on this chip is a program, and an injector beside the pads, separate from
+that program, changes one selected bit while the program sends the exact
+same frame. Pointed at five receivers written by other people, it
+rediscovered a flaw in the OpenCores CAN controller that was reported in
+2009 and never fixed (in RTL simulation of the pinned version). In a
+pre-registered blind census judged by outside decoders, 26 of 27 protocols
+selected from external lists passed, 20 of them at full wire speed with the
+chip clocked at or below its 40 MHz limit.
 
 ![An SBUS byte sent twice by the same firmware. Injector off, 0x37 is on the wire. Injector armed, one bit is inverted, 0x3F is on the wire, and sigrok reports a parity error](docs/img/glitch.svg)
 
@@ -25,7 +23,7 @@ and 47 of them at the full wire rate their task asked for.
 | Claim | One number | Evidence |
 |---|---|---|
 | Protocols are programs, not gates | **68 of 68** protocols in sigrok's and DSView's catalogues that fit 8 pins run as firmware on the chip in simulation, each judged by the catalogue's own decoder | [`flex/COVERAGE.md`](flex/COVERAGE.md) |
-| Flexibility, measured blind | **26 of 27** protocols chosen by outside lists, **60 of 62** hand-ins overall, pass their hidden test, three pre-registered rounds; re-judged at 40 MHz, 25 of 27 and 57 of 62 (20 and 47 at the task's full wire rate) | [`flex/RESULTS3.md`](flex/RESULTS3.md) and the two before it, [`flex/REJUDGE40-RESULTS.md`](flex/REJUDGE40-RESULTS.md) |
+| Flexibility, measured blind | **26 of 27** protocols chosen by outside lists, **60 of 62** hand-ins overall, pass their hidden test, three pre-registered rounds; with the chip clocked at or below 40 MHz, 25 of 27 and 57 of 62 (20 and 47 at the task's full wire rate) | [`flex/RESULTS3.md`](flex/RESULTS3.md) and the two before it, [`flex/REJUDGE40-RESULTS.md`](flex/REJUDGE40-RESULTS.md) |
 | It lies on purpose, firmware unchanged | **1** chosen bit inverted at the pad: the CAN frame is not acknowledged, sigrok reports the SBUS parity error | `test_glitch_can`, `test_glitch_sbus` |
 | Bugs planted to test the tests | **755 of 755** caught | [`docs/verification-layers.md`](docs/verification-layers.md) |
 | The same tests on the gates | **168 of 168** on the v2.6 netlist | [`gl_test`](.github/workflows/gds.yaml) |
@@ -120,7 +118,7 @@ verification method of its own: **a pre-registered blind census.**
    checked the timing the decoder does not. Each hidden test first had to
    reject broken waveforms.
 
-| Blind census | Passed | At 40 MHz: at the task's rate | At 40 MHz: at least slowed |
+| Blind census | Passed | At 40 MHz or below: at the task's rate | At 40 MHz or below: at least slowed |
 |---|---|---|---|
 | Protocols the outside lists chose, so nobody here chose them | **26 of 27** | 20 of 27 | 25 of 27 |
 | This repository's own protocols, rebuilt blind (CAN as a transmitter only) | 19 of 20 | 15 of 20 | 18 of 20 |
@@ -130,8 +128,9 @@ verification method of its own: **a pre-registered blind census.**
 
 The last two columns re-judge at 40 MHz the 24 passes first judged at 48
 or 50 MHz, under rules pushed before the run ([`REJUDGE40.md`](flex/REJUDGE40.md)),
-with the census record unchanged; the results, and where they can be read
-two ways, are in [`REJUDGE40-RESULTS.md`](flex/REJUDGE40-RESULTS.md).
+with the census record unchanged; the other 36 were judged at 40 MHz or
+less and count as before. The results, and where they can be read two
+ways, are in [`REJUDGE40-RESULTS.md`](flex/REJUDGE40-RESULTS.md).
 
 CI reruns those 60, and the pilot's 3 programs, on the RTL: the same pin
 events on the same clock as the reference model, and the same received

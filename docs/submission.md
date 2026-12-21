@@ -2,17 +2,15 @@
 
 Tave La Rocque
 
-**A protocol chip that can lie on purpose.** The same firmware sends the
-same frame twice, and the second time a hardware injector, separate from
-the firmware, flips one chosen bit at the pad. Aimed at every reachable bit
-of one test frame for each of five receivers this project did not write, it
-caught a defect reported upstream in 2009 and never fixed: in RTL
-simulation of the pinned version, the OpenCores CAN controller stores the
-clean frame after a damaged one with stale bytes. Flexibility was measured
-the same way, in a pre-registered blind census judged by outside decoders:
-26 of 27 protocols chosen by outside lists, 60 of 62 hand-ins overall.
-Re-judged at the chip's 40 MHz clock, 25 of 27 and 57 of 62 still pass, 20
-and 47 of them at the full wire rate their task asked for.
+**A protocol emulator that can also act as the faulty part.** Each protocol
+on this chip is a program, and an injector beside the pads, separate from
+that program, changes one selected bit while the program sends the exact
+same frame. Pointed at five receivers written by other people, it
+rediscovered a flaw in the OpenCores CAN controller that was reported in
+2009 and never fixed (in RTL simulation of the pinned version). In a
+pre-registered blind census judged by outside decoders, 26 of 27 protocols
+selected from external lists passed, 20 of them at full wire speed with the
+chip clocked at or below its 40 MHz limit.
 
 ![An SBUS byte sent twice by the same firmware. Injector off, 0x37 is on the wire. Injector armed, one bit is inverted, 0x3F is on the wire, and sigrok reports a parity error](img/glitch.svg)
 
@@ -24,7 +22,7 @@ and 47 of them at the full wire rate their task asked for.
 | Claim | One number | Evidence |
 |---|---|---|
 | Protocols are programs, not gates | **68 of 68** protocols in sigrok's and DSView's catalogues that fit 8 pins run as firmware on the chip in simulation, each judged by the catalogue's own decoder | [section 1](#1-flexibility-the-blind-census) |
-| Flexibility, measured blind | **26 of 27** protocols chosen by outside lists, **60 of 62** hand-ins overall, pass their hidden test, three pre-registered rounds; re-judged at 40 MHz, 25 of 27 and 57 of 62 (20 and 47 at the task's full wire rate) | [section 1](#1-flexibility-the-blind-census) |
+| Flexibility, measured blind | **26 of 27** protocols chosen by outside lists, **60 of 62** hand-ins overall, pass their hidden test, three pre-registered rounds; with the chip clocked at or below 40 MHz, 25 of 27 and 57 of 62 (20 and 47 at the task's full wire rate) | [section 1](#1-flexibility-the-blind-census) |
 | It lies on purpose, firmware unchanged | **1** chosen bit inverted at the pad: sigrok reports the SBUS parity error; the CAN frame goes unacknowledged | [section 3](#3-one-wrong-bit-on-purpose) |
 | Bugs planted to test the tests | **755 of 755** caught | [section 4](#4-how-it-was-verified) |
 | The same tests on the gates | **168 of 168** on the v2.6 netlist | [section 4](#4-how-it-was-verified) |
@@ -95,7 +93,7 @@ The hidden test handed the recorded pins to the catalogue's own decoder and
 checked the timing limits the decoder does not. The agents stand in for a
 newcomer who has only the documents; section 6 says how they were run.
 
-| Blind census ([`RESULTS.md`](../flex/RESULTS.md), [`RESULTS2.md`](../flex/RESULTS2.md), [`RESULTS3.md`](../flex/RESULTS3.md)) | Passed | Predicted in advance | At 40 MHz: at the task's rate, at least slowed |
+| Blind census ([`RESULTS.md`](../flex/RESULTS.md), [`RESULTS2.md`](../flex/RESULTS2.md), [`RESULTS3.md`](../flex/RESULTS3.md)) | Passed | Predicted in advance | At 40 MHz or below: at the task's rate, at least slowed |
 |---|---|---|---|
 | Round 1: 20 drawn from sigrok's list (2 need more than 8 pins) | 18 of 18 attempted | 12 to 16 of 20 | 16, 18 |
 | Round 2, Part A: every remaining sigrok and DSView decoder | 8 of 9 attempted | 6 to 9 of 10 | 4, 7 |
@@ -107,22 +105,22 @@ newcomer who has only the documents; section 6 says how they were run.
 
 **At the chip's own clock.** Each task sheet fixed a simulated clock, and
 24 of the 60 passes were judged at 48 or 50 MHz, above the 40 MHz the
-layout closes at. The reference model counts cycles, so those passes said
-nothing about the wire rate at 40 MHz. They were re-judged there under
-rules pushed before the run ([`REJUDGE40.md`](../flex/REJUDGE40.md)), with
-the census record left as it was. 11 still meet their task's wire rate, 6
-of them by setting only their clock divider to keep the same time. 10 work
-only with the wire slowed by 40/f, because their bit timing is counted in
-instructions and the chip has no cycles to spare; CAN FD's 2 Mbit/s data
-phase is one. 3 fail: Quad SPI's page wait runs past its 4 ms limit,
-DShot600's bit is 80 cycles where 66.7 are needed, and the USB Power
-Delivery receiver cannot sample fast enough at its fastest legal rate,
-330 kbit/s. Two
-of the 11, caliper and DMX512, fail with the wire slowed and pass at their
-task's own rate; the rule did not say which comes first, so they could
-also be read as failures (45 and 55 of 62). The 40 MHz judges are copies
-of the originals with times converted, and their self-tests, written in
-cycles for the old clock, could not validate them; the details are in
+layout closes at; the other 36 were judged at 40 MHz or less. The reference
+model counts cycles, so those passes said nothing about the wire rate at 40
+MHz. They were re-judged there under rules pushed before the run
+([`REJUDGE40.md`](../flex/REJUDGE40.md)), with the census record left as it
+was. 11 still meet their task's wire rate, 6 of them by setting only their
+clock divider to keep the same time. 10 work only with the wire slowed by
+40/f, because their bit timing is counted in instructions and the chip has
+no cycles to spare; CAN FD's 2 Mbit/s data phase is one. 3 fail: Quad SPI's
+page wait runs past its 4 ms limit, DShot600's bit is 80 cycles where 66.7
+are needed, and the USB Power Delivery receiver cannot sample fast enough
+at its fastest legal rate, 330 kbit/s. Two of the 11, caliper and DMX512,
+fail with the wire slowed and pass at their task's own rate; the rule did
+not say which comes first, so they could also be read as failures (45 and
+55 of 62). The 40 MHz judges are copies of the originals with times
+converted, and their self-tests, written in cycles for the old clock, could
+not validate them; the details are in
 [`REJUDGE40-RESULTS.md`](../flex/REJUDGE40-RESULTS.md).
 
 Eight protocols were named in advance as the likeliest to fail. The six

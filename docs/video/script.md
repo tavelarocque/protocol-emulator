@@ -32,24 +32,24 @@ wrong.
 About 290, at a steady pace. Leave a beat where a paragraph ends.
 
 **1. Cold open (0:00).** Same firmware. Same message. Three times. The
-second time, a hardware injector the firmware cannot see flips one bit at
-the pin. sigrok, a decoder I didn't write, catches it.
+second time, a hardware injector, separate from the firmware, flips one
+bit at the pin. sigrok, a decoder I didn't write, catches it.
 
 **2. The bit (0:10).** One bit: 0x37 became 0x3F.
 
-**3. The chip (0:16).** This is my Tiny Tapeout entry: a protocol chip
-that can lie on purpose. Four small threads read pins, write pins and
+**3. The chip (0:16).** This is my Tiny Tapeout entry: a protocol
+emulator that can also act as the faulty part. Four small threads read pins, write pins and
 count clocks. Nothing in the hardware knows UART or CAN. A protocol is a
 program you load. It's designed for tapeout, and timing closes at
 40 megahertz.
 
 **4. Flexibility (0:34).** Is it flexible? I didn't get to pick the
 protocols. I pre-registered a blind census. AI agents that had never seen
-this project wrote the programs from a task sheet, and hidden tests,
-judged by outside decoders, scored them. Twenty-six of the twenty-seven
-protocols the outside lists chose passed, sixty of sixty-two overall. Run
-again at the chip's own forty megahertz, twenty-five of twenty-seven still
-pass.
+this project wrote the programs from a task sheet, and hidden tests, judged
+by outside decoders, scored them. Twenty-six of the twenty-seven protocols
+the outside lists chose passed, twenty of them at full wire speed with the
+chip clocked at or below its forty megahertz limit. Sixty of sixty-two
+passed overall.
 
 **5. The scorecard (0:52).** Then I aimed the injector at receivers I
 didn't write: four open-source cores and sigrok's decoders. I published

@@ -6,22 +6,28 @@ hand (commands below and in their pages).
 
 ## The claim
 
-A protocol chip that can lie on purpose. The same firmware sends the same
-frame, and a hardware injector, separate from the firmware, flips one chosen
-bit at the pad. Receivers this project did not write decide whether the
-damage was caught: four open-source HDL cores and sigrok's decoders, at
-every reachable position of one test frame per receiver, in a
-pre-registered scorecard. Flexibility was measured
-the same way, with a pre-registered blind census judged by outside decoders:
-26 of 27 protocols chosen by outside lists, 60 of 62 hand-ins overall, and
-at the chip's 40 MHz clock 25 of 27 and 57 of 62.
+A protocol emulator that can also act as the faulty part. Each protocol on
+this chip is a program, and an injector beside the pads, separate from that
+program, changes one selected bit while the program sends the exact same
+frame. Pointed at five receivers written by other people, it rediscovered a
+flaw in the OpenCores CAN controller that was reported in 2009 and never
+fixed (in RTL simulation of the pinned version). In a pre-registered blind
+census judged by outside decoders, 26 of 27 protocols selected from
+external lists passed, 20 of them at full wire speed with the chip clocked
+at or below its 40 MHz limit.
+
+The five receivers are four open-source HDL cores and sigrok's decoders,
+each judging every reachable position of one test frame in a
+pre-registered scorecard. Across all three census rounds, 60 of 62
+hand-ins passed; with the chip at or below its 40 MHz limit, 57 of 62, 47
+of them at full wire speed.
 
 ## Eight numbers
 
 | Claim | Number | Evidence |
 |---|---|---|
 | Protocols are programs, not gates | **68 of 68** catalogue protocols that fit 8 pins run as firmware on the chip in simulation, each judged by the catalogue's own decoder | [`flex/COVERAGE.md`](../flex/COVERAGE.md) |
-| Flexibility, measured blind | **26 of 27** protocols chosen by outside lists and **60 of 62** blind hand-ins overall pass their hidden test, three pre-registered rounds. 24 passes were judged at 48 or 50 MHz; re-judged at 40 MHz, **25 of 27** and **57 of 62** still pass, 20 and 47 at the task's full wire rate | [`flex/RESULTS3.md`](../flex/RESULTS3.md), [`RESULTS2.md`](../flex/RESULTS2.md), [`RESULTS.md`](../flex/RESULTS.md), [`REJUDGE40-RESULTS.md`](../flex/REJUDGE40-RESULTS.md) |
+| Flexibility, measured blind | **26 of 27** protocols chosen by outside lists and **60 of 62** blind hand-ins overall pass their hidden test, three pre-registered rounds. 24 passes were judged at 48 or 50 MHz and re-judged at 40 MHz, the rest at 40 MHz or below; with the chip at or below its 40 MHz limit, **25 of 27** and **57 of 62** still pass, 20 and 47 at the task's full wire rate | [`flex/RESULTS3.md`](../flex/RESULTS3.md), [`RESULTS2.md`](../flex/RESULTS2.md), [`RESULTS.md`](../flex/RESULTS.md), [`REJUDGE40-RESULTS.md`](../flex/REJUDGE40-RESULTS.md) |
 | Those programs on the RTL | **63 of 63** (the 60 and the pilot's 3), the same pin events on the same clock as the reference model and the same received words | [`flex/run_on_chip.py`](../flex/run_on_chip.py), CI job `census_rtl` |
 | It lies on purpose, firmware unchanged | **1** chosen bit inverted at the pad: sigrok reports the SBUS parity error; the CAN frame goes unacknowledged | [`examples/glitch`](../examples/glitch), `test_glitch_sbus`, `test_glitch_can` |
 | Third-party receivers judge the damage | **705** faults (436 one-bit flips, 269 held edges) at every reachable position of one test frame for each of **5** receivers this project did not write, with classification rules and predictions fixed in advance; all **436** null controls had no effect | [`scorecard.md`](scorecard.md), [`scorecard-prereg.md`](scorecard-prereg.md) |

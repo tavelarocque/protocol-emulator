@@ -1,11 +1,28 @@
 # Opening drafts
 
-Four versions of the README's and the submission's first sentences, for
-Tave to choose from or rewrite. The README and `submission.md` carry
-draft A2 for now, as a placeholder until Tave sends his own wording.
-Drafts A2 and D add the injector scorecard and the CAN finding. Each draft keeps to what the evidence
-supports today; the notes under each say which facts it rests on and what
-to watch.
+The README's and the submission's first paragraph, and the tour's header.
+The final wording is Tave's, at the top; the drafts it replaced are kept
+below it for the record.
+
+## Final: Tave's wording, Dec 21
+
+> **A protocol emulator that can also act as the faulty part.** Each
+> protocol on this chip is a program, and an injector beside the pads,
+> separate from that program, changes one selected bit while the program
+> sends the exact same frame. Pointed at five receivers written by other
+> people, it rediscovered a flaw in the OpenCores CAN controller that was
+> reported in 2009 and never fixed (in RTL simulation of the pinned
+> version). In a pre-registered blind census judged by outside decoders, 26
+> of 27 protocols selected from external lists passed, 20 of them at full
+> wire speed with the chip clocked at or below its 40 MHz limit.
+
+Rests on: `docs/scorecard.md` and `docs/can-finding.md` (the five receivers
+and the CAN defect, OpenCores issues #18 and #29); `flex/RESULTS*.md` (26
+of 27); `flex/REJUDGE40-RESULTS.md` (20 of 27 at the task's full wire rate:
+13 judged at their task sheet's clock of 40 MHz or less, 7 re-judged at
+40 MHz).
+
+## Earlier drafts
 
 ## Draft A: the claim first
 
@@ -19,7 +36,7 @@ to watch.
 Rests on: `test_glitch_sbus` (sigrok's parity error on the flipped byte);
 `flex/RESULTS*.md` (60 of 62).
 
-## Draft A2: draft A with the scorecard (in the README and submission now: A2 placeholder, Tave to rewrite)
+## Draft A2: draft A with the scorecard (the placeholder before Tave's wording)
 
 > **A protocol chip that can lie on purpose.** The same firmware sends the
 > same frame twice, and the second time a hardware injector, separate from

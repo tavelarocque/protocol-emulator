@@ -316,7 +316,7 @@ def upstream(chrome):
 
 def end_card(chrome):
     def body(theme, rel):
-        return ('<div class="frame end"><p class="big">A protocol chip that can lie on purpose.</p>'
+        return ('<div class="frame end"><p class="big">A protocol emulator that can also act as the faulty part.</p>'
                 '<p class="url">github.com/tavelarocque/protocol-emulator</p>'
                 '<p class="foot">RTL simulation, formal proof and a finished layout. '
                 'Designed for tapeout; timing closes at 40 MHz.</p></div>')
