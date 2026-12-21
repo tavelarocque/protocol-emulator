@@ -1,24 +1,30 @@
 # Receiver scorecard
 
-Use the project's cocotb environment, Icarus Verilog 13, sigrok-cli and
-the pinned decoders in `test/extra_decoders`. From the worktree root,
-with the virtual environment active, run the following commands.
+From the worktree root with Python 3, audit the complete saved records and
+regenerate the [report](../docs/scorecard.md) figures and table offline.
 
 ```sh
 cd scorecard
-python verify.py
-python run.py --jobs 16
-python verify.py
+python verify.py --full
+python plot.py
 ```
 
-The first command after changing directory audits the saved smoke records
-without simulation. The runner repeats the ten-frame gates and the smoke
-sample by default. Use `--receivers can uart` to limit receivers,
-`--gate-only` for calibration or `--reuse-gate` to use recorded gates.
-A failed gate automatically tries the permitted CAN or UART fallback once.
-Log any fallback or failure in [the deviation log](../docs/scorecard.md).
-The full run, outside Phase A, requires explicit `--full` on both scripts.
+For simulation, use the project's cocotb environment, Icarus Verilog 13,
+sigrok-cli and the pinned decoders in `test/extra_decoders`. With the virtual
+environment active, repeat the full experiment from `scorecard/`.
+
+```sh
+python run.py --full --jobs 16 --receivers can uart i2c usb sbus
+python verify.py --full
+python plot.py
+```
+
 Runs replace matching JSON files. Preserve earlier records before rerunning.
+Omit `--full` on both the runner and verifier for smoke tests. Use
+`--receivers can uart` to limit receivers, `--gate-only` for calibration or
+`--reuse-gate` to use recorded gates. A failed gate automatically tries the
+permitted CAN or UART fallback once. Log any fallback or failure in
+[the deviation log](../docs/scorecard.md#deviation-log).
 
 Each batch uses a separate Icarus build under `build/`. Default parallelism
 leaves two CPUs free. A batch holds four points (one for USB). A failed
@@ -56,3 +62,16 @@ UART and I2C events carry valid above the data byte, with I2C last in bit
 timestamped in chip clocks. Only device status, handshake and request
 bytes decide the USB verdict. Host descriptor readback is a diagnostic.
 All frame times are in chip clocks. Wall times are in seconds.
+
+For CAN, `ir` bit 7 is BEI. `ecc`, `sr`, `rxerr`, `txerr` and `rmc` are the
+register values before draining the FIFO. `rmc_history` starts with RMC
+and includes a fresh read after every CMR.RRB. Each entry in `delivered`
+is one complete receive buffer. `tmp_writes` records the clock, temporary
+byte index and data at each write, with `byte_cnt_before` and
+`byte_cnt_after` bracketing the frame. These internal probes explain the
+follow-up failures. Only the receiver's register interface decides the
+CAN verdict.
+
+For USB, bit 0 is D+ and bits 9 and 8 observe VO before and after injection.
+The verifier checks both rails for the entire DATA0, including the two
+SE0 bit times when FSE0 masks VO.

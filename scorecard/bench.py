@@ -5,7 +5,7 @@ from pathlib import Path
 from time import monotonic
 
 import cocotb
-from cocotb.triggers import ClockCycles, FallingEdge, ValueChange
+from cocotb.triggers import ClockCycles, FallingEdge, RisingEdge, ValueChange
 from cocotb.utils import get_sim_time
 
 import test as tb
@@ -118,14 +118,26 @@ async def can_read(dut):
     regs = {name: await register(dut, a) for name, a in
             [('ir', 3), ('ecc', 12), ('sr', 2), ('rxerr', 14), ('txerr', 15), ('rmc', 29)]}
     frames = []
-    for _ in range(regs['rmc']):
+    counts = [regs["rmc"]]
+    while counts[-1]:
         info = await register(dut, 16)
         header = 5 if info & 128 else 3
         size = 0 if info & 64 else min(8, info & 15)
         frames.append([info] + [await register(dut, 16 + i) for i in range(1, header + size)])
         await register(dut, 1, 4)
         await ClockCycles(dut.clk, 5)
-    return dict(regs, delivered=frames)
+        counts.append(await register(dut, 29))
+        assert counts[-1] == counts[-2] - 1, counts
+    return dict(regs, delivered=frames, rmc_history=counts)
+
+
+async def can_writes(bsp, writes, origin):
+    # Diagnostic only. Sample the temporary buffer's address and data
+    # before the rising clock edge that commits each byte.
+    while True:
+        await RisingEdge(bsp.write_data_to_tmp_fifo)
+        await FallingEdge(bsp.clk)
+        writes.append([cycle() - origin, int(bsp.byte_cnt.value), int(bsp.tmp_data.value)])
 
 
 def cycle():
@@ -160,6 +172,10 @@ async def capture(dut, send, bit):
     if RX in ("usb", "i2c", "uart"):
         event = dut.usb_event if RX == "usb" else dut.rx_event
         tasks.append(cocotb.start_soon(changes(event, events, origin)))
+    if RX == "can":
+        bsp = dut.receiver.i_can_bsp
+        before = int(bsp.byte_cnt.value)
+        tasks.append(cocotb.start_soon(can_writes(bsp, events, origin)))
     host = await bridge(send)()
     # Include any part still queued or transmitting when the driver returns.
     gap = {"uart": 34, "sbus": 32, "usb": 20, "i2c": 24, "can": 4 * 80}[RX]
@@ -169,6 +185,7 @@ async def capture(dut, send, bit):
     frame = dict(wire=wire, cycles=cycle() - origin, host=host)
     if RX == "can":
         frame.update(await can_read(dut))
+        frame.update(tmp_writes=events, byte_cnt_before=before, byte_cnt_after=int(bsp.byte_cnt.value))
     elif RX == "sbus":
         frame.update(sbus_decode(frame))
     elif RX == "usb":

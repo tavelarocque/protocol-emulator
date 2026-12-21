@@ -15,9 +15,40 @@ def read(path):
     return json.loads(path.read_text())
 
 
+def check_frame(rx, frame):
+    """Keep deliveries tied to evidence inside this frame's capture."""
+    wire = frame["wire"]
+    assert wire[0][0] == 0 and wire[-1][0] < frame["cycles"]
+    data = frame["delivered"]
+    if rx == "can":
+        assert frame["rmc"] == len(data)
+        assert frame["rmc_history"] == list(range(len(data), -1, -1))
+        assert bool(frame["sr"] & 1) == bool(data)
+        assert all(0 <= t < frame["cycles"] for t, _, _ in frame["tmp_writes"])
+    elif rx in ("uart", "i2c"):
+        events = frame["events"]
+        assert data == [v & 255 for _, v in events]
+        assert all(0 <= t < frame["cycles"] for t, _ in events)
+        if rx == "uart":
+            assert frame["frame_error"] == any(v & 2 for _, v in wire)
+            assert frame["overrun_error"] == any(v & 4 for _, v in wire)
+        else:
+            assert frame["addressed"] == any(v & 16 for _, v in wire)
+    elif rx == "usb":
+        assert data["request"] == [v for _, v in frame["fifo"]]
+        assert data["handshake"] == (frame["pids"][0][1] if frame["pids"] else None)
+        assert data["descriptor"] == frame["host"]["descriptor"]
+        for key in ("status", "pids", "fifo"):
+            assert all(0 <= t < frame["cycles"] for t, _ in frame[key])
+    elif rx == "sbus":
+        assert all(0 <= start <= end <= frame["cycles"] for start, end, _ in frame["errors"])
+
+
 def check_point(record, rows):
     rx, pos, fault = record["receiver"], record["position"], record["fault"]
     settings = record["settings"]
+    for name in ("clean", "armed", "followup"):
+        check_frame(rx, record[name])
     assert record["status"] == FIRED
     assert settings == rows[pos][fault]
     assert classify(record) == record["outcome"]
@@ -38,7 +69,11 @@ def check_point(record, rows):
             expected = next(v for u, v in reversed(reference) if u <= base + i)
             actual = next(v for u, v in reversed(wire) if u <= origin + i)
             inversion = t <= origin + i < t + settings["length"]
-            assert ((expected ^ actual) & 3) == int(inversion)
+            assert actual & 4 and not actual & 8
+            assert ((expected ^ actual) & (512 | 16)) == 0
+            rails = 0 if actual & 16 else (1 if actual & 256 else 2)
+            assert actual & 3 == rails
+            assert ((expected ^ actual) & 3) == (3 if inversion and not actual & 16 else 0)
 
 
 def audit(rx, full):
@@ -54,6 +89,7 @@ def audit(rx, full):
     assert gate["receiver"] == rx and gate["bit"] == bit
     assert len(gate["frames"]) == 10
     for f in gate["frames"]:
+        check_frame(rx, f)
         assert verdict(rx, f, gate["expected"]) == f["outcome"] == "no effect"
         if rx == "usb":
             assert f["host"]["descriptor"] == gate["expected"]["descriptor"]
@@ -64,6 +100,9 @@ def audit(rx, full):
     assert rows == read(root / "plan.json")
     outcomes = {key: Counter() for key in FAULTS}
     points = list(select(rx, rows, full))
+    if full:
+        saved = {p.name for fault in FAULTS for p in root.glob(f"{fault}-*.json")}
+        assert saved == {f"{fault}-{pos:03}.json" for fault, pos in points}
     for fault, pos in points:
         record = read(root / f"{fault}-{pos:03}.json")
         assert (record["receiver"], record["bit"], record["fault"], record["position"]) == (rx, bit, fault, pos)

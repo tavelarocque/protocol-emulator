@@ -50,7 +50,7 @@ def boundaries(rx, wire, bit):
 def plan(rx, frame, bit):
     wire = frame["wire"]
     reg = edges(wire, 512)
-    bus = set(edges(wire, 1))
+    hold_edges = set(reg if rx == "usb" else edges(wire, 1))
     assert all((v >> 9) == (v >> 8 & 1) for _, v in wire)
     rows = []
     for position, t in enumerate(boundaries(rx, wire, bit)):
@@ -58,7 +58,7 @@ def plan(rx, frame, bit):
         offset = t - reg[k - 1]
         row = dict(position=position, start=t)
         for fault, d in zip(FAULTS, (0, bit, round(bit * 0.6))):
-            if fault == "hold" and t not in bus:
+            if fault == "hold" and t not in hold_edges:
                 cell = "no edge"
             elif (fault == "hold" and offset) or k > 255 or offset > 255 or d > 255:
                 cell = "unreachable"
@@ -76,6 +76,9 @@ def select(rx, rows, full=False):
         eligible = [row["position"] for row in rows if isinstance(row[fault], dict)]
         if not full:
             eligible = [eligible[round((len(eligible) - 1) * i / (n - 1))] for i in range(n)]
+            if rx == "usb" and fault == "hold":
+                # Keep the original smoke positions and cover the VO return to J.
+                eligible = sorted(set(eligible) | {0, 47, 91, 98})
             if rx == "i2c" and fault == "flip":
                 # Also exercise a write becoming a read (clock stretch).
                 eligible.insert(1, 8)

@@ -33,10 +33,9 @@ module scorecard;
   localparam PIN = 2;
   reg usb_clk = 0, usb_rst = 1;
   wire host_oe = (dev_mode == 7) && uio_oe[4] && !uio_out[4];
-  // The real VO pad drives BOTH rails through a transceiver. Model the
-  // preregistered single-rail fault separately (docs/scorecard.md, #1).
-  wire host_dp = (!uio_out[3] && logical[2]) ^ (uio_out[2] ^ logical[2]);
-  wire host_dm = !uio_out[3] && !logical[2];
+  // Same VO/FSE0 transceiver as test/tb.v, driven by the actual P2 pad.
+  wire host_dp = !uio_out[3] && uio_out[2];
+  wire host_dm = !uio_out[3] && !uio_out[2];
   wire vp, vm, oe_n, dp_pullup, dev_dm_pullup;
   wire usb_dp = host_oe && !oe_n ? 1'bx : host_oe ? host_dp : !oe_n ? vp : dp_pullup;
   wire usb_dm = host_oe && !oe_n ? 1'bx : host_oe ? host_dm : !oe_n ? vm : dev_dm_pullup;
@@ -72,7 +71,7 @@ module scorecard;
     .device_address(7'h2a), .device_address_mask(7'h7f),
     .scl_i(scl), .scl_o(scl_o), .sda_i(sda), .sda_o(sda_o),
     .bus_addressed(addressed), .s_axis_data_tdata(8'b0),
-    .s_axis_data_tvalid(1'b0), .s_axis_data_tlast(1'b0),
+    .s_axis_data_tvalid(1'b1), .s_axis_data_tlast(1'b0),
     .m_axis_data_tready(1'b1), .m_axis_data_tvalid(valid),
     .m_axis_data_tdata(data), .m_axis_data_tlast(last)
   );
