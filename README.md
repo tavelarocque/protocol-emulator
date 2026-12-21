@@ -234,28 +234,8 @@ to v2.6, are in [`docs/repository.md`](docs/repository.md).
 
 ## Running
 
-With the tools below installed, `./reproduce.sh` re-runs most of the checks
-that need no layout build and prints one pass or fail line for each (about 15
-minutes for the OCaml suite and proofs, about 40 for the two memory
-proofs, then about 25 for the cocotb suite).
-
-Uses a dedicated opam switch on OCaml 5.3.0 (Hardcaml's waveform viewer does
-not build on 5.4 yet).
-
-```
-opam switch create hardcaml ocaml-base-compiler.5.3.0
-opam switch link hardcaml          # run inside this folder
-eval $(opam env)
-opam install hardcaml hardcaml_waveterm hardcaml_verify ppx_hardcaml ppx_jane core dune
-dune build      # build, regenerate src/protocol_emulator.v and test/*.hex
-dune runtest    # run the OCaml verification suite (formal proof needs z3: brew install z3)
-dune promote    # accept expect-test output after checking the diff
-```
-
-The cocotb tests need Icarus Verilog and `pip install -r test/requirements.txt`,
-then `cd test && make`. The RTL-to-netlist proof needs Yosys
-(`pip install yowasp-yosys`), the netlist from a layout build's
-`tt_submission` artifact and IHP's standard-cell Liberty file:
-`python3 gl_equiv/check.py --netlist <netlist.v> --lib <cells.lib> --mutants --yosys yowasp-yosys`.
-The board emulation needs Verilator and Node 22: `make -C test/board_emu`,
-then `node run_usb.mjs` there (see `test/board_emu/README.md`).
+With the tools installed, `./reproduce.sh` re-runs most of the checks that
+need no layout build and prints one pass or fail line for each, in well over
+an hour. Setup (the opam switch, Icarus Verilog and cocotb, Yosys for the
+netlist proof, Verilator and Node for the board) and the commands for each
+layer are in [`docs/running.md`](docs/running.md).

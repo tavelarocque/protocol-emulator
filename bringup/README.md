@@ -277,7 +277,7 @@ sigrok-cli -i four.sr -P i2s:sck=D4:ws=D5:sd=D6 -A i2s --protocol-decoder-sample
 
 ## Rehearse without a board
 
-Use the [repository dependencies](../README.md#running). From the root run
+Use the [repository dependencies](../docs/running.md). From the root run
 
 ```sh
 (cd test && make COCOTB_TEST_MODULES=test_bringup)

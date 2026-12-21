@@ -6,7 +6,7 @@
 #   ./reproduce.sh          everything that needs no layout build
 #   ./reproduce.sh quick    skip the OCaml suite (random tests and the proof, the long part)
 #
-# Needs: opam with the packages in the README, z3, python3, Icarus Verilog,
+# Needs: opam with the packages in docs/running.md, z3, python3, Icarus Verilog,
 # and `pip install -r test/requirements.txt`. With sigrok-cli installed, the
 # cocotb stage also has sigrok's decoders judge SWD, PS/2, CAN and every
 # protocol added on v2.0. With yowasp-yosys installed (pip), the memory the

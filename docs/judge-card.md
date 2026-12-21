@@ -41,7 +41,7 @@ the same way, with a pre-registered blind census judged by outside decoders.
   (Icarus Verilog, about 7 seconds) runs the vendored controller and the
   patched copy on frames built from the CAN specification.
 - **Most of the rest, in well over an hour:** `./reproduce.sh`, one pass or
-  fail line per check (setup in the README's "Running"). It does not run
+  fail line per check (setup in [`running.md`](running.md)). It does not run
   the scorecard or the CAN reproduction.
 
 ## How it compares with PIO

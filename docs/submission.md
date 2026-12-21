@@ -404,4 +404,4 @@ catalogue count on every push.
 | Verification write-up | [`design-and-verification.md`](design-and-verification.md), [`verification-layers.md`](verification-layers.md) |
 | Interactive demo and playground | [`demo.html`](demo.html), [`playground.html`](playground.html) |
 | Host and program loading | [`info.md`](info.md); `host/protocol_emulator.py` and the other drivers in `host/` |
-| Reproducing | `./reproduce.sh`; "Running" in the [README](../README.md#running) |
+| Reproducing | `./reproduce.sh`; [`running.md`](running.md) |
