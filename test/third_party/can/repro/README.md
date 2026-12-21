@@ -1,0 +1,15 @@
+# OpenCores CAN byte_cnt reproduction
+
+A standalone testbench for the defect described in
+[docs/can-finding.md](../../../../docs/can-finding.md). It uses no chip,
+no firmware and no injector, only the vendored controller in `..` and
+frames bit-banged from the CAN 2.0A specification.
+
+- `tb_repro.v` is the testbench. `+abort=K` aborts the damaged frame in
+  data byte K, and `+crc` makes the transmitter fall silent in the CRC
+  sequence instead.
+- `can_bsp_patched.v` is a copy of `../can_bsp.v` with line 1023 changed
+  to also clear `byte_cnt` on `go_error_frame`. The vendored file is not
+  modified.
+- `run.sh` runs both versions and writes the logs and VCDs to `out/`.
+- `decode.py` decodes `out/original.vcd` with sigrok's CAN decoder.

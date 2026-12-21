@@ -1,0 +1,21 @@
+VCD warning: array word tb_repro.dut.i_can_bsp.tmp_fifo[0] will conflict with an escaped identifier.
+VCD warning: array word tb_repro.dut.i_can_bsp.tmp_fifo[1] will conflict with an escaped identifier.
+VCD warning: array word tb_repro.dut.i_can_bsp.tmp_fifo[2] will conflict with an escaped identifier.
+VCD warning: array word tb_repro.dut.i_can_bsp.tmp_fifo[3] will conflict with an escaped identifier.
+VCD warning: array word tb_repro.dut.i_can_bsp.tmp_fifo[4] will conflict with an escaped identifier.
+VCD warning: array word tb_repro.dut.i_can_bsp.tmp_fifo[5] will conflict with an escaped identifier.
+VCD warning: array word tb_repro.dut.i_can_bsp.tmp_fifo[6] will conflict with an escaped identifier.
+VCD warning: array word tb_repro.dut.i_can_bsp.tmp_fifo[7] will conflict with an escaped identifier.
+=== vendored can_bsp.v, unmodified (freecores/can 470f0e7) ===
+frame 1: ID 123, DLC 8, data 1100334455667788; wire bit 33 (stuff bit in data byte 1) inverted
+   19675 ns  tmp_fifo[0] <= 11
+  transmitter saw the receiver's error flag at wire bit 39
+  after frame 1: IR=80 ECC=aa RMC=0 byte_cnt=1
+frame 2: ID 456, DLC 3, data A1 B2 C3, clean
+   50155 ns  tmp_fifo[1] <= a1
+   53355 ns  tmp_fifo[2] <= b2
+   56555 ns  tmp_fifo[3] <= c3
+  acknowledged by the controller: yes
+  after frame 2: IR=01 RMC=1 byte_cnt=0
+  stored: info=03 ID=456 data=11 a1 b2
+RESULT abort=1: stored 11 a1 b2, wire carried A1 B2 C3

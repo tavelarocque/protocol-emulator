@@ -1,0 +1,23 @@
+sigrok-cli 0.7.2
+frame 1:
+       8530 ns  Start of frame
+       8930 ns  Identifier: 291 (0x123)
+      13730 ns  Identifier extension bit: standard frame
+      14130 ns  Reserved bit 0: 0
+      13330 ns  Remote transmission request: data frame
+      14530 ns  Data length code: 8
+frame 2:
+      39020 ns  Start of frame
+      39420 ns  Identifier: 1110 (0x456)
+      44210 ns  Identifier extension bit: standard frame
+      44610 ns  Reserved bit 0: 0
+      43810 ns  Remote transmission request: data frame
+      45010 ns  Data length code: 3
+      47010 ns  Data byte 0: 0xa1
+      50210 ns  Data byte 1: 0xb2
+      53410 ns  Data byte 2: 0xc3
+      56610 ns  CRC-15 sequence: 0x33f9
+      63010 ns  CRC delimiter: 1
+      63430 ns  ACK slot: ACK
+      63830 ns  ACK delimiter: 1
+      64230 ns  End of frame

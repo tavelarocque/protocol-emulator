@@ -1,0 +1,191 @@
+# A receive-buffer defect in the OpenCores CAN controller
+
+In RTL simulation of the pinned version, the OpenCores CAN controller
+can store a clean frame's data at the wrong offset. This happens when
+the previous frame was abandoned with an error partway through. The
+controller acknowledges the clean frame on the bus and raises a normal
+receive interrupt. It hands the host the right identifier and length,
+but some or all of the data bytes come from the abandoned frame.
+Clearing one counter on error removes the effect in every case tried.
+
+- Source: [freecores/can](https://github.com/freecores/can) at
+  `470f0e7ab174dfef01a05f5d5ad01f28f6f4dc17` (2006-04-25), file
+  `rtl/verilog/can_bsp.v`, CVS revision 1.52 (2004-11-18). It is vendored
+  unmodified as [test/third_party/can/can_bsp.v](../test/third_party/can/can_bsp.v),
+  SHA-256 `2c3f6ed47e9f72a425c5b51980e2d0ac58640e540eb2b2a14ebe9dc2e5fc96e1`.
+- Simulator: Icarus Verilog 13.0, `-g2005`.
+- Not run on an FPGA or in silicon. Later OpenCores revisions and forks
+  are not covered here.
+
+## How it was found
+
+The [injector scorecard](scorecard.md#can-rejected-the-damaged-frame-then-returned-the-wrong-bytes-for-a-clean-one)
+flipped one bit of a frame sent by the chip's firmware. The controller
+rejected the damaged frame, as it should. Then, in ten runs, it returned
+the wrong bytes for the clean follow-up frame. The chip, its firmware and
+the injector all sat in that loop, so the defect could have been ours. The
+reproduction below removes all three.
+
+## The code
+
+The controller collects data bytes in an 8-entry buffer `tmp_fifo`,
+indexed by `byte_cnt`
+([lines 1017 to 1032](../test/third_party/can/can_bsp.v#L1017-L1032)):
+
+```verilog
+always @ (posedge clk or posedge rst)
+begin
+  if (rst)
+    byte_cnt <= 3'h0;
+  else if (write_data_to_tmp_fifo)
+    byte_cnt <=#Tp byte_cnt + 1'b1;
+  else if (sample_point & go_rx_crc_lim)
+    byte_cnt <=#Tp 3'h0;
+end
+
+always @ (posedge clk)
+begin
+  if (write_data_to_tmp_fifo)
+    tmp_fifo[byte_cnt] <=#Tp tmp_data;
+end
+```
+
+`byte_cnt` clears only at reset or at the end of a CRC sequence
+(`go_rx_crc_lim`). An error frame (`go_error_frame`,
+[line 717](../test/third_party/can/can_bsp.v#L717)) leaves it where it
+was. When the frame is copied into the receive FIFO, the data always
+start at slot 0 ([line 1390](../test/third_party/can/can_bsp.v#L1374-L1392)):
+
+```verilog
+default : data_for_fifo = tmp_fifo[data_cnt - {1'b0, header_len}]; // data
+```
+
+So if an error stops a frame after k data bytes, the next frame writes its
+bytes from slot k, while the FIFO reads them from slot 0. Its own CRC
+sequence then clears `byte_cnt`, so the frame after that is stored
+correctly.
+
+## Reproduction
+
+[test/third_party/can/repro/](../test/third_party/can/repro/) contains a
+standalone testbench with no chip, firmware or injector. It configures the
+vendored controller over its default 8051-style bus:
+
+- PeliCAN mode with an open acceptance filter;
+- 40 system clocks per bit, 20 time quanta per bit, sampling at 75%.
+
+It then bit-bangs CAN 2.0A frames straight onto `rx_i`. The testbench
+computes them from the specification: CRC-15 (polynomial `0x4599`), bit
+stuffing, delimiters, the ACK slot and EOF. The bus is a wired AND of the
+testbench and the controller's `tx_o`, so the controller drives its own
+ACK and error flags. The testbench behaves as a compliant transmitter. If
+it reads dominant while sending recessive, it sends an error flag and
+stops.
+
+1. **Damaged frame.** ID `0x123`, DLC 8, data `11 22 33 44 55 66 77 88`
+   with byte K set to `00`. One wire bit is inverted: the stuff bit after
+   the run of five 0s in byte K. The controller sees six equal bits and
+   raises a stuff error. That is ECC `AA`: stuff error, while receiving,
+   in the data field.
+2. **Clean frame.** ID `0x456`, DLC 3, data `A1 B2 C3`.
+
+A second case models a transmitter that falls silent. Frame 1 is ID
+`0x123`, DLC 4, data `11 22 33 44`. The transmitter stops driving at the
+first bit of the CRC sequence, and the controller raises a stuff error in
+the CRC sequence (ECC `A8`). The scorecard saw both codes.
+
+Run it with `test/third_party/can/repro/run.sh`. It needs `iverilog`, and
+optionally `sigrok-cli`. The full output is saved in
+[out/all.txt](../test/third_party/can/repro/out/all.txt).
+
+### Results
+
+In every run the testbench checks the following, and none of these checks
+failed:
+
+- the damaged frame raised a bus-error interrupt with a stuff-error code
+  and stored nothing;
+- the controller acknowledged the clean frame, raised a receive interrupt
+  and stored exactly one message, with header `03`, ID `0x456`, DLC 3.
+
+| Frame 1 stopped | `byte_cnt` after frame 1 | Stored data, vendored `can_bsp.v` | Stored data, patched copy |
+|---|---:|---|---|
+| in data byte 0 (control) | 0 | A1 B2 C3 | A1 B2 C3 |
+| in data byte 1 | 1 | **11** A1 B2 | A1 B2 C3 |
+| in data byte 2 | 2 | **11 22** A1 | A1 B2 C3 |
+| in data byte 3 | 3 | **11 22 33** | A1 B2 C3 |
+| in data byte 4 | 4 | **11 22 33** | A1 B2 C3 |
+| in data byte 5 | 5 | **11 22 33** | A1 B2 C3 |
+| in data byte 6 | 6 | **C3 22 33** | A1 B2 C3 |
+| in data byte 7 | 7 | **B2 C3 33** | A1 B2 C3 |
+| in the CRC sequence, DLC 4 | 4 | **11 22 33** | A1 B2 C3 |
+
+For K = 6 and 7 the clean bytes wrap around the 8-entry buffer, so a clean
+byte lands in slot 0 or 1. In the CRC case, every byte the host receives
+comes from the rejected frame. Each time, the controller acknowledged the
+clean frame on the bus, so the sender had no reason to retransmit it.
+
+The testbench prints every `tmp_fifo` write. For K = 1 on the vendored
+file:
+
+```
+   19675 ns  tmp_fifo[0] <= 11
+  after frame 1: IR=80 ECC=aa RMC=0 byte_cnt=1
+   50155 ns  tmp_fifo[1] <= a1
+   53355 ns  tmp_fifo[2] <= b2
+   56555 ns  tmp_fifo[3] <= c3
+  acknowledged by the controller: yes
+  after frame 2: IR=01 RMC=1 byte_cnt=0
+  stored: info=03 ID=456 data=11 a1 b2
+```
+
+The waveforms for K = 1 are
+[out/original.vcd](../test/third_party/can/repro/out/original.vcd) and
+[out/patched.vcd](../test/third_party/can/repro/out/patched.vcd). They hold
+the bus, the 8051 bus, `byte_cnt`, `tmp_data`, the eight `tmp_fifo` slots,
+`data_cnt`, `data_for_fifo` and the error strobes.
+
+### Outside decode of the frames
+
+[decode.py](../test/third_party/can/repro/decode.py) passes the simulated
+bus to sigrok's CAN decoder (sigrok-cli 0.7.2). It splits the trace at bus
+idle and decodes each frame separately, because that decoder does not
+recover from an error frame. The decoder reads frame 1 as ID `0x123`,
+DLC 8, then stops at the error. It reads frame 2 as ID `0x456`, DLC 3,
+data `A1 B2 C3`, with an ACK, and the clean frame's CRC sequence is
+`0x33f9`. That decoder version checks neither CRC nor stuffing. Two
+checks cover the CRC instead. First, the controller accepted the frame
+without a CRC error. Second, the testbench's CRC algorithm gives `0x059E`
+for the ASCII string `123456789`, the catalogued check value for
+CRC-15/CAN.
+
+## The patch
+
+[repro/can_bsp_patched.v](../test/third_party/can/repro/can_bsp_patched.v)
+is a copy of the vendored file with one line changed. The vendored
+original is untouched.
+
+```diff
+-  else if (sample_point & go_rx_crc_lim)
++  else if ((sample_point & go_rx_crc_lim) | go_error_frame)   // repro patch: also clear on error
+```
+
+With it, all nine cases store `A1 B2 C3`. The patch is a demonstration and
+has not been reviewed as a fix. Clearing `byte_cnt` at start of frame would
+also cover any path that abandons a frame without an error frame. Entering
+reset mode partway through a frame may be one such path; it was not
+examined.
+
+## What this does and does not show
+
+- It shows the defect in RTL simulation of the pinned version, in PeliCAN
+  mode, for stuff errors in the data field and the CRC sequence. Other
+  error types (bit, form, ACK) take the same `go_error_frame` path and the
+  same counter, by reading the code. They were not run.
+- Basic CAN mode shares `byte_cnt` by reading the code, but was not run.
+- The defect needs an error after at least one data byte is stored and
+  before the CRC sequence ends, with the number of stored bytes not a
+  multiple of 8. It affects one frame, the next one received. The table's
+  K = 0 row is the control.
+- Whether this is already known or fixed upstream is covered separately.
+  Nothing has been reported to upstream.

@@ -1,0 +1,32 @@
+--- original
+=== vendored can_bsp.v, unmodified (freecores/can 470f0e7) ===
+frame 1: ID 123, DLC 4, data 11 22 33 44; transmitter silent from wire bit 52 (first CRC bit)
+   19675 ns  tmp_fifo[0] <= 11
+   22875 ns  tmp_fifo[1] <= 22
+   26075 ns  tmp_fifo[2] <= 33
+   29275 ns  tmp_fifo[3] <= 44
+  after frame 1: IR=80 ECC=a8 RMC=0 byte_cnt=4
+frame 2: ID 456, DLC 3, data A1 B2 C3, clean
+   62555 ns  tmp_fifo[4] <= a1
+   65755 ns  tmp_fifo[5] <= b2
+   68955 ns  tmp_fifo[6] <= c3
+  acknowledged by the controller: yes
+  after frame 2: IR=01 RMC=1 byte_cnt=0
+  stored: info=03 ID=456 data=11 22 33
+RESULT crc: stored 11 22 33, wire carried A1 B2 C3
+--- patched
+=== can_bsp_patched.v (byte_cnt also cleared on go_error_frame) ===
+frame 1: ID 123, DLC 4, data 11 22 33 44; transmitter silent from wire bit 52 (first CRC bit)
+   19675 ns  tmp_fifo[0] <= 11
+   22875 ns  tmp_fifo[1] <= 22
+   26075 ns  tmp_fifo[2] <= 33
+   29275 ns  tmp_fifo[3] <= 44
+  after frame 1: IR=80 ECC=a8 RMC=0 byte_cnt=0
+frame 2: ID 456, DLC 3, data A1 B2 C3, clean
+   62555 ns  tmp_fifo[0] <= a1
+   65755 ns  tmp_fifo[1] <= b2
+   68955 ns  tmp_fifo[2] <= c3
+  acknowledged by the controller: yes
+  after frame 2: IR=01 RMC=1 byte_cnt=0
+  stored: info=03 ID=456 data=a1 b2 c3
+RESULT crc: stored A1 B2 C3, matches the wire

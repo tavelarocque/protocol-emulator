@@ -1,0 +1,16 @@
+original  RESULT abort=0: stored A1 B2 C3, matches the wire
+original  RESULT abort=1: stored 11 a1 b2, wire carried A1 B2 C3
+original  RESULT abort=2: stored 11 22 a1, wire carried A1 B2 C3
+original  RESULT abort=3: stored 11 22 33, wire carried A1 B2 C3
+original  RESULT abort=4: stored 11 22 33, wire carried A1 B2 C3
+original  RESULT abort=5: stored 11 22 33, wire carried A1 B2 C3
+original  RESULT abort=6: stored c3 22 33, wire carried A1 B2 C3
+original  RESULT abort=7: stored b2 c3 33, wire carried A1 B2 C3
+patched   RESULT abort=0: stored A1 B2 C3, matches the wire
+patched   RESULT abort=1: stored A1 B2 C3, matches the wire
+patched   RESULT abort=2: stored A1 B2 C3, matches the wire
+patched   RESULT abort=3: stored A1 B2 C3, matches the wire
+patched   RESULT abort=4: stored A1 B2 C3, matches the wire
+patched   RESULT abort=5: stored A1 B2 C3, matches the wire
+patched   RESULT abort=6: stored A1 B2 C3, matches the wire
+patched   RESULT abort=7: stored A1 B2 C3, matches the wire

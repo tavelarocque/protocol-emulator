@@ -146,6 +146,11 @@ four count as caught. The [diagnostic](../scorecard/can_evidence.py)
 checks the wire and temporary writes against each saved follow-up.
 Only the public register reads decide the CAN outcome.
 
+[A standalone reproduction](can-finding.md), with no chip, firmware or
+injector, bit-bangs frames straight onto the controller's RX pin and
+shows the same offset. It also shows that a one-line patch to a copy of
+`can_bsp.v` removes it.
+
 ### UART and I2C delivered wrong or incomplete data without an error
 
 Every UART data flip and every eligible data hold changed a byte silently.
