@@ -2,27 +2,57 @@
 
 Tave La Rocque
 
-**One small chip, 100 protocols, none of them in the hardware.** Four CPU
-threads read pins, write pins and count clock cycles. Nothing in the gates
-knows what UART, CAN or Ethernet is: each is a program, at most 256
-instructions to a thread, loaded over SPI at run time onto 8 pins that are
-each input, push-pull or open-drain. So the chip learns a protocol after it
-is made. Up to four run at once when each takes one thread; some take more
-(RailCom's locomotive decoder uses all four). 100 protocols have a program of their own
-here. All 68 in sigrok's and DSView's catalogues that fit 8 pins run on it,
-and 34 of the 68 have been written blind, by AI agents given only a task
-sheet, the instruction-set document and a simulator. It is written in
-Hardcaml and designed for tapeout on Tiny Tapeout's IHP 130 nm CMOS5L
-process, 8x4 tiles. Timing closes at 40 MHz at every corner of
-its layout, with +3.73 ns of setup slack at the slow corner and +0.060 ns
-of hold slack at the fast one, the thinnest margin. No test clocks the chip
-above 40 MHz.
-
-**The headline: it can also be wrong on purpose.** The same firmware sends
-the same message. The chip inverts one chosen bit on its way to the pad,
-and an outside decoder reports the error ([section 3](#3-one-wrong-bit-on-purpose)).
+**A protocol chip that can lie on purpose.** The same firmware sends the
+same frame twice, and the second time a hardware injector, separate from
+the firmware, flips one chosen bit at the pad; sigrok, which this project
+did not write, reports the error. Flexibility was measured the same way: in
+a pre-registered blind census judged by outside decoders, 60 of 62 programs
+written blind passed their hidden tests.
 
 ![An SBUS byte sent twice by the same firmware. Injector off, 0x37 is on the wire. Injector armed, one bit is inverted, 0x3F is on the wire, and sigrok reports a parity error](img/glitch.svg)
+
+<!-- video link goes here once the 2-minute cut is uploaded -->
+[The playground](https://tavelarocque.github.io/protocol-emulator/playground.html)
+· [The judge card, one page](judge-card.md)
+· [The tour](https://tavelarocque.github.io/protocol-emulator/tour.html)
+
+| Claim | One number | Evidence |
+|---|---|---|
+| Protocols are programs, not gates | **68 of 68** protocols in sigrok's and DSView's catalogues that fit 8 pins run as firmware on the chip in simulation, each judged by the catalogue's own decoder | [section 1](#1-flexibility-protocols-nobody-here-chose) |
+| Flexibility, measured blind | **60 of 62** hand-ins pass their hidden test, three pre-registered rounds | [section 1](#1-flexibility-protocols-nobody-here-chose) |
+| It lies on purpose, firmware unchanged | **1** chosen bit inverted at the pad: sigrok reports the SBUS parity error; the CAN frame goes unacknowledged | [section 3](#3-one-wrong-bit-on-purpose) |
+| Bugs planted to test the tests | **755 of 755** caught | [section 4](#4-how-it-was-verified) |
+| The same tests on the gates | **168 of 168** on the v2.6 netlist | [section 4](#4-how-it-was-verified) |
+| Designed for tapeout | timing closes at **40 MHz** at every corner; **0** DRC, LVS and antenna violations | [section 4](#4-how-it-was-verified) |
+
+Four CPU threads read pins, write pins and count clock cycles. Nothing in
+the gates knows what UART, CAN or Ethernet is: each is a program, at most
+256 instructions to a thread, loaded over SPI at run time onto 8 pins that
+are each input, push-pull or open-drain. So the chip learns a protocol after
+it is made. Up to four run at once when each takes one thread; some take
+more (RailCom's locomotive decoder uses all four). 34 of the 68 catalogue
+protocols have been written blind, by AI agents given only a task sheet,
+the instruction-set document and a simulator (section 6 says how). It is
+written in Hardcaml and designed for tapeout on Tiny Tapeout's IHP 130 nm
+CMOS5L process, 8x4 tiles. Timing closes at 40 MHz at every corner of its
+layout, with +3.73 ns of setup slack at the slow corner and +0.060 ns of
+hold slack at the fast one, the thinnest margin. No test clocks the chip
+above 40 MHz.
+
+**How it differs from the RP2040's PIO**, which it starts from:
+
+| | RP2040 PIO | This core |
+|---|---|---|
+| Waiting on a pin | blocks forever | optional timeout, jumps to a per-thread vector |
+| I2C / open-drain | emulated by toggling pin direction | per-pin open-drain mode in hardware |
+| Bit timing | fractional clock divider | counter loops, value supplied by the host at run time |
+| Program loading | internal bus | SPI port, so any external host can load firmware |
+| Undefined encodings | n/a | none: every 16-bit word is a defined instruction |
+| Program memory | 32 words, shared by four state machines | 256 words per thread, in SRAM |
+| CRC | in software on the host | a register per thread that follows the shifted bits |
+| Data faster than the host | DMA in the microcontroller | a 1024-word buffer, played and recorded by the chip |
+| Recovering a sender's clock | in the program, which needs many clocks to the bit | a bit sampler on both clock edges, for codes at four clocks to the bit |
+| A fault on the wire | a second program that sends it | the injector, with the program unchanged |
 
 Every claim below links to its evidence, and the full argument is in
 [`design-and-verification.md`](design-and-verification.md).
