@@ -1,8 +1,9 @@
 # Opening drafts
 
-Three versions of the README's and the submission's first three sentences,
-for Tave to choose from or rewrite. The README and `submission.md` carry
-draft A for now, as a placeholder. Each draft keeps to what the evidence
+Four versions of the README's and the submission's first sentences, for
+Tave to choose from or rewrite. The README and `submission.md` carry
+draft A for now, as a placeholder. Drafts A2 and D add the injector
+scorecard and the CAN finding; neither is on the first screen yet. Each draft keeps to what the evidence
 supports today; the notes under each say which facts it rests on and what
 to watch.
 
@@ -17,6 +18,22 @@ to watch.
 
 Rests on: `test_glitch_sbus` (sigrok's parity error on the flipped byte);
 `flex/RESULTS*.md` (60 of 62).
+
+## Draft A2: draft A with the scorecard
+
+> **A protocol chip that can lie on purpose.** The same firmware sends the
+> same frame twice, and the second time a hardware injector, separate from
+> the firmware, flips one chosen bit at the pad. Aimed at every bit position
+> of five receivers this project did not write, it found a defect: in RTL
+> simulation of the pinned version, the OpenCores CAN controller stores the
+> clean frame after a damaged one with stale bytes. Flexibility was measured
+> the same way: in a pre-registered blind census judged by outside decoders,
+> 60 of 62 programs written blind passed their hidden tests.
+
+Rests on: `docs/scorecard.md` (five third-party receivers, every bit
+position, 10 CAN follow-ups stored wrong), `docs/can-finding.md` (the
+reproduction with no chip), `flex/RESULTS*.md` (60 of 62). It drops "sigrok
+reports the error" for the SBUS glitch; the figure under it still shows it.
 
 ## Draft B: flexibility first
 
@@ -44,16 +61,41 @@ flexibility, and keeps the injector as the second beat.
 Rests on the same three sources. Closest to a talk's opening; the question
 costs a sentence.
 
+## Draft D: the finding first
+
+> **The same firmware, one flipped bit, and a third-party CAN controller
+> stores the next clean frame wrong.** This chip's hardware injector,
+> separate from the firmware, flips one chosen bit at the pad. In a
+> pre-registered scorecard over every bit position of five receivers this
+> project did not write, the OpenCores controller, in RTL simulation of the
+> pinned version, rejected the damaged frame, then acknowledged the clean
+> one after it and stored stale bytes. Flexibility was measured the same
+> way: in a pre-registered blind census judged by outside decoders, 60 of 62
+> programs written blind passed their hidden tests.
+
+Rests on `docs/scorecard.md`, `docs/can-finding.md` and `flex/RESULTS*.md`.
+The strongest hook, and the riskiest: it leads with someone else's bug, so
+the chip itself arrives in the second sentence. It also ties the first
+screen to the upstream status, so settle that first (see below).
+
 ## Points to check in any wording
 
 - **"Outside decoders, never our own code, decide whether the receiver
-  caught it."** True today for SBUS (sigrok). For CAN it is not yet: in
-  `examples/glitch` the CAN verdict comes from the CAN node model and from
-  `flex/can_check`, both written in this repository (they share no code
-  with the firmware, but they are ours). The scorecard
-  (`docs/scorecard-prereg.md`) judges every receiver by its own error
-  outputs or by sigrok, so once it has run, a sentence about receivers in
-  general can carry this claim, citing the scorecard.
+  caught it."** The scorecard now carries this. It judges each of its five
+  receivers by that receiver's own outputs: four open-source HDL cores, and
+  sigrok's decoders for SBUS. Cite `docs/scorecard.md`. The glitch demo in
+  `examples/glitch` is different. There the CAN verdict comes from the CAN
+  node model and `flex/can_check`, both written in this repository. They
+  share no code with the firmware, but they are ours. So do not attach the
+  sentence to the demo's CAN result.
+- **The CAN finding.** Always say "in RTL simulation of the pinned version"
+  (freecores/can `470f0e7`). Never "on hardware", "in silicon" or "on an
+  FPGA". The scorecard count is 10 (9 flips and the SOF hold). The
+  reproduction is wrong in 8 of 8 cases on the vendored file and in none
+  with the patched copy; the ninth case is a control that is right on both.
+  Do not call it unknown or new until the upstream check in
+  `docs/can-finding.md` says so. Do not say what it would do in a car or a
+  product.
 - **"Judged by sigrok."** The census was judged by sigrok's decoders and
   DSView's (FrSky PXX1). "Outside decoders"
   is exact; "sigrok" alone is slightly narrow.
