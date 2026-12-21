@@ -64,7 +64,7 @@
 <text x="232" y="468" text-anchor="middle" font-size="12">TX FIFO, records its</text>
 <text x="232" y="484" text-anchor="middle" font-size="12">RX FIFO, or records</text>
 <text x="232" y="500" text-anchor="middle" font-size="12">the pins</text>
-<text x="346" y="62" font-weight="600">Four threads, all running every cycle</text>
+<text x="346" y="62" font-weight="600">Four threads, each with its own slot every cycle</text>
 <text x="352" y="98" font-weight="600">Thread 0</text>
 <text x="420" y="125" text-anchor="middle" font-size="12">Program memory</text>
 <text x="420" y="141" text-anchor="middle" font-size="12">256 words, own SRAM</text>

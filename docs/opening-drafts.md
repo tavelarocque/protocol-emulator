@@ -23,16 +23,16 @@ Rests on: `test_glitch_sbus` (sigrok's parity error on the flipped byte);
 
 > **A protocol chip that can lie on purpose.** The same firmware sends the
 > same frame twice, and the second time a hardware injector, separate from
-> the firmware, flips one chosen bit at the pad. Aimed at every bit position
-> of five receivers this project did not write, it caught a defect reported
+> the firmware, flips one chosen bit at the pad. Aimed at every reachable bit of
+> one test frame for each of five receivers this project did not write, it caught a defect reported
 > upstream in 2009 and never fixed: in RTL simulation of the pinned version,
 > the OpenCores CAN controller stores the clean frame after a damaged one
 > with stale bytes. Flexibility was measured
 > the same way: in a pre-registered blind census judged by outside decoders,
 > 60 of 62 programs written blind passed their hidden tests.
 
-Rests on: `docs/scorecard.md` (five third-party receivers, every bit
-position, 10 CAN follow-ups stored wrong), `docs/can-finding.md` (the
+Rests on: `docs/scorecard.md` (five third-party receivers, every reachable
+position of one test frame, 10 CAN follow-ups stored wrong), `docs/can-finding.md` (the
 reproduction with no chip), `flex/RESULTS*.md` (60 of 62). It drops "sigrok
 reports the error" for the SBUS glitch; the figure under it still shows it.
 
@@ -67,8 +67,8 @@ costs a sentence.
 > **The same firmware, one flipped bit, and a third-party CAN controller
 > stores the next clean frame wrong.** This chip's hardware injector,
 > separate from the firmware, flips one chosen bit at the pad. In a
-> pre-registered scorecard over every bit position of five receivers this
-> project did not write, the OpenCores controller, in RTL simulation of the
+> pre-registered scorecard over every reachable bit of one test frame for each of
+> five receivers this project did not write, the OpenCores controller, in RTL simulation of the
 > pinned version, rejected the damaged frame, then acknowledged the clean
 > one after it and stored stale bytes, a defect reported upstream in 2009
 > and never fixed. Flexibility was measured the same

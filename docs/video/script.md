@@ -4,7 +4,10 @@ For Tave to record: the words, the pictures, and the command or file
 behind each picture. Everything shown is simulation, formal proof or a
 layout, and the words say so. The pictures in [assets/](assets/) are
 pre-rendered by [make_assets.py](make_assets.py) from evidence already in
-the repository. Each PNG is 1920x1080, and its HTML source sits beside it.
+the repository. Each is a 1920x1080 PNG in two versions:
+[assets/dark/](assets/dark/), to match the dark terminal of shot 1 (use
+these), and [assets/light/](assets/light/), if the cut goes light. The HTML
+behind each is in [assets/html/](assets/html/).
 
 It opens on the glitch and climbs to the CAN finding: the same firmware,
 one flipped bit, and a third-party controller stores the next clean frame
@@ -14,15 +17,15 @@ wrong.
 
 | # | Time | Picture | Source |
 |---|---|---|---|
-| 1 | 0:00 to 0:10 | The terminal: clean, damaged, clean, with sigrok's PARITY ERROR in red | Live: `python3 docs/video/glitch_take.py --pause 2`. Fallback: [glitch-terminal.png](assets/glitch-terminal.png) |
-| 2 | 0:10 to 0:16 | The flipped bit as a waveform | [glitch.png](assets/glitch.png) |
-| 3 | 0:16 to 0:34 | Block diagram, then the layout in 3D: one Spin | [`docs/img/architecture.svg`](../img/architecture.svg), then `open docs/chip.html` |
-| 4 | 0:34 to 0:52 | The census table | [`docs/tour.html#census`](../tour.html) |
-| 5 | 0:52 to 1:12 | Scorecard heatmaps: SBUS, USB, then UART | [scorecard-sbus.png](assets/scorecard-sbus.png), [scorecard-usb.png](assets/scorecard-usb.png), [scorecard-uart.png](assets/scorecard-uart.png) |
-| 6 | 1:12 to 1:30 | The CAN heatmap. Hold on the red cells | [scorecard-can.png](assets/scorecard-can.png) |
-| 7 | 1:30 to 1:44 | The byte buffer: frame 1 leaves `11` behind, frame 2 lands one slot late | [can-buffer.png](assets/can-buffer.png) |
-| 8 | 1:44 to 1:55 | The reproduction: vendored file in red, patched copy in green; then OpenCores issue #18 | [can-repro.png](assets/can-repro.png), then [issue #18](https://opencores.org/projects/can/issues/18) |
-| 9 | 1:55 to 2:00 | The README's first screen, then the repository's address | [README on GitHub](https://github.com/tavelarocque/protocol-emulator#readme) |
+| 1 | 0:00 to 0:10 | The terminal: clean, damaged, clean, with sigrok's PARITY ERROR in red | Live: `python3 docs/video/glitch_take.py --pause 2`. Fallback: [glitch-terminal.png](assets/dark/glitch-terminal.png) |
+| 2 | 0:10 to 0:16 | The flipped bit as a waveform | [glitch.png](assets/dark/glitch.png) |
+| 3 | 0:16 to 0:34 | Block diagram, then the layout in 3D: one Spin | [architecture.png](assets/dark/architecture.png), then live `open docs/chip.html` and Spin. Still: [layout-3d.png](assets/dark/layout-3d.png) |
+| 4 | 0:34 to 0:52 | The census numbers | [census.png](assets/dark/census.png), from [`docs/tour.html#census`](../tour.html) |
+| 5 | 0:52 to 1:12 | Scorecard heatmaps: SBUS, USB, then UART | [scorecard-sbus.png](assets/dark/scorecard-sbus.png), [scorecard-usb.png](assets/dark/scorecard-usb.png), [scorecard-uart.png](assets/dark/scorecard-uart.png) |
+| 6 | 1:12 to 1:30 | The CAN heatmap. Hold on the red cells | [scorecard-can.png](assets/dark/scorecard-can.png) |
+| 7 | 1:30 to 1:44 | The byte buffer: frame 1 leaves `11` behind, frame 2 lands one slot late | [can-buffer.png](assets/dark/can-buffer.png) |
+| 8 | 1:44 to 1:55 | The reproduction: vendored file in red, patched copy in green; then OpenCores issues #18 and #29 | [can-repro.png](assets/dark/can-repro.png), then [upstream.png](assets/dark/upstream.png) (or the live [issue #18](https://opencores.org/projects/can/issues/18)) |
+| 9 | 1:55 to 2:00 | The README's first screen, then the claim and the repository's address | [README on GitHub](https://github.com/tavelarocque/protocol-emulator#readme), then [end-card.png](assets/dark/end-card.png) |
 
 ## The words
 
@@ -47,7 +50,8 @@ judged by outside decoders, scored them. Sixty of sixty-two passed.
 
 **5. The scorecard (0:52).** Then I aimed the injector at receivers I
 didn't write: four open-source cores and sigrok's decoders. I published
-the predictions first. Every bit position was flipped once and held once.
+the predictions first. Every reachable bit of one test frame was flipped once and
+held once.
 SBUS and USB caught almost everything. UART and I2C have no check on their
 data, so they passed damaged bytes on without a word.
 
@@ -73,7 +77,7 @@ to its evidence.
 dune build
 python3 docs/video/glitch_take.py            # must end clean, one error, clean
 test/third_party/can/repro/run.sh            # vendored file wrong, patched copy right
-python3 docs/video/make_assets.py            # re-renders assets/ (needs Chrome)
+python3 docs/video/make_assets.py            # re-renders assets/ (needs Chrome; --only NAME for one frame)
 python3 docs/summary.py --check              # the numbers on screen are right
 ```
 

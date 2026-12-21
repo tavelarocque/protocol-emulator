@@ -1,16 +1,23 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><style>
 html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#0f1720;
-  font-family:'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif;color:#1d3143}
-.frame{box-sizing:border-box;width:1920px;height:1080px;padding:72px 96px;
+  font-family:'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif;color:#e6edf3}
+.frame{box-sizing:border-box;width:1920px;height:1080px;padding:64px 96px;
   display:flex;flex-direction:column;justify-content:center}
-h1{font-size:44px;margin:0 0 12px;font-weight:700}
-.sub{font-size:26px;color:#64778a;margin:0 0 40px}
-.foot{font-size:20px;color:#64778a;margin-top:32px}
+h1{font-size:48px;margin:0 0 12px;font-weight:700}
+.sub{font-size:28px;color:#9fb0c0;margin:0 0 36px}
+.foot{font-size:22px;color:#9fb0c0;margin-top:28px}
+.fig{display:block;margin:0 auto;background:#fff;border-radius:18px;padding:28px;box-sizing:border-box;}
+.fig img{display:block;width:100%}
 pre{font-family:'IBM Plex Mono', Menlo, Consolas, monospace;font-size:30px;line-height:1.45;margin:0;color:#e6edf3;white-space:pre}
-img{width:100%}
+.r{color:#ff6b81} .g{color:#5bd6a7} .d{color:#7d8b99}
+blockquote{margin:0 0 44px;padding:0 0 0 32px;border-left:6px solid #ff6b81;
+  font-size:34px;line-height:1.4}
+blockquote cite{display:block;font-style:normal;font-size:24px;color:#9fb0c0;margin-top:12px}
+.big{font-size:64px;font-weight:700;line-height:1.2;margin:0 0 40px}
+.url{font-family:'IBM Plex Mono', Menlo, Consolas, monospace;font-size:40px}
 </style></head><body><div class="frame"><pre style="font-size:23px">$ test/third_party/can/repro/run.sh
 
-<span style="color:#7d8b99">=== vendored can_bsp.v, unmodified (freecores/can 470f0e7) ===</span>
+<span class="d">=== vendored can_bsp.v, unmodified (freecores/can 470f0e7) ===</span>
 frame 1: ID 123, DLC 8, wire bit 33 inverted
    19675 ns  tmp_fifo[0] &lt;= 11
   after frame 1: IR=80 ECC=aa RMC=0 byte_cnt=1
@@ -21,9 +28,9 @@ frame 2: ID 456, DLC 3, data A1 B2 C3, clean
   acknowledged by the controller: yes
   after frame 2: IR=01 RMC=1 byte_cnt=0
   stored: info=03 ID=456 data=11 a1 b2
-<span style="color:#ff6b81">RESULT abort=1: stored 11 a1 b2, wire carried A1 B2 C3</span>
+<span class="r">RESULT abort=1: stored 11 a1 b2, wire carried A1 B2 C3</span>
 
-<span style="color:#7d8b99">=== can_bsp_patched.v (byte_cnt also cleared on go_error_frame) ===</span>
+<span class="d">=== can_bsp_patched.v (byte_cnt also cleared on go_error_frame) ===</span>
 frame 1: ID 123, DLC 8, wire bit 33 inverted
    19675 ns  tmp_fifo[0] &lt;= 11
   after frame 1: IR=80 ECC=aa RMC=0 byte_cnt=0
@@ -34,4 +41,4 @@ frame 2: ID 456, DLC 3, data A1 B2 C3, clean
   acknowledged by the controller: yes
   after frame 2: IR=01 RMC=1 byte_cnt=0
   stored: info=03 ID=456 data=a1 b2 c3
-<span style="color:#5bd6a7">RESULT abort=1: stored A1 B2 C3, matches the wire</span></pre></div></body></html>
+<span class="g">RESULT abort=1: stored A1 B2 C3, matches the wire</span></pre></div></body></html>

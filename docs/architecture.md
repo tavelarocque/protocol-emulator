@@ -64,7 +64,7 @@ The instruction set ([`docs/isa.md`](isa.md)) follows the RP2040's PIO:
 - shift registers feed and drain 4-deep host FIFOs, by PUSH and PULL or,
   with autopull and autopush, by themselves as they empty and fill
 - four threads, each with its own PC, registers, FIFOs, configuration and
-  256-word program memory, all running every cycle; when several write a
+  256-word program memory, each with its own execution slot every cycle; when several write a
   pin in the same cycle, the highest-numbered wins
 - a jump reaches the 64 words of its page; a PAGE register per thread, set
   by `set page`, chooses which of the four pages that is
