@@ -1,0 +1,24 @@
+--- a/ideal_wave.py
++++ b/ideal_wave.py
+@@ -34,3 +34,3 @@
+     "first255":   (True,  "SYNC first sampled high at falling edge 255 (the latest allowed)"),
+-    "low40":      (True,  "SYNC and SDATA_OUT driven low only at cycle 40 (the latest allowed)"),
++    "low40":      (True,  "SYNC and SDATA_OUT driven low only at cycle 32 (the latest allowed)"),
+     "glitchdata": (True,  "SDATA_OUT pulses for one cycle between two falling edges (never sampled)"),
+@@ -48,3 +48,3 @@
+     "first0":     (False, "SYNC already high at the very first falling edge"),
+-    "low41":      (False, "SYNC and SDATA_OUT driven low only at cycle 41"),
++    "low41":      (False, "SYNC and SDATA_OUT driven low only at cycle 33"),
+     "idledata":   (False, "SDATA_OUT high at one falling edge before the first frame"),
+@@ -147,3 +147,3 @@
+     want, end = waveform(frames, rises, falls, fault)
+-    low_at = {"low40": 40, "low41": 41}.get(fault, 1)
++    low_at = {"low40": 32, "low41": 33}.get(fault, 1)
+     events = {low_at: (0, 0)}
+--- a/selftest.py
++++ b/selftest.py
+@@ -188,3 +188,3 @@
+         expect(run.returncode == 1 and lines[-1] == "ACCEPT FAIL" and len(cases) == 13
+-               and all("FAIL: pins: SYNC is not low at cycle 40" in l and "simulator:" not in l
++               and all("FAIL: pins: SYNC is not low at cycle 32" in l and "simulator:" not in l
+                        and "judge:" not in l for l in cases)

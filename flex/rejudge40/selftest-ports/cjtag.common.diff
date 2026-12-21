@@ -1,0 +1,47 @@
+--- a/ideal_wave.py
++++ b/ideal_wave.py
+@@ -36,5 +36,5 @@
+     "none":       (True,  "ideal: bits out 8 cycles after each fall, TMSC released 4 cycles after a TDO bit's fall, TDO read 3 cycles after its rise"),
+-    "jitter2":    (True,  "every TCKC edge alternately 2 cycles early and 2 late (the limit)"),
+-    "late2":      (True,  "every TCKC edge 2 cycles late"),
+-    "escjit2":    (True,  "escape edges alternately 2 cycles early and 2 late"),
++    "jitter2":    (True,  "every TCKC edge alternately 1 cycle early and 1 late (the limit)"),
++    "late2":      (True,  "every TCKC edge 1 cycle late"),
++    "escjit2":    (True,  "escape edges alternately 1 cycle early and 1 late"),
+     "setup1":     (True,  "each bit put out in the cycle before TCKC rises (the latest allowed)"),
+@@ -52,4 +52,4 @@
+     "readatfall": (False, "TDO read just after the fall that starts its bit, before the target drives it"),
+-    "late3":      (False, "the 60th TCKC period's fall and rise 3 cycles late"),
+-    "early3":     (False, "the 60th TCKC period's fall and rise 3 cycles early"),
++    "late3":      (False, "the 60th TCKC period's fall and rise 2 cycles late"),
++    "early3":     (False, "the 60th TCKC period's fall and rise 2 cycles early"),
+     "period51":   (False, "TCKC periods of 51 cycles: the error adds up"),
+@@ -64,3 +64,3 @@
+     "oacmsb":     (False, "OAC, EC and CP sent most significant bit first"),
+-    "escedge3":   (False, "the third edge of the selection escape 3 cycles late"),
++    "escedge3":   (False, "the third edge of the selection escape 2 cycles late"),
+     "noidle":     (False, "no idle packet after each scan"),
+@@ -198,5 +198,5 @@
+         if fault == "jitter2":
+-            return ideal + (2 if k % 2 else -2)
++            return ideal + (1 if k % 2 else -1)
+         if fault == "late2":
+-            return ideal + 2
++            return ideal + 1
+         return ideal
+@@ -217,5 +217,5 @@
+         if n_p == 60 and fault == "late3":
+-            f, r = f + 3, r + 3
++            f, r = f + 2, r + 2
+         if n_p == 60 and fault == "early3":
+-            f, r = f - 3, r - 3
++            f, r = f - 2, r - 2
+         setlvl(clk, f, 0)
+@@ -233,5 +233,5 @@
+                 if fault == "escjit2":
+-                    e += 2 if j % 2 else -2
++                    e += 1 if j % 2 else -1
+                 if fault == "escedge3" and j == 3 and edges in (6, 7):
+-                    e += 3
++                    e += 2
+                 lvl ^= 1

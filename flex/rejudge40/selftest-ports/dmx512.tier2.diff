@@ -1,0 +1,43 @@
+--- a/ideal_wave.py
++++ b/ideal_wave.py
+@@ -26,3 +26,3 @@
+ 
+-BIT = 200          # cycles a bit at 50 MHz and 250 kbit/s
++BIT = 160
+ LAST = 1 << 8      # task sheet: this bit is 1 on the last byte of a packet
+@@ -46,3 +46,3 @@
+     "inverted":   (False, "the whole line inverted: idle low, BREAK high"),
+-    "onestop":    (False, "one stop bit: the next slot starts 2000 cycles after the last"),
++    "onestop":    (False, "one stop bit: the next slot starts 1600 cycles after the last"),
+     "nostart":    (False, "the start code is not sent"),
+@@ -50,4 +50,4 @@
+     "early5":     (False, "one edge inside a slot 4 cycles early"),
+-    "slow201":    (False, "bits of 201 cycles: the error adds up along a slot"),
+-    "fast196":    (False, "bits of 196 cycles (2 percent fast)"),
++    "slow201":    (False, "bits of 160.8 cycles: the error adds up along a slot"),
++    "fast196":    (False, "bits of 156.8 cycles (2 percent fast)"),
+     "mtbf3":      (False, "MTBF of 2 cycles"),
+@@ -80,4 +80,4 @@
+     """The cycles at which P0 changes level (starting high)."""
+-    bit = {"slow201": 201, "fast196": 196}.get(fault, BIT)
+-    step = {"onestop": 2000}.get(fault, 11 * bit)
++    bit = {"slow201": 160.8, "fast196": 156.8}.get(fault, BIT)
++    step = {"onestop": 1600}.get(fault, 11 * bit)
+     mtbf = {"mtbf5000": 4000, "mtbf5001": 4001, "mtbf4": 4, "mtbf3": 2, "mtbf0": 0}.get(fault, 8)
+@@ -120,3 +120,3 @@
+                 if lv != high:
+-                    mine.append(s + k * bit)
++                    mine.append(round(s + k * bit))
+                     high = lv
+@@ -147,3 +147,3 @@
+         out += [t + 8000, t + 8800]
+-    return sorted(out)
++    return sorted(round(c) for c in out)
+ 
+--- a/selftest.py
++++ b/selftest.py
+@@ -127,3 +127,3 @@
+         slot, offset = divmod(c - 9600, 2400)
+-        return 7680 + slot * (11 * 200 + 160) + offset
++        return 7680 + slot * (11 * 160 + 160) + offset * 4 // 5
+     table = [convert(c) for c in sheet_table_edges(raw)]

@@ -1,0 +1,22 @@
+argv=["$REPO/.venv/bin/python3", "accept.py", "$TMPDIR/aud/kits/aud"]
+exit_status=0
+last_line=ACCEPT PASS
+--- stderr ---
+
+--- stdout ---
+case 0 (one 32-bit address: 1 address): PASS
+case 1 (each width in turn: 4 addresses): PASS
+case 2 (short addresses from reset: 3 addresses): PASS
+case 3 (back to back, no idle: 8 addresses): PASS
+case 4 (all zeros and all ones: 7 addresses): PASS
+case 5 (40 addresses, short gaps: 40 addresses): PASS
+case 6 (random 0: 3 addresses): PASS
+case 7 (random 1: 21 addresses): PASS
+case 8 (random 2: 2 addresses): PASS
+case 9 (random 3: 24 addresses): PASS
+case 10 (random 4: 6 addresses): PASS
+case 11 (random 5: 22 addresses): PASS
+case 12 (random 6: 7 addresses): PASS
+case 13 (random 7: 26 addresses): PASS
+RATE bytes=104 cycles=17025
+ACCEPT PASS

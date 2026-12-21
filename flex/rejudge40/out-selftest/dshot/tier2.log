@@ -1,0 +1,22 @@
+argv=["$REPO/.venv/bin/python3", "accept.py", "$TMPDIR/dshot/kits/dshot"]
+exit_status=1
+last_line=ACCEPT FAIL
+--- stderr ---
+
+--- stdout ---
+case 0 (disarm, value 0: 1 frame): FAIL: waveform: frame 0: fall of bit 0 is 30 cycles after the frame's first rise, ideal 25 (limit +-1)
+case 1 (full throttle, every value bit 1: 1 frame): FAIL: waveform: frame 0: fall of bit 0 is 60 cycles after the frame's first rise, ideal 50 (limit +-1)
+case 2 (the task sheet's two examples: 2 frames): FAIL: waveform: frame 0: fall of bit 0 is 60 cycles after the frame's first rise, ideal 50 (limit +-1); waveform: frame 1: fall of bit 0 is 30 cycles after the frame's first rise, ideal 25 (limit +-1)
+case 3 (telemetry bit alone, and with every value bit: 2 frames): FAIL: waveform: frame 0: fall of bit 0 is 30 cycles after the frame's first rise, ideal 25 (limit +-1); waveform: frame 1: fall of bit 0 is 60 cycles after the frame's first rise, ideal 50 (limit +-1)
+case 4 (the last command and the first throttle: 2 frames): FAIL: waveform: frame 0: fall of bit 0 is 30 cycles after the frame's first rise, ideal 25 (limit +-1); waveform: frame 1: fall of bit 0 is 30 cycles after the frame's first rise, ideal 25 (limit +-1)
+case 5 (alternating bits, both phases: 4 frames): FAIL: waveform: frame 0: fall of bit 0 is 60 cycles after the frame's first rise, ideal 50 (limit +-1); waveform: frame 1: fall of bit 0 is 30 cycles after the frame's first rise, ideal 25 (limit +-1)
+case 6 (eight frames, one value bit each: 8 frames): FAIL: waveform: frame 0: fall of bit 0 is 60 cycles after the frame's first rise, ideal 50 (limit +-1); waveform: frame 1: fall of bit 0 is 30 cycles after the frame's first rise, ideal 25 (limit +-1)
+case 7 (random 0: 3 frames): FAIL: waveform: frame 0: fall of bit 0 is 30 cycles after the frame's first rise, ideal 25 (limit +-1); waveform: frame 1: fall of bit 0 is 30 cycles after the frame's first rise, ideal 25 (limit +-1)
+case 8 (random 1: 7 frames): FAIL: waveform: frame 0: fall of bit 0 is 30 cycles after the frame's first rise, ideal 25 (limit +-1); waveform: frame 1: fall of bit 0 is 60 cycles after the frame's first rise, ideal 50 (limit +-1)
+case 9 (random 2: 1 frame): FAIL: waveform: frame 0: fall of bit 0 is 30 cycles after the frame's first rise, ideal 25 (limit +-1)
+case 10 (random 3: 4 frames): FAIL: waveform: frame 0: fall of bit 0 is 60 cycles after the frame's first rise, ideal 50 (limit +-1); waveform: frame 1: fall of bit 0 is 30 cycles after the frame's first rise, ideal 25 (limit +-1)
+case 11 (random 4: 4 frames): FAIL: waveform: frame 0: fall of bit 0 is 60 cycles after the frame's first rise, ideal 50 (limit +-1); waveform: frame 1: fall of bit 0 is 30 cycles after the frame's first rise, ideal 25 (limit +-1)
+case 12 (random 5: 6 frames): FAIL: waveform: frame 0: fall of bit 0 is 60 cycles after the frame's first rise, ideal 50 (limit +-1); waveform: frame 1: fall of bit 0 is 60 cycles after the frame's first rise, ideal 50 (limit +-1)
+case 13 (random 6: 6 frames): FAIL: waveform: frame 0: fall of bit 0 is 60 cycles after the frame's first rise, ideal 50 (limit +-1); waveform: frame 1: fall of bit 0 is 60 cycles after the frame's first rise, ideal 50 (limit +-1)
+case 14 (random 7: 7 frames): FAIL: waveform: frame 0: fall of bit 0 is 30 cycles after the frame's first rise, ideal 25 (limit +-1); waveform: frame 1: fall of bit 0 is 30 cycles after the frame's first rise, ideal 25 (limit +-1)
+ACCEPT FAIL

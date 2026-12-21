@@ -1,0 +1,20 @@
+--- a/ideal_rx.py
++++ b/ideal_rx.py
+@@ -15,5 +15,5 @@
+     "none": (True, "ideal receiver, words 5 and 6 cycles after the last nibble's edge"),
+-    "at_limit": (True, "words 199 and 200 cycles after the last nibble's edge, the limit"),
++    "at_limit": (True, "words 159 and 160 cycles after the last nibble's edge, the limit"),
+     "next_edge": (True, "words pushed only at the next sync-high edge, as sigrok annotates"),
+-    "too_late": (False, "the high word 201 cycles after the last nibble's edge"),
++    "too_late": (False, "the high word 161 cycles after the last nibble's edge"),
+     "too_early": (False, "words pushed 2 and 1 cycles before the last nibble's edge"),
+@@ -91,3 +91,3 @@
+         if fault == "at_limit":
+-            t = last + 199
++            t = last + 159
+         elif fault == "too_early":
+@@ -103,3 +103,3 @@
+         if fault == "too_late" and n == len(found) - 1:
+-            t2 = last + 201
++            t2 = last + 161
+         lines += [(t, words[0]), (t2, words[1])]

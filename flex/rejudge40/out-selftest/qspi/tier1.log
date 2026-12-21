@@ -1,0 +1,22 @@
+argv=["$REPO/.venv/bin/python3", "accept.py", "$TMPDIR/qspi/kits/qspi"]
+exit_status=1
+last_line=ACCEPT FAIL
+--- stderr ---
+
+--- stdout ---
+case 0 (the task sheet's example: 2 pages, 12 data bytes): FAIL: waveform: CS# high 172044 cycles after QPP frame 1, wanted 120000 to 160000
+case 1 (all zeros, address 0: 1 page, 4 data bytes): PASS
+case 2 (all ones, the last 4 bytes of a 16 MB flash: 1 page, 4 data bytes): PASS
+case 3 (every nibble on every line: 1 page, 16 data bytes): PASS
+case 4 (a full 256-byte page: 1 page, 256 data bytes): PASS
+case 5 (six pages of 4 bytes: 6 pages, 24 data bytes): FAIL: waveform: CS# high 172044 cycles after QPP frame 1, wanted 120000 to 160000; waveform: CS# high 172044 cycles after QPP frame 3, wanted 120000 to 160000
+case 6 (random 0: 2 pages, 36 data bytes): FAIL: waveform: CS# high 172044 cycles after QPP frame 1, wanted 120000 to 160000
+case 7 (random 1: 3 pages, 436 data bytes): FAIL: waveform: CS# high 172044 cycles after QPP frame 1, wanted 120000 to 160000; waveform: CS# high 172044 cycles after QPP frame 3, wanted 120000 to 160000
+case 8 (random 2: 1 page, 8 data bytes): PASS
+case 9 (random 3: 2 pages, 236 data bytes): FAIL: waveform: CS# high 172044 cycles after QPP frame 1, wanted 120000 to 160000
+case 10 (random 4: 4 pages, 72 data bytes): FAIL: waveform: CS# high 172044 cycles after QPP frame 1, wanted 120000 to 160000; waveform: CS# high 172044 cycles after QPP frame 3, wanted 120000 to 160000
+case 11 (random 5: 2 pages, 492 data bytes): FAIL: waveform: CS# high 172044 cycles after QPP frame 1, wanted 120000 to 160000
+case 12 (random 6: 4 pages, 72 data bytes): FAIL: waveform: CS# high 172044 cycles after QPP frame 1, wanted 120000 to 160000; waveform: CS# high 172044 cycles after QPP frame 3, wanted 120000 to 160000
+case 13 (random 7: 3 pages, 388 data bytes): FAIL: waveform: CS# high 172044 cycles after QPP frame 1, wanted 120000 to 160000; waveform: CS# high 172044 cycles after QPP frame 3, wanted 120000 to 160000
+RATE bytes=8 cycles=168
+ACCEPT FAIL

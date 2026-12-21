@@ -1,0 +1,20 @@
+argv=["$REPO/.venv/bin/python3", "accept.py", "$TMPDIR/ac97/kits/ac97"]
+exit_status=1
+last_line=ACCEPT FAIL
+--- stderr ---
+
+--- stdout ---
+case 0 (no command, silence: 1 frame): FAIL: pins: SDATA_OUT changes in cycle 217, the cycle BIT_CLK falls in (setup and hold); pins: SYNC is 1 at falling edge 18 (frame 0, bit time 16 of its period), wanted 0; decoder: frame 0 slot 0 (tag) decoded as 0xcc00, wanted 0x9800
+case 1 (the task sheet's example: 2 frames): FAIL: pins: SDATA_OUT changes in cycle 509, the cycle BIT_CLK falls in (setup and hold); pins: SYNC is 1 at falling edge 274 (frame 1, bit time 16 of its period), wanted 0; decoder: frame 1 slot 0 (tag) decoded as 0xec00, wanted 0xd800
+case 2 (every bit set: 1 frame): FAIL: pins: SDATA_OUT changes in cycle 225, the cycle BIT_CLK falls in (setup and hold); pins: SYNC is 1 at falling edge 18 (frame 0, bit time 16 of its period), wanted 0; decoder: the decoder reported: odd register address at sample 278; decoder: the decoder reported: reserved bits error at sample 392
+case 3 (alternating bits: 3 frames): FAIL: pins: SYNC changes in cycle 1123, the cycle BIT_CLK falls in (setup and hold); pins: SDATA_OUT changes in cycle 290, the cycle BIT_CLK falls in (setup and hold); decoder: the decoder reported: odd register address at sample 344; decoder: the decoder reported: odd register address at sample 1180
+case 4 (twelve frames: 12 frames): FAIL: pins: SYNC changes in cycle 1092, the cycle BIT_CLK falls in (setup and hold); pins: SDATA_OUT changes in cycle 259, the cycle BIT_CLK falls in (setup and hold); decoder: the decoder reported: reserved bit error at sample 1172; decoder: the decoder reported: odd register address at sample 2829
+case 5 (random 0: 2 frames): FAIL: pins: SDATA_OUT changes in cycle 1104, the cycle BIT_CLK falls in (setup and hold); pins: SYNC is 1 at falling edge 274 (frame 1, bit time 16 of its period), wanted 0; decoder: frame 1 slot 0 (tag) decoded as 0xec00, wanted 0xd800
+case 6 (random 1: 2 frames): FAIL: pins: SDATA_OUT changes in cycle 236, the cycle BIT_CLK falls in (setup and hold); pins: SYNC is 1 at falling edge 18 (frame 0, bit time 16 of its period), wanted 0; decoder: the decoder reported: odd register address at sample 290; decoder: the decoder reported: reserved bits error at sample 1240
+case 7 (random 2: 1 frame): FAIL: pins: SYNC is 1 at falling edge 18 (frame 0, bit time 16 of its period), wanted 0; decoder: the decoder reported: odd register address at sample 347; decoder: frame 0 slot 0 (tag) decoded as 0xec00, wanted 0xd800
+case 8 (random 3: 11 frames): FAIL: pins: SYNC changes in cycle 1885, the cycle BIT_CLK falls in (setup and hold); pins: SDATA_OUT changes in cycle 466, the cycle BIT_CLK falls in (setup and hold); decoder: the decoder reported: odd register address at sample 1105; decoder: the decoder reported: reserved bits error at sample 1219
+case 9 (random 4: 1 frame): FAIL: pins: SYNC is 1 at falling edge 18 (frame 0, bit time 16 of its period), wanted 0; decoder: frame 0 slot 0 (tag) decoded as 0xec00, wanted 0xd800
+case 10 (random 5: 9 frames): FAIL: pins: SYNC changes in cycle 1126, the cycle BIT_CLK falls in (setup and hold); pins: SDATA_OUT changes in cycle 296, the cycle BIT_CLK falls in (setup and hold); decoder: the decoder reported: odd register address at sample 1183; decoder: the decoder reported: reserved bits error at sample 2970
+case 11 (random 6: 1 frame): FAIL: pins: SDATA_OUT changes in cycle 221, the cycle BIT_CLK falls in (setup and hold); pins: SYNC is 1 at falling edge 18 (frame 0, bit time 16 of its period), wanted 0; decoder: frame 0 slot 0 (tag) decoded as 0x8c00, wanted 0x9800
+case 12 (random 7: 1 frame): FAIL: pins: SDATA_OUT changes in cycle 454, the cycle BIT_CLK falls in (setup and hold); pins: SYNC is 1 at falling edge 18 (frame 0, bit time 16 of its period), wanted 0; decoder: the decoder reported: odd register address at sample 322; decoder: frame 0 slot 0 (tag) decoded as 0xec00, wanted 0xd800
+ACCEPT FAIL

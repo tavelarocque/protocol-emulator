@@ -1,0 +1,53 @@
+--- a/ideal_wave.py
++++ b/ideal_wave.py
+@@ -39,6 +39,6 @@
+         high = 16
+-    if fault == "setup 4":
+-        d = high - 4
+-    if fault == "hold 4":
+-        d = -(BIT - high) + 4
++    if fault == "setup 3":
++        d = high - 3
++    if fault == "hold 3":
++        d = -(BIT - high) + 3
+     if fault == "CLK low only at cycle 101":
+@@ -86,3 +86,3 @@
+         for i in range(FRAME_BITS):
+-            jit = (0, 1, -1)[b % 3] if jitter else 0
++            jit = 0  # 20 ns permits no nonzero jitter
+             r = t0 + period * b + jit + gap
+@@ -107,3 +107,3 @@
+         return render(events, cycles)
+-    jit = (0, 1, -1)[b % 3] if jitter else 0
++    jit = 0  # 20 ns permits no nonzero jitter
+     r = t0 + period * b + jit + gap
+@@ -142,7 +142,7 @@
+     "ideal": {},
+-    "data changes 8 cycles before its rising edge (hold 5, the limit)": {"d": -8},
+-    "data changes 7 cycles after its rising edge (setup 5, the limit)": {"d": 7},
++    "data changes 9 cycles before its rising edge (hold 4, the limit)": {"d": -9},
++    "data changes 8 cycles after its rising edge (setup 4, the limit)": {"d": 8},
+     "CLK high 10 cycles": {"high": 10},
+     "CLK high 15 cycles": {"high": 15},
+-    "every rising edge up to 1 cycle off": {"jitter": True},
++    "every rising edge on grid (20 ns limit)": {"jitter": True},
+     "first rise at cycle 1000": {"t0": 1000},
+@@ -172,4 +172,4 @@
+     "high 16",
+-    "setup 4",
+-    "hold 4",
++    "setup 3",
++    "hold 3",
+     "a gap of one bit between frames 0 and 1",
+--- a/selftest.py
++++ b/selftest.py
+@@ -166,3 +166,3 @@
+     print("end to end, through accept.py's main with a stand-in simulator")
+-    for fault, want in ((None, 0), ("one X bit flipped", 1), ("hold 4", 1)):
++    for fault, want in ((None, 0), ("one X bit flipped", 1), ("hold 3", 1)):
+         with tempfile.TemporaryDirectory() as d:
+@@ -183,3 +183,3 @@
+         else:
+-            print("  %s: %s, %s" % (fault or "ideal (jittered)", lines[-1], rate[0] if rate else "no RATE line"))
++            print("  %s: %s, %s" % (fault or "ideal (zero jitter)", lines[-1], rate[0] if rate else "no RATE line"))
+ 

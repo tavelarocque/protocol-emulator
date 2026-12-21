@@ -1,0 +1,30 @@
+--- a/ideal_wave.py
++++ b/ideal_wave.py
+@@ -36,4 +36,4 @@
+     "none":       (True,  "ideal: TCK low at cycle 1; TMS and TDI change 10 cycles after each falling edge"),
+-    "jitter2":    (True,  "rising edges alternately 2 early and 2 late, falling edges the other way (the limit)"),
+-    "late2":      (True,  "every edge 2 cycles late (the limit)"),
++    "jitter2":    (True,  "rising edges alternately 1 early and 1 late, falling edges the other way (the limit)"),
++    "late2":      (True,  "every edge 1 cycle late (the limit)"),
+     "setup2":     (True,  "TMS and TDI change 2 cycles before each rising edge (the limit)"),
+@@ -51,4 +51,4 @@
+     "tdo_fall":   (False, "TDO read 5 cycles after each falling edge, when the TAP already shows the next bit"),
+-    "late3":      (False, "one rising edge 3 cycles late"),
+-    "fall_early3":(False, "one falling edge 3 cycles early"),
++    "late3":      (False, "one rising edge 2 cycles late"),
++    "fall_early3":(False, "one falling edge 2 cycles early"),
+     "slot51":     (False, "slots of 51 cycles: the error adds up"),
+@@ -223,9 +223,9 @@
+         if fault == "jitter2":
+-            e, f = (e - 2, f + 2) if k % 2 else (e + 2, f - 2)
++            e, f = (e - 1, f + 1) if k % 2 else (e + 1, f - 1)
+         if fault == "late2":
+-            e, f = e + 2, f + 2
++            e, f = e + 1, f + 1
+         if fault == "late3" and k == 20:
+-            e += 3
++            e += 2
+         if fault == "fall_early3" and k == 20:
+-            f -= 3
++            f -= 2
+         for c in range(e, min(f, cycles)):

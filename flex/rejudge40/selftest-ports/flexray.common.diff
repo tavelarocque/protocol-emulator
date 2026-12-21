@@ -1,0 +1,50 @@
+--- a/ideal_wave.py
++++ b/ideal_wave.py
+@@ -28,9 +28,9 @@
+ FAULTS = {
+-    "none":       (True,  "ideal: TSS of 5 bits, first TSS at cycle 500, CID plus 1 bit between frames"),
++    "none":       (True,  "ideal: TSS of 5 bits, first TSS at cycle 400, CID plus 1 bit between frames"),
+     "tss3":       (True,  "TSS of 3 bits (15 cycles), the shortest"),
+     "tss15":      (True,  "TSS of 15 bits (75 cycles), the longest"),
+-    "jitter1":    (True,  "every edge after the FSS edge 1 cycle late or early, alternately (the limit)"),
++    "jitter1":    (True,  "every edge after the FSS edge on the grid, no nonzero jitter fits (the limit)"),
+     "gapmin":     (True,  "next TSS exactly 60 cycles after the FES edge (the shortest)"),
+-    "gapmax":     (True,  "next TSS exactly 10000 cycles after the FES edge (the longest)"),
+-    "start10000": (True,  "first TSS at cycle 10000 (the limit)"),
++    "gapmax":     (True,  "next TSS exactly 8000 cycles after the FES edge (the longest)"),
++    "start10000": (True,  "first TSS at cycle 8000 (the limit)"),
+     "flipbit":    (False, "one payload bit of the last frame inverted (CRC computed on the wrong data)"),
+@@ -52,6 +52,6 @@
+     "gap59":      (False, "next TSS 59 cycles after the FES edge"),
+-    "gap10001":   (False, "next TSS 10001 cycles after the FES edge"),
+-    "start10001": (False, "first TSS at cycle 10001"),
++    "gap10001":   (False, "next TSS 8001 cycles after the FES edge"),
++    "start10001": (False, "first TSS at cycle 8001"),
+     "idlelow":    (False, "P0 low at cycle 0"),
+-    "tail":       (False, "a one-cycle low pulse 3000 cycles after the last frame"),
++    "tail":       (False, "a one-cycle low pulse 2400 cycles after the last frame"),
+     "dropframe":  (False, "the last frame is not sent"),
+@@ -155,4 +155,4 @@
+     tss = {"tss3": 3, "tss15": 15, "tss2": 2, "tss16": 16}.get(fault, 5) * bit
+-    gap = {"gapmin": 60, "gapmax": 10000, "gap59": 59, "gap10001": 10001}.get(fault, 65)
+-    t = {"start10000": 10000, "start10001": 10001}.get(fault, 500)
++    gap = {"gapmin": 60, "gapmax": 8000, "gap59": 59, "gap10001": 8001}.get(fault, 65)
++    t = {"start10000": 8000, "start10001": 8001}.get(fault, 400)
+     if fault == "dropframe":
+@@ -171,3 +171,3 @@
+         if fault == "jitter1":
+-            mine = mine[:2] + [(c + (1 if i % 2 else -1), v) for i, (c, v) in enumerate(mine[2:])]
++            mine = mine[:2] + [(c + 0, v) for i, (c, v) in enumerate(mine[2:])]
+         if index == 0 and fault in ("late2", "early2"):
+@@ -178,3 +178,3 @@
+     if fault == "tail":
+-        out += [(out[-1][0] + 3000, 0), (out[-1][0] + 3001, 1)]
++        out += [(out[-1][0] + 2400, 0), (out[-1][0] + 2401, 1)]
+     return out
+--- a/selftest.py
++++ b/selftest.py
+@@ -80,3 +80,3 @@
+            "interface: the sheet's example CRCs and edge list are the judge's")
+-    expect(accept.run_cycles(EX[:1]) == 10000 + 75 + 10000 + 5 * (83 + 20),
++    expect(accept.run_cycles(EX[:1]) == 8000 + 75 + 8000 + 5 * (83 + 20),
+            "interface: the run length is the sheet's formula")

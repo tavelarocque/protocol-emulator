@@ -70,7 +70,27 @@ def call(cmd, hidden, env, dest, expected):
                     f"--- stderr ---\n{p.stderr}\n--- stdout ---\n{p.stdout}")
     return dict(result='pass' if ok else 'fail', last_line=last, exit_status=p.returncode, log=dest.name)
 
-def judge(root, out, case, stage, plan=None):
+def port_fixtures(hidden, n, stage):
+    """Apply only to a new temporary copy. Never patch a judge or kit."""
+    patches = []
+    for key in ('common', stage):
+        path = HERE/'selftest-ports'/f'{n}.{key}.diff'
+        if not path.exists():
+            continue
+        files = re.findall(r'^(?:--- a|\+\+\+ b)/(.+)$', path.read_text(), re.M)
+        if not files or set(files) - {'selftest.py', 'ideal.py', 'ideal_wave.py', 'ideal_rx.py'}:
+            raise ValueError(path)
+        subprocess.run(['patch', '-s', '-f', '-F', '0', '-p1', '-i', str(path)],
+                       cwd=hidden, check=True)
+        for name in set(files):
+            compile((hidden/name).read_text(), name, 'exec')
+        patches.append(path.name)
+    if not patches and n not in ('aud', 'tdm_audio', 'mipi_rffe'):
+        raise ValueError(f'Missing fixture port for {n} {stage}')
+    return patches
+
+
+def judge(root, out, case, stage, plan=None, mode=None):
     r, folder, n = case
     src = root/'flex'/folder/n
     dst = out/n
@@ -105,7 +125,19 @@ def judge(root, out, case, stage, plan=None):
             assert val.read_text().count(old) == 1
             new = '["diff", "-r", '+repr(str(S/'decsrc/decoders/st7789'))+', os.path.join(accept.DECODERS, "st7789")]'
             diff += change(val, val.read_text().replace(old,new),'hidden/validate.py')
-        (dst/(stage+'.diff')).write_text(diff)
+        if mode:
+            original = (S/'out'/n/(stage+'.diff')).read_text()
+            if diff != original:
+                raise ValueError(f'{n} {stage} judge or kit differs from original replay')
+            if mode == 'selftest':
+                patches = port_fixtures(hidden, n, stage)
+                if acc.read_text() != code or args.read_text() != run_args:
+                    raise ValueError('Fixture patch changed judge or kit')
+                check, expected = ('validate.py', 'VALIDATION OK') if n == 'st7789' else ('selftest.py', 'SELFTEST PASS')
+                result = call([sys.executable, check], hidden, env, dst/(stage+'.selftest.log'), expected)
+                return dict(patches=patches, **result)
+        else:
+            (dst/(stage+'.diff')).write_text(diff)
         runs = []
         for seed in (range(1,6) if r.startswith('3') else [None]):
             cmd = [sys.executable, 'accept.py', str(kit)] + ([] if seed is None else [str(seed)])
@@ -116,6 +148,8 @@ def judge(root, out, case, stage, plan=None):
                 break
         verdict = next((v for v in runs if v['result']!='pass'),runs[-1])
         res = {k:verdict[k] for k in ('result','exit_status','last_line')}
+        if mode == 'verdict':
+            return dict(runs=runs, **res)
         res.update(runs=runs,diff=stage+'.diff')
         print(n, stage, res['result'], res['last_line'], flush=True)
         if stage != 'control':
@@ -128,7 +162,47 @@ def judge(root, out, case, stage, plan=None):
         save(dst/(stage+'.json'), res)
         return res
 
+def replay(root, out, hashes, jobs, only):
+    from concurrent.futures import ThreadPoolExecutor
+    baseline = S/'out'
+    plans = json.loads((HERE/'plans.json').read_text())
+    old = {r['name']: r for r in json.loads((baseline/'results.json').read_text())}
+    if hashes != json.loads((baseline/'simulators.json').read_text()):
+        raise ValueError('Simulator hashes differ from original replay')
+    if sha(HERE/'plans.json') != json.loads((baseline/'plan-hashes.json').read_text())['plans.json']:
+        raise ValueError('Judge plans changed')
+    tasks = [(case, stage) for case in CASES for stage in ('tier1', 'tier2')
+             if old[case[2]][stage]['selftest'] is not None]
+    rows = [dict(name=c[2], tier=t, before=old[c[2]][t]['selftest']['result']) for c,t in tasks]
+    save(out/'inputs.json', dict(simulators=hashes, baseline=sha(baseline/'results.json'),
+        plans=sha(HERE/'plans.json'), ports={p.name: sha(p) for p in sorted((HERE/'selftest-ports').glob('*.diff'))}))
+
+    def run(task):
+        case, stage = task
+        return judge(root, out, case, stage, plans[case[2]], mode)
+
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        for mode in (['selftest'] if only else ['verdict', 'selftest']):
+            for row, result in zip(rows, pool.map(run, tasks)):
+                n, stage = row['name'], row['tier']
+                row[mode] = result
+                if mode == 'verdict':
+                    original = old[n][stage]
+                    row['unchanged'] = all(original[k] == v for k,v in result.items())
+                    if not row['unchanged']:
+                        save(out/'comparison.json', rows)
+                        raise SystemExit(f'STOP: {n} {stage} verdict changed')
+            save(out/'comparison.json', rows)
+            print(mode, len(rows), 'completed', flush=True)
+    failed = [r for r in rows if r['selftest']['result'] != 'pass']
+    for r in failed:
+        print(r['name'], r['tier'], r['selftest']['last_line'])
+    if failed:
+        raise SystemExit('STOP: inspect failed self-tests')
+
+
 def main():
+    global S
     a = argparse.ArgumentParser(description=__doc__)
     a.add_argument('--root',type=Path,required=True)
     a.add_argument('--out',type=Path,required=True)
@@ -136,8 +210,18 @@ def main():
     a.add_argument('--plan-only',action='store_true',help='prepare decisions and check patches without simulation')
     a.add_argument('--jobs',type=int,default=6)
     a.add_argument('--reuse-controls',action='store_true',help='resume with verified controls from this output')
+    a.add_argument('--work', type=Path, default=S, help='work area with frozen out/, simulators and decoders')
+    m = a.add_mutually_exclusive_group()
+    m.add_argument('--selftest-only', action='store_true', help='run ported fixtures only')
+    m.add_argument('--compare', action='store_true', help='compare all tier verdicts, then run ported fixtures')
     args = a.parse_args()
+    S = args.work.resolve()
     root, out = args.root.resolve(), args.out.resolve()
+    if args.compare or args.selftest_only:
+        if args.control_only or args.plan_only or args.reuse_controls:
+            a.error('replay modes require a fresh output and do not run controls')
+        out.mkdir(parents=True, exist_ok=False)
+        return replay(root, out, prepare(), args.jobs, args.selftest_only)
     out.mkdir(parents=True,exist_ok=True)
     hashes = prepare()
     if args.plan_only:

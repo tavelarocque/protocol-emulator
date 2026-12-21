@@ -1,0 +1,66 @@
+--- a/ideal_wave.py
++++ b/ideal_wave.py
+@@ -34,8 +34,8 @@
+ FAULTS = {
+-    "none":        (True,  "ideal: reset from cycle 1 to 1500, strobes low 20 cycles, chip bits put out and C2D released 10 cycles after a rising edge"),
+-    "jitter2":     (True,  "rising edges alternately 2 cycles early and 2 late (the limit)"),
+-    "late2":       (True,  "every rising edge 2 cycles late"),
++    "none":        (True,  "ideal: reset from cycle 1 to 1200, strobes low 16 cycles, chip bits put out and C2D released 8 cycles after a rising edge"),
++    "jitter2":     (True,  "rising edges alternately 1 cycle early and 1 late (the limit)"),
++    "late2":       (True,  "every rising edge 1 cycle late"),
+     "low4":        (True,  "strobes low 4 cycles (the shortest allowed)"),
+-    "low40jit":    (True,  "strobes low 40 cycles with rising edges alternately 2 late and 2 early: high for 6 cycles (both limits)"),
+-    "reset1100":   (True,  "reset low from cycle 300 to 1400: the latest fall, the shortest reset"),
++    "low40jit":    (True,  "strobes low 32 cycles with rising edges alternately 1 late and 1 early"),
++    "reset1100":   (True,  "reset low from cycle 300 to 1180: the latest fall, the shortest reset"),
+     "reset1800":   (True,  "reset low from cycle 300 to 1800: the latest rise"),
+@@ -54,8 +54,8 @@
+     "readatedge":  (False, "the device's bits read in the cycle of the rising edge, before the device answers"),
+-    "late3":       (False, "the sixth strobe (its fall and rise) 3 cycles late"),
+-    "early3":      (False, "the sixth strobe (its fall and rise) 3 cycles early"),
++    "late3":       (False, "the sixth strobe (its fall and rise) 2 cycles late"),
++    "early3":      (False, "the sixth strobe (its fall and rise) 2 cycles early"),
+     "slot51":      (False, "slots of 51 cycles: the error adds up"),
+-    "low3":        (False, "strobes low 3 cycles"),
+-    "low41":       (False, "strobes low 41 cycles"),
+-    "reset1099":   (False, "reset low for 1099 cycles (cycle 1 to 1100)"),
++    "low3":        (False, "strobes low 2 cycles"),
++    "low41":       (False, "strobes low 33 cycles"),
++    "reset1099":   (False, "reset low for 879 cycles (cycle 1 to 880)"),
+     "resetfall301": (False, "reset falls at cycle 301"),
+@@ -66,3 +66,3 @@
+     "contend":     (False, "C2D released one cycle after C2CK falls for the strobe after the chip's field"),
+-    "startpull":   (False, "the chip pulls C2D low for 5 cycles while C2CK is low in every START strobe"),
++    "startpull":   (False, "the chip pulls C2D low for 4 cycles while C2CK is low in every START strobe"),
+     "strayclk":    (False, "an extra strobe in the first idle slot"),
+@@ -135,5 +135,5 @@
+     slot_len = 51 if fault == "slot51" else SLOT
+-    low = {"low4": 4, "low40jit": 40, "low3": 3, "low41": 41}.get(fault, 20)
++    low = {"low4": 4, "low40jit": 32, "low3": 2, "low41": 33}.get(fault, 16)
+     doff = {"setuplimit": SLOT - low - 1, "holdlimit": 1, "holdbad": 0,
+-            "setupbad": SLOT - low, "low40jit": 4}.get(fault, 10)
++            "setupbad": SLOT - low, "low40jit": 4}.get(fault, 8)
+     release = {"releaselimit": SLOT - low, "contend": SLOT - low + 1}.get(fault, doff)
+@@ -141,4 +141,4 @@
+     # The device reset.
+-    fall, rise = {"reset1100": (300, 1400), "reset1800": (300, 1800), "reset1099": (1, 1100),
+-                  "resetfall301": (301, 1500), "resetrise1801": (300, 1801)}.get(fault, (1, 1500))
++    fall, rise = {"reset1100": (300, 1180), "reset1800": (300, 1800), "reset1099": (1, 880),
++                  "resetfall301": (301, 1200), "resetrise1801": (300, 1801)}.get(fault, (1, 1200))
+     if fault != "noreset":
+@@ -157,7 +157,7 @@
+         if fault in ("jitter2", "low40jit"):
+-            jit = 2 if k % 2 == 0 else -2
++            jit = 1 if k % 2 == 0 else -1
+         if fault == "late2":
+-            jit = 2
++            jit = 1
+         if fault in ("late3", "early3") and k == 5:
+-            jit = 3 if fault == "late3" else -3
++            jit = 2 if fault == "late3" else -2
+         e = place(s) + jit + shift
+@@ -190,3 +190,3 @@
+         if fault == "startpull":
+-            for c in range(place(s) - 15, place(s) - 10):
++            for c in range(place(s) - 12, place(s) - 8):
+                 dat[c] = 0

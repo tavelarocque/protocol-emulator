@@ -1,0 +1,73 @@
+argv=["$REPO/.venv/bin/python3", "selftest.py"]
+exit_status=0
+last_line=SELFTEST PASS
+--- stderr ---
+
+--- stdout ---
+ok    interface: the sheet's example gives the words printed in it (0x1000, 0x2004, 0x0002, 0x3008, 0x00A5)
+ok    interface: the example's rx words are the sheet's (0x0005, 0x003C)
+ok    interface: a 20-bit DR scan is 0x3014, 0xBCDE, 0x000A and comes back as two words
+ok    interface: reset and idle words; the generator's own parser reads the judge's words back
+ok    sheet: its state table, the judge's and the generator's are the same 16 states
+ok    sheet: the example table is the judge's schedule (29 pulses, idle slots [6, 17, 31], S = 32)
+ok    sheet: the example's stimulus file and N = 3700 are the judge's
+ok    sheet: sigrok's jtag decoder reads the ideal example bus as IR 0x2/0x5 and DR 0xa5/0x3c
+ok    every case of every seed: the ideal bus with the judge's stimulus passes and decodes
+
+waveform    seed expected judge  cases   waveform decoder rx
+                                 failed  check    check   check  what it is
+none        1    pass     pass   0/15    -        -       -      ideal: TCK low at cycle 1; TMS and TDI change 10 cycles after each falling edge
+
+ok    seed 1: RATE bytes=12 cycles=7524, as the generator's output gives
+
+jitter2     1    pass     pass   0/15    -        -       -      rising edges alternately 1 early and 1 late, falling edges the other way (the limit)
+late2       1    pass     pass   0/15    -        -       -      every edge 1 cycle late (the limit)
+setup2      1    pass     pass   0/15    -        -       -      TMS and TDI change 2 cycles before each rising edge (the limit)
+atfall      1    pass     pass   0/15    -        -       -      TMS and TDI change in the very cycle TCK falls
+low100      1    pass     pass   0/15    -        -       -      TCK driven low at cycle 100 (the limit)
+rxatend     1    pass     pass   0/15    -        -       -      every rx word pushed only at the end of the run
+tdifree     1    pass     pass   0/15    -        -       -      TDI changes at random wherever the TAP does not shift it in, even with TCK high
+flip_tdi    1    fail     fail   15/15   objects  objects -      one TDI bit of the last scan inverted
+msb_first   1    fail     fail   13/15   objects  objects -      each scan's TDI bits sent last bit first
+flip_rx     1    fail     fail   14/15   -        -       objects one bit of one rx word wrong
+rx_missing  1    fail     fail   14/15   -        -       objects the last rx word not pushed
+rx_extra    1    fail     fail   14/15   -        -       objects one rx word pushed twice
+rx_high     1    fail     fail   14/15   -        -       objects the bits above the scan's length set in a scan's last rx word
+tdo_late    1    fail     fail   14/15   -        -       objects TDO read one rising edge late (the first bit lost, the released 1 read last)
+tdo_fall    1    fail     fail   14/15   -        -       objects TDO read 5 cycles after each falling edge, when the TAP already shows the next bit
+late3       1    fail     fail   13/15   objects  -       -      one rising edge 2 cycles late
+fall_early3 1    fail     fail   13/15   objects  -       -      one falling edge 2 cycles early
+slot51      1    fail     fail   15/15   objects  objects objects slots of 51 cycles: the error adds up
+setup1      1    fail     fail   15/15   objects  -       -      TMS and TDI change only 1 cycle before each rising edge
+tdi_high    1    fail     fail   15/15   objects  -       -      one TDI bit the TAP shifts in changes 5 cycles after its rising edge
+tms_glitch  1    fail     fail   15/15   objects  -       -      TMS pulses for one cycle while TCK is high, in one pulse
+noidle      1    fail     fail   15/15   objects  objects objects no idle slot between commands
+idlepulse   1    fail     fail   15/15   objects  objects -      a TCK pulse (TMS 0) in one idle slot
+reset4      1    fail     fail   15/15   objects  objects objects every reset is four TMS 1s and a 0
+reset6      1    fail     fail   15/15   objects  objects objects every reset is six TMS 1s and a 0
+pause       1    fail     fail   13/15   objects  objects objects each DR scan ends through Pause-DR and Exit2-DR
+noexit      1    fail     fail   14/15   objects  objects objects the last bit of each scan sent with TMS 0, then TMS 1 on one extra pulse
+dr_as_ir    1    fail     fail   13/15   objects  objects objects every DR scan goes to Shift-IR instead
+dropcmd     1    fail     fail   15/15   objects  objects objects the last command not done
+dupcmd      1    fail     fail   15/15   objects  objects -      the last command done twice
+tck_high    1    fail     fail   15/15   objects  -       -      TCK left high after the last pulse
+low101      1    fail     fail   15/15   objects  -       -      TCK driven low at cycle 101
+glitch      1    fail     fail   15/15   objects  objects -      a 1-cycle TCK pulse in the first idle slot
+
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 2=pp\n': accepted
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 2=pp -mode 3=in -config clkdiv=5,sideset_base=0\n': accepted
+ok    run_args.txt '-mo 0=pp -mo 1=pp -mo 2=pp\n': accepted
+ok    run_args.txt '-mode 0=pp -mode 1=pp\n': setup: FAIL: pin modes must be P0, P1, P2 pp (TCK, TMS, TDI) and P3 in (TDO); got P2=in
+ok    run_args.txt '-mode 0=pp -mode 1=od -mode 2=pp\n': setup: FAIL: pin modes must be P0, P1, P2 pp (TCK, TMS, TDI) and P3 in (TDO); got P1=od
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 2=pp -mode 3=pp\n': setup: FAIL: pin modes must be P0, P1, P2 pp (TCK, TMS, TDI) and P3 in (TDO); got P3=pp
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 2=pp -mode 3=od\n': setup: FAIL: pin modes must be P0, P1, P2 pp (TCK, TMS, TDI) and P3 in (TDO); got P3=od
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 2=pp -tx other.txt\n': setup: FAIL: run_args.txt must not give -tx: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 2=pp -stimulus s.txt\n': setup: FAIL: run_args.txt must not give -stimulus: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 2=pp -cycles 5\n': setup: FAIL: run_args.txt must not give -cycles: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 2=pp -inputs 0xff\n': setup: FAIL: run_args.txt must not give -inputs: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 2=pp -c clkdiv=1\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-c'
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 2=pp\n-config clkdiv=1\n': setup: FAIL: run_args.txt must be one line
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode\n': setup: FAIL: run_args.txt: -mode has no value
+ok    real pe_sim, real_idle_high: every case fails cleanly, no RATE line (case 0 (the task sheet's example: 3 commands, 12 scan bits): FAIL: waveform: TCK is not driven low by cycle 100; decoder)
+ok    real pe_sim, real_low_only: every case fails cleanly, no RATE line (case 0 (the task sheet's example: 3 commands, 12 scan bits): FAIL: waveform: TCK has 0 pulses after it is first driven l)
+SELFTEST PASS

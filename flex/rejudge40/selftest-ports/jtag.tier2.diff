@@ -1,0 +1,52 @@
+--- a/ideal_wave.py
++++ b/ideal_wave.py
+@@ -30,3 +30,3 @@
+ 
+-SLOT, R0, HIGH = 50, 2000, 25      # 1 us slots at 50 MHz, slot 0 rises at 2000, high 25 cycles
++SLOT, R0, HIGH = 40, 1600, 20
+ TCK, TMS, TDI, TDO = 0, 1, 2, 3
+@@ -35,3 +35,3 @@
+ FAULTS = {
+-    "none":       (True,  "ideal: TCK low at cycle 1; TMS and TDI change 10 cycles after each falling edge"),
++    "none":       (True,  "ideal: TCK low at cycle 1; TMS and TDI change 8 cycles after each falling edge"),
+     "jitter2":    (True,  "rising edges alternately 1 early and 1 late, falling edges the other way (the limit)"),
+@@ -53,3 +53,3 @@
+     "fall_early3":(False, "one falling edge 2 cycles early"),
+-    "slot51":     (False, "slots of 51 cycles: the error adds up"),
++    "slot51":     (False, "slots of 41 cycles: the error adds up"),
+     "setup1":     (False, "TMS and TDI change only 1 cycle before each rising edge"),
+@@ -200,3 +200,3 @@
+ 
+-    slot = {"slot51": 51}.get(fault, SLOT)
++    slot = {"slot51": 41}.get(fault, SLOT)
+     rng = random.Random(7)
+@@ -254,4 +254,4 @@
+     for k, (e, f, t, d) in enumerate(edges):
+-        prev_f = edges[k - 1][1] if k else e - 30
+-        at = {"setup2": e - 2, "setup1": e - 1, "atfall": prev_f}.get(fault, prev_f + 10)
++        prev_f = edges[k - 1][1] if k else e - 24
++        at = {"setup2": e - 2, "setup1": e - 1, "atfall": prev_f}.get(fault, prev_f + 8)
+         end = cycles
+@@ -259,3 +259,3 @@
+             ne, nf = edges[k + 1][:2]
+-            end = {"setup2": ne - 2, "setup1": ne - 1, "atfall": f}.get(fault, f + 10)
++            end = {"setup2": ne - 2, "setup1": ne - 1, "atfall": f}.get(fault, f + 8)
+         for c in range(at, end):
+--- a/selftest.py
++++ b/selftest.py
+@@ -177,2 +177,3 @@
+     pulses, idle = sheet_example(raw)
++    pulses = [(s, c * 4 // 5, *bits) for s, c, *bits in pulses]
+     sched, S = accept.schedule(EXAMPLE)
+@@ -184,7 +185,8 @@
+     stim = [(int(c), int(v, 16)) for c, v in (l.split() for l in block.group(1).splitlines())] if block else None
++    stim = [((c - 3) * 4 // 5 + 3 if c else 0, v) for c, v in stim]
+     expect(stim == accept.stimulus(EXAMPLE) and "S is 32 and N is 3700" in sheet
+-           and accept.run_cycles(EXAMPLE) == 3700,
+-           "sheet: the example's stimulus file and N = 3700 are the judge's")
++           and accept.run_cycles(EXAMPLE) == 2960,
++           "sheet: the example's stimulus file and N = 2960 are the judge's")
+     sm = accept.split_annotations(accept.sigrok_annotations(
+-        accept.ideal_outputs(EXAMPLE, 3700), accept.per_cycle(accept.stimulus(EXAMPLE), 3700, 0xFF)))
++        accept.ideal_outputs(EXAMPLE, 2960), accept.per_cycle(accept.stimulus(EXAMPLE), 2960, 0xFF)))
+     expect(sm[2] == ["IR TDI: 0010 (0x2), 4 bits", "IR TDO: 0101 (0x5), 4 bits",

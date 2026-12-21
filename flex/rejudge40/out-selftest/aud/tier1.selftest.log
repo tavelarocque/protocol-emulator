@@ -1,0 +1,50 @@
+argv=["$REPO/.venv/bin/python3", "selftest.py"]
+exit_status=0
+last_line=SELFTEST PASS
+--- stderr ---
+
+--- stdout ---
+ok    interface: the sheet's example gives the words printed in the sheet (0x1234, 0x0C00, 0x125A, 0x0C00, 0x1257, 0x0C00)
+ok    seed 1: sigrok reads every case's stimulus as the wanted addresses
+
+result     seed expected judge  failed  what it is
+none       1    pass     pass   0/14    ideal receiver, words 5 and 6 cycles after the last nibble's edge
+ok    seed 1: RATE bytes=104 cycles=17025, as the stimulus gives
+at_limit   1    pass     pass   0/14    words 199 and 200 cycles after the last nibble's edge, the limit
+next_edge  1    pass     pass   0/14    words pushed only at the next sync-high edge, as sigrok annotates
+too_late   1    fail     fail   14/14   the high word 201 cycles after the last nibble's edge
+           e.g. case 0 (one 32-bit address: 1 address): FAIL: rx: rx word 1 pushed at cycle 841, 201 cycles after its last nibble's edge (limit 200)
+too_early  1    fail     fail   14/14   words pushed 2 and 1 cycles before the last nibble's edge
+           e.g. case 0 (one 32-bit address: 1 address): FAIL: rx: rx word 0 pushed at cycle 638, before its last nibble's edge at 640
+bit_flip   1    fail     fail   14/14   one bit of one word flipped, in the middle address
+           e.g. case 0 (one 32-bit address: 1 address): FAIL: rx: rx word 0 (address 0, low half) is 0x5668, wanted 0x5678
+swapped    1    fail     fail   14/14   high half pushed before low half
+           e.g. case 0 (one 32-bit address: 1 address): FAIL: rx: rx word 0 (address 0, low half) is 0x1234, wanted 0x5678
+no_merge   1    fail     fail   11/14   short addresses not merged: the bits not sent read 0
+           e.g. case 1 (each width in turn: 4 addresses): FAIL: rx: rx word 3 (address 1, high half) is 0x0000, wanted 0xDEAD
+nibble_msb 1    fail     fail   13/14   nibbles taken most significant first
+           e.g. case 0 (one 32-bit address: 1 address): FAIL: rx: rx word 0 (address 0, low half) is 0x4321, wanted 0x5678
+drop_last  1    fail     fail   14/14   the last address is missing
+           e.g. case 0 (one 32-bit address: 1 address): FAIL: rx: 0 rx words, wanted 2 (two per address)
+extra      1    fail     fail   14/14   one extra word after the last address
+           e.g. case 0 (one 32-bit address: 1 address): FAIL: rx: 3 rx words, wanted 2 (two per address)
+dup        1    fail     fail   14/14   the first address pushed twice
+           e.g. case 0 (one 32-bit address: 1 address): FAIL: rx: 4 rx words, wanted 2 (two per address); rx: rx word 1 (address 0, high half) is 0x5678, wanted 0x123
+data_msb   1    fail     fail   14/14   AUDATA pins read in the wrong order (AUDATA3 as bit 0)
+           e.g. case 0 (one 32-bit address: 1 address): FAIL: rx: 0 rx words, wanted 2 (two per address)
+
+ok    run_args.txt '-config in_base=2\n': accepted
+ok    run_args.txt '-mode 6=pp -config in_base=2\n': accepted
+ok    run_args.txt '-mo 2=in\n': accepted
+ok    run_args.txt '\n': accepted
+ok    run_args.txt '-mode 0=pp\n': setup: FAIL: run_args.txt: P0 is an AUD input and must stay an input
+ok    run_args.txt '-mode 5=od\n': setup: FAIL: run_args.txt: P5 is an AUD input and must stay an input
+ok    run_args.txt '-stimulus x.txt\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-stimulus'
+ok    run_args.txt '-tx x.txt\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-tx'
+ok    run_args.txt '-inputs ff\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-inputs'
+ok    run_args.txt '-cycles 5\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-cycles'
+ok    run_args.txt '-c in_base=2\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-c'
+ok    run_args.txt '-config in_base=2\n-mode 6=pp\n': setup: FAIL: run_args.txt must be one line
+ok    run_args.txt '-mode\n': setup: FAIL: run_args.txt: -mode has no value
+ok    real pe_sim, idle program: every case fails cleanly, no RATE line (case 0 (one 32-bit address: 1 address): FAIL: rx: 0 rx words, wanted 2 (two per address))
+SELFTEST PASS

@@ -1,0 +1,79 @@
+--- a/ideal_wave.py
++++ b/ideal_wave.py
+@@ -26,4 +26,7 @@
+ 
+-BIT = 80                 # cycles a bit at 48 MHz and 600 kbit/s
+-T0H, T1H = 30, 60        # cycles high for a 0 and for a 1
++from fractions import Fraction
++from math import ceil, floor
++
++BIT = Fraction(200, 3)
++T0H, T1H = 25, 50        # cycles high for a 0 and for a 1
+ 
+@@ -33,3 +36,3 @@
+     "jitter2":     (True,  "edges alternately within 5/3 cycles of ideal (the limit)"),
+-    "pause240":    (True,  "pauses of exactly 240 cycles (the shortest allowed)"),
++    "pause240":    (True,  "pauses of exactly 200 cycles (the shortest allowed)"),
+     "pause4800":   (True,  "pauses of exactly 4000 cycles (the longest allowed)"),
+@@ -49,7 +52,7 @@
+     "early3":      (False, "one rise in the first frame 3 cycles early"),
+-    "slow81":      (False, "bit periods of 81 cycles: the error adds up along a frame"),
+-    "fast64":      (False, "bit periods of 64 cycles (750 kbit/s), widths scaled"),
+-    "wide1":       (False, "a 1 high for 63 cycles"),
+-    "narrow0":     (False, "a 0 high for 27 cycles"),
+-    "pause239":    (False, "pauses of 239 cycles"),
++    "slow81":      (False, "bit periods of 67.5 cycles: the error adds up along a frame"),
++    "fast64":      (False, "bit periods of 53 1/3 cycles (750 kbit/s), widths scaled"),
++    "wide1":       (False, "a 1 high for 53 cycles"),
++    "narrow0":     (False, "a 0 high for 22 cycles"),
++    "pause239":    (False, "pauses of 199 cycles"),
+     "pause4801":   (False, "pauses of 4001 cycles"),
+@@ -103,5 +106,5 @@
+     """The cycles at which P0 changes level, the reset fall included."""
+-    bit = {"slow81": 81, "fast64": 64}.get(fault, BIT)
+-    t0, t1 = (24, 48) if fault == "fast64" else (T0H, T1H)
+-    pause = {"pause240": 240, "pause4800": 4000, "pause239": 239, "pause4801": 4001}.get(fault, 833)
++    bit = {"slow81": Fraction(135, 2), "fast64": Fraction(160, 3)}.get(fault, BIT)
++    t0, t1 = (20, 40) if fault == "fast64" else (T0H, T1H)
++    pause = {"pause240": 200, "pause4800": 4000, "pause239": 199, "pause4801": 4001}.get(fault, 833)
+     t = {"start480": 400, "start4800": 4000, "start479": 399, "start4801": 4001}.get(fault, 833)
+@@ -120,5 +123,5 @@
+             if fault == "wide1" and index == 0 and b == 1:
+-                high = 63
++                high = 53
+             if fault == "narrow0" and index == 0 and b == 0:
+-                high = 27
++                high = 22
+             mine += [t, t + high]
+@@ -130,7 +133,10 @@
+         if fault == "jitter2":
+-            mine = mine[:1] + [c + (1 if n % 2 else -1) for n, c in enumerate(mine[1:])]
++            mine = mine[:1] + [floor(c + Fraction(5, 3)) if n % 2 else ceil(c - Fraction(5, 3))
++                               for n, c in enumerate(mine[1:])]
+         if fault == "endhigh" and index == len(frames) - 1:
+             mine = mine[:-1]
+-        out += mine
+-        t = start + len(bits) * bit
++        out += [round(c) for c in mine]
++        # Round each new start against the fractional end of this frame.
++        end = start + len(bits) * bit
++        t = floor(end) if fault in ("pause4800", "pause4801") else ceil(end) if fault in ("pause240", "pause239") else round(end)
+         if fault == "glitch" and index == 0:
+--- a/selftest.py
++++ b/selftest.py
+@@ -122,3 +122,4 @@
+     ideal = accept.ideal_offsets(accept.frame_bits(1500, 0))
+-    expect(sent == accept.frame_bits(1500, 0) and rises == ideal[0::2] and falls == ideal[1::2]
++    expect(sent == accept.frame_bits(1500, 0) and all(abs(c * 5 / 6 - w) < 1e-9
++           for c, w in zip(rises + falls, ideal[0::2] + ideal[1::2], strict=True))
+            and len(ideal) == 32 and "32 transitions" in sheet,
+@@ -126,6 +127,6 @@
+     gen = ideal_wave.toggles([(1500, 0)])[1:]
+-    expect([c - gen[0] for c in gen] == ideal,
++    expect([c - gen[0] for c in gen] == [round(c) for c in ideal],
+            "example: the generator's edges for value 1500 are the judge's ideal")
+-    expect(accept.run_cycles([(0, 0)] * 3) == 4000 + 3 * 5280,
+-           "cycles: N is 4000 plus 5280 a frame")
++    expect(accept.run_cycles([(0, 0)] * 3) == 4000 + 3 * 4000 + 3200,
++           "cycles: N is 4000 plus 4000 and 16 bit periods per frame")
+ 

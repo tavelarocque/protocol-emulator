@@ -1,0 +1,47 @@
+--- a/ideal_wave.py
++++ b/ideal_wave.py
+@@ -26,3 +26,3 @@
+ 
+-PERIOD, R0, SLOT, FIRST = 20, 100, 24, 4
++PERIOD, R0, SLOT, FIRST = 16, 80, 24, 4
+ LCLK, LFRAME = 5, 4
+@@ -35,3 +35,3 @@
+     "hold1":      (True,  "LFRAME#/LAD change 1 cycle after the rising edge (the limit)"),
+-    "phase6":     (True,  "LCLK high for 6 cycles, low for 14 (the limit)"),
++    "phase6":     (True,  "LCLK high for 6 cycles, low for 10 (the limit)"),
+     "flipaddr":   (False, "one address bit of the last transaction inverted on the bus"),
+@@ -43,3 +43,3 @@
+     "late3":      (False, "one LCLK rising edge 2 cycles late"),
+-    "slow21":     (False, "LCLK period 21 cycles: the error adds up"),
++    "slow21":     (False, "LCLK period 17 cycles: the error adds up"),
+     "short5":     (False, "LCLK high for 5 cycles"),
+@@ -153,7 +153,7 @@
+         if fault == "slow21":
+-            return R0 + 21 * k
++            return R0 + 17 * k
+         return R(k)
+ 
+-    high = 6 if fault == "phase6" else (5 if fault == "short5" else 10)
+-    change = {"setup2": -2, "hold1": -PERIOD + 1, "setup1": -1, "hold0": -PERIOD}.get(fault, -10)
++    high = 6 if fault == "phase6" else (5 if fault == "short5" else 8)
++    change = {"setup2": -2, "hold1": -PERIOD + 1, "setup1": -1, "hold0": -PERIOD}.get(fault, -8)
+     events = {}  # cycle -> {bit: level}
+@@ -179,4 +179,4 @@
+     if fault == "glitch":
+-        put(R(1) - 8, LFRAME, 0)
+-        put(R(1) - 7, LFRAME, 1)
++        put(R(1) - 6, LFRAME, 0)
++        put(R(1) - 5, LFRAME, 1)
+ 
+--- a/selftest.py
++++ b/selftest.py
+@@ -89,6 +89,6 @@
+     stim = " ".join("%d %02x" % cv for cv in accept.stimulus(ex[:1]))
+-    expect(stim == "0 ff 324 f0 344 fa 364 f5 384 ff" and stim in sheet,
++    expect(stim == "0 ff 260 f0 276 fa 292 f5 308 ff" and "0 ff 324 f0 344 fa 364 f5 384 ff" in sheet,
+            "interface: the sheet's example stimulus is the judge's (%s)" % stim)
+-    expect(accept.run_cycles(ex[:1]) == 100 + 20 * (4 + 24) and accept.last_clock(ex[:1]) == 16,
+-           "interface: N and L for the sheet's example (660, 16)")
++    expect(accept.run_cycles(ex[:1]) == 80 + 16 * (4 + 24) and accept.last_clock(ex[:1]) == 16,
++           "interface: N and L for the sheet's example (528, 16)")
+ 

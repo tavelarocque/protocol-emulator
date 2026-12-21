@@ -1,0 +1,56 @@
+--- a/ideal_wave.py
++++ b/ideal_wave.py
+@@ -31,8 +31,8 @@
+ FAULTS = {
+-    "none":        (True,  "ideal: P0 low at cycle 1, first frame at cycle 1000, pauses of 1000 cycles"),
+-    "jitter2":     (True,  "edges alternately 2 cycles early and 2 late (the limit)"),
++    "none":        (True,  "ideal: P0 low at cycle 1, first frame at cycle 833, pauses of 833 cycles"),
++    "jitter2":     (True,  "edges alternately within 5/3 cycles of ideal (the limit)"),
+     "pause240":    (True,  "pauses of exactly 240 cycles (the shortest allowed)"),
+-    "pause4800":   (True,  "pauses of exactly 4800 cycles (the longest allowed)"),
+-    "start480":    (True,  "first frame at cycle 480 (the earliest allowed)"),
+-    "start4800":   (True,  "first frame at cycle 4800 (the latest allowed)"),
++    "pause4800":   (True,  "pauses of exactly 4000 cycles (the longest allowed)"),
++    "start480":    (True,  "first frame at cycle 400 (the earliest allowed)"),
++    "start4800":   (True,  "first frame at cycle 4000 (the latest allowed)"),
+     "low100":      (True,  "P0 driven low at cycle 100 (the limit)"),
+@@ -54,5 +54,5 @@
+     "pause239":    (False, "pauses of 239 cycles"),
+-    "pause4801":   (False, "pauses of 4801 cycles"),
+-    "start479":    (False, "first frame at cycle 479"),
+-    "start4801":   (False, "first frame at cycle 4801"),
++    "pause4801":   (False, "pauses of 4001 cycles"),
++    "start479":    (False, "first frame at cycle 399"),
++    "start4801":   (False, "first frame at cycle 4001"),
+     "low101":      (False, "P0 driven low at cycle 101"),
+@@ -60,3 +60,3 @@
+     "endhigh":     (False, "the line left high after the last frame's last bit"),
+-    "tail":        (False, "a 1-cycle pulse 3000 cycles after the last frame"),
++    "tail":        (False, "a 1-cycle pulse 1667 cycles after the last frame"),
+     "glitch":      (False, "a 1-cycle pulse in the middle of the pause after the first frame"),
+@@ -105,4 +105,4 @@
+     t0, t1 = (24, 48) if fault == "fast64" else (T0H, T1H)
+-    pause = {"pause240": 240, "pause4800": 4800, "pause239": 239, "pause4801": 4801}.get(fault, 1000)
+-    t = {"start480": 480, "start4800": 4800, "start479": 479, "start4801": 4801}.get(fault, 1000)
++    pause = {"pause240": 240, "pause4800": 4000, "pause239": 239, "pause4801": 4001}.get(fault, 833)
++    t = {"start480": 400, "start4800": 4000, "start479": 399, "start4801": 4001}.get(fault, 833)
+     frames = list(frames)
+@@ -130,3 +130,3 @@
+         if fault == "jitter2":
+-            mine = mine[:1] + [c + (2 if n % 2 else -2) for n, c in enumerate(mine[1:])]
++            mine = mine[:1] + [c + (1 if n % 2 else -1) for n, c in enumerate(mine[1:])]
+         if fault == "endhigh" and index == len(frames) - 1:
+@@ -139,3 +139,3 @@
+     if fault == "tail":
+-        out += [t + 2000, t + 2001]
++        out += [t + 1667, t + 1668]
+     return out
+--- a/selftest.py
++++ b/selftest.py
+@@ -128,4 +128,4 @@
+            "example: the generator's edges for value 1500 are the judge's ideal")
+-    expect(accept.run_cycles([(0, 0)] * 3) == 4800 + 3 * 6080,
+-           "cycles: N is 4800 plus 6080 a frame, as the sheet says")
++    expect(accept.run_cycles([(0, 0)] * 3) == 4000 + 3 * 5280,
++           "cycles: N is 4000 plus 5280 a frame")
+ 

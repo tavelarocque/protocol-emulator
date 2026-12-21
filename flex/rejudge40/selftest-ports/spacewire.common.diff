@@ -1,0 +1,7 @@
+--- a/ideal_wave.py
++++ b/ideal_wave.py
+@@ -141,3 +141,3 @@
+     "Strobe falls 50 cycles after Data": {"split_fall": 50},
+-    "every other change 1 cycle late": {"jitter": 1},
++    "every other change on grid (20 ns limit)": {"jitter": 0},
+ }

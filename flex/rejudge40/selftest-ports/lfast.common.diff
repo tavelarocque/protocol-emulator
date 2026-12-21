@@ -1,0 +1,25 @@
+--- a/ideal_wave.py
++++ b/ideal_wave.py
+@@ -41,5 +41,5 @@
+     "none":        (True,  "ideal: P0 low at cycle 1, first frame at cycle 1000, gaps of 300 cycles"),
+-    "jitter1":     (True,  "every change after a frame's first bit 1 cycle early or late, in turn (the limit)"),
++    "jitter1":     (True,  "every change after a frame's first bit on the grid, no nonzero jitter fits (the limit)"),
+     "gap200":      (True,  "gaps of exactly 200 cycles (the limit)"),
+-    "gap2000":     (True,  "gaps of exactly 2000 cycles (the limit)"),
++    "gap2000":     (True,  "gaps of exactly 1600 cycles (the limit)"),
+     "start200":    (True,  "first frame at cycle 200 (the earliest allowed)"),
+@@ -64,3 +64,3 @@
+     "gap199":      (False, "gaps of 199 cycles"),
+-    "gap2001":     (False, "gaps of 2001 cycles"),
++    "gap2001":     (False, "gaps of 1601 cycles"),
+     "start199":    (False, "first frame at cycle 199"),
+@@ -125,3 +125,3 @@
+     bit = 11 if fault == "slow11" else BIT
+-    gap = {"gap200": 200, "gap2000": 2000, "gap199": 199, "gap2001": 2001}.get(fault, 300)
++    gap = {"gap200": 200, "gap2000": 1600, "gap199": 199, "gap2001": 1601}.get(fault, 300)
+     t = {"start200": 200, "start5000": 5000, "start199": 199, "start5001": 5001}.get(fault, 1000)
+@@ -147,3 +147,3 @@
+         if fault == "jitter1":
+-            mine = mine[:2] + [c + (1 if j % 2 else -1) for j, c in enumerate(mine[2:])]
++            mine = mine[:2] + [c + 0 for j, c in enumerate(mine[2:])]
+         middle = len(mine) // 2

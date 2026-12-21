@@ -1,0 +1,59 @@
+argv=["$REPO/.venv/bin/python3", "selftest.py"]
+exit_status=0
+last_line=SELFTEST PASS
+--- stderr ---
+
+--- stdout ---
+ok    interface: the sheet's first example gives the words printed in the sheet
+ok    interface: the sheet's second example, and both checksums (0x21, 0x2B)
+ok    the sheet's table of 98 changes is the judge's ideal sequence, change for change
+ok    interface: frames follow one another with nothing between them
+
+waveform     seed expected judge  cases   waveform decoder
+                                  failed  check    check   what it is
+none         1    pass     pass   0/16    -        -       ideal: 160 ns phases, first frame at 800, idle of 320
+
+ok    seed 1: RATE bytes=208 cycles=39680, as the generator's changes give
+
+tightest     1    pass     pass   0/16    -        -       every change at the earliest the rules allow (6 and 10 cycles)
+slowest      1    pass     pass   0/16    -        -       every change inside a frame exactly 80 cycles after the one before
+gap100       1    pass     pass   0/16    -        -       idle of exactly 80 cycles between frames
+late50000    1    pass     pass   0/16    -        -       first frame at cycle 40000 and idle of exactly 40000 (the limits)
+flipbit      1    fail     fail   16/16   objects  objects one data bit inverted, the checksum left as it was
+badsum       1    fail     fail   13/16   objects  objects checksum is the sum of the bytes, not their XOR
+nosum        1    fail     fail   16/16   objects  objects no checksum byte
+lsbfirst     1    fail     fail   16/16   objects  objects bits sent least significant first
+swapbytes    1    fail     fail   16/16   objects  objects the two bytes of each TX word sent in the other order
+shortframe   1    fail     fail   15/16   objects  objects the last data word left out, the size byte unchanged
+start3       1    fail     fail   16/16   objects  objects start pattern with 3 pulses on SDCKB
+start6       1    fail     fail   16/16   objects  objects start pattern with 6 pulses (the start-with-CRC pattern)
+shortend     1    fail     fail   16/16   objects  -       end pattern without SDCKB's rise and fall (the decoder accepts it)
+dataearly    1    fail     fail   16/16   objects  -       data set before the clock line rises (the decoder accepts it)
+cross6       1    fail     fail   16/16   objects  -       one change 5 cycles after a change on the other line
+same11       1    fail     fail   16/16   objects  -       two changes of SDCKB in the start pattern 9 cycles apart
+samecycle    1    fail     fail   16/16   objects  objects one change in the same cycle as the change before it, on the other line
+slow101      1    fail     fail   16/16   objects  -       one wait of 81 cycles between changes inside a frame
+gap99        1    fail     fail   8/16    objects  -       idle of 79 cycles between frames
+gap50001     1    fail     fail   8/16    objects  -       idle of 40001 cycles between frames
+start50001   1    fail     fail   16/16   objects  -       first frame at cycle 40001
+idlelow      1    fail     fail   16/16   objects  -       SDCKB low at cycle 0, up at cycle 8
+leftlow      1    fail     fail   16/16   objects  objects SDCKB left low after the last frame (no final rise)
+tail         1    fail     fail   16/16   objects  objects one more SDCKA pulse 4000 cycles after the last frame
+dropframe    1    fail     fail   16/16   objects  objects the last frame is not sent
+extraframe   1    fail     fail   16/16   objects  objects the last frame is sent twice
+
+ok    run_args.txt '-mode 0=pp -mode 1=pp -config clkdiv=2\n': accepted
+ok    run_args.txt '-mo 0=pp -m 1=pp -mode 2=in\n': accepted
+ok    run_args.txt '-mode 0=pp\n': setup: FAIL: run_args.txt must make P1 push-pull (-mode 1=pp), and nothing else
+ok    run_args.txt '-mode 0=pp -mode 1=od\n': setup: FAIL: run_args.txt must make P1 push-pull (-mode 1=pp), and nothing else
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 1=in\n': setup: FAIL: run_args.txt must make P1 push-pull (-mode 1=pp), and nothing else
+ok    run_args.txt '-mode 0=pp -mode 1=pp -tx other.txt\n': setup: FAIL: run_args.txt must not give -tx: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=pp -t other.txt\n': setup: FAIL: run_args.txt must not give -tx: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=pp -cycles 5\n': setup: FAIL: run_args.txt must not give -cycles: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=pp -inputs ff\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-inputs'
+ok    run_args.txt '-mode 0=pp -mode 1=pp -stimulus s.txt\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-stimulus'
+ok    run_args.txt '-mode 0=pp -mode 1=pp -c clkdiv=1\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-c'
+ok    run_args.txt '-mode 0=pp\n-mode 1=pp\n': setup: FAIL: run_args.txt must be one line
+ok    run_args.txt '-mode 0=pp -mode\n': setup: FAIL: run_args.txt: -mode has no value
+ok    real pe_sim, idle program: every case fails cleanly, no RATE line (case 0 (device info request, no data: 1 frame, 4 host bytes): FAIL: waveform: 0 changes on the lines, wanted 9)
+SELFTEST PASS

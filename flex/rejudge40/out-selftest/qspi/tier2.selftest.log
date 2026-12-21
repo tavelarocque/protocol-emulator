@@ -1,0 +1,70 @@
+argv=["$REPO/.venv/bin/python3", "selftest.py"]
+exit_status=0
+last_line=SELFTEST PASS
+--- stderr ---
+
+--- stdout ---
+ok    interface: the task sheet's example gives the 18 words printed in the sheet
+ok    interface: three address bytes high first, bit 8 only on the last data byte
+ok    example: the judge's bits for the sheet's first page are the sheet's table
+ok    example: the generator wants the judge's bits, and reads the judge's words back into the same pages, on 50 random runs
+ok    run length: the judge's -cycles is the sheet's formula
+
+waveform    seed expected judge  cases   waveform qspi   smart
+                                 failed  check                  what it is
+none        1    pass     pass   0/14    -        -      -      ideal: SCK 12.5 MHz (rounded cumulative edges), data set at each SCK fall, CS# high 8 cycles between WREN and QPP, 128000 cycles after each QPP
+
+ok    seed 1: RATE bytes=388 cycles=260497, as the generator's events give
+
+fast        1    pass     pass   0/14    -        -      -      SCK 20 MHz: 1 cycle low, 1 high, data changing in the cycle SCK falls
+slow20      1    pass     pass   0/14    -        -      -      SCK period 16 cycles (15 low, 1 high), data set 1 cycle before each rise (the limits)
+skew        1    pass     pass   0/14    -        -      -      SCK rounded 60 ns low and 80 ns high, data changing 1 cycle after each rise (hold 1 cycle)
+cs3         1    pass     pass   0/14    -        -      -      CS# high exactly 2 cycles between WREN and QPP
+cs1000      1    pass     pass   0/14    -        -      -      CS# high exactly 1000 cycles between WREN and QPP
+gap150000   1    pass     pass   0/14    -        -      -      exactly 120000 cycles from a QPP's CS# rise to the next WREN's CS# fall
+gap200000   1    pass     pass   0/14    -        -      -      exactly 160000 cycles from a QPP's CS# rise to the next WREN's CS# fall
+start10000  1    pass     pass   0/14    -        -      -      first CS# fall at cycle 10000 (the limit)
+sck100      1    pass     pass   0/14    -        -      -      SCK driven low at cycle 100 (the limit), first CS# fall at cycle 101
+csatfall    1    pass     pass   0/14    -        -      -      CS# rises in the same cycle as the last SCK fall
+dontcare    1    pass     pass   0/14    -        -      -      IO1..IO3 random during command and address, IO0..IO3 moving while CS# is high
+flipbit     1    fail     fail   14/14   objects  obj    obj    one data bit of the last page inverted
+flipaddr    1    fail     fail   14/14   objects  obj    obj    one address bit of the first page inverted
+lownibble   1    fail     fail   12/14   objects  obj    obj    each data byte's low nibble sent first
+revlines    1    fail     fail   12/14   objects  obj    obj    IO3 carries the nibble's bit 0 and IO0 its bit 3
+cmd02       1    fail     fail   14/14   objects  obj    obj    command 0x02 (single-line Page Program) in place of 0x32
+addrquad    1    fail     fail   14/14   objects  obj    obj    the address sent on four lines (1-4-4) instead of on IO0
+nowren      1    fail     fail   14/14   objects  obj    obj    no WREN frame before each QPP
+merged      1    fail     fail   14/14   objects  obj    obj    WREN and QPP in one CS# frame, CS# never rising between them
+datarise    1    fail     fail   14/14   objects  -      -      one data change in the same cycle as an SCK rise
+cs2         1    fail     fail   14/14   objects  -      -      CS# high only 1 cycle between WREN and QPP
+cs1001      1    fail     fail   14/14   objects  -      -      CS# high 1001 cycles between WREN and QPP
+gap149999   1    fail     fail   9/14    objects  -      -      119999 cycles from a QPP's CS# rise to the next WREN
+gap200001   1    fail     fail   9/14    objects  -      -      160001 cycles from a QPP's CS# rise to the next WREN
+start10001  1    fail     fail   14/14   objects  -      -      first CS# fall at cycle 10001
+sck101      1    fail     fail   14/14   objects  -      -      SCK driven low only at cycle 101
+mode3       1    fail     fail   14/14   objects  -      -      SPI mode 3: SCK idles high while CS# is high
+sckhighcs   1    fail     fail   14/14   objects  -      -      CS# rises while SCK is still high (SCK falls one cycle later)
+slow21      1    fail     fail   14/14   objects  -      -      one SCK rise 17 cycles after the one before it
+extraclk    1    fail     fail   14/14   objects  -      -      one extra SCK clock at the end of the last QPP
+dropbyte    1    fail     fail   14/14   objects  obj    obj    the last 4 data bytes of the last page not sent
+straysck    1    fail     fail   14/14   objects  -      -      an SCK pulse while CS# is high, after the last page
+csglitch    1    fail     fail   14/14   objects  obj    obj    CS# high for one cycle in the middle of a QPP's data
+droppage    1    fail     fail   14/14   objects  obj    obj    the last page not sent
+extrapage   1    fail     fail   14/14   objects  obj    obj    the last page sent twice
+
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 2=pp -mode 3=pp -mode 4=pp -mode 5=pp\n': accepted
+ok    run_args.txt '-config sideset_base=4,sideset_count=1,out_count=4 -mode 0=pp -mode 1=pp -mode 2=pp -mode 3=pp -mode 4=pp -mode 5=pp\n': accepted
+ok    run_args.txt '-mo 0=pp -mo 1=pp -mo 2=pp -mo 3=pp -mo 4=pp -mo 5=pp -mo 6=in\n': accepted
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 2=pp -mode 3=pp -mode 4=pp\n': setup: FAIL: run_args.txt must make P0..P5 push-pull (not: P5)
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 2=pp -mode 3=pp -mode 4=od -mode 5=pp\n': setup: FAIL: run_args.txt must make P0..P5 push-pull (not: P4)
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 2=pp -mode 3=pp -mode 4=pp -mode 5=pp -tx other.txt\n': setup: FAIL: run_args.txt must not give -tx: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 2=pp -mode 3=pp -mode 4=pp -mode 5=pp -t other.txt\n': setup: FAIL: run_args.txt must not give -tx: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 2=pp -mode 3=pp -mode 4=pp -mode 5=pp -cycles 5\n': setup: FAIL: run_args.txt must not give -cycles: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 2=pp -mode 3=pp -mode 4=pp -mode 5=pp -inputs 0xff\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-inputs'
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 2=pp -mode 3=pp -mode 4=pp -mode 5=pp -stimulus s.txt\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-stimulus'
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 2=pp -mode 3=pp -mode 4=pp -mode 5=pp -c clkdiv=1\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-c'
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 2=pp -mode 3=pp -mode 4=pp -mode 5=pp\n-config clkdiv=1\n': setup: FAIL: run_args.txt must be one line
+ok    run_args.txt '-mode 0=pp -mode 1=pp -mode 2=pp -mode 3=pp -mode 4=pp -mode 5=pp -mode\n': setup: FAIL: run_args.txt: -mode has no value
+ok    real pe_sim, real_idle: every case fails cleanly, no RATE line (case 0 (the task sheet's example: 2 pages, 12 data bytes): FAIL: waveform: SCK is not driven low by cycle 100; decoder: )
+ok    real pe_sim, real_sck_low_only: every case fails cleanly, no RATE line (case 0 (the task sheet's example: 2 pages, 12 data bytes): FAIL: waveform: 0 CS# frames, wanted 4 (a WREN and a QPP per )
+SELFTEST PASS

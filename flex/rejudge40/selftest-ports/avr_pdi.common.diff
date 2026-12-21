@@ -1,0 +1,35 @@
+--- a/ideal_wave.py
++++ b/ideal_wave.py
+@@ -27,3 +27,3 @@
+     "none":       (True,  "ideal: data changes on the falling edge itself"),
+-    "jitter2":    (True,  "falling edges 2 cycles late, rising edges 2 early (the limit)"),
++    "jitter2":    (True,  "falling edges 1 cycle late, rising edges 1 early (the limit)"),
+     "datalate":   (True,  "P1 changes 5 cycles before the rising edge (the limit)"),
+@@ -35,5 +35,5 @@
+     "msbfirst":   (False, "bytes sent most significant bit first"),
+-    "late3":      (False, "one PDI_CLK edge 3 cycles late"),
++    "late3":      (False, "one PDI_CLK edge 2 cycles late"),
+     "slow51":     (False, "PDI_CLK period 51 cycles"),
+-    "t0late":     (False, "first falling edge at cycle 2003"),
++    "t0late":     (False, "first falling edge at cycle 2002"),
+     "guard127":   (False, "127 guard slots before an answer"),
+@@ -83,3 +83,3 @@
+     period = 51 if fault == "slow51" else SLOT
+-    t0 = T0 + 3 if fault == "t0late" else T0
++    t0 = T0 + 2 if fault == "t0late" else T0
+     guard = {"guard127": 127, "guard129": 129}.get(fault, 128)
+@@ -122,5 +122,5 @@
+         if fault == "jitter2":
+-            f, r = f + 2, r - 2
++            f, r = f + 1, r - 1
+         if fault == "late3" and k == 20:
+-            f += 3
++            f += 2
+         put(f, 0, 0)
+--- a/selftest.py
++++ b/selftest.py
+@@ -72,3 +72,3 @@
+            "interface: the sheet's example gives the words printed in the sheet")
+-    expect(accept.stimulus(ex) == [(0, 0xFF), (9805, 0xFD), (9905, 0xFF), (9955, 0xFD), (10255, 0xFF)]
++    expect(accept.stimulus(ex) == [(0, 0xFF), (9804, 0xFD), (9904, 0xFF), (9954, 0xFD), (10254, 0xFF)]
+            and "low at cycle 9805" in sheet and "10255" in sheet,

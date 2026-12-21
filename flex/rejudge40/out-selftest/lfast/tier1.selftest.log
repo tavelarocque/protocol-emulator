@@ -1,0 +1,71 @@
+argv=["$REPO/.venv/bin/python3", "selftest.py"]
+exit_status=0
+last_line=SELFTEST PASS
+--- stderr ---
+
+--- stdout ---
+ok    interface: the task sheet's example gives the words printed in the sheet (0x02A6, 0x0003, 0x4A5C, 0x1357, 0x9BDF, 0x0312)
+ok    interface: a streaming write is 17 words, a read 3, the command word's fields in place
+ok    CRC: the judge's CRC-16 gives the sheet's check value 0x29B1, as crc_hqx does
+ok    example: the SIPI bytes and CRCs in the sheet are the judge's
+ok    example: the sheet's 57 bits for the JTAG ID frame are the judge's; the write is 121 bits
+ok    example: the sheet's 28 changes are the judge's ideal and the generator's
+ok    headers: every command's LFAST header is the sheet's (4 bytes 0x28, 8 bytes 0x48, 12 bytes 0x68, 36 bytes 0xE8)
+
+waveform    seed expected judge  cases   waveform decoder
+                                 failed  check    check   what it is
+none        1    pass     pass   0/14    -        -       ideal: P0 low at cycle 1, first frame at cycle 1000, gaps of 300 cycles
+
+ok    seed 1: RATE bytes=26 cycles=4879, as the generator's transitions give
+
+jitter1     1    pass     pass   0/14    -        -       every change after a frame's first bit on the grid, no nonzero jitter fits (the limit)
+gap200      1    pass     pass   0/14    -        -       gaps of exactly 200 cycles (the limit)
+gap2000     1    pass     pass   0/14    -        -       gaps of exactly 1600 cycles (the limit)
+start200    1    pass     pass   0/14    -        -       first frame at cycle 200 (the earliest allowed)
+start5000   1    pass     pass   0/14    -        -       first frame at cycle 5000 (the limit)
+low100      1    pass     pass   0/14    -        -       P0 driven low at cycle 100 (the limit)
+flipbit     1    fail     fail   14/14   objects  objects one data bit of the last frame inverted after its CRC was made
+crcxmodem   1    fail     fail   14/14   objects  objects the CRC started from 0 instead of 0xFFFF
+crcswap     1    fail     fail   14/14   objects  objects the CRC's two bytes sent low byte first
+crcwide     1    fail     fail   14/14   objects  objects the CRC computed over the LFAST header too
+lsbfirst    1    fail     fail   14/14   objects  objects every byte sent least significant bit first
+inverted    1    fail     fail   14/14   objects  objects the whole line inverted: idle high
+badsync     1    fail     fail   14/14   objects  objects sync pattern 0xA84A, not 0xA84B
+hdrsize     1    fail     fail   13/14   objects  objects the LFAST header always says 12 bytes
+chtype      1    fail     fail   14/14   objects  objects LFAST channel type 0101 (data channel B)
+cts1        1    fail     fail   14/14   objects  objects CTS bit 1
+sleep1      1    fail     fail   14/14   objects  objects sleep bit 1
+chanpos     1    fail     fail   12/14   objects  objects the SIPI channel not shifted: in bits 1..0 of the header
+late2       1    fail     fail   14/14   objects  -       one change 2 cycles late
+early2      1    fail     fail   14/14   objects  -       one change 2 cycles early
+firstbit11  1    fail     fail   14/14   objects  objects every frame's first bit 11 cycles long, the rest in place
+slow11      1    fail     fail   14/14   objects  -       bits of 11 cycles: 4.55 Mbit/s
+gap199      1    fail     fail   12/14   objects  -       gaps of 199 cycles
+gap2001     1    fail     fail   12/14   objects  -       gaps of 1601 cycles
+start199    1    fail     fail   14/14   objects  -       first frame at cycle 199
+start5001   1    fail     fail   14/14   objects  -       first frame at cycle 5001
+low101      1    fail     fail   14/14   objects  -       P0 driven low at cycle 101
+neverlow    1    fail     fail   14/14   objects  -       P0 left high from reset until 50 cycles before the first frame
+tail        1    fail     fail   14/14   objects  -       a 1-cycle pulse 1000 cycles after the last frame
+glitch      1    fail     fail   14/14   objects  objects a 1-cycle pulse in the first frame's gap or tail
+nocrc       1    fail     fail   14/14   objects  objects the last frame's CRC left out
+dropmsg     1    fail     fail   14/14   objects  objects the last frame is not sent
+extramsg    1    fail     fail   14/14   objects  objects the last frame is sent twice
+
+ok    run_args.txt '-mode 0=pp -config clkdiv=2\n': accepted
+ok    run_args.txt '-mo 0=pp\n': accepted
+ok    run_args.txt '-mode 0=pp -mode 1=pp\n': accepted
+ok    run_args.txt '-config clkdiv=2\n': setup: FAIL: run_args.txt must make P0 push-pull with one -mode 0=pp (found [])
+ok    run_args.txt '-mode 0=od\n': setup: FAIL: run_args.txt must make P0 push-pull with one -mode 0=pp (found ['od'])
+ok    run_args.txt '-mode 0=pp -mode 0=in\n': setup: FAIL: run_args.txt must make P0 push-pull with one -mode 0=pp (found ['pp', 'in'])
+ok    run_args.txt '-mode 0=pp -tx other.txt\n': setup: FAIL: run_args.txt must not give -tx: the test does
+ok    run_args.txt '-mode 0=pp -t other.txt\n': setup: FAIL: run_args.txt must not give -tx: the test does
+ok    run_args.txt '-mode 0=pp -cycles 5\n': setup: FAIL: run_args.txt must not give -cycles: the test does
+ok    run_args.txt '-mode 0=pp -inputs ff\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-inputs'
+ok    run_args.txt '-mode 0=pp -stimulus s.txt\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-stimulus'
+ok    run_args.txt '-mode 0=pp -c clkdiv=1\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-c'
+ok    run_args.txt '-mode 0=pp\n-config clkdiv=1\n': setup: FAIL: run_args.txt must be one line
+ok    run_args.txt '-mode\n': setup: FAIL: run_args.txt: -mode has no value
+ok    real pe_sim, real_idle_high: every case fails cleanly, no RATE line (case 0 (the task sheet's example: 2 frames, 12 bytes): FAIL: waveform: P0 is not driven low by cycle 100; decoder: lfast)
+ok    real pe_sim, real_low_only: every case fails cleanly, no RATE line (case 0 (the task sheet's example: 2 frames, 12 bytes): FAIL: waveform: frame 0: no change of P0 where it should begin; d)
+SELFTEST PASS

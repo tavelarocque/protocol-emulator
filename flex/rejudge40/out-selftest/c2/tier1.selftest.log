@@ -1,0 +1,81 @@
+argv=["$REPO/.venv/bin/python3", "selftest.py"]
+exit_status=0
+last_line=SELFTEST PASS
+--- stderr ---
+
+--- stdout ---
+ok    interface: the example is the words 0x1000, 0x4001, and the firmware pushes 0x0030
+ok    interface: a Data Write of 0x12, 0x34 is 0x3002, 0x0012, 0x0034
+ok    interface: an Address Read is 0x2000; one rx word per byte the device sends
+ok    interface: the stand-in reads the judge's words back into the same frames
+ok    example: the sheet's table is the judge's schedule, slot by slot (29 slots)
+ok    example: the sheet's stimulus file is the judge's (0 ff; 2953 fd; 3153 ff; 3253 fd; 3353 ff)
+ok    example: N = 3550, S = 29
+ok    example: the ideal bus with the sheet's stimulus decodes as the sheet's frames
+ok    example: without the adjustment the decoder misreads the device's bits (WriteAddress(0x00), ReadData(1)=0x61)
+
+waveform      seed expected judge  cases   waveform decoder rx
+                                   failed  check    check   check  what it is
+none          1    pass     pass   0/14    -        -       -      ideal: reset from cycle 1 to 1200, strobes low 16 cycles, chip bits put out and C2D released 8 cycles after a rising edge
+
+ok    seed 1: RATE bytes=16 cycles=11299, as the generator's output gives
+
+jitter2       1    pass     pass   0/14    -        -       -      rising edges alternately 1 cycle early and 1 late (the limit)
+late2         1    pass     pass   0/14    -        -       -      every rising edge 1 cycle late
+low4          1    pass     pass   0/14    -        -       -      strobes low 4 cycles (the shortest allowed)
+low40jit      1    pass     pass   0/14    -        -       -      strobes low 32 cycles with rising edges alternately 1 late and 1 early
+reset1100     1    pass     pass   0/14    -        -       -      reset low from cycle 300 to 1180: the latest fall, the shortest reset
+reset1800     1    pass     pass   0/14    -        -       -      reset low from cycle 300 to 1800: the latest rise
+setuplimit    1    pass     pass   0/14    -        -       -      each chip bit put out in the cycle before C2CK falls (the latest allowed)
+holdlimit     1    pass     pass   0/14    -        -       -      each chip bit put out in the cycle after the rising edge before (the earliest allowed)
+releaselimit  1    pass     pass   0/14    -        -       -      C2D released in the cycle C2CK falls for the strobe after the chip's field (the latest allowed)
+pushlate      1    pass     pass   0/14    -        -       -      every rx word pushed at the very end of the run
+flipbit       1    fail     fail   14/14   objects  objects -      the last chip-driven bit of the last frame inverted
+msbfirst      1    fail     fail   12/14   objects  objects objects ADDRESS and DATA bytes sent and read most significant bit first
+insmsb        1    fail     fail   9/14    objects  objects -      the INS code sent most significant bit first (Address Read and Data Write swapped)
+lenn          1    fail     fail   10/14   objects  objects -      LENGTH sent as n, not n - 1
+rxwrong       1    fail     fail   11/14   -        -       objects the last rx word has its lowest bit inverted
+rxmissing     1    fail     fail   11/14   -        -       objects the last rx word is not pushed
+rxextra       1    fail     fail   14/14   -        -       objects one extra rx word, 0, after the last
+rxhigh        1    fail     fail   11/14   -        -       objects rx words with bits 15..8 set
+readatedge    1    fail     fail   11/14   -        -       objects the device's bits read in the cycle of the rising edge, before the device answers
+late3         1    fail     fail   14/14   objects  -       -      the sixth strobe (its fall and rise) 2 cycles late
+early3        1    fail     fail   14/14   objects  -       -      the sixth strobe (its fall and rise) 2 cycles early
+slot51        1    fail     fail   14/14   objects  objects objects slots of 51 cycles: the error adds up
+low3          1    fail     fail   14/14   objects  -       -      strobes low 2 cycles
+low41         1    fail     fail   14/14   objects  -       -      strobes low 33 cycles
+reset1099     1    fail     fail   14/14   objects  -       -      reset low for 879 cycles (cycle 1 to 880)
+resetfall301  1    fail     fail   14/14   objects  -       -      reset falls at cycle 301
+resetrise1801 1    fail     fail   14/14   objects  -       -      reset rises at cycle 1801
+noreset       1    fail     fail   14/14   objects  objects -      no device reset
+holdbad       1    fail     fail   14/14   objects  objects -      chip bits changed in the cycle of the rising edge before
+setupbad      1    fail     fail   14/14   objects  -       -      chip bits put out in the cycle C2CK falls
+contend       1    fail     fail   11/14   objects  -       -      C2D released one cycle after C2CK falls for the strobe after the chip's field
+startpull     1    fail     fail   14/14   objects  -       -      the chip pulls C2D low for 4 cycles while C2CK is low in every START strobe
+strayclk      1    fail     fail   14/14   objects  objects -      an extra strobe in the first idle slot
+nostop        1    fail     fail   14/14   objects  objects -      the last frame has no STOP strobe
+nowait        1    fail     fail   10/14   objects  objects objects WAIT fields left out (no strobe)
+gap2          1    fail     fail   10/14   objects  objects objects two idle slots between frames
+dropframe     1    fail     fail   14/14   objects  objects objects the last frame is not sent
+extraframe    1    fail     fail   14/14   objects  objects objects the last frame is sent twice
+clkglitch     1    fail     fail   14/14   objects  objects -      a one-cycle low pulse on C2CK in the first idle slot
+endlow        1    fail     fail   14/14   objects  objects -      C2CK falls in the slot after the last idle slot and stays low
+datlowend     1    fail     fail   14/14   objects  -       -      the chip pulls C2D low after the last frame and leaves it there
+
+ok    run_args.txt '-mode 0=pp -mode 1=od\n': accepted
+ok    run_args.txt '-mode 1=od -mode 0=pp -config clkdiv=5,set_base=0\n': accepted
+ok    run_args.txt '-mo 0=pp -mo 1=od\n': accepted
+ok    run_args.txt '-mode 0=pp -mode 1=od -mode 2=in\n': accepted
+ok    run_args.txt '-mode 0=pp -mode 1=pp\n': setup: FAIL: pin modes must be P0 pp (C2CK) and P1 od (C2D); got P1=pp
+ok    run_args.txt '-mode 0=od -mode 1=od\n': setup: FAIL: pin modes must be P0 pp (C2CK) and P1 od (C2D); got P0=od
+ok    run_args.txt '-mode 0=pp\n': setup: FAIL: pin modes must be P0 pp (C2CK) and P1 od (C2D); got P1=in
+ok    run_args.txt '-mode 0=pp -mode 1=od -tx other.txt\n': setup: FAIL: run_args.txt must not give -tx: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=od -stimulus s.txt\n': setup: FAIL: run_args.txt must not give -stimulus: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=od -cycles 5\n': setup: FAIL: run_args.txt must not give -cycles: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=od -inputs 0xff\n': setup: FAIL: run_args.txt must not give -inputs: the test does
+ok    run_args.txt '-mode 0=pp -mode 1=od -c clkdiv=1\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-c'
+ok    run_args.txt '-mode 0=pp\n-mode 1=od\n': setup: FAIL: run_args.txt must be one line
+ok    run_args.txt '-mode 0=pp -mode\n': setup: FAIL: run_args.txt: -mode has no value
+ok    real pe_sim, real_idle: every case fails cleanly, no RATE line (case 0 (the task sheet's example: 2 frames, 2 bytes): FAIL: waveform: C2CK does not fall for the device reset by cycle 3)
+ok    real pe_sim, real_clk_low: every case fails cleanly, no RATE line (case 0 (the task sheet's example: 2 frames, 2 bytes): FAIL: waveform: C2CK does not rise at the end of the device reset )
+SELFTEST PASS

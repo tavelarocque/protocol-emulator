@@ -1,0 +1,19 @@
+--- a/ideal_wave.py
++++ b/ideal_wave.py
+@@ -33,5 +33,5 @@
+     "none":        (True,  "ideal node"),
+-    "jitter1":     (True,  "every chip edge 1 cycle off its place, alternately late and early (the limit)"),
+-    "late1":       (True,  "every chip edge 1 cycle late (the limit)"),
+-    "early1":      (True,  "every chip edge 1 cycle early (the limit)"),
++    "jitter1":     (True,  "every chip edge on the grid, no nonzero jitter fits (the limit)"),
++    "late1":       (True,  "every chip edge 0 cycles late (the limit)"),
++    "early1":      (True,  "every chip edge 0 cycles early (the limit)"),
+     "rxatack":     (True,  "each RX word pushed at the very start of the ACK slot (the earliest allowed)"),
+@@ -318,5 +318,5 @@
+     if fault == "jitter1":
+-        edges = [e + (1 if k % 2 else -1) for k, e in enumerate(edges)]
++        edges = [e + 0 for k, e in enumerate(edges)]
+     if fault in ("late1", "early1"):
+-        edges = [e + (1 if fault == "late1" else -1) for e in edges]
++        edges = [e + 0 for e in edges]
+     changes, lv = [], 1

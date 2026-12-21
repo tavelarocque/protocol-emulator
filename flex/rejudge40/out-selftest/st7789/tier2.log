@@ -1,0 +1,24 @@
+argv=["$REPO/.venv/bin/python3", "accept.py", "$TMPDIR/st7789/kits/st7789"]
+exit_status=0
+last_line=ACCEPT PASS
+--- stderr ---
+
+--- stdout ---
+case 0 (one command, no data: 1 transfers, 1 bytes): PASS
+case 1 (the task sheet's example: 2 transfers, 6 bytes): PASS
+case 2 (window set and pixels: 3 transfers, 17 bytes): PASS
+case 3 (bit patterns: 6 transfers, 25 bytes): PASS
+case 4 (commands back to back: 6 transfers, 6 bytes): PASS
+case 5 (a data byte equal to a command's word: 3 transfers, 8 bytes): PASS
+case 6 (255, 256 and 257 data bytes: 4 transfers, 772 bytes): PASS
+case 7 (1000 data bytes: 4 transfers, 1006 bytes): PASS
+case 8 (random 0: 3 transfers, 17 bytes): PASS
+case 9 (random 1: 9 transfers, 104 bytes): PASS
+case 10 (random 2: 1 transfers, 1 bytes): PASS
+case 11 (random 3: 3 transfers, 13 bytes): PASS
+case 12 (random 4: 2 transfers, 11 bytes): PASS
+case 13 (random 5: 6 transfers, 65 bytes): PASS
+case 14 (random 6: 10 transfers, 130 bytes): PASS
+case 15 (random 7: 3 transfers, 22 bytes): PASS
+RATE bytes=22 cycles=845
+ACCEPT PASS

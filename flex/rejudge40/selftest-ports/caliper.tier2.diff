@@ -1,0 +1,23 @@
+--- a/ideal_wave.py
++++ b/ideal_wave.py
+@@ -26,3 +26,3 @@
+ 
+-BIT, LOW = 650, 325
++BIT, LOW = 520, 260
+ START = 4000          # ideal first CLK fall
+@@ -53,5 +53,5 @@
+     "early3":      (False, "one CLK fall 2 cycles early"),
+-    "slow651":     (False, "bits of 651 cycles: the error adds up along a packet"),
+-    "fast600":     (False, "bits of 600 cycles"),
+-    "duty":        (False, "CLK low 300 cycles and high 350 in every bit"),
++    "slow651":     (False, "bits of 521 cycles: the error adds up along a packet"),
++    "fast600":     (False, "bits of 480 cycles"),
++    "duty":        (False, "CLK low 240 cycles and high 280 in every bit"),
+     "datafall":    (False, "DATA changes in the same cycle as the CLK fall"),
+@@ -103,4 +103,4 @@
+     start = {"first1": 1, "first1M": 800_000, "first1M1": 800_001}.get(fault, START)
+-    bit = {"slow651": 651, "fast600": 600}.get(fault, BIT)
+-    low = 300 if fault == "duty" else LOW * bit // BIT
++    bit = {"slow651": 521, "fast600": 480}.get(fault, BIT)
++    low = 240 if fault == "duty" else LOW * bit // BIT
+     data_at = {"dataearly": 20, "datalate": low - 80, "datafall": 0,

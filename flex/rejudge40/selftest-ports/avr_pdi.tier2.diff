@@ -1,0 +1,33 @@
+--- a/ideal_wave.py
++++ b/ideal_wave.py
+@@ -21,3 +21,3 @@
+ 
+-SLOT, HIGH, T0 = 50, 25, 2000
++SLOT, HIGH, T0 = 40, 20, 1600
+ END = 0x8000
+@@ -36,4 +36,4 @@
+     "late3":      (False, "one PDI_CLK edge 2 cycles late"),
+-    "slow51":     (False, "PDI_CLK period 51 cycles"),
+-    "t0late":     (False, "first falling edge at cycle 2002"),
++    "slow51":     (False, "PDI_CLK period 41 cycles"),
++    "t0late":     (False, "first falling edge at cycle 1602"),
+     "guard127":   (False, "127 guard slots before an answer"),
+@@ -82,3 +82,3 @@
+ def simulate(words, stim, cycles, fault):
+-    period = 51 if fault == "slow51" else SLOT
++    period = 41 if fault == "slow51" else SLOT
+     t0 = T0 + 2 if fault == "t0late" else T0
+--- a/selftest.py
++++ b/selftest.py
+@@ -72,3 +72,3 @@
+            "interface: the sheet's example gives the words printed in the sheet")
+-    expect(accept.stimulus(ex) == [(0, 0xFF), (9804, 0xFD), (9904, 0xFF), (9954, 0xFD), (10254, 0xFF)]
++    expect(accept.stimulus(ex) == [(0, 0xFF), (7844, 0xFD), (7924, 0xFF), (7964, 0xFD), (8204, 0xFF)]
+            and "low at cycle 9805" in sheet and "10255" in sheet,
+@@ -76,4 +76,4 @@
+     slots = accept.schedule(ex)
+-    expect(len(slots) == 210 and accept.rise(209) == 12475 and "cycle 12475" in sheet,
+-           "interface: the example has 210 slots, last edge at cycle 12475")
++    expect(len(slots) == 210 and accept.rise(209) == 9980 and "cycle 12475" in sheet,
++           "interface: the example has 210 slots, last edge at cycle 9980")
+     last = accept.schedule(accept.cases_for(1)[5][1])

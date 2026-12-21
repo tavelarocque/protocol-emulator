@@ -1,0 +1,1245 @@
+[
+  {
+    "name": "ac97",
+    "tier": "tier1",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "ac97.common.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier1.selftest.log"
+    }
+  },
+  {
+    "name": "ac97",
+    "tier": "tier2",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "fail",
+          "last_line": "ACCEPT FAIL",
+          "exit_status": 1,
+          "log": "tier2.log"
+        }
+      ],
+      "result": "fail",
+      "exit_status": 1,
+      "last_line": "ACCEPT FAIL"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "ac97.common.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier2.selftest.log"
+    }
+  },
+  {
+    "name": "aud",
+    "tier": "tier1",
+    "before": "pass",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier1.selftest.log"
+    }
+  },
+  {
+    "name": "aud",
+    "tier": "tier2",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier2.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "aud.tier2.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier2.selftest.log"
+    }
+  },
+  {
+    "name": "lpc",
+    "tier": "tier1",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "lpc.common.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier1.selftest.log"
+    }
+  },
+  {
+    "name": "lpc",
+    "tier": "tier2",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier2.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "lpc.common.diff",
+        "lpc.tier2.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier2.selftest.log"
+    }
+  },
+  {
+    "name": "avr_pdi",
+    "tier": "tier1",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "avr_pdi.common.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier1.selftest.log"
+    }
+  },
+  {
+    "name": "avr_pdi",
+    "tier": "tier2",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier2.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "avr_pdi.common.diff",
+        "avr_pdi.tier2.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier2.selftest.log"
+    }
+  },
+  {
+    "name": "maple_bus",
+    "tier": "tier1",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "maple_bus.common.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier1.selftest.log"
+    }
+  },
+  {
+    "name": "maple_bus",
+    "tier": "tier2",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier2.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "maple_bus.common.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier2.selftest.log"
+    }
+  },
+  {
+    "name": "flexray",
+    "tier": "tier1",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "flexray.common.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier1.selftest.log"
+    }
+  },
+  {
+    "name": "can_fd",
+    "tier": "tier1",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "can_fd.common.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier1.selftest.log"
+    }
+  },
+  {
+    "name": "c2",
+    "tier": "tier1",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "c2.common.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier1.selftest.log"
+    }
+  },
+  {
+    "name": "c2",
+    "tier": "tier2",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier2.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "c2.common.diff",
+        "c2.tier2.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier2.selftest.log"
+    }
+  },
+  {
+    "name": "fsi",
+    "tier": "tier1",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "fsi.common.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier1.selftest.log"
+    }
+  },
+  {
+    "name": "mipi_dsi",
+    "tier": "tier1",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "mipi_dsi.common.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier1.selftest.log"
+    }
+  },
+  {
+    "name": "mipi_dsi",
+    "tier": "tier2",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier2.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "mipi_dsi.common.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier2.selftest.log"
+    }
+  },
+  {
+    "name": "mipi_rffe",
+    "tier": "tier1",
+    "before": "pass",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier1.selftest.log"
+    }
+  },
+  {
+    "name": "qspi",
+    "tier": "tier1",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "fail",
+          "last_line": "ACCEPT FAIL",
+          "exit_status": 1,
+          "log": "tier1.log"
+        }
+      ],
+      "result": "fail",
+      "exit_status": 1,
+      "last_line": "ACCEPT FAIL"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "qspi.common.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier1.selftest.log"
+    }
+  },
+  {
+    "name": "qspi",
+    "tier": "tier2",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "fail",
+          "last_line": "ACCEPT FAIL",
+          "exit_status": 1,
+          "log": "tier2.log"
+        }
+      ],
+      "result": "fail",
+      "exit_status": 1,
+      "last_line": "ACCEPT FAIL"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "qspi.common.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier2.selftest.log"
+    }
+  },
+  {
+    "name": "st7789",
+    "tier": "tier1",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "st7789.common.diff"
+      ],
+      "result": "pass",
+      "last_line": "VALIDATION OK",
+      "exit_status": 0,
+      "log": "tier1.selftest.log"
+    }
+  },
+  {
+    "name": "st7789",
+    "tier": "tier2",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier2.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "st7789.common.diff"
+      ],
+      "result": "pass",
+      "last_line": "VALIDATION OK",
+      "exit_status": 0,
+      "log": "tier2.selftest.log"
+    }
+  },
+  {
+    "name": "jtag",
+    "tier": "tier1",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "jtag.common.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier1.selftest.log"
+    }
+  },
+  {
+    "name": "jtag",
+    "tier": "tier2",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier2.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "jtag.common.diff",
+        "jtag.tier2.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier2.selftest.log"
+    }
+  },
+  {
+    "name": "dshot",
+    "tier": "tier1",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "fail",
+          "last_line": "ACCEPT FAIL",
+          "exit_status": 1,
+          "log": "tier1.log"
+        }
+      ],
+      "result": "fail",
+      "exit_status": 1,
+      "last_line": "ACCEPT FAIL"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "dshot.common.diff"
+      ],
+      "result": "fail",
+      "last_line": "ok    cycles: N is 4000 plus 5280 a frame",
+      "exit_status": 1,
+      "log": "tier1.selftest.log"
+    }
+  },
+  {
+    "name": "dshot",
+    "tier": "tier2",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "fail",
+          "last_line": "ACCEPT FAIL",
+          "exit_status": 1,
+          "log": "tier2.log"
+        }
+      ],
+      "result": "fail",
+      "exit_status": 1,
+      "last_line": "ACCEPT FAIL"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "dshot.common.diff",
+        "dshot.tier2.diff"
+      ],
+      "result": "fail",
+      "last_line": "SELFTEST FAIL: 1 wrong",
+      "exit_status": 1,
+      "log": "tier2.selftest.log"
+    }
+  },
+  {
+    "name": "spacewire",
+    "tier": "tier1",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "spacewire.common.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier1.selftest.log"
+    }
+  },
+  {
+    "name": "xy2_100",
+    "tier": "tier1",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "xy2_100.common.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier1.selftest.log"
+    }
+  },
+  {
+    "name": "caliper",
+    "tier": "tier1",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "fail",
+          "last_line": "ACCEPT FAIL",
+          "exit_status": 1,
+          "log": "tier1.log"
+        }
+      ],
+      "result": "fail",
+      "exit_status": 1,
+      "last_line": "ACCEPT FAIL"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "caliper.common.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier1.selftest.log"
+    }
+  },
+  {
+    "name": "caliper",
+    "tier": "tier2",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier2.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "caliper.common.diff",
+        "caliper.tier2.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier2.selftest.log"
+    }
+  },
+  {
+    "name": "lfast",
+    "tier": "tier1",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "lfast.common.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier1.selftest.log"
+    }
+  },
+  {
+    "name": "dmx512",
+    "tier": "tier1",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "fail",
+          "last_line": "ACCEPT FAIL",
+          "exit_status": 1,
+          "log": "tier1.log"
+        }
+      ],
+      "result": "fail",
+      "exit_status": 1,
+      "last_line": "ACCEPT FAIL"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "dmx512.common.diff"
+      ],
+      "result": "fail",
+      "last_line": "SELFTEST FAIL: 60 wrong",
+      "exit_status": 1,
+      "log": "tier1.selftest.log"
+    }
+  },
+  {
+    "name": "dmx512",
+    "tier": "tier2",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier2.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "dmx512.common.diff",
+        "dmx512.tier2.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier2.selftest.log"
+    }
+  },
+  {
+    "name": "cjtag",
+    "tier": "tier1",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.seed1.log"
+        },
+        {
+          "seed": 2,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.seed2.log"
+        },
+        {
+          "seed": 3,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.seed3.log"
+        },
+        {
+          "seed": 4,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.seed4.log"
+        },
+        {
+          "seed": 5,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.seed5.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "cjtag.common.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier1.selftest.log"
+    }
+  },
+  {
+    "name": "usb_pd",
+    "tier": "tier1",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "fail",
+          "last_line": "ACCEPT FAIL",
+          "exit_status": 1,
+          "log": "tier1.seed1.log"
+        },
+        {
+          "seed": 2,
+          "result": "fail",
+          "last_line": "ACCEPT FAIL",
+          "exit_status": 1,
+          "log": "tier1.seed2.log"
+        },
+        {
+          "seed": 3,
+          "result": "fail",
+          "last_line": "ACCEPT FAIL",
+          "exit_status": 1,
+          "log": "tier1.seed3.log"
+        },
+        {
+          "seed": 4,
+          "result": "fail",
+          "last_line": "ACCEPT FAIL",
+          "exit_status": 1,
+          "log": "tier1.seed4.log"
+        },
+        {
+          "seed": 5,
+          "result": "fail",
+          "last_line": "ACCEPT FAIL",
+          "exit_status": 1,
+          "log": "tier1.seed5.log"
+        }
+      ],
+      "result": "fail",
+      "exit_status": 1,
+      "last_line": "ACCEPT FAIL"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "usb_pd.common.diff"
+      ],
+      "result": "fail",
+      "last_line": "SELFTEST FAIL (62)",
+      "exit_status": 1,
+      "log": "tier1.selftest.log"
+    }
+  },
+  {
+    "name": "spdif",
+    "tier": "tier1",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.seed1.log"
+        },
+        {
+          "seed": 2,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.seed2.log"
+        },
+        {
+          "seed": 3,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.seed3.log"
+        },
+        {
+          "seed": 4,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.seed4.log"
+        },
+        {
+          "seed": 5,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.seed5.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "spdif.common.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier1.selftest.log"
+    }
+  },
+  {
+    "name": "tdm_audio",
+    "tier": "tier1",
+    "before": "pass",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.seed1.log"
+        },
+        {
+          "seed": 2,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.seed2.log"
+        },
+        {
+          "seed": 3,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.seed3.log"
+        },
+        {
+          "seed": 4,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.seed4.log"
+        },
+        {
+          "seed": 5,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier1.seed5.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier1.selftest.log"
+    }
+  },
+  {
+    "name": "tdm_audio",
+    "tier": "tier2",
+    "before": "fail",
+    "verdict": {
+      "runs": [
+        {
+          "seed": 1,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier2.seed1.log"
+        },
+        {
+          "seed": 2,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier2.seed2.log"
+        },
+        {
+          "seed": 3,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier2.seed3.log"
+        },
+        {
+          "seed": 4,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier2.seed4.log"
+        },
+        {
+          "seed": 5,
+          "result": "pass",
+          "last_line": "ACCEPT PASS",
+          "exit_status": 0,
+          "log": "tier2.seed5.log"
+        }
+      ],
+      "result": "pass",
+      "exit_status": 0,
+      "last_line": "ACCEPT PASS"
+    },
+    "unchanged": true,
+    "selftest": {
+      "patches": [
+        "tdm_audio.tier2.diff"
+      ],
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier2.selftest.log"
+    }
+  }
+]

@@ -1,0 +1,85 @@
+--- a/ideal_wave.py
++++ b/ideal_wave.py
+@@ -47,6 +47,6 @@
+ FAULTS = {
+-    "none":        (True,  "ideal: states of 5 cycles, first transmission at cycle 6000, Stop states of 200"),
+-    "fast":        (True,  "every state 3 cycles, first at cycle 5000, Stop states of 3 (all the limits)"),
+-    "slow":        (True,  "every state 50 cycles, first at cycle 10000, Stop states of 1000 (all the limits)"),
+-    "uneven":      (True,  "state lengths scattered from 3 to 50 cycles"),
++    "none":        (True,  "ideal: states of 4 cycles, first transmission at cycle 4800, Stop states of 160"),
++    "fast":        (True,  "every state 2 cycles, first at cycle 4000, Stop states of 2 (all the limits)"),
++    "slow":        (True,  "every state 40 cycles, first at cycle 10000, Stop states of 800 (all the limits)"),
++    "uneven":      (True,  "state lengths scattered from 2 to 40 cycles"),
+     "spare":       (True,  "P4, which the sheet leaves unused, toggling all through the run"),
+@@ -70,12 +70,12 @@
+     "partial":     (False, "the last bit of the last transmission is not sent"),
+-    "short2":      (False, "one state of the first transmission lasts 2 cycles"),
+-    "long51":      (False, "one state of the first transmission lasts 51 cycles"),
+-    "start4999":   (False, "first transmission at cycle 4999"),
++    "short2":      (False, "one state of the first transmission lasts 1 cycle"),
++    "long51":      (False, "one state of the first transmission lasts 41 cycles"),
++    "start4999":   (False, "first transmission at cycle 3999"),
+     "start10001":  (False, "first transmission at cycle 10001"),
+-    "gap2":        (False, "Stop states of 2 cycles between transmissions"),
+-    "gap1001":     (False, "Stop states of 1001 cycles between transmissions"),
+-    "clkglitch":   (False, "CLKN low for 10 cycles in the middle of the run"),
++    "gap2":        (False, "Stop states of 1 cycle between transmissions"),
++    "gap1001":     (False, "Stop states of 801 cycles between transmissions"),
++    "clkglitch":   (False, "CLKN low for 8 cycles in the middle of the run"),
+     "clklow":      (False, "the whole lane idle low from cycle 1: clock lane LP-00, data lane LP-00 between"),
+     "glitch":      (False, "Dn low for one cycle in the first Stop state after a transmission"),
+-    "tail":        (False, "Dp low for 5 cycles, 1000 cycles after the last transmission"),
++    "tail":        (False, "Dp low for 4 cycles, 800 cycles after the last transmission"),
+     "droptx":      (False, "the last transmission is not sent"),
+@@ -157,13 +157,13 @@
+         if f == "fast":
+-            return 3
++            return 2
+         if f == "slow":
+-            return 50
++            return 40
+         if f == "uneven":
+             self.seed = (self.seed * 1103515245 + 12345) % (1 << 31)
+-            return 3 + (self.seed >> 8) % 48
++            return round((3 + (self.seed >> 8) % 48) * 4 / 5)
+         if f == "short2" and self.n == 30:
+-            return 2
++            return 1
+         if f == "long51" and self.n == 30:
+-            return 51
+-        return 5
++            return 41
++        return 4
+ 
+@@ -176,4 +176,4 @@
+     ln = Line(fault)
+-    t = {"fast": 5000, "slow": 10000, "start4999": 4999, "start10001": 10001}.get(fault, 6000)
+-    gap = {"fast": 3, "slow": 1000, "gap2": 2, "gap1001": 1001}.get(fault, 200)
++    t = {"fast": 4000, "slow": 10000, "start4999": 3999, "start10001": 10001}.get(fault, 4800)
++    gap = {"fast": 2, "slow": 800, "gap2": 1, "gap1001": 801}.get(fault, 160)
+     txs = [packet_bytes(p, fault) for p in transmissions]
+@@ -192,4 +192,4 @@
+         ln.at(1, P_DN, 0)
+-        ln.at(t - 100, P_DP, 1)
+-        ln.at(t - 100, P_DN, 1)
++        ln.at(t - 80, P_DP, 1)
++        ln.at(t - 80, P_DN, 1)
+     ends = []
+@@ -230,8 +230,8 @@
+             ln.at(t + 10, P_DN, 0)
+-            ln.at(t + gap - 10, P_DP, 1)
+-            ln.at(t + gap - 10, P_DN, 1)
++            ln.at(t + gap - 8, P_DP, 1)
++            ln.at(t + gap - 8, P_DN, 1)
+         t += gap
+     if fault == "tail":
+-        ln.at(ends[-1] + 1000, P_DP, 0)
+-        ln.at(ends[-1] + 1005, P_DP, 1)
++        ln.at(ends[-1] + 800, P_DP, 0)
++        ln.at(ends[-1] + 804, P_DP, 1)
+     if fault == "clkglitch":
+@@ -239,3 +239,3 @@
+         ln.at(mid, P_CLKN, 0)
+-        ln.at(mid + 10, P_CLKN, 1)
++        ln.at(mid + 8, P_CLKN, 1)
+     if fault == "spare":

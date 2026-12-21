@@ -1,0 +1,26 @@
+argv=["$REPO/.venv/bin/python3", "selftest.py"]
+exit_status=1
+last_line=ok    cycles: N is 4000 plus 5280 a frame
+--- stderr ---
+Traceback (most recent call last):
+  File "$TMPDIR/dshot/dshot/hidden/selftest.py", line 231, in <module>
+    sys.exit(main(sys.argv[1:]))
+             ^^^^^^^^^^^^^^^^^^
+  File "$TMPDIR/dshot/dshot/hidden/selftest.py", line 139, in main
+    got = accept.sigrok_annotations(changes, cycles)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "$TMPDIR/dshot/dshot/hidden/accept.py", line 184, in sigrok_annotations
+    raise RuntimeError("sigrok-cli failed: " + (out.stderr.strip() or "status %d" % out.returncode)[:200])
+RuntimeError: sigrok-cli failed: srd: KeyError: Protocol decoder instance dshot-1: '500'
+srd: Traceback (most recent call last):
+  File "$TMPDIR
+
+--- stdout ---
+ok    interface: the task sheet's examples give the words printed in the sheet (0x05DC, 0x800A)
+ok    interface: the generator reads those words back as the sheet's frames
+ok    interface: bit 15 is the telemetry bit, bits 14..11 stay 0
+ok    checksum: the judge's and the generator's agree on all 4096 inputs
+ok    examples: the sheet's checksums (8 and 4) and bit strings are the judge's
+ok    example: the sheet's table for value 1500 is the judge's ideal (32 edges)
+ok    example: the generator's edges for value 1500 are the judge's ideal
+ok    cycles: N is 4000 plus 5280 a frame

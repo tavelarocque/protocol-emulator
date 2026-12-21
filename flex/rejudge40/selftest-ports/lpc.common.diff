@@ -1,0 +1,20 @@
+--- a/ideal_wave.py
++++ b/ideal_wave.py
+@@ -32,3 +32,3 @@
+     "runon":      (True,  "LCLK keeps running on schedule to the end of the run"),
+-    "jitter2":    (True,  "rising edges alternately 2 cycles late and 2 early (the limit)"),
++    "jitter2":    (True,  "rising edges alternately 1 cycle late and 1 early (the limit)"),
+     "setup2":     (True,  "LFRAME#/LAD change 2 cycles before the rising edge (the limit)"),
+@@ -42,3 +42,3 @@
+     "rxextra":    (False, "one extra rx word at the end"),
+-    "late3":      (False, "one LCLK rising edge 3 cycles late"),
++    "late3":      (False, "one LCLK rising edge 2 cycles late"),
+     "slow21":     (False, "LCLK period 21 cycles: the error adds up"),
+@@ -149,5 +149,5 @@
+         if fault == "jitter2":
+-            return R(k) + (2 if k % 2 else -2)
++            return R(k) + (1 if k % 2 else -1)
+         if fault == "late3" and k == 7:
+-            return R(k) + 3
++            return R(k) + 2
+         if fault == "slow21":

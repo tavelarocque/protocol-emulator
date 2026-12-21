@@ -1,0 +1,203 @@
+argv=["$REPO/.venv/bin/python3", "selftest.py"]
+exit_status=1
+last_line=SELFTEST FAIL (62)
+--- stderr ---
+
+--- stdout ---
+1. interface
+  example words: 0x0000 0x0161 0x0000 0x0000 0x1082 0xb12c 0x1304 0x0000
+  damaged example: 0x0000 0x1082 0xb12c 0x1344 0x0001
+  CRC of the GoodCRC example: 0x4a38788f, of the Request: 0x4cf08389
+  TASK.md carries the host-words sentences and the example words
+2. results (correct ones must pass, broken ones must fail)
+  ideal         seed 1:  6 of 15 cases fail, ACCEPT FAIL  (none: each word 3 cycles after the edge that ends its field)
+  WRONG:  seed 1: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+  WRONG:  seed 1 should pass: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+      RATE bytes=6 cycles=30118 (worked out from the last case: bytes=6 cycles=30118)
+  ideal         seed 2:  5 of 15 cases fail, ACCEPT FAIL  (none: each word 3 cycles after the edge that ends its field)
+  WRONG:  seed 2: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+  WRONG:  seed 2 should pass: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+      RATE bytes=84 cycles=328330 (worked out from the last case: bytes=84 cycles=328330)
+  ideal         seed 3:  4 of 15 cases fail, ACCEPT FAIL  (none: each word 3 cycles after the edge that ends its field)
+  WRONG:  seed 3: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+  WRONG:  seed 3 should pass: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+      RATE bytes=104 cycles=352236 (worked out from the last case: bytes=104 cycles=352236)
+  earliest      seed 1:  6 of 15 cases fail, ACCEPT FAIL  (each word at the first edge of its field)
+  WRONG: earliest seed 1: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+  WRONG: earliest seed 1 should pass: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+  earliest      seed 2:  5 of 15 cases fail, ACCEPT FAIL  (each word at the first edge of its field)
+  WRONG: earliest seed 2: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+  WRONG: earliest seed 2 should pass: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+  earliest      seed 3:  4 of 15 cases fail, ACCEPT FAIL  (each word at the first edge of its field)
+  WRONG: earliest seed 3: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+  WRONG: earliest seed 3 should pass: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+  latest        seed 1:  6 of 15 cases fail, ACCEPT FAIL  (every word of a packet just inside 195 us after its EOP)
+  WRONG: latest seed 1: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+  WRONG: latest seed 1 should pass: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+  latest        seed 2:  5 of 15 cases fail, ACCEPT FAIL  (every word of a packet just inside 195 us after its EOP)
+  WRONG: latest seed 2: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+  WRONG: latest seed 2 should pass: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+  latest        seed 3:  4 of 15 cases fail, ACCEPT FAIL  (every word of a packet just inside 195 us after its EOP)
+  WRONG: latest seed 3: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+  WRONG: latest seed 3 should pass: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+  thread1       seed 1:  6 of 15 cases fail, ACCEPT FAIL  (every word from thread 1 (rx1))
+  WRONG: thread1 seed 1: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+  WRONG: thread1 seed 1 should pass: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+  thread1       seed 2:  5 of 15 cases fail, ACCEPT FAIL  (every word from thread 1 (rx1))
+  WRONG: thread1 seed 2: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+  WRONG: thread1 seed 2 should pass: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+  thread1       seed 3:  4 of 15 cases fail, ACCEPT FAIL  (every word from thread 1 (rx1))
+  WRONG: thread1 seed 3: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+  WRONG: thread1 seed 3 should pass: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+  late          seed 1: 15 of 15 cases fail, ACCEPT FAIL  (the CRC word 195 us and 8 cycles after the EOP)
+  WRONG: late seed 1: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: word 16 (0x0000) pushed at cycle 82201, allowed 67398 to 82190
+  late          seed 2: 15 of 15 cases fail, ACCEPT FAIL  (the CRC word 195 us and 8 cycles after the EOP)
+  WRONG: late seed 2: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: word 16 (0x0000) pushed at cycle 82201, allowed 67398 to 82190
+  late          seed 3: 15 of 15 cases fail, ACCEPT FAIL  (the CRC word 195 us and 8 cycles after the EOP)
+  WRONG: late seed 3: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: word 16 (0x0000) pushed at cycle 82201, allowed 67398 to 82190
+  flip          seed 1: 15 of 15 cases fail, ACCEPT FAIL  (one bit of the last packet's header inverted)
+  WRONG: flip seed 1: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: word 35 is 0x53d0, wanted 0x52d0
+      e.g. case 0 (the sheet's example: 2 packets, 240.0,240.0 kbit/s, 8 words): FAIL: rx: word 4 is 0x1182, wanted 0x1082
+  flip          seed 2: 15 of 15 cases fail, ACCEPT FAIL  (one bit of the last packet's header inverted)
+  WRONG: flip seed 2: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: word 35 is 0x53d0, wanted 0x52d0
+      e.g. case 0 (the sheet's example: 2 packets, 240.0,240.0 kbit/s, 8 words): FAIL: rx: word 4 is 0x1182, wanted 0x1082
+  flip          seed 3: 15 of 15 cases fail, ACCEPT FAIL  (one bit of the last packet's header inverted)
+  WRONG: flip seed 3: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: word 35 is 0x53d0, wanted 0x52d0
+      e.g. case 0 (the sheet's example: 2 packets, 240.0,240.0 kbit/s, 8 words): FAIL: rx: word 4 is 0x1182, wanted 0x1082
+  no_crc        seed 1:  8 of 15 cases fail, ACCEPT FAIL  (the CRC never checked: always 0x0000)
+  WRONG: no_crc seed 1: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+      e.g. case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent
+  no_crc        seed 2: 10 of 15 cases fail, ACCEPT FAIL  (the CRC never checked: always 0x0000)
+  WRONG: no_crc seed 2: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+      e.g. case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent
+  no_crc        seed 3: 10 of 15 cases fail, ACCEPT FAIL  (the CRC never checked: always 0x0000)
+  WRONG: no_crc seed 3: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+      e.g. case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent
+  inverted_crc  seed 1: 15 of 15 cases fail, ACCEPT FAIL  (the CRC word's meaning inverted)
+  WRONG: inverted_crc seed 1: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: word 16 is 0x0001, wanted 0x0000
+  inverted_crc  seed 2: 15 of 15 cases fail, ACCEPT FAIL  (the CRC word's meaning inverted)
+  WRONG: inverted_crc seed 2: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: word 16 is 0x0001, wanted 0x0000
+  inverted_crc  seed 3: 15 of 15 cases fail, ACCEPT FAIL  (the CRC word's meaning inverted)
+  WRONG: inverted_crc seed 3: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: word 16 is 0x0001, wanted 0x0000
+  crc_words     seed 1: 15 of 15 cases fail, ACCEPT FAIL  (the CRC field pushed as two words before the CRC word)
+  WRONG: crc_words seed 1: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: word 16 is 0x36a9, wanted 0x0000; rx: 57 words pushed, wanted 47
+  crc_words     seed 2: 15 of 15 cases fail, ACCEPT FAIL  (the CRC field pushed as two words before the CRC word)
+  WRONG: crc_words seed 2: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: word 16 is 0x36a9, wanted 0x0000; rx: 57 words pushed, wanted 47
+  crc_words     seed 3: 15 of 15 cases fail, ACCEPT FAIL  (the CRC field pushed as two words before the CRC word)
+  WRONG: crc_words seed 3: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: word 16 is 0x36a9, wanted 0x0000; rx: 57 words pushed, wanted 47
+  kind          seed 1:  8 of 15 cases fail, ACCEPT FAIL  (SOP'' reported as SOP')
+  WRONG: kind seed 1: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: word 20 is 0x0001, wanted 0x0002
+  kind          seed 2:  8 of 15 cases fail, ACCEPT FAIL  (SOP'' reported as SOP')
+  WRONG: kind seed 2: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: word 20 is 0x0001, wanted 0x0002
+  kind          seed 3: 10 of 15 cases fail, ACCEPT FAIL  (SOP'' reported as SOP')
+  WRONG: kind seed 3: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: word 20 is 0x0001, wanted 0x0002
+  fixed_grid    seed 1: 14 of 15 cases fail, ACCEPT FAIL  (no clock recovery: bits on a fixed 240 kbit/s grid from the first edge)
+  WRONG: fixed_grid seed 1: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: 0 words pushed, wanted 47
+      e.g. case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent
+  fixed_grid    seed 2: 14 of 15 cases fail, ACCEPT FAIL  (no clock recovery: bits on a fixed 240 kbit/s grid from the first edge)
+  WRONG: fixed_grid seed 2: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: 0 words pushed, wanted 47
+      e.g. case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent
+  fixed_grid    seed 3: 14 of 15 cases fail, ACCEPT FAIL  (no clock recovery: bits on a fixed 240 kbit/s grid from the first edge)
+  WRONG: fixed_grid seed 3: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: 0 words pushed, wanted 47
+      e.g. case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent
+  threshold     seed 1: 15 of 15 cases fail, ACCEPT FAIL  (a half bit is any interval under 2.0 us (not enough at 216 kbit/s))
+  WRONG: threshold seed 1: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: 0 words pushed, wanted 47
+      e.g. case 0 (the sheet's example: 2 packets, 240.0,240.0 kbit/s, 8 words): FAIL: rx: 0 words pushed, wanted 8
+  threshold     seed 2: 15 of 15 cases fail, ACCEPT FAIL  (a half bit is any interval under 2.0 us (not enough at 216 kbit/s))
+  WRONG: threshold seed 2: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: 0 words pushed, wanted 47
+      e.g. case 0 (the sheet's example: 2 packets, 240.0,240.0 kbit/s, 8 words): FAIL: rx: 0 words pushed, wanted 8
+  threshold     seed 3: 15 of 15 cases fail, ACCEPT FAIL  (a half bit is any interval under 2.0 us (not enough at 216 kbit/s))
+  WRONG: threshold seed 3: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: 0 words pushed, wanted 47
+      e.g. case 0 (the sheet's example: 2 packets, 240.0,240.0 kbit/s, 8 words): FAIL: rx: 0 words pushed, wanted 8
+  drop_last     seed 1: 15 of 15 cases fail, ACCEPT FAIL  (the last word not pushed)
+  WRONG: drop_last seed 1: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: 46 words pushed, wanted 47
+  drop_last     seed 2: 15 of 15 cases fail, ACCEPT FAIL  (the last word not pushed)
+  WRONG: drop_last seed 2: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: 46 words pushed, wanted 47
+  drop_last     seed 3: 15 of 15 cases fail, ACCEPT FAIL  (the last word not pushed)
+  WRONG: drop_last seed 3: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: 46 words pushed, wanted 47
+  extra         seed 1: 15 of 15 cases fail, ACCEPT FAIL  (one word 0x0000 too many after the first packet)
+  WRONG: extra seed 1: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: word 17 is 0x0000, wanted 0x0001; rx: 48 words pushed, wanted 47
+  extra         seed 2: 15 of 15 cases fail, ACCEPT FAIL  (one word 0x0000 too many after the first packet)
+  WRONG: extra seed 2: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: word 17 is 0x0000, wanted 0x0001; rx: 48 words pushed, wanted 47
+  extra         seed 3: 15 of 15 cases fail, ACCEPT FAIL  (one word 0x0000 too many after the first packet)
+  WRONG: extra seed 3: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: word 17 is 0x0000, wanted 0x0001; rx: 48 words pushed, wanted 47
+  swap          seed 1: 15 of 15 cases fail, ACCEPT FAIL  (the two halves of the first data object swapped)
+  WRONG: swap seed 1: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: word 2 is 0xa510, wanted 0x59fa
+  swap          seed 2: 15 of 15 cases fail, ACCEPT FAIL  (the two halves of the first data object swapped)
+  WRONG: swap seed 2: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: word 2 is 0xa510, wanted 0x59fa
+  swap          seed 3: 15 of 15 cases fail, ACCEPT FAIL  (the two halves of the first data object swapped)
+  WRONG: swap seed 3: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: word 2 is 0xa510, wanted 0x59fa
+  both_threads  seed 1: 15 of 15 cases fail, ACCEPT FAIL  (the first word from thread 1, the rest from thread 0)
+  WRONG: both_threads seed 1: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: words came from both threads (46 from thread 0, 1 from thread 1): they must all come from one
+  both_threads  seed 2: 15 of 15 cases fail, ACCEPT FAIL  (the first word from thread 1, the rest from thread 0)
+  WRONG: both_threads seed 2: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: words came from both threads (46 from thread 0, 1 from thread 1): they must all come from one
+  both_threads  seed 3: 15 of 15 cases fail, ACCEPT FAIL  (the first word from thread 1, the rest from thread 0)
+  WRONG: both_threads seed 3: the stimulus check objected: case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: words came from both threads (46 from thread 0, 1 from thread 1): they must all come from one
+3. RATE: checked with the ideal result above
+4. hand-in rules
+  ''                                                             accepted
+  '-config clkdiv=1'                                             accepted
+  '-mo 1=pp -mode 0=in'                                          accepted
+  '-sampler pin=0,blank=20,sample=8,wrap=30 -bypass 0x01'        accepted
+  '-thread1 usb_pd_t1.s -config1 clkdiv=2 -config timeout=100'   accepted
+  '-th ./usb_pd_t1.s -sa pin=0 -b 0x01'                          accepted
+  '-thread1 usb_pd_t1.s (file missing)'                          refused
+  '-stimulus x'                                                  refused: run_args.txt must not give -stimulus: the test does
+  '-s x'                                                         refused: run_args.txt may not hold '-s'
+  '-tx x'                                                        refused: run_args.txt must not give -tx: the test does
+  '-tx1 x'                                                       refused: run_args.txt must not give -tx1: the test does
+  '-cycles 5'                                                    refused: run_args.txt must not give -cycles: the test does
+  '-cy 5'                                                        refused: run_args.txt must not give -cycles: the test does
+  '-inputs 0xff'                                                 refused: run_args.txt must not give -inputs: the test does
+  '-lines'                                                       refused: run_args.txt may not hold '-lines'
+  '-con clkdiv=1'                                                refused: run_args.txt may not hold '-con'
+  '-mode 0=pp'                                                   refused: P0 is the CC line and must stay an input (got -mode 0=pp)
+  '-mode 0=od'                                                   refused: P0 is the CC line and must stay an input (got -mode 0=od)
+  '-thread1 other.s'                                             refused: -thread1 must name usb_pd_t1.s, not 'other.s'
+  '-c clkdiv=1'                                                  refused: run_args.txt may not hold '-c'
+  '-config'                                                      refused: run_args.txt: -config has no value
+  '-config clkdiv=1 -config timeout=2'                           refused: run_args.txt gives -config twice
+  '-help'                                                        refused: run_args.txt may not hold '-help'
+  '--config clkdiv=1'                                            refused: run_args.txt may not hold '--config'
+  '-config clkdiv=1\n-mode 1=pp'                                 refused: run_args.txt must be one line
+  '-mode 9=pp'                                                   refused: run_args.txt: bad -mode value '9=pp'
+5. the real simulator, with a one-instruction loop
+  '-config clkdiv=1 -sampler pin=0,blank=20,sample=8,wrap=30,prescale=6 -bypass 0x01': 15 cases, all fail with no word pushed: False; RATE line: False; ACCEPT FAIL
+  WRONG: the real simulator run did not fail cleanly:
+case 0 (the sheet's example: 2 packets, 240.0,240.0 kbit/s, 8 words): FAIL: rx: 0 words pushed, wanted 8
+case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: 0 words pushed, wanted 47
+case 2 (270 kbit/s, edges 150 ns off, 25 us gaps: 3 packets, 216.0,216.0,216.0 kbit/s, 27 words): FAIL: stimulus: packet 0: sigrok reads sop None, the test sent 0; stimulus: packet 1: sigrok reads sop None, the test sent 0; rx: 0 words pushed, wanted 27
+case 3 (330 kbit/s, edges 150 ns off, 25 us gaps: 3 packets, 264.0,264.0,264.0 kbit/s, 25 words): FAIL: rx: 0 words pushed, wanted 25
+case 4 (the rate drifting 0.24 % within a packet: 2 packets, 216.0,264.0 kbit/s, 32 words): FAIL: stimulus: packet 0: sigrok reads sop None, the test sent 1; rx: 0 words pushed, wanted 32
+case 5 (damaged packets between good ones: 5 packets, 232.1,263.4,252.9,228.1,253.6 kbit/s, 25 words): FAIL: rx: 0 words pushed, wanted 25
+case 6 (rates changing from packet to packet: 4 packets, 264.0,216.0,240.0,264.0 kbit/s, 30 words): FAIL: stimulus: packet 1: sigrok reads header 55800, the test sent 56312; rx: 0 words pushed, wanted 30
+case 7 (random 0: 2 packets, 256.4,254.5 kbit/s, 32 words): FAIL: rx: 0 words pushed, wanted 32
+case 8 (random 1: 1 packets, 245.0 kbit/s, 7 words): FAIL: rx: 0 words pushed, wanted 7
+case 9 (random 2: 4 packets, 250.7,240.5,225.4,259.3 kbit/s, 36 words): FAIL: rx: 0 words pushed, wanted 36
+case 10 (random 3: 4 packets, 219.4,234.9,239.8,242.4 kbit/s, 30 words): FAIL: stimulus: packet 0: sigrok reads objects [3016218072, 2938361822], the test sent [3016218072, 2938361822, 2345121675]; rx: 0 words pushed, wanted 30
+case 11 (random 4: 2 packets, 237.9,233.7 kbit/s, 20 words): FAIL: rx: 0 words pushed, wanted 20
+case 12 (random 5: 1 packets, 235.1 kbit/s, 13 words): FAIL: rx: 0 words pushed, wanted 13
+case 13 (random 6: 4 packets, 236.2,226.2,230.0,220.1 kbit/s, 38 words): FAIL: stimulus: packet 3: sigrok reads crc 2970931653, the test sent 3155481029; rx: 0 words pushed, wanted 38
+case 14 (random 7: 1 packets, 252.4 kbit/s, 5 words): FAIL: rx: 0 words pushed, wanted 5
+ACCEPT FAIL
+
+  '-thread1 usb_pd_t1.s -config1 clkdiv=1 -mode 1=pp': 15 cases, all fail with no word pushed: False; RATE line: False; ACCEPT FAIL
+  WRONG: the real simulator run did not fail cleanly:
+case 0 (the sheet's example: 2 packets, 240.0,240.0 kbit/s, 8 words): FAIL: rx: 0 words pushed, wanted 8
+case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841; rx: 0 words pushed, wanted 47
+case 2 (270 kbit/s, edges 150 ns off, 25 us gaps: 3 packets, 216.0,216.0,216.0 kbit/s, 27 words): FAIL: stimulus: packet 0: sigrok reads sop None, the test sent 0; stimulus: packet 1: sigrok reads sop None, the test sent 0; rx: 0 words pushed, wanted 27
+case 3 (330 kbit/s, edges 150 ns off, 25 us gaps: 3 packets, 264.0,264.0,264.0 kbit/s, 25 words): FAIL: rx: 0 words pushed, wanted 25
+case 4 (the rate drifting 0.24 % within a packet: 2 packets, 216.0,264.0 kbit/s, 32 words): FAIL: stimulus: packet 0: sigrok reads sop None, the test sent 1; rx: 0 words pushed, wanted 32
+case 5 (damaged packets between good ones: 5 packets, 232.1,263.4,252.9,228.1,253.6 kbit/s, 25 words): FAIL: rx: 0 words pushed, wanted 25
+case 6 (rates changing from packet to packet: 4 packets, 264.0,216.0,240.0,264.0 kbit/s, 30 words): FAIL: stimulus: packet 1: sigrok reads header 55800, the test sent 56312; rx: 0 words pushed, wanted 30
+case 7 (random 0: 2 packets, 256.4,254.5 kbit/s, 32 words): FAIL: rx: 0 words pushed, wanted 32
+case 8 (random 1: 1 packets, 245.0 kbit/s, 7 words): FAIL: rx: 0 words pushed, wanted 7
+case 9 (random 2: 4 packets, 250.7,240.5,225.4,259.3 kbit/s, 36 words): FAIL: rx: 0 words pushed, wanted 36
+case 10 (random 3: 4 packets, 219.4,234.9,239.8,242.4 kbit/s, 30 words): FAIL: stimulus: packet 0: sigrok reads objects [3016218072, 2938361822], the test sent [3016218072, 2938361822, 2345121675]; rx: 0 words pushed, wanted 30
+case 11 (random 4: 2 packets, 237.9,233.7 kbit/s, 20 words): FAIL: rx: 0 words pushed, wanted 20
+case 12 (random 5: 1 packets, 235.1 kbit/s, 13 words): FAIL: rx: 0 words pushed, wanted 13
+case 13 (random 6: 4 packets, 236.2,226.2,230.0,220.1 kbit/s, 38 words): FAIL: stimulus: packet 3: sigrok reads crc 2970931653, the test sent 3155481029; rx: 0 words pushed, wanted 38
+case 14 (random 7: 1 packets, 252.4 kbit/s, 5 words): FAIL: rx: 0 words pushed, wanted 5
+ACCEPT FAIL
+
+SELFTEST FAIL (62)

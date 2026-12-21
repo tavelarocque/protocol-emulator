@@ -1,0 +1,78 @@
+--- a/ideal_wave.py
++++ b/ideal_wave.py
+@@ -35,11 +35,11 @@
+ FAULTS = {
+-    "none":        (True,  "ideal: SCK 12.5 MHz (2 cycles low, 2 high), data set at each SCK fall, "
+-                           "CS# high 10 cycles between WREN and QPP, 160000 cycles after each QPP"),
+-    "fast":        (True,  "SCK 25 MHz: 1 cycle low, 1 high, data changing in the cycle SCK falls"),
+-    "slow20":      (True,  "SCK period 20 cycles (19 low, 1 high), data set 1 cycle before each rise (the limits)"),
+-    "skew":        (True,  "SCK 3 cycles low and 4 high, data changing 1 cycle after each rise (hold 1 cycle)"),
+-    "cs3":         (True,  "CS# high exactly 3 cycles between WREN and QPP"),
++    "none":        (True,  "ideal: SCK 12.5 MHz (rounded cumulative edges), data set at each SCK fall, "
++                           "CS# high 8 cycles between WREN and QPP, 128000 cycles after each QPP"),
++    "fast":        (True,  "SCK 20 MHz: 1 cycle low, 1 high, data changing in the cycle SCK falls"),
++    "slow20":      (True,  "SCK period 16 cycles (15 low, 1 high), data set 1 cycle before each rise (the limits)"),
++    "skew":        (True,  "SCK rounded 60 ns low and 80 ns high, data changing 1 cycle after each rise (hold 1 cycle)"),
++    "cs3":         (True,  "CS# high exactly 2 cycles between WREN and QPP"),
+     "cs1000":      (True,  "CS# high exactly 1000 cycles between WREN and QPP"),
+-    "gap150000":   (True,  "exactly 150000 cycles from a QPP's CS# rise to the next WREN's CS# fall"),
+-    "gap200000":   (True,  "exactly 200000 cycles from a QPP's CS# rise to the next WREN's CS# fall"),
++    "gap150000":   (True,  "exactly 120000 cycles from a QPP's CS# rise to the next WREN's CS# fall"),
++    "gap200000":   (True,  "exactly 160000 cycles from a QPP's CS# rise to the next WREN's CS# fall"),
+     "start10000":  (True,  "first CS# fall at cycle 10000 (the limit)"),
+@@ -57,6 +57,6 @@
+     "datarise":    (False, "one data change in the same cycle as an SCK rise"),
+-    "cs2":         (False, "CS# high only 2 cycles between WREN and QPP"),
++    "cs2":         (False, "CS# high only 1 cycle between WREN and QPP"),
+     "cs1001":      (False, "CS# high 1001 cycles between WREN and QPP"),
+-    "gap149999":   (False, "149999 cycles from a QPP's CS# rise to the next WREN"),
+-    "gap200001":   (False, "200001 cycles from a QPP's CS# rise to the next WREN"),
++    "gap149999":   (False, "119999 cycles from a QPP's CS# rise to the next WREN"),
++    "gap200001":   (False, "160001 cycles from a QPP's CS# rise to the next WREN"),
+     "start10001":  (False, "first CS# fall at cycle 10001"),
+@@ -65,3 +65,3 @@
+     "sckhighcs":   (False, "CS# rises while SCK is still high (SCK falls one cycle later)"),
+-    "slow21":      (False, "one SCK rise 21 cycles after the one before it"),
++    "slow21":      (False, "one SCK rise 17 cycles after the one before it"),
+     "extraclk":    (False, "one extra SCK clock at the end of the last QPP"),
+@@ -163,7 +163,7 @@
+         pages = pages + [pages[-1]]
+-    low, high = {"fast": (1, 1), "slow20": (19, 1), "skew": (3, 4)}.get(fault, (2, 2))
+-    cs_gap = {"cs3": 3, "cs1000": 1000, "cs2": 2, "cs1001": 1001}.get(fault, 10)
+-    page_gap = {"gap150000": 150000, "gap200000": 200000, "gap149999": 149999,
+-                "gap200001": 200001}.get(fault, 160000)
+-    t = {"start10000": 10000, "start10001": 10001, "sck100": 101}.get(fault, 2000)
++    low, high = {"fast": (1, 1), "slow20": (15, 1), "skew": (2.4, 3.2)}.get(fault, (1.6, 1.6))
++    cs_gap = {"cs3": 2, "cs1000": 1000, "cs2": 1, "cs1001": 1001}.get(fault, 8)
++    page_gap = {"gap150000": 120000, "gap200000": 160000, "gap149999": 119999,
++                "gap200001": 160001}.get(fault, 128000)
++    t = {"start10000": 10000, "start10001": 10001, "sck100": 101}.get(fault, 1600)
+     w = Wave()
+@@ -186,5 +186,6 @@
+         for j, (value, mask) in enumerate(beats):
+-            rise = c + low
++            phase = j * (low + high)
++            rise = c + round(phase + low) - round(phase)
+             if fault == "slow21" and i == len(fr) - 1 and j == 5:
+-                rise = c + 21 - high            # 21 cycles after the rise before it
++                rise = prev_rise + 17            # 17 cycles after the rise before it
+             if fault == "slow20":
+@@ -204,3 +205,3 @@
+             rises += 1
+-            c = rise + high
++            c = rise + round(phase + low + high) - round(phase + low)
+             w.at(c, SCK, 0)
+@@ -225,4 +226,4 @@
+     if fault == "straysck":
+-        w.at(t - page_gap + 5000, SCK, 1)
+-        w.at(t - page_gap + 5001, SCK, 0)
++        w.at(t - page_gap + 4000, SCK, 1)
++        w.at(t - page_gap + 4001, SCK, 0)
+     return w
+--- a/selftest.py
++++ b/selftest.py
+@@ -128,3 +128,3 @@
+                  "back into the same pages, on 50 random runs")
+-    expect(all(accept.run_cycles(p) == 10000 + sum(201840 + 40 * len(d) for _, d in p)
++    expect(all(accept.run_cycles(p) == 10000 + sum(161672 + 32 * len(d) for _, d in p)
+                for _, p in accept.cases_for(seeds[0]))

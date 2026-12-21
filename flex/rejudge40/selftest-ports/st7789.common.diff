@@ -1,0 +1,36 @@
+--- a/ideal.py
++++ b/ideal.py
+@@ -9,3 +9,3 @@
+ correct waveform with every limit of TASK.md met at its fewest whole cycles
+-(SCL high 2 and low 2, so its period is 4 cycles = 80 ns, the least above
++(SCL high 1 and low 2, so its period is 3 cycles = 75 ns, the least above
+ 66 ns); "good_relaxed" is correct with slack and with noise where the
+@@ -37,4 +37,4 @@
+     "bad_stray_bits": "three stray SCL pulses after the last byte of the first transfer",
+-    "bad_period_high": "one SCL pulse high for 1 cycle: period 60 ns (limit 66)",
+-    "bad_period_low": "one SCL low gap of 1 cycle: period 60 ns (limit 66)",
++    "bad_period_high": "one SCL pulse high for 1 cycle: period 50 ns (limit 66)",
++    "bad_period_low": "one SCL low gap of 1 cycle: period 50 ns (limit 66)",
+     "bad_sda_setup": "SDA changes in the same cycle as one SCL rising edge",
+@@ -42,3 +42,3 @@
+     "bad_dc_hold": "D/CX changes in the same cycle as the falling edge after one 8th bit",
+-    "bad_cs_high": "CSX high for 20 ns between transfers (limit 40)",
++    "bad_cs_high": "CSX high for 25 ns between transfers (limit 40)",
+     "bad_cs_split": "CSX pulses high between a command byte and its data",
+@@ -100,3 +100,3 @@
+         if relaxed:
+-            w.wait(rng.randint(0, n))
++            w.wait(round(rng.randint(0, n) * 4 / 5))
+ 
+@@ -150,3 +150,4 @@
+                 upper()
+-                w.wait(1 if fault and variant == "bad_period_high" else 2)
++                # Shorten the high phase following the one-cycle low in bad_period_low.
++                w.wait(1 if variant == "good" or (fault and variant in ("bad_period_high", "bad_period_low")) else 2)
+                 slack(2)
+@@ -164,3 +165,4 @@
+                         w.set(dcx=dc ^ 1)
+-                    w.wait(1 if nfault and variant == "bad_period_low" else 2)
++                    # Shorten the low phase following the one-cycle high in bad_period_high.
++                    w.wait(1 if (nfault and variant == "bad_period_low") or (fault and variant == "bad_period_high") else 2)
+                     slack(2)

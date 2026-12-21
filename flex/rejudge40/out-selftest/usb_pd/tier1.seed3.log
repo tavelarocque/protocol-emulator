@@ -1,0 +1,23 @@
+argv=["$REPO/.venv/bin/python3", "accept.py", "$TMPDIR/usb_pd/kits/usb_pd", "3"]
+exit_status=1
+last_line=ACCEPT FAIL
+--- stderr ---
+
+--- stdout ---
+case 0 (the sheet's example: 2 packets, 240.0,240.0 kbit/s, 8 words): PASS
+case 1 (each SOP* kind: 5 packets, 257.7,217.5,231.7,228.4,231.1 kbit/s, 47 words): FAIL: stimulus: packet 1: sigrok reads header 42801, the test sent 1841
+case 2 (270 kbit/s, edges 150 ns off, 25 us gaps: 3 packets, 216.0,216.0,216.0 kbit/s, 27 words): FAIL: stimulus: packet 0: sigrok reads sop None, the test sent 0; stimulus: packet 1: sigrok reads sop None, the test sent 0
+case 3 (330 kbit/s, edges 150 ns off, 25 us gaps: 3 packets, 264.0,264.0,264.0 kbit/s, 25 words): PASS
+case 4 (the rate drifting 0.24 % within a packet: 2 packets, 216.0,264.0 kbit/s, 32 words): FAIL: stimulus: packet 0: sigrok reads sop None, the test sent 1
+case 5 (damaged packets between good ones: 5 packets, 232.1,263.4,252.9,228.1,253.6 kbit/s, 25 words): PASS
+case 6 (rates changing from packet to packet: 4 packets, 264.0,216.0,240.0,264.0 kbit/s, 30 words): FAIL: stimulus: packet 1: sigrok reads header 55800, the test sent 56312
+case 7 (random 0: 2 packets, 222.8,228.4 kbit/s, 24 words): PASS
+case 8 (random 1: 2 packets, 221.4,246.3 kbit/s, 12 words): PASS
+case 9 (random 2: 5 packets, 222.6,258.6,254.8,222.4,244.7 kbit/s, 31 words): PASS
+case 10 (random 3: 5 packets, 262.8,233.8,227.0,239.5,235.5 kbit/s, 65 words): PASS
+case 11 (random 4: 1 packets, 261.2 kbit/s, 7 words): PASS
+case 12 (random 5: 4 packets, 252.6,255.8,242.1,239.2 kbit/s, 32 words): PASS
+case 13 (random 6: 2 packets, 251.4,249.5 kbit/s, 24 words): PASS
+case 14 (random 7: 6 packets, 221.7,224.8,224.6,262.2,259.3,262.5 kbit/s, 64 words): PASS
+RATE bytes=104 cycles=352236
+ACCEPT FAIL

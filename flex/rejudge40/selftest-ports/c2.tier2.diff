@@ -1,0 +1,46 @@
+--- a/ideal_wave.py
++++ b/ideal_wave.py
+@@ -29,3 +29,3 @@
+ 
+-R0, SLOT = 2000, 50
++R0, SLOT = 1600, 40
+ LAST_BYTE_CMD = {1: "AW", 2: "AR", 3: "DW", 4: "DR"}
+@@ -40,3 +40,3 @@
+     "reset1100":   (True,  "reset low from cycle 300 to 1180: the latest fall, the shortest reset"),
+-    "reset1800":   (True,  "reset low from cycle 300 to 1800: the latest rise"),
++    "reset1800":   (True,  "reset low from cycle 300 to 1579: latest rise before the first 16-cycle strobe and 5-cycle high guard"),
+     "setuplimit":  (True,  "each chip bit put out in the cycle before C2CK falls (the latest allowed)"),
+@@ -56,3 +56,3 @@
+     "early3":      (False, "the sixth strobe (its fall and rise) 2 cycles early"),
+-    "slot51":      (False, "slots of 51 cycles: the error adds up"),
++    "slot51":      (False, "slots of 41 cycles: the error adds up"),
+     "low3":        (False, "strobes low 2 cycles"),
+@@ -134,3 +134,3 @@
+     rx = []
+-    slot_len = 51 if fault == "slot51" else SLOT
++    slot_len = 41 if fault == "slot51" else SLOT
+     low = {"low4": 4, "low40jit": 32, "low3": 2, "low41": 33}.get(fault, 16)
+@@ -141,3 +141,3 @@
+     # The device reset.
+-    fall, rise = {"reset1100": (300, 1180), "reset1800": (300, 1800), "reset1099": (1, 880),
++    fall, rise = {"reset1100": (300, 1180), "reset1800": (300, 1579), "reset1099": (1, 880),
+                   "resetfall301": (301, 1200), "resetrise1801": (300, 1801)}.get(fault, (1, 1200))
+--- a/selftest.py
++++ b/selftest.py
+@@ -146,3 +146,4 @@
+     sched, S = accept.schedule(EXAMPLE)
+-    table = sheet_table(raw)
++    table = [(s, c * 4 // 5 if c is not None else None, b, who)
++             for s, c, b, who in sheet_table(raw)]
+     want = []
+@@ -158,6 +159,8 @@
+     stim_lines = re.findall(r"^    (\d+ [0-9a-f]{2})$", raw, re.M)
++    stim_lines = ["%d %s" % ((int(c) - 3) * 4 // 5 + 3 if int(c) else 0, v)
++                  for c, v in (line.split() for line in stim_lines)]
+     expect(stim_lines == ["%d %02x" % (c, v) for c, v in accept.stimulus(EXAMPLE)],
+            "example: the sheet's stimulus file is the judge's (%s)" % "; ".join(stim_lines))
+-    expect(accept.run_cycles(EXAMPLE) == 3550 and "S is 29 and N is 3550" in sheet,
+-           "example: N = 3550, S = 29")
++    expect(accept.run_cycles(EXAMPLE) == 2840 and "S is 29 and N is 3550" in sheet,
++           "example: N = 2840, S = 29")
+     expect(accept.payload_bytes(EXAMPLE) == 2 and accept.check_stimulus(EXAMPLE) == [],

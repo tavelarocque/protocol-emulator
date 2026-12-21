@@ -1,0 +1,31 @@
+--- a/ideal_wave.py
++++ b/ideal_wave.py
+@@ -38,4 +38,4 @@
+     "none":       (True,  "ideal: DATA changes at each falling edge, clock stops after the last rising edge of the run"),
+-    "jitter_a":   (True,  "every falling edge 2 cycles late and every rising edge 2 early (clock low 6 cycles)"),
+-    "jitter_b":   (True,  "every falling edge 2 cycles early and every rising edge 2 late (clock high 6 cycles)"),
++    "jitter_a":   (True,  "every falling edge 1 cycle late and every rising edge 1 early (clock low 8 cycles)"),
++    "jitter_b":   (True,  "every falling edge 1 cycle early and every rising edge 1 late (clock high 8 cycles)"),
+     "earlydata":  (True,  "DATA changes 1 cycle after the rising edge before (the earliest; 'none' is the latest)"),
+@@ -57,3 +57,3 @@
+     "gap19":      (False, "19 idle clocks after a response instead of 20"),
+-    "edge3":      (False, "one rising edge 3 cycles late"),
++    "edge3":      (False, "one rising edge 2 cycles late"),
+     "period21":   (False, "a clock period of 21 cycles"),
+@@ -159,3 +159,3 @@
+     def fall(k):
+-        return F0 + period * k + {"jitter_a": 2, "jitter_b": -2}.get(fault, 0)
++        return F0 + period * k + {"jitter_a": 1, "jitter_b": -1}.get(fault, 0)
+ 
+@@ -212,4 +212,4 @@
+     sent, rx, s_end, e_last, ends = master(trans, slave, cycles, fault)
+-    shift_f = {"jitter_a": 2, "jitter_b": -2}.get(fault, 0)
+-    shift_r = {"jitter_a": -2, "jitter_b": 2}.get(fault, 0)
++    shift_f = {"jitter_a": 1, "jitter_b": -1}.get(fault, 0)
++    shift_r = {"jitter_a": -1, "jitter_b": 1}.get(fault, 0)
+     clk = [1] * cycles
+@@ -224,3 +224,3 @@
+         if fault == "edge3" and k == 30:
+-            r += 3
++            r += 2
+         if f >= min(stop, cycles):

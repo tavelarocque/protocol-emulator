@@ -1,0 +1,52 @@
+argv=["$REPO/.venv/bin/python3", "accept.py", "$TMPDIR/dshot/kits/dshot"]
+exit_status=1
+last_line=ACCEPT FAIL
+--- stderr ---
+
+--- stdout ---
+case 0 (disarm, value 0: 1 frame): FAIL: judge: RuntimeError: sigrok-cli failed: srd: KeyError: Protocol decoder instance dshot-1: '500'
+srd: Traceback (most recent call last):
+  File "$TMPDIR
+case 1 (full throttle, every value bit 1: 1 frame): FAIL: judge: RuntimeError: sigrok-cli failed: srd: KeyError: Protocol decoder instance dshot-1: '500'
+srd: Traceback (most recent call last):
+  File "$TMPDIR
+case 2 (the task sheet's two examples: 2 frames): FAIL: judge: RuntimeError: sigrok-cli failed: srd: KeyError: Protocol decoder instance dshot-1: '500'
+srd: Traceback (most recent call last):
+  File "$TMPDIR
+case 3 (telemetry bit alone, and with every value bit: 2 frames): FAIL: judge: RuntimeError: sigrok-cli failed: srd: KeyError: Protocol decoder instance dshot-1: '500'
+srd: Traceback (most recent call last):
+  File "$TMPDIR
+case 4 (the last command and the first throttle: 2 frames): FAIL: judge: RuntimeError: sigrok-cli failed: srd: KeyError: Protocol decoder instance dshot-1: '500'
+srd: Traceback (most recent call last):
+  File "$TMPDIR
+case 5 (alternating bits, both phases: 4 frames): FAIL: judge: RuntimeError: sigrok-cli failed: srd: KeyError: Protocol decoder instance dshot-1: '500'
+srd: Traceback (most recent call last):
+  File "$TMPDIR
+case 6 (eight frames, one value bit each: 8 frames): FAIL: judge: RuntimeError: sigrok-cli failed: srd: KeyError: Protocol decoder instance dshot-1: '500'
+srd: Traceback (most recent call last):
+  File "$TMPDIR
+case 7 (random 0: 3 frames): FAIL: judge: RuntimeError: sigrok-cli failed: srd: KeyError: Protocol decoder instance dshot-1: '500'
+srd: Traceback (most recent call last):
+  File "$TMPDIR
+case 8 (random 1: 7 frames): FAIL: judge: RuntimeError: sigrok-cli failed: srd: KeyError: Protocol decoder instance dshot-1: '500'
+srd: Traceback (most recent call last):
+  File "$TMPDIR
+case 9 (random 2: 1 frame): FAIL: judge: RuntimeError: sigrok-cli failed: srd: KeyError: Protocol decoder instance dshot-1: '500'
+srd: Traceback (most recent call last):
+  File "$TMPDIR
+case 10 (random 3: 4 frames): FAIL: judge: RuntimeError: sigrok-cli failed: srd: KeyError: Protocol decoder instance dshot-1: '500'
+srd: Traceback (most recent call last):
+  File "$TMPDIR
+case 11 (random 4: 4 frames): FAIL: judge: RuntimeError: sigrok-cli failed: srd: KeyError: Protocol decoder instance dshot-1: '500'
+srd: Traceback (most recent call last):
+  File "$TMPDIR
+case 12 (random 5: 6 frames): FAIL: judge: RuntimeError: sigrok-cli failed: srd: KeyError: Protocol decoder instance dshot-1: '500'
+srd: Traceback (most recent call last):
+  File "$TMPDIR
+case 13 (random 6: 6 frames): FAIL: judge: RuntimeError: sigrok-cli failed: srd: KeyError: Protocol decoder instance dshot-1: '500'
+srd: Traceback (most recent call last):
+  File "$TMPDIR
+case 14 (random 7: 7 frames): FAIL: judge: RuntimeError: sigrok-cli failed: srd: KeyError: Protocol decoder instance dshot-1: '500'
+srd: Traceback (most recent call last):
+  File "$TMPDIR
+ACCEPT FAIL

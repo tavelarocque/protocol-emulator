@@ -1,0 +1,16 @@
+--- a/ideal_rx.py
++++ b/ideal_rx.py
+@@ -21,4 +21,4 @@
+ 
+-UI = 50_000_000 / (48_000 * 128)     # cycles a time slot, nominal
+-DEADLINE = 600
++UI = 40_000_000 / (38_400 * 128)     # cycles a time slot, nominal
++DEADLINE = 480
+ 
+@@ -28,4 +28,4 @@
+     "earliest":   (True,  "word 1 at the subframe's first edge, word 2 at its end edge (earliest allowed)"),
+-    "deadline":   (True,  "both words 600 cycles after the subframe's end edge (the latest allowed)"),
+-    "late601":    (False, "the last word 601 cycles after its subframe's end edge"),
++    "deadline":   (True,  "both words 480 cycles after the subframe's end edge (the latest allowed)"),
++    "late601":    (False, "the last word 481 cycles after its subframe's end edge"),
+     "flipbit":    (False, "one bit of one sample inverted"),

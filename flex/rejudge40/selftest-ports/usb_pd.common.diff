@@ -1,0 +1,44 @@
+--- a/ideal_rx.py
++++ b/ideal_rx.py
+@@ -19,3 +19,3 @@
+     "thread1": "every word from thread 1 (rx1)",
+-    "late": "the CRC word 195 us and 10 cycles after the EOP",
++    "late": "the CRC word 195 us and 8 cycles after the EOP",
+     "flip": "one bit of the last packet's header inverted",
+@@ -25,4 +25,4 @@
+     "kind": "SOP'' reported as SOP'",
+-    "fixed_grid": "no clock recovery: bits on a fixed 300 kbit/s grid from the first edge",
+-    "threshold": "a half bit is any interval under 2.0 us (not enough at 270 kbit/s)",
++    "fixed_grid": "no clock recovery: bits on a fixed 240 kbit/s grid from the first edge",
++    "threshold": "a half bit is any interval under 2.0 us (not enough at 216 kbit/s)",
+     "drop_last": "the last word not pushed",
+@@ -33,3 +33,3 @@
+ 
+-CLOCK = 50_000_000
++CLOCK = 40_000_000
+ LINE = {  # 5 line bits in the order sent -> symbol
+@@ -59,3 +59,3 @@
+     for t in edges:
+-        if cur and t - cur[-1] > 300:
++        if cur and t - cur[-1] > 240:
+             out.append(cur)
+@@ -71,3 +71,3 @@
+     if fault == "fixed_grid":
+-        ui = CLOCK / 300_000
++        ui = CLOCK / 240_000
+         t0, bits, k = edges[0], [], 0
+@@ -82,3 +82,3 @@
+         d = edges[i + 1] - edges[i]
+-        half = d < 100 if fault == "threshold" else d < 0.75 * ui
++        half = d < 80 if fault == "threshold" else d < 0.75 * ui
+         if half and i + 2 < len(edges):
+@@ -155,3 +155,3 @@
+         elif fault == "latest":
+-            w[1] = eop_end + 195 * 50 - 8
++            w[1] = eop_end + 195 * 40 - 6
+         else:
+@@ -159,3 +159,3 @@
+     if fault == "late":
+-        out[-1][1] = eop_end + 195 * 50 + 10
++        out[-1][1] = eop_end + 195 * 40 + 8
+     if fault == "swap" and count:

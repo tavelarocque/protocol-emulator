@@ -1,0 +1,87 @@
+argv=["$REPO/.venv/bin/python3", "selftest.py"]
+exit_status=1
+last_line=SELFTEST FAIL: 1 wrong
+--- stderr ---
+
+--- stdout ---
+ok    interface: the task sheet's examples give the words printed in the sheet (0x05DC, 0x800A)
+ok    interface: the generator reads those words back as the sheet's frames
+ok    interface: bit 15 is the telemetry bit, bits 14..11 stay 0
+ok    checksum: the judge's and the generator's agree on all 4096 inputs
+ok    examples: the sheet's checksums (8 and 4) and bit strings are the judge's
+ok    example: the sheet's table for value 1500 is the judge's ideal (32 edges)
+ok    example: the generator's edges for value 1500 are the judge's ideal
+ok    cycles: N is 4000 plus 4000 and 16 bit periods per frame
+ok    decoder: all 4096 frames, ideal, decode to exactly accept.decoder_wants (0 of 512 runs differ)
+
+waveform    seed expected judge  cases   waveform decoder
+                                 failed  check    check   what it is
+none        1    pass     pass   0/15    -        -       ideal: P0 low at cycle 1, first frame at cycle 833, pauses of 833 cycles
+
+ok    seed 1: RATE bytes=10 cycles=13257, as the generator's transitions give
+
+jitter2     1    pass     fail   15/15   objects  -       edges alternately within 5/3 cycles of ideal (the limit)   <-- WRONG VERDICT
+case 0 (disarm, value 0: 1 frame): FAIL: waveform: frame 0: fall of bit 1 is 90 cycles after the frame's first rise, ideal 91 (limit +-1)
+case 1 (full throttle, every value bit 1: 1 frame): FAIL: waveform: frame 0: fall of bit 1 is 115 cycles after the frame's first rise, ideal 116 (limit +-1)
+case 2 (the task sheet's two examples: 2 frames): FAIL: waveform: frame 0: fall of bit 1 is 90 cycles after the frame's first rise, ideal 91 (limit +-1); waveform: frame 1: fall of bit 1 is 90 cycles after the frame's first rise, ideal 91 (limit +-1)
+case 3 (telemetry bit alone, and with every value bit: 2 frames): FAIL: waveform: frame 0: fall of bit 1 is 90 cycles after the frame's first rise, ideal 91 (limit +-1); waveform: frame 1: fall of bit 1 is 115 cycles after the frame's first rise, ideal 116 (limit +-1)
+case 4 (the last command and the first throttle: 2 frames): FAIL: waveform: frame 0: fall of bit 1 is 90 cycles after the frame's first rise, ideal 91 (limit +-1); waveform: frame 1: fall of bit 1 is 90 cycles after the frame's first rise, ideal 91 (limit +-1)
+case 5 (alternating bits, both phases: 4 frames): FAIL: waveform: frame 0: fall of bit 1 is 90 cycles after the frame's first rise, ideal 91 (limit +-1); waveform: frame 1: fall of bit 1 is 115 cycles after the frame's first rise, ideal 116 (limit +-1)
+case 6 (eight frames, one value bit each: 8 frames): FAIL: waveform: frame 0: fall of bit 1 is 90 cycles after the frame's first rise, ideal 91 (limit +-1); waveform: frame 1: fall of bit 1 is 115 cycles after the frame's first rise, ideal 116 (limit +-1)
+case 7 (random 0: 3 frames): FAIL: waveform: frame 0: fall of bit 1 is 90 cycles after the frame's first rise, ideal 91 (limit +-1); waveform: frame 1: fall of bit 1 is 90 cycles after the frame's first rise, ideal 91 (limit +-1)
+case 8 (random 1: 7 frames): FAIL: waveform: frame 0: fall of bit 1 is 115 cycles after the frame's first rise, ideal 116 (limit +-1); waveform: frame 1: fall of bit 1 is 115 cycles after the frame's first rise, ideal 116 (limit +-1)
+case 9 (random 2: 1 frame): FAIL: waveform: frame 0: fall of bit 1 is 90 cycles after the frame's first rise, ideal 91 (limit +-1)
+case 10 (random 3: 4 frames): FAIL: waveform: frame 0: fall of bit 1 is 115 cycles after the frame's first rise, ideal 116 (limit +-1); waveform: frame 1: fall of bit 1 is 115 cycles after the frame's first rise, ideal 116 (limit +-1)
+case 11 (random 4: 4 frames): FAIL: waveform: frame 0: fall of bit 1 is 115 cycles after the frame's first rise, ideal 116 (limit +-1); waveform: frame 1: fall of bit 1 is 90 cycles after the frame's first rise, ideal 91 (limit +-1)
+case 12 (random 5: 6 frames): FAIL: waveform: frame 0: fall of bit 1 is 115 cycles after the frame's first rise, ideal 116 (limit +-1); waveform: frame 1: fall of bit 1 is 90 cycles after the frame's first rise, ideal 91 (limit +-1)
+case 13 (random 6: 6 frames): FAIL: waveform: frame 0: fall of bit 1 is 90 cycles after the frame's first rise, ideal 91 (limit +-1); waveform: frame 1: fall of bit 1 is 115 cycles after the frame's first rise, ideal 116 (limit +-1)
+case 14 (random 7: 7 frames): FAIL: waveform: frame 0: fall of bit 1 is 115 cycles after the frame's first rise, ideal 116 (limit +-1); waveform: frame 1: fall of bit 1 is 115 cycles after the frame's first rise, ideal 116 (limit +-1)
+ACCEPT FAIL
+pause240    1    pass     pass   0/15    -        -       pauses of exactly 200 cycles (the shortest allowed)
+pause4800   1    pass     pass   0/15    -        -       pauses of exactly 4000 cycles (the longest allowed)
+start480    1    pass     pass   0/15    -        -       first frame at cycle 400 (the earliest allowed)
+start4800   1    pass     pass   0/15    -        -       first frame at cycle 4000 (the latest allowed)
+low100      1    pass     pass   0/15    -        -       P0 driven low at cycle 100 (the limit)
+flipbit     1    fail     fail   15/15   objects  objects one value bit of the last frame inverted, checksum made for the true value
+flipboth    1    fail     fail   15/15   objects  objects one value bit of the last frame inverted, checksum made to match it
+telemetry   1    fail     fail   15/15   objects  objects the telemetry bit of the last frame inverted, checksum to match
+badcrc      1    fail     fail   15/15   objects  objects the checksum's lowest bit inverted in the last frame
+nocrc       1    fail     fail   14/15   objects  objects checksum sent as 0000 in every frame
+lsbfirst    1    fail     fail   14/15   objects  objects the 16 bits sent least significant bit first
+bidir       1    fail     fail   15/15   objects  objects levels inverted (bidirectional DShot's idle-high line)
+bit15       1    fail     fail   15/15   objects  objects 15 bits a frame: the checksum's last bit left out
+bit17       1    fail     fail   15/15   objects  objects 17 bits a frame: a 0 bit added at the end
+late3       1    fail     fail   15/15   objects  -       one fall in the first frame 3 cycles late
+early3      1    fail     fail   15/15   objects  -       one rise in the first frame 3 cycles early
+slow81      1    fail     fail   15/15   objects  -       bit periods of 67.5 cycles: the error adds up along a frame
+fast64      1    fail     fail   15/15   objects  -       bit periods of 53 1/3 cycles (750 kbit/s), widths scaled
+wide1       1    fail     fail   14/15   objects  -       a 1 high for 53 cycles
+narrow0     1    fail     fail   15/15   objects  -       a 0 high for 22 cycles
+pause239    1    fail     fail   12/15   objects  -       pauses of 199 cycles
+pause4801   1    fail     fail   12/15   objects  -       pauses of 4001 cycles
+start479    1    fail     fail   15/15   objects  -       first frame at cycle 399
+start4801   1    fail     fail   15/15   objects  -       first frame at cycle 4001
+low101      1    fail     fail   15/15   objects  -       P0 driven low at cycle 101
+neverlow    1    fail     fail   15/15   objects  -       P0 left high from reset until 100 cycles before the first frame
+endhigh     1    fail     fail   15/15   objects  objects the line left high after the last frame's last bit
+tail        1    fail     fail   15/15   objects  objects a 1-cycle pulse 1667 cycles after the last frame
+glitch      1    fail     fail   15/15   objects  objects a 1-cycle pulse in the middle of the pause after the first frame
+dropframe   1    fail     fail   15/15   objects  objects the last frame is not sent
+extraframe  1    fail     fail   15/15   objects  objects the last frame is sent twice
+
+ok    run_args.txt '-mode 0=pp -config clkdiv=8\n': accepted
+ok    run_args.txt '-mo 0=pp\n': accepted
+ok    run_args.txt '-mode 0=pp -tx other.txt\n': setup: FAIL: run_args.txt must not give -tx: the test does
+ok    run_args.txt '-mode 0=pp -t other.txt\n': setup: FAIL: run_args.txt must not give -tx: the test does
+ok    run_args.txt '-mode 0=pp -cycles 5\n': setup: FAIL: run_args.txt must not give -cycles: the test does
+ok    run_args.txt '-mode 0=pp -inputs ff\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-inputs'
+ok    run_args.txt '-mode 0=pp -stimulus s.txt\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-stimulus'
+ok    run_args.txt '-mode 0=pp -c clkdiv=1\n': setup: FAIL: run_args.txt may hold only -config and -mode flags, not '-c'
+ok    run_args.txt '-mode 0=pp\n-config clkdiv=1\n': setup: FAIL: run_args.txt must be one line
+ok    run_args.txt '-mode\n': setup: FAIL: run_args.txt: -mode has no value
+ok    run_args.txt '-config clkdiv=8\n': setup: FAIL: run_args.txt must make P0 push-pull (-mode 0=pp)
+ok    run_args.txt '-mode 0=od\n': setup: FAIL: run_args.txt must make P0 push-pull (-mode 0=pp)
+ok    run_args.txt '-mode 1=pp\n': setup: FAIL: run_args.txt must make P0 push-pull (-mode 0=pp)
+ok    real pe_sim, real_idle_high: every case fails cleanly, no RATE line (case 0 (disarm, value 0: 1 frame): FAIL: waveform: P0 is not driven low by cycle 100; decoder: frame 0: bit 0 )
+ok    real pe_sim, real_low_only: every case fails cleanly, no RATE line (case 0 (disarm, value 0: 1 frame): FAIL: waveform: 0 separate bursts of transitions on P0, wanted 1 frames; de)
+SELFTEST FAIL: 1 wrong

@@ -1,0 +1,145 @@
+--- a/ideal_wave.py
++++ b/ideal_wave.py
+@@ -31,13 +31,13 @@
+ FAULTS = {
+-    "none":       (True,  "ideal: first BREAK at cycle 1000, BREAK 176 us, MAB 16 us, MTBF 10 cycles, "
+-                          "MBB 10 cycles or padded to BREAK to BREAK of exactly 1204 us"),
+-    "jitter4":    (True,  "every edge inside a slot 4 cycles late or early, alternately (the limit)"),
++    "none":       (True,  "ideal: first BREAK at cycle 800, BREAK 176 us, MAB 16 us, MTBF 8 cycles, "
++                          "MBB 8 cycles or padded to BREAK to BREAK of exactly 1204 us"),
++    "jitter4":    (True,  "every edge inside a slot 3 cycles late or early, alternately (the limit)"),
+     "mtbf4":      (True,  "MTBF of exactly 4 cycles (the shortest allowed)"),
+-    "mtbf5000":   (True,  "MTBF of exactly 5000 cycles (the limit)"),
+-    "break4600":  (True,  "BREAK of exactly 4600 cycles (the shortest allowed)"),
+-    "break50000": (True,  "BREAK of exactly 50000 cycles (the limit)"),
+-    "mab600":     (True,  "MAB of exactly 600 cycles (the shortest allowed)"),
+-    "mab50000":   (True,  "MAB of exactly 50000 cycles (the limit)"),
++    "mtbf5000":   (True,  "MTBF of exactly 4000 cycles (the limit)"),
++    "break4600":  (True,  "BREAK of exactly 3680 cycles (the shortest allowed)"),
++    "break50000": (True,  "BREAK of exactly 40000 cycles (the limit)"),
++    "mab600":     (True,  "MAB of exactly 480 cycles (the shortest allowed)"),
++    "mab50000":   (True,  "MAB of exactly 40000 cycles (the limit)"),
+     "mbb4":       (True,  "MBB of exactly 4 cycles, short packets padded in the MAB instead"),
+-    "mbb100000":  (True,  "MBB of exactly 100000 cycles (the limit)"),
++    "mbb100000":  (True,  "MBB of exactly 80000 cycles (the limit)"),
+     "start50000": (True,  "first BREAK at cycle 50000 (the limit)"),
+@@ -48,20 +48,20 @@
+     "nostart":    (False, "the start code is not sent"),
+-    "late5":      (False, "one edge inside a slot 5 cycles late"),
+-    "early5":     (False, "one edge inside a slot 5 cycles early"),
++    "late5":      (False, "one edge inside a slot 4 cycles late"),
++    "early5":     (False, "one edge inside a slot 4 cycles early"),
+     "slow201":    (False, "bits of 201 cycles: the error adds up along a slot"),
+     "fast196":    (False, "bits of 196 cycles (2 percent fast)"),
+-    "mtbf3":      (False, "MTBF of 3 cycles"),
++    "mtbf3":      (False, "MTBF of 2 cycles"),
+     "mtbf0":      (False, "MTBF of 0 (E1.11 allows it; this sheet does not, for the decoder)"),
+-    "mbb3":       (False, "MBB of 3 cycles, short packets padded in the MAB"),
+-    "mtbf5001":   (False, "MTBF of 5001 cycles"),
+-    "break4599":  (False, "BREAK of 4599 cycles"),
+-    "break50001": (False, "BREAK of 50001 cycles"),
+-    "break80us":  (False, "BREAK of 80 us (4000 cycles), shorter than the decoder's 88"),
+-    "mab599":     (False, "MAB of 599 cycles"),
+-    "mab50001":   (False, "MAB of 50001 cycles"),
+-    "mbb100001":  (False, "MBB of 100001 cycles"),
+-    "b2b60199":   (False, "BREAK to BREAK of 60199 cycles"),
++    "mbb3":       (False, "MBB of 2 cycles, short packets padded in the MAB"),
++    "mtbf5001":   (False, "MTBF of 4001 cycles"),
++    "break4599":  (False, "BREAK of 3679 cycles"),
++    "break50001": (False, "BREAK of 40001 cycles"),
++    "break80us":  (False, "BREAK of 80 us (3200 cycles), shorter than the decoder's 88"),
++    "mab599":     (False, "MAB of 479 cycles"),
++    "mab50001":   (False, "MAB of 40001 cycles"),
++    "mbb100001":  (False, "MBB of 80001 cycles"),
++    "b2b60199":   (False, "BREAK to BREAK of 48159 cycles"),
+     "start50001": (False, "first BREAK at cycle 50001"),
+     "glitch":     (False, "a one-cycle low pulse in the MBB or after the last packet"),
+-    "tail":       (False, "a 1000-cycle low pulse 10000 cycles after the last packet"),
++    "tail":       (False, "a 800-cycle low pulse 8000 cycles after the last packet"),
+     "dropslot":   (False, "the last slot of the last packet is not sent"),
+@@ -82,8 +82,8 @@
+     step = {"onestop": 2000}.get(fault, 11 * bit)
+-    mtbf = {"mtbf5000": 5000, "mtbf5001": 5001, "mtbf4": 4, "mtbf3": 3, "mtbf0": 0}.get(fault, 10)
+-    mbb = {"mbb4": 4, "mbb3": 3}.get(fault, 10)
+-    brk = {"break4600": 4600, "break50000": 50000, "break4599": 4599, "break50001": 50001,
+-           "break80us": 4000}.get(fault, 8800)
+-    mab = {"mab600": 600, "mab50000": 50000, "mab599": 599, "mab50001": 50001}.get(fault, 800)
+-    first = {"start50000": 50000, "start50001": 50001}.get(fault, 1000)
++    mtbf = {"mtbf5000": 4000, "mtbf5001": 4001, "mtbf4": 4, "mtbf3": 2, "mtbf0": 0}.get(fault, 8)
++    mbb = {"mbb4": 4, "mbb3": 2}.get(fault, 8)
++    brk = {"break4600": 3680, "break50000": 40000, "break4599": 3679, "break50001": 40001,
++           "break80us": 3200}.get(fault, 7040)
++    mab = {"mab600": 480, "mab50000": 40000, "mab599": 479, "mab50001": 40001}.get(fault, 640)
++    first = {"start50000": 50000, "start50001": 50001}.get(fault, 800)
+     packets = [list(p) for p in packets]
+@@ -109,6 +109,6 @@
+             # pad in the MAB so that the BREAK just after the stop bits is
+-            # still 60200 cycles after this one
++            # still 48160 cycles after this one
+             length = brk + mab + len(packet) * (step + mtbf) - mtbf + mbb
+-            if length < 60200:
+-                this_mab += 60200 - length
++            if length < 48160:
++                this_mab += 48160 - length
+         out += [b, b + brk]
+@@ -123,6 +123,6 @@
+             if fault == "jitter4":
+-                mine = mine[:1] + [c + (4 if n % 2 else -4) for n, c in enumerate(mine[1:])]
++                mine = mine[:1] + [c + (3 if n % 2 else -3) for n, c in enumerate(mine[1:])]
+             if fault in ("late5", "early5") and not marked and len(mine) > 2:
+                 marked = True
+-                mine[2] += 5 if fault == "late5" else -5
++                mine[2] += 4 if fault == "late5" else -4
+             out += mine
+@@ -134,9 +134,9 @@
+         elif fault == "mbb100000":
+-            nxt = max(end + 100000, b + 60200)
++            nxt = max(end + 80000, b + 48160)
+         elif fault == "mbb100001":
+-            nxt = max(end + 100001, b + 60200)
++            nxt = max(end + 80001, b + 48160)
+         elif fault == "b2b60199":
+-            nxt = max(end + mbb, b + 60199)
++            nxt = max(end + mbb, b + 48159)
+         else:
+-            nxt = max(end + mbb, b + 60200)
++            nxt = max(end + mbb, b + 48160)
+         if fault == "glitch" and index == 0:
+@@ -146,3 +146,3 @@
+     if fault == "tail":
+-        out += [t + 10000, t + 11000]
++        out += [t + 8000, t + 8800]
+     return sorted(out)
+--- a/selftest.py
++++ b/selftest.py
+@@ -117,8 +117,14 @@
+     # The example: BREAK 8800, MAB 800, MTBF 200, slots 0x00 0x01 0xC3.
+-    ideal = [0, 8800]
+-    s = 9600
++    ideal = [0, 7040]
++    s = 7680
+     for byte in (0x00, 0x01, 0xC3):
+         ideal += [s + o for o in accept.slot_edges(byte)]
+-        s += accept.SLOT + 200
+-    table = sheet_table_edges(raw)
++        s += accept.SLOT + 160
++    # The example has a 176 us BREAK, 16 us MAB and 4 us between slots.
++    def convert(c):
++        if c < 9600:
++            return c * 4 // 5
++        slot, offset = divmod(c - 9600, 2400)
++        return 7680 + slot * (11 * 200 + 160) + offset
++    table = [convert(c) for c in sheet_table_edges(raw)]
+     expect(table == ideal and len(ideal) == 12 and "That is 12 edges" in sheet,
+@@ -129,3 +135,3 @@
+     gen = []
+-    s = 9600
++    s = 7680
+     for byte in (0x00, 0x01, 0xC3):
+@@ -136,4 +142,4 @@
+                 high = lv
+-        s += 2400
+-    expect([0, 8800] + gen == ideal, "example: the generator's slot edges are the judge's ideal")
++        s += 11 * ideal_wave.BIT + 160
++    expect([0, 7040] + gen == ideal, "example: the generator's slot edges are the judge's ideal")
+ 
