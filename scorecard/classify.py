@@ -1,0 +1,52 @@
+"""Score receiver evidence only. No wire decoding or host-side CRC verdict."""
+import json
+from pathlib import Path
+import sys
+
+
+def verdict(rx, frame, expected):
+    data = frame["delivered"]
+    if rx == "can":
+        error = (frame["ir"] & 128) or frame["ecc"]
+    elif rx == "uart":
+        error = frame["frame_error"] or frame["overrun_error"]
+    elif rx == "usb":
+        # Score the device's SIE and EP0 FIFO directly. The host's
+        # descriptor readback is retained as a separate diagnostic.
+        pids = frame["pids"]
+        error = not pids or any(s & 3 for _, s in frame["status"])
+        data = [byte for _, byte in frame["fifo"]]
+        if data:
+            data = (pids[0][1] if pids else None, data)
+        expected = (expected["handshake"], expected["request"])
+    elif rx == "sbus":
+        error = any(e in ("Parity error", "Frame error") for _, _, e in frame["errors"])
+    elif rx == "i2c":
+        error = False
+    else:
+        raise ValueError(rx)
+    if error:
+        return "caught"
+    if not data:
+        return "missed"
+    if data != expected:
+        return "silently accepted"
+    return "no effect"
+
+
+def classify(record):
+    rx, expected = record["receiver"], record["expected"]
+    if verdict(rx, record["clean"], expected) != "no effect":
+        raise ValueError("bad baseline")
+    if verdict(rx, record["followup"], expected) != "no effect":
+        return "receiver hung"
+    return verdict(rx, record["armed"], expected)
+
+
+if __name__ == "__main__":
+    for path in sys.argv[1:]:
+        record = json.loads(Path(path).read_text())
+        outcome = classify(record)
+        print(path, outcome)
+        if outcome != record["outcome"]:
+            raise SystemExit("classification mismatch")
