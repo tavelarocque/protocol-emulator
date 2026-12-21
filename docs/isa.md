@@ -856,8 +856,8 @@ rates.
   and register default. First, a 1-cycle bitwise ALU (`xor`, `and`, `or`,
   `not` on `x` and `y`) in the previously unused operand bits of opcode
   `111` (`0xE000` remains `nop`), unlocking table-driven byte CRCs such as
-  FrSky PXX1 on-chip (68 of 68 catalogue protocols). Second, on-chip 50 MHz
-  RLE edge-timestamp capture (`BUF_CTRL` mode 3, `CAP_CTRL` at `0x57`,
+  FrSky PXX1 on-chip (68 of 68 catalogue protocols). Second, on-chip RLE
+  edge-timestamp capture, one sample a clock (`BUF_CTRL` mode 3, `CAP_CTRL` at `0x57`,
   `CAP_STATUS` at `0x5E`, `cap_done` on `uo_out[7]`) reusing the existing
   1024x16 SRAM buffer with no new SRAM macros and leaving both threads'
   FIFOs free.

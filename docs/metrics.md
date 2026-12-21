@@ -16,7 +16,8 @@ bugs do not add up, or if a layout figure is not in the tables below.
 | Of those, judged by a decoder this project did not write | 135, and in 132 a fault on the wire must change the verdict | [`test/sigrok.py`](../test/sigrok.py) |
 | The chip-level tests on the gate netlist | 168 of 168 (v2.6 layout) | [`gl_test`](../.github/workflows/gds.yaml) |
 | Tests with the layout's cell delays, at three corners | 36 of 36 (v2.6 layout) | [`gl_sdf`](../.github/workflows/gds.yaml) |
-| Blind-written programs on the RTL, cycle for cycle against the reference model | 63 of 63 | [`test/test_census.py`](../test/test_census.py) |
+| Blind census, three pre-registered rounds: hand-ins that pass their hidden test, judged by an outside decoder | 60 of 62 | [`flex/RESULTS3.md`](../flex/RESULTS3.md) and the two before it |
+| Those 60, and the pilot's 3 programs, on the RTL, cycle for cycle against the reference model (`census_rtl`) | 63 of 63 | [`flex/run_on_chip.py`](../flex/run_on_chip.py) |
 | Bugs planted on purpose, all caught | 755: 63 hardware, 3 specification, 14 driver, 675 firmware | [`verification-layers.md`](verification-layers.md) |
 | Setup slack at 40 MHz, slow corner | +3.73 ns (v2.6 layout) | [`metrics.md`](metrics.md) |
 | Hold slack, fast corner | +0.060 ns (v2.6 layout) | [`metrics.md`](metrics.md) |
@@ -51,7 +52,7 @@ v2.5 the claim is 40 MHz.
 | Full chip v2.2 (adds the bit sampler), 8x4, 20 ns target | 14,083, and 3 macros | 23.3% | met | met |
 | Full chip v2.3 (adds the sampler's prescaler, pin shift and stuff-bit removal), 8x4, 20 ns target, first layout | 14,837, and 3 macros | 23.8% | +1.71 ns | +0.10 ns |
 | Full chip v2.3, laid out again with wider repair margins | 15,065, and 3 macros | 23.8% | +1.24 ns | +0.10 ns |
-| **Full chip v2.4** (adds 1-cycle bitwise ALU and mode-3 50 MHz RLE capture), 8x4, 20 ns target | 15,588, and 3 macros | 27.7% (18.5% stdcells) | +0.50 ns | +0.12 ns |
+| **Full chip v2.4** (adds 1-cycle bitwise ALU and mode-3 RLE capture, one sample a clock), 8x4, 20 ns target | 15,588, and 3 macros | 27.7% (18.5% stdcells) | +0.50 ns | +0.12 ns |
 | **Full chip v2.5** (four threads, each with its own program memory), 8x4, 25 ns target | 29,589, and 5 macros | 46.5% (36.4% stdcells) | +4.45 ns | +0.094 ns |
 | **Full chip v2.6** (adds the output injector), 8x4, 25 ns target | 30,367, and 5 macros | 47.4% (37.4% stdcells) | +3.73 ns | +0.060 ns |
 
@@ -539,6 +540,12 @@ was left as it was.
 **What v2.6 costs in margin.** 0.72 ns of setup slack at the slow corner
 and 0.034 ns of hold slack at the fast one, against v2.5. Both are still
 met, and slack moves by about a nanosecond from one layout run to the next.
+
+**The thinnest margin is hold, at the fast corner: +0.060 ns.** That is 60
+ps, met, and less than v2.5's 94 ps. Setup has far more room, +3.73 ns at
+the slow corner. No chip-level test clocks the chip above 40 MHz (the
+fastest is 40 MHz itself; the USB device model beside it has its own 48 MHz
+clock).
 
 **MVB, from 48 MHz to 36.** In the runs above the MVB test clocked the chip
 at 48 MHz, over the 40 MHz target, and this layout was not expected to meet

@@ -3,15 +3,18 @@
 # protocol-emulator
 
 **One small chip, 100 protocols, none of them in the hardware.** Four CPU
-threads read pins, write pins and count clock cycles; UART, CAN, USB or
-10 Mbit Ethernet is a program loaded over SPI, at most 256 instructions to
-a thread, so a new protocol needs a new program and not a new chip. 100
-protocols have a program of their own here, and four can run at once, one
-to a thread. It is an entry for the
+threads read pins, write pins and count clock cycles; UART, CAN, a low-speed
+USB host or 10 Mbit Ethernet (over a clean, short link) is a program loaded
+over SPI, at most 256 instructions to a thread, so a new protocol needs a
+new program and not a new chip. 100 protocols have a program of their own
+here. Up to four run at once when each takes one thread; some take more
+(RailCom's locomotive decoder uses all four). It is an entry for the
 [Jane Street protocol emulator competition](https://blog.janestreet.com/protocol-emulator-asic-competition/)
 by Tave La Rocque, written in Hardcaml and designed for tapeout through
 [Tiny Tapeout](https://tinytapeout.com) on IHP 130 nm CMOS5L (8x4 tiles).
-Timing closes at 40 MHz at every corner of its layout.
+Timing closes at 40 MHz at every corner of its layout, with +3.73 ns of
+setup slack at the slow corner and +0.060 ns of hold slack at the fast one,
+the thinnest margin. No test clocks the chip above 40 MHz.
 
 **It can also be wrong on purpose.** The same firmware sends the same
 message; the chip inverts one chosen bit on its way to the pad; an outside
@@ -121,6 +124,9 @@ verification method of its own: **a pre-registered blind census.**
 | 10 receivers drawn from 20 roles | 10 of 10 |
 | All hand-ins, three rounds | **60 of 62** |
 
+CI reruns those 60, and the pilot's 3 programs, on the RTL, cycle for cycle
+against the reference model: `census_rtl`, 63 of 63.
+
 The two failures, FrSky PXX1 and low-speed USB, are reported in full
 ([`RESULTS.md`](flex/RESULTS.md), [`RESULTS2.md`](flex/RESULTS2.md),
 [`RESULTS3.md`](flex/RESULTS3.md)). Who wrote the blind programs, and how
@@ -153,7 +159,8 @@ they test those engines and are not in the 100.
 | Of those, judged by a decoder this project did not write | 135, and in 132 a fault on the wire must change the verdict | [`test/sigrok.py`](test/sigrok.py) |
 | The chip-level tests on the gate netlist | 168 of 168 (v2.6 layout) | [`gl_test`](.github/workflows/gds.yaml) |
 | Tests with the layout's cell delays, at three corners | 36 of 36 (v2.6 layout) | [`gl_sdf`](.github/workflows/gds.yaml) |
-| Blind-written programs on the RTL, cycle for cycle against the reference model | 63 of 63 | [`test/test_census.py`](test/test_census.py) |
+| Blind census, three pre-registered rounds: hand-ins that pass their hidden test, judged by an outside decoder | 60 of 62 | [`flex/RESULTS3.md`](flex/RESULTS3.md) and the two before it |
+| Those 60, and the pilot's 3 programs, on the RTL, cycle for cycle against the reference model (`census_rtl`) | 63 of 63 | [`flex/run_on_chip.py`](flex/run_on_chip.py) |
 | Bugs planted on purpose, all caught | 755: 63 hardware, 3 specification, 14 driver, 675 firmware | [`verification-layers.md`](docs/verification-layers.md) |
 | Setup slack at 40 MHz, slow corner | +3.73 ns (v2.6 layout) | [`metrics.md`](docs/metrics.md) |
 | Hold slack, fast corner | +0.060 ns (v2.6 layout) | [`metrics.md`](docs/metrics.md) |

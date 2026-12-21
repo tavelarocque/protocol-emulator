@@ -76,6 +76,55 @@ def check(table):
     for text in ("2,772 signals", "168 of 168", "36 of 36", "+3.73 ", "+0.060 "):
         if text not in table or text not in layouts:
             errors.append("%r is not in both the summary and the layout tables" % text)
+    errors += planted_by_file(rows)
+    errors += census(table)
+    return errors
+
+
+def planted_by_file(rows):
+    """Each model test file's planted bugs, counted from the file's own
+    expected output (a line naming the bug, then "caught"), must be the number
+    the report's table gives that file. Files that print their verdicts
+    another way are not counted here; the table's total is checked above."""
+    errors, table = [], {}
+    for row in rows.splitlines():
+        cells = row.split("|")
+        if len(cells) != 5 or not cells[2].strip().isdigit():
+            continue
+        layer, n, where = cells[1].strip(), int(cells[2]), cells[3]
+        files = re.findall(r"(test_\w+)\.ml", where)
+        each = re.search(r"\(([\d, ]+)\)$", layer)
+        if len(files) == 1:
+            table[files[0]] = n
+        elif each and len(each.group(1).split(",")) == len(files):
+            table.update(zip(files, map(int, each.group(1).split(","))))
+    for name, n in sorted(table.items()):
+        lines = read("sim/%s.ml" % name).splitlines()
+        found = sum(1 for l in lines if re.match(r"^\s{3,}[^\s,].*\scaught\s*$", l))
+        if found and found != n:
+            errors.append("planted bugs: the report gives %s.ml %d, the file prints %d" % (name, n, found))
+    return errors
+
+
+def census(table):
+    """The census rows against the programs CI runs on the RTL
+    (flex/run_on_chip.py's CASES: every passing hand-in, and the pilot's)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("run_on_chip", os.path.join(ROOT, "flex/run_on_chip.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    cases = module.CASES
+    pilot = sum(1 for case in cases.values() if case[0].startswith("flex/pilot/"))
+    errors = []
+    m = re.search(r"judged by an outside decoder \| (\d+) of (\d+) \|", table)
+    if not m or int(m.group(1)) != len(cases) - pilot:
+        errors.append("census: the table's passing hand-ins are not run_on_chip.py's %d" % (len(cases) - pilot))
+    if "(`census_rtl`) | %d of %d |" % (len(cases), len(cases)) not in table:
+        errors.append("census: the table's census_rtl row is not %d of %d" % (len(cases), len(cases)))
+    tour = read("tour/page.html")
+    for text in (m.group(0).split("| ")[1].strip(" |") if m else "?", "%d of %d" % (len(cases), len(cases))):
+        if text not in tour:
+            errors.append("census: tour/page.html does not say %r" % text)
     return errors
 
 

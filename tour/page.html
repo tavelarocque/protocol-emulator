@@ -148,14 +148,14 @@ footer code { font-size: 12px; }
 
     <div class="tiles">
       <div class="tile">
-        <span class="big">18 of 18</span>
-        <span class="what">attempted, passed on the first and only hand-in</span>
-        <span class="more">20 drawn; the Z80 and Intel 8048 memory buses need 11 and 14 parallel lines, and the chip has 8 protocol pins. Predicted before the draw: 12 to 16 of 20. <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS.md"><code>flex/RESULTS.md</code></a></span>
-      </div>
-      <div class="tile">
         <span class="big">60 of 62</span>
         <span class="what">blind hand-ins passed, in all three rounds</span>
         <span class="more">26 of 27 on protocols the outside lists chose. The two failures, FrSky PXX1 and low-speed USB, are reported in full. <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS2.md"><code>RESULTS2.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS3.md"><code>RESULTS3.md</code></a></span>
+      </div>
+      <div class="tile">
+        <span class="big">63 of 63</span>
+        <span class="what">blind programs rerun on the RTL in CI</span>
+        <span class="more">The 60 passing hand-ins and the pilot's 3 programs run on the Hardcaml RTL in every CI run (<code>census_rtl</code>), through the SPI port and the packet buffer, and match the reference model cycle for cycle. <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/run_on_chip.py"><code>flex/run_on_chip.py</code></a></span>
       </div>
       <div class="tile">
         <span class="big">755 of 755</span>
@@ -291,7 +291,7 @@ footer code { font-size: 12px; }
       <table>
         <thead><tr><th scope="col">Question</th><th scope="col">Answer</th><th scope="col">Evidence</th></tr></thead>
         <tbody>
-          <tr><td>Does it run protocols nobody here chose?</td><td>18 of 18 attempted in round 1; 60 of 62 blind hand-ins in all</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS.md"><code>flex/RESULTS.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS2.md"><code>RESULTS2.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS3.md"><code>RESULTS3.md</code></a>; the rules: <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/PREREG.md"><code>PREREG.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/PREREG2.md"><code>PREREG2.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/PREREG3.md"><code>PREREG3.md</code></a>; every task sheet, hidden test and hand-in: <a href="https://github.com/tavelarocque/protocol-emulator/tree/main/flex"><code>flex/</code></a></td></tr>
+          <tr><td>Does it run protocols nobody here chose?</td><td>60 of 62 blind hand-ins, three pre-registered rounds, judged by outside decoders; CI reruns the 60 and the pilot's 3 on the RTL, 63 of 63</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS.md"><code>flex/RESULTS.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS2.md"><code>RESULTS2.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/RESULTS3.md"><code>RESULTS3.md</code></a>; the rules: <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/PREREG.md"><code>PREREG.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/PREREG2.md"><code>PREREG2.md</code></a>, <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/PREREG3.md"><code>PREREG3.md</code></a>; every task sheet, hidden test and hand-in: <a href="https://github.com/tavelarocque/protocol-emulator/tree/main/flex"><code>flex/</code></a></td></tr>
           <tr><td>Every catalogue protocol that fits 8 pins?</td><td>68 of 68, each judged by the catalogue's own decoder</td><td><a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/COVERAGE.md"><code>flex/COVERAGE.md</code></a>, recomputed by CI on every push</td></tr>
           <tr><td>Does the RTL match the specification?</td><td>Proven, for the whole chip: one clock of the top level equals one clock of an independent specification, for every state and every input</td><td>SAT equivalence (Hardcaml_verify and Z3): <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/sim/test_formal.ml"><code>sim/test_formal.ml</code></a> against <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/sim/spec_top.ml"><code>sim/spec_top.ml</code></a>; the argument: <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/design-and-verification.md#3-how-the-evidence-chains"><code>design-and-verification.md</code>, section 3</a></td></tr>
           <tr><td>Does the gate netlist match the RTL?</td><td>Proven, after every layout: 2,772 signals, every output, every flip-flop and every input of the five memories</td><td>Yosys: <a href="https://github.com/tavelarocque/protocol-emulator/tree/main/gl_equiv"><code>gl_equiv/</code></a>, run by the <code>gds</code> workflow</td></tr>

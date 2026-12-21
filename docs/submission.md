@@ -7,13 +7,16 @@ threads read pins, write pins and count clock cycles. Nothing in the gates
 knows what UART, CAN or Ethernet is: each is a program, at most 256
 instructions to a thread, loaded over SPI at run time onto 8 pins that are
 each input, push-pull or open-drain. So the chip learns a protocol after it
-is made, and four can run at once. 100 protocols have a program of their own
+is made. Up to four run at once when each takes one thread; some take more
+(RailCom's locomotive decoder uses all four). 100 protocols have a program of their own
 here. All 68 in sigrok's and DSView's catalogues that fit 8 pins run on it,
 and 34 of the 68 have been written blind, by AI agents given only a task
 sheet, the instruction-set document and a simulator. It is written in
 Hardcaml and designed for tapeout on Tiny Tapeout's IHP 130 nm CMOS5L
 process, 8x4 tiles. Timing closes at 40 MHz at every corner of
-its layout.
+its layout, with +3.73 ns of setup slack at the slow corner and +0.060 ns
+of hold slack at the fast one, the thinnest margin. No test clocks the chip
+above 40 MHz.
 
 **The headline: it can also be wrong on purpose.** The same firmware sends
 the same message. The chip inverts one chosen bit on its way to the pad,
@@ -225,7 +228,8 @@ them in full.
 | Of those, judged by a decoder this project did not write | 135, and in 132 a fault on the wire must change the verdict | [`test/sigrok.py`](../test/sigrok.py) |
 | The chip-level tests on the gate netlist | 168 of 168 (v2.6 layout) | [`gl_test`](../.github/workflows/gds.yaml) |
 | Tests with the layout's cell delays, at three corners | 36 of 36 (v2.6 layout) | [`gl_sdf`](../.github/workflows/gds.yaml) |
-| Blind-written programs on the RTL, cycle for cycle against the reference model | 63 of 63 | [`test/test_census.py`](../test/test_census.py) |
+| Blind census, three pre-registered rounds: hand-ins that pass their hidden test, judged by an outside decoder | 60 of 62 | [`flex/RESULTS3.md`](../flex/RESULTS3.md) and the two before it |
+| Those 60, and the pilot's 3 programs, on the RTL, cycle for cycle against the reference model (`census_rtl`) | 63 of 63 | [`flex/run_on_chip.py`](../flex/run_on_chip.py) |
 | Bugs planted on purpose, all caught | 755: 63 hardware, 3 specification, 14 driver, 675 firmware | [`verification-layers.md`](verification-layers.md) |
 | Setup slack at 40 MHz, slow corner | +3.73 ns (v2.6 layout) | [`metrics.md`](metrics.md) |
 | Hold slack, fast corner | +0.060 ns (v2.6 layout) | [`metrics.md`](metrics.md) |
