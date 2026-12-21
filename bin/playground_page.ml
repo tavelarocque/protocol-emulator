@@ -5,7 +5,7 @@
      playground_page.exe presets EXAMPLES_DIR test.py ws2812.tx > presets.json
        the presets, each checked here on the native model first: a run
        whose pins the test's own receiver cannot read stops the build
-     playground_page.exe page page.html pe_js.js plex.css presets.json > playground.html
+     playground_page.exe page page.html pe_js.js plex.css presets.json fault.js > playground.html
 
    Every program is the text of its examples/*.s file, which is generated
    from model/firmware.ml. Configurations and TX words come from
@@ -1031,7 +1031,7 @@ let presets ~tx_file ~run_args =
   ]
 ;;
 
-let page ~template ~model ~fonts ~presets =
+let page ~template ~model ~fonts ~presets ~fault =
   let inside_script s = String.substr_replace_all s ~pattern:"</script" ~with_:"<\\/script" in
   let fill page (marker, text) =
     if List.length (String.substr_index_all page ~may_overlap:false ~pattern:marker) <> 1
@@ -1039,7 +1039,11 @@ let page ~template ~model ~fonts ~presets =
     String.substr_replace_first page ~pattern:marker ~with_:text
   in
   List.fold
-    [ "/*PRESETS*/null", inside_script presets; "/*MODEL*/", inside_script model; "/*FONTS*/", fonts ]
+    [ "/*PRESETS*/null", inside_script presets
+    ; "/*MODEL*/", inside_script model
+    ; "/*FAULT*/", inside_script fault
+    ; "/*FONTS*/", fonts
+    ]
     ~init:template
     ~f:fill
 ;;
@@ -1061,16 +1065,17 @@ let () =
     examples := dir;
     test_py := tests;
     print_endline (Json.to_string (L (List.map (presets ~tx_file ~run_args) ~f:to_json)))
-  | [| _; "page"; template; model; fonts; presets |] ->
+  | [| _; "page"; template; model; fonts; presets; fault |] ->
     print_string
       (page
          ~template:(In_channel.read_all template)
          ~model:(without_build_stamp (In_channel.read_all model))
+         ~fault:(In_channel.read_all fault)
          ~fonts:(In_channel.read_all fonts)
          ~presets:(String.strip (In_channel.read_all presets)))
   | _ ->
     prerr_endline
       "usage: playground_page.exe presets EXAMPLES_DIR test.py ws2812.tx run_args.txt\n\
-      \       playground_page.exe page page.html pe_js.js plex.css presets.json";
+      \       playground_page.exe page page.html pe_js.js plex.css presets.json fault.js";
     exit 2
 ;;
