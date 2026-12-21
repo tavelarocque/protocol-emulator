@@ -31,6 +31,22 @@ for v in original patched; do
   echo "--- $v"
   vvp -n "$out/$v.vvp" +crc +novcd | grep -v 'finish called'
 done | tee "$out/crc.log"
+echo
+echo "The patches proposed on the OpenCores tracker, each on a temporary copy:"
+tmp=$(mktemp -d)
+sed '1023s/.*/  else if ((sample_point \& go_rx_crc_lim) || rx_dlc)/' "$core/can_bsp.v" > "$tmp/issue18.v"
+sed '1023s/.*/  else if (go_rx_data)/' "$core/can_bsp.v" > "$tmp/issue29.v"
+for v in issue18 issue29; do
+  iverilog -g2005 -I "$core" -DPATCHED -DVCD="\"$tmp/$v.vcd\"" -o "$tmp/$v.vvp" \
+    "$here/tb_repro.v" $others "$tmp/$v.v"
+  for k in 0 1 2 3 4 5 6 7; do
+    printf '%-9s ' $v
+    vvp -n "$tmp/$v.vvp" +abort=$k +novcd | grep -e '^RESULT' -e FAIL -e TIMEOUT
+  done
+  printf '%-9s ' $v
+  vvp -n "$tmp/$v.vvp" +crc +novcd | grep -e '^RESULT' -e FAIL -e TIMEOUT
+done | tee "$out/upstream.log"
+rm -r "$tmp"
 if command -v sigrok-cli >/dev/null; then
   echo
   echo "sigrok's CAN decoder on the bus of the abort=1 run:"

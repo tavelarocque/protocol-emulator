@@ -94,6 +94,26 @@ frame 2: ID 456, DLC 3, data A1 B2 C3, clean
   stored: info=03 ID=456 data=a1 b2 c3
 RESULT crc: stored A1 B2 C3, matches the wire
 
+The patches proposed on the OpenCores tracker, each on a temporary copy:
+issue18   RESULT abort=0: stored A1 B2 C3, matches the wire
+issue18   RESULT abort=1: stored A1 B2 C3, matches the wire
+issue18   RESULT abort=2: stored A1 B2 C3, matches the wire
+issue18   RESULT abort=3: stored A1 B2 C3, matches the wire
+issue18   RESULT abort=4: stored A1 B2 C3, matches the wire
+issue18   RESULT abort=5: stored A1 B2 C3, matches the wire
+issue18   RESULT abort=6: stored A1 B2 C3, matches the wire
+issue18   RESULT abort=7: stored A1 B2 C3, matches the wire
+issue18   RESULT crc: stored A1 B2 C3, matches the wire
+issue29   RESULT abort=0: stored A1 B2 C3, matches the wire
+issue29   RESULT abort=1: stored A1 B2 C3, matches the wire
+issue29   RESULT abort=2: stored A1 B2 C3, matches the wire
+issue29   RESULT abort=3: stored A1 B2 C3, matches the wire
+issue29   RESULT abort=4: stored A1 B2 C3, matches the wire
+issue29   RESULT abort=5: stored A1 B2 C3, matches the wire
+issue29   RESULT abort=6: stored A1 B2 C3, matches the wire
+issue29   RESULT abort=7: stored A1 B2 C3, matches the wire
+issue29   RESULT crc: stored A1 B2 C3, matches the wire
+
 sigrok's CAN decoder on the bus of the abort=1 run:
 sigrok-cli 0.7.2
 frame 1:

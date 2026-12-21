@@ -21,8 +21,8 @@ wrong.
 | 5 | 0:52 to 1:12 | Scorecard heatmaps: SBUS, USB, then UART | [scorecard-sbus.png](assets/scorecard-sbus.png), [scorecard-usb.png](assets/scorecard-usb.png), [scorecard-uart.png](assets/scorecard-uart.png) |
 | 6 | 1:12 to 1:30 | The CAN heatmap. Hold on the red cells | [scorecard-can.png](assets/scorecard-can.png) |
 | 7 | 1:30 to 1:44 | The byte buffer: frame 1 leaves `11` behind, frame 2 lands one slot late | [can-buffer.png](assets/can-buffer.png) |
-| 8 | 1:44 to 1:52 | The reproduction: vendored file in red, patched copy in green | [can-repro.png](assets/can-repro.png) |
-| 9 | 1:52 to 2:00 | The README's first screen, then the repository's address | [README on GitHub](https://github.com/tavelarocque/protocol-emulator#readme) |
+| 8 | 1:44 to 1:55 | The reproduction: vendored file in red, patched copy in green; then OpenCores issue #18 | [can-repro.png](assets/can-repro.png), then [issue #18](https://opencores.org/projects/can/issues/18) |
+| 9 | 1:55 to 2:00 | The README's first screen, then the repository's address | [README on GitHub](https://github.com/tavelarocque/protocol-emulator#readme) |
 
 ## The words
 
@@ -60,12 +60,12 @@ then stored with stale bytes.
 frame fails. The next frame lands one slot late, and the host reads the
 old byte.
 
-**8. Not my chip (1:44).** To rule out my chip, I took it away. Frames
-built from the CAN spec, straight into the controller. Same bug. One line
-fixes it.
+**8. Not my chip (1:44).** To rule out my chip, I took it away: frames
+built from the spec, straight into the controller. Same bug. Someone
+reported it in 2009. It was never fixed.
 
-**9. Close (1:52).** All of this is RTL simulation, with every number
-linked to its evidence. The code and the tests are in the repository.
+**9. Close (1:55).** All of this is RTL simulation, every number linked
+to its evidence.
 
 ## Before recording
 
@@ -125,7 +125,10 @@ aborts leave more slots behind; see [`docs/can-finding.md`](../can-finding.md).
 **8, not my chip.** The reproduction uses no chip, firmware or injector.
 The testbench builds the frames from the CAN 2.0A spec and drives the
 controller's RX pin. The patch goes into a copy of the file; the vendored
-original is untouched.
+original is untouched. "Someone reported it in 2009" is OpenCores issue
+#18. Issue #29 reported it again in 2013. Both are still open, and
+neither patch was applied. Show issue #18's page from a browser; it is
+public and needs no sign-in.
 
 ## Words to keep to
 
@@ -138,8 +141,8 @@ original is untouched.
   "people" or "engineers".
 - Say the CAN controller "stored the frame wrong" or "returned stale
   bytes". Do not say it "crashed", or that a car or product is affected.
-  Whether upstream already knows is not settled yet, so do not say
-  "unknown bug" or "zero-day".
+  It was reported upstream in 2009 and 2013. Never say "discovered",
+  "new", "unknown bug" or "zero-day".
 - The competition is Jane Street's. Nothing here is endorsed by them.
 - If a number changes before the video is recorded, the README is right
   and this page is wrong.

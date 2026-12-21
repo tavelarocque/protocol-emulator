@@ -11,5 +11,7 @@ frames bit-banged from the CAN 2.0A specification.
 - `can_bsp_patched.v` is a copy of `../can_bsp.v` with line 1023 changed
   to also clear `byte_cnt` on `go_error_frame`. The vendored file is not
   modified.
-- `run.sh` runs both versions and writes the logs and VCDs to `out/`.
+- `run.sh` runs both versions, then the two patches proposed on the
+  OpenCores tracker (issues #18 and #29) on temporary copies, and writes
+  the logs and VCDs to `out/`.
 - `decode.py` decodes `out/original.vcd` with sigrok's CAN decoder.

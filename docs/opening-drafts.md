@@ -24,9 +24,10 @@ Rests on: `test_glitch_sbus` (sigrok's parity error on the flipped byte);
 > **A protocol chip that can lie on purpose.** The same firmware sends the
 > same frame twice, and the second time a hardware injector, separate from
 > the firmware, flips one chosen bit at the pad. Aimed at every bit position
-> of five receivers this project did not write, it found a defect: in RTL
-> simulation of the pinned version, the OpenCores CAN controller stores the
-> clean frame after a damaged one with stale bytes. Flexibility was measured
+> of five receivers this project did not write, it caught a defect reported
+> upstream in 2009 and never fixed: in RTL simulation of the pinned version,
+> the OpenCores CAN controller stores the clean frame after a damaged one
+> with stale bytes. Flexibility was measured
 > the same way: in a pre-registered blind census judged by outside decoders,
 > 60 of 62 programs written blind passed their hidden tests.
 
@@ -69,14 +70,15 @@ costs a sentence.
 > pre-registered scorecard over every bit position of five receivers this
 > project did not write, the OpenCores controller, in RTL simulation of the
 > pinned version, rejected the damaged frame, then acknowledged the clean
-> one after it and stored stale bytes. Flexibility was measured the same
+> one after it and stored stale bytes, a defect reported upstream in 2009
+> and never fixed. Flexibility was measured the same
 > way: in a pre-registered blind census judged by outside decoders, 60 of 62
 > programs written blind passed their hidden tests.
 
 Rests on `docs/scorecard.md`, `docs/can-finding.md` and `flex/RESULTS*.md`.
 The strongest hook, and the riskiest: it leads with someone else's bug, so
-the chip itself arrives in the second sentence. It also ties the first
-screen to the upstream status, so settle that first (see below).
+the chip itself arrives in the second sentence. The defect is known
+upstream, so the hook is the method, not a discovery.
 
 ## Points to check in any wording
 
@@ -93,9 +95,11 @@ screen to the upstream status, so settle that first (see below).
   FPGA". The scorecard count is 10 (9 flips and the SOF hold). The
   reproduction is wrong in 8 of 8 cases on the vendored file and in none
   with the patched copy; the ninth case is a control that is right on both.
-  Do not call it unknown or new until the upstream check in
-  `docs/can-finding.md` says so. Do not say what it would do in a car or a
-  product.
+  It is known: OpenCores issues #18 (2009) and #29 (2013) describe it,
+  both still open with patches never applied (`docs/can-finding.md`,
+  Upstream). Say "reported upstream in 2009 and never fixed" or "caught
+  again". Never "discovered", "new", "unknown" or "zero-day". Do not say
+  what it would do in a car or a product.
 - **"Judged by sigrok."** The census was judged by sigrok's decoders and
   DSView's (FrSky PXX1). "Outside decoders"
   is exact; "sigrok" alone is slightly narrow.

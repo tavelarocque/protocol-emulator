@@ -149,7 +149,9 @@ Only the public register reads decide the CAN outcome.
 [A standalone reproduction](can-finding.md), with no chip, firmware or
 injector, bit-bangs frames straight onto the controller's RX pin and
 shows the same offset. It also shows that a one-line patch to a copy of
-`can_bsp.v` removes it.
+`can_bsp.v` removes it. The defect was reported on the OpenCores tracker
+in 2009 and 2013 and never fixed, so this is a rediscovery, not a first
+report.
 
 ### UART and I2C delivered wrong or incomplete data without an error
 
