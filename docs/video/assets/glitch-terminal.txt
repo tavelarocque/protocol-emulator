@@ -1,0 +1,12 @@
+examples/sbus_tx.s, loaded once. The same 25 bytes, three times.
+
+  1. injector off             byte 6 on the wire  ▔▔▔▁▁▁▁▁▁▁▁▁▔▔▔▁▁▁▁▁▁▔▔▔▔▔▔▁▁▁▁▁▁▁▁▁  0x37
+     sigrok: 25 bytes, no error
+
+  2. injector armed: one bit  byte 6 on the wire  ▔▔▔▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▔▔▔▔▔▔▁▁▁▁▁▁▁▁▁  0x3F
+     sigrok: PARITY ERROR, byte 6
+
+  3. left alone               byte 6 on the wire  ▔▔▔▁▁▁▁▁▁▁▁▁▔▔▔▁▁▁▁▁▁▔▔▔▔▔▔▁▁▁▁▁▁▁▁▁  0x37
+     sigrok: 25 bytes, no error
+
+Reference model, in simulation. On the chip's RTL: test_glitch_sbus.
