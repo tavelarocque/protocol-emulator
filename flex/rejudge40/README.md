@@ -1,5 +1,7 @@
 # 40 MHz census replay
 
+The harness and evidence for [`REJUDGE40-RESULTS.md`](../REJUDGE40-RESULTS.md), under the rules in [`REJUDGE40.md`](../REJUDGE40.md). `$WORK` below and in the outputs stands for the work area the run used, which held copies of the frozen `flex/` folders, the two simulators and the decoders.
+
 Run from the directory containing `harness`, `repo`, `bin`, `packaged`, `extra_decoders`, `decoders` and `decsrc`.
 
 ```sh
@@ -13,8 +15,8 @@ The staged run used `--control-only`, then `--plan-only`, then `--reuse-controls
 ## Inputs and provenance
 
 - CPython 3.12.16, sigrok-cli 0.7.2, libsigrokdecode 0.5.3, macOS arm64. Round 1 and 2 controls use the default seed 1. Round 3 runs seeds 1 through 5. Self-tests use their own defaults.
-- Rounds 1 and 2 use the supplied Mac rebuild from 771319c. Its hash begins 76253ff8 instead of the pre-registered Linux 82b00ea2. Round 3 uses the original 2897858c binary. Full hashes are in [simulators.json](../out/simulators.json).
-- [input-hashes.json](../out/input-hashes.json) records the copied flex source inputs checked against the permitted worktree. [decoder-hashes.json](../out/decoder-hashes.json) identifies Python sources and the downloaded archives.
+- Rounds 1 and 2 use the supplied Mac rebuild from 771319c. Its hash begins 76253ff8 instead of the pre-registered Linux 82b00ea2. Round 3 uses the original 2897858c binary. Full hashes are in [simulators.json](out/simulators.json).
+- [input-hashes.json](out/input-hashes.json) records the copied flex source inputs checked against the permitted worktree. [decoder-hashes.json](out/decoder-hashes.json) identifies Python sources and the downloaded archives.
 - Round 2A used the fetch script's mapping on a copy of Homebrew's packaged decoders. The source archives in decsrc came from GitHub codeload at DreamSourceLab/DSView 2e9e2c8e726df4ef5687d39b83d4f797cc44b574 and sigrokproject/libsigrokdecode 71f451443029322d57376214c330b518efd84f88. The published [ports.diff](ports.diff), absent from the scratch input, was copied from the permitted worktree. All six file patches applied with patch -p1. No Git was used.
 - The supplied worktree's extra decoder directory was copied locally. Python source for the used decoders was compared byte for byte against the pinned archives. SpaceWire uses sigrokproject/libsigrokdecode 04d7ea2c1f8a16b35461376c7b1eaa2d2719b202. DShot uses hyp0dermik-code/sigrok-decoder-dshot 7145f2aa1db97c84d49417507a69e40c491ca574. XY2-100, caliper, LFAST, SIPI and cJTAG use 71f45144 above. JTAG_DECODERS points to the packaged copy and CJTAG_DECODERS to the extra copy. Other packaged judges use sigrok's default search.
 - ST7789's self-test is validate.py. The work-area prohibition on Git required replacing only its final Git diff command with a recursive directory diff against the pinned unported ST7789 source. The two files match. The change appears in each tier diff. All other self-test scripts, all generators and all decoder implementations are unchanged.
@@ -25,4 +27,4 @@ The test programs often hard-code cycle quantities even for rates in Hz and spec
 
 The same unmodified waveform fixtures are exercised at 40 MHz. Their old cycle expectations can contradict physical limits, changed clock schedules or decoder rates. The self-test status is reported separately from the hidden judge's verdict. A failed self-test cannot certify that the altered judge rejects every original negative example. No judge or fixture was adjusted in response to a verdict.
 
-If Tier 1 fails and Tier 2 passes, the pre-registration's definitions overlap. The reported class gives precedence to the explicit Tier 1 failure rule. Both outcomes are preserved so the alternative count can be read directly.
+If Tier 1 fails and Tier 2 passes, the pre-registration's definitions overlap. The `class` field in `results.json` gives precedence to the explicit Tier 1 failure rule. [`REJUDGE40-RESULTS.md`](../REJUDGE40-RESULTS.md) counts those two hand-ins (caliper and DMX512) as passes at the required rate and gives this reading beside it. Both outcomes are preserved so either count can be read directly.
