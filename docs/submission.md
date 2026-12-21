@@ -355,7 +355,7 @@ four threads and for v2.6's output injector; repairing the layout's slew
 and capacitance warnings before submitting; making the pre-registered
 blind census the headline evidence; and the direction of the demo page.
 
-AI also ran two parts of the verification. In the census, the examiners
+AI also ran parts of the verification. In the census, the examiners
 and programmers were AI agents, each in a fresh session; the programmers
 never saw the repository, so they stand in for a newcomer with only the
 documents, and a person remains the better test. In rounds 1 and 2 the
@@ -409,6 +409,38 @@ timing was rewritten part way) and wrote the second description that the
 proofs compare the RTL with, after reading the RTL. The CAN checker that judges its demonstration was written by a
 separate GPT-6.3 session that saw none of the firmware, the driver or the
 tests.
+
+**The five-receiver scorecard, the CAN finding and the 40 MHz re-judge**
+were divided the same way. Claude wrote the scorecard's pre-registration
+([`scorecard-prereg.md`](scorecard-prereg.md)), committed before any run.
+OpenAI's GPT-6.3 Astra, run through Codex, built the bench, the planner,
+the classifier and the verifier, ran the sweep and wrote the first report
+(commits `085be0e` and `b2bb3aa`); Claude edited the report. The
+scorecard's runs showed the CAN controller storing wrong bytes for a clean
+frame, and that session traced them to the controller's temporary byte
+index. Claude wrote the standalone reproduction and the one-line patch
+([`can-finding.md`](can-finding.md), commit `c1cecfe`). Google's Gemini 4
+Neon, through Antigravity, searched the upstream trackers and the copies of
+the controller; Claude then checked the two tracker reports, the upstream
+history and four copies by hand, and they are linked at fixed commits.
+
+For the 40 MHz re-judge, Claude wrote the pre-registration
+([`REJUDGE40.md`](../flex/REJUDGE40.md)), committed before the run. GPT-6.3
+Astra wrote the harness, ported each judge to 40 MHz under that rule and
+ran it ([`flex/rejudge40/`](../flex/rejudge40)), then restated the judges'
+self-tests in time under an addendum it committed before that rerun; Claude
+reviewed the results, checked that every fixture the old self-tests
+expected to fail but a 40 MHz judge accepted is legal at 25 ns, and wrote
+the counts into these documents.
+
+A cold review of the write-up was run the same way: a fresh GPT-6.3 Astra
+session with no context from the work, read-only, asked to read the entry
+as a skeptical judge. Its report is kept unedited apart from paths and
+dashes ([`review-2026-12-21.md`](review-2026-12-21.md)); Claude made the
+fixes listed at its end, and I decided the ones it left to me.
+
+Nothing reached `main` without my explicit approval, given for each push
+on its own.
 
 None of this asks you to trust the AI's judgement. The protocols are
 judged by decoders and device models other people wrote, and the proofs
