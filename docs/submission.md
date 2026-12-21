@@ -119,9 +119,11 @@ at its fastest legal rate, 330 kbit/s. Two of the 11, caliper and DMX512,
 fail with the wire slowed and pass at their task's own rate; the rule did
 not say which comes first, so they could also be read as failures (45 and
 55 of 62). The 40 MHz judges are copies of the originals with times
-converted, and their self-tests, written in cycles for the old clock, could
-not validate them; the details are in
-[`REJUDGE40-RESULTS.md`](../flex/REJUDGE40-RESULTS.md).
+converted. Their self-tests, rewritten in time under a rule committed
+first, pass in 34 of the 38 runs; three of the other four are decoders that
+read only their protocol's own rate on a slowed wire, and one is a judge
+stricter than its limit by floating-point rounding. No verdict changed. The
+details are in [`REJUDGE40-RESULTS.md`](../flex/REJUDGE40-RESULTS.md).
 
 CAN's round 2 pass carries a caveat. Its task sheet describes a node
 reading the bus at the sample point, 112 cycles into each 160-cycle bit,

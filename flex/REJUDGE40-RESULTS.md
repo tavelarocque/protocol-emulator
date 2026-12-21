@@ -118,18 +118,42 @@ sets that time.
 
 The pre-registration asked for each hidden test's self-test to be run
 against its 40 MHz copy, to show that the edited judge still rejects the
-broken waveforms it was built to reject. That did not work as intended:
-only 3 of the 38 self-test runs passed. The self-tests' fixtures are
-waveforms written in cycles for the original clock, so at 25 ns a cycle
-they mean something else. Every failing line was read. In each, either a
-fixture meant to pass is now rejected (it is 25 percent slower than its
-limit allows, or the clock schedule moved), or a fixture meant to fail is
-now accepted because its cycle count has become legal in time: Maple Bus's
-99-cycle gap was 1.98 us, under the 2 us minimum, and is now 2.48 us. No
-case was found of the 40 MHz judge accepting a waveform that is illegal at
-40 MHz. That is a reading, not a proof: the fixtures were not rewritten for
-40 MHz, so the edited judges are not independently validated the way the
-originals were.
+broken waveforms it was built to reject. In the first run only 3 of the 38
+self-test runs passed, because the fixtures were waveforms written in
+cycles for the original clock and meant something else at 25 ns a cycle.
+
+The fixtures were then rewritten in units of time, under a rule committed
+before any rerun ([`REJUDGE40-SELFTEST.md`](REJUDGE40-SELFTEST.md)): each
+time converts from the old clock to 40 MHz ticks, each fixture keeps the
+verdict its author meant and why, inexact times round to the tick that
+keeps that intent, and no judge may change. The conversions, with every
+rounding choice and the coverage a 25 ns grid loses, are in
+[`rejudge40/selftest-ports/`](rejudge40/selftest-ports/README.md); the
+rerun is in [`rejudge40/out-selftest/`](rejudge40/out-selftest/README.md).
+
+**21 of 24 Tier 1 and 13 of 14 Tier 2 self-tests now pass**, against 3 and
+0 before. **No verdict changed**: all 38 Tier 1 and Tier 2 verdicts, on
+every seed, match the run above. The four that still fail:
+
+- **DMX512, USB Power Delivery and DShot600, Tier 1.** Tier 1 slows the
+  wire, and each of these decoders reads only its protocol's own rates:
+  sigrok's DMX512 decoder 250 kbit/s, the DShot decoder raises an error at
+  500 kbit/s, and the USB PD stimulus is misread below 270 kbit/s. The
+  converted fixtures meant to pass are rejected for that reason, as the
+  hand-ins were. The self-tests confirm the reasons given above; they do
+  not change them.
+- **DShot600, Tier 2.** The judge rejects one legal fixture whose edges sit
+  exactly at the 5/3-tick limit: floating-point subtraction gives
+  1.6666666666666714 against 1.6666666666666667. The judge is stricter than
+  its rule by that rounding. DShot's own Tier 2 failure is not near it: its
+  bit 0 falls 30 cycles after the frame's first rise where 25 are ideal,
+  with one allowed.
+
+Some coverage is lost on the coarser grid: where a 20 ns displacement
+cannot be both nonzero and legal at 25 ns, the jitter fixtures for FlexRay,
+LFAST, CAN FD, SpaceWire and XY2-100 coincide with an unshifted waveform,
+and ST7789's two short-phase faults cannot be separated. These are listed
+in the conversion record.
 
 ## Departures from the pre-registration
 
