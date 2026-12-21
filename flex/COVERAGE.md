@@ -47,8 +47,9 @@ tested framed by the host driver on two senders that know no code, but each
 has a program that makes the whole frame on the chip too. The chip-level
 tests run on the RTL and on the post-layout gate netlist. The 26 census
 programs and 3 pilot programs among the 68 passed their hidden tests on the
-reference model, and all of them run on the Hardcaml RTL in CI, matching the
-reference model cycle for cycle ([`run_on_chip.py`](run_on_chip.py)).
+reference model, and all of them run on the Hardcaml RTL in CI, with the same
+pin events on the same clock as the reference model and the same received
+words ([`run_on_chip.py`](run_on_chip.py)).
 Round 3 then rebuilt blind the five of the 68 that only the repository's own
 tests had run (cJTAG, J1850 VPW, SIRC, SLE 44xx and SDQ); all five passed
 ([`RESULTS3.md`](RESULTS3.md)), and they run on the RTL in CI too. Their

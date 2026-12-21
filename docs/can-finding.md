@@ -26,9 +26,10 @@ independently, and the reproduction confirms it.
 ## How it was found
 
 The [injector scorecard](scorecard.md#can-rejected-the-damaged-frame-then-returned-the-wrong-bytes-for-a-clean-one)
-flipped one bit of a frame sent by the chip's firmware. The controller
-rejected the damaged frame, as it should. Then, in ten runs, it returned
-the wrong bytes for the clean follow-up frame. The chip, its firmware and
+damaged a frame sent by the chip's firmware. The controller rejected the
+damaged frame, as it should. Then, in ten runs (nine one-bit flips and
+one held start-of-frame edge), it returned the wrong bytes for the clean
+follow-up frame. The chip, its firmware and
 the injector all sat in that loop, so the defect could have been ours. The
 reproduction below removes all three.
 

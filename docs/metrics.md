@@ -10,14 +10,14 @@ bugs do not add up, or if a layout figure is not in the tables below.
 <!-- summary:begin -->
 | What was checked | Result | Evidence |
 |---|---|---|
-| One clock of the chip's RTL equals one clock of an independent specification, for every state and every input | proved (SAT) | [`sim/test_formal.ml`](../sim/test_formal.ml) |
+| One clock of the chip's RTL equals one clock of a separate specification, for every state and every input (it shares the RTL's interface types; its injector part was written after reading the RTL) | proved (SAT) | [`sim/test_formal.ml`](../sim/test_formal.ml) |
 | The gate netlist equals the RTL, after layout | proved, 2,772 signals (v2.6 layout) | [`gl_equiv/`](../gl_equiv) |
 | Chip-level tests through the SPI port and the pins, on the RTL | 168 | [`test/test.py`](../test/test.py) |
 | Of those, judged by a decoder this project did not write | 135, and in 132 a fault on the wire must change the verdict | [`test/sigrok.py`](../test/sigrok.py) |
 | The chip-level tests on the gate netlist | 168 of 168 (v2.6 layout) | [`gl_test`](../.github/workflows/gds.yaml) |
 | Tests with the layout's cell delays, at three corners | 36 of 36 (v2.6 layout) | [`gl_sdf`](../.github/workflows/gds.yaml) |
 | Blind census, three pre-registered rounds: hand-ins that pass their hidden test, judged by an outside decoder | 60 of 62 | [`flex/RESULTS3.md`](../flex/RESULTS3.md) and the two before it |
-| Those 60, and the pilot's 3 programs, on the RTL, cycle for cycle against the reference model (`census_rtl`) | 63 of 63 | [`flex/run_on_chip.py`](../flex/run_on_chip.py) |
+| Those 60, and the pilot's 3 programs, replayed on the RTL: the same pin events on the same clock as the reference model, and the same received words (`census_rtl`) | 63 of 63 | [`flex/run_on_chip.py`](../flex/run_on_chip.py) |
 | Bugs planted on purpose, all caught | 755: 63 hardware, 3 specification, 14 driver, 675 firmware | [`verification-layers.md`](verification-layers.md) |
 | Setup slack at 40 MHz, slow corner | +3.73 ns (v2.6 layout) | [`metrics.md`](metrics.md) |
 | Hold slack, fast corner | +0.060 ns (v2.6 layout) | [`metrics.md`](metrics.md) |
@@ -371,7 +371,7 @@ described above.
 The checker now reports no setup, hold, slew or capacitance violation at
 any corner.
 
-## v2.4: the layout on `main`
+## v2.4: ALU and pin capture
 
 v2.4 adds a 1-cycle bitwise ALU and on-chip capture of the pins into the
 packet buffer, with v2.3's final layout settings. From the CI run of

@@ -31,13 +31,14 @@ cycles. UART, CAN, a low-speed USB host or 10 Mbit Ethernet (over a clean,
 short link) is a program loaded over SPI, at most 256 instructions to a
 thread, so a new protocol needs a new program and not a new chip. Up to four
 run at once when each takes one thread; some take more (RailCom's locomotive
-decoder uses all four). It is an entry for the
+decoder takes two, one to read the track and one to answer). It is an entry for the
 [Jane Street protocol emulator competition](https://blog.janestreet.com/protocol-emulator-asic-competition/)
 by Tave La Rocque, written in Hardcaml and designed for tapeout through
 [Tiny Tapeout](https://tinytapeout.com) on IHP 130 nm CMOS5L (8x4 tiles).
 Timing closes at 40 MHz at every corner of its layout, with +3.73 ns of
 setup slack at the slow corner and +0.060 ns of hold slack at the fast one,
-the thinnest margin. No test clocks the chip above 40 MHz.
+the thinnest margin. The RTL tests clock it at 40 MHz or less; 24 of the 60
+blind passes were judged on the reference model at 48 or 50 MHz.
 
 ## How it differs from PIO
 
@@ -77,8 +78,8 @@ Why each one matters, with the tests that show it:
 Something that stands in for a device should also be able to misbehave like
 one, because that is how you test what is at the other end. v2.6's output
 injector takes a pin, an edge to count to and a window of clock cycles; for
-that window the pad shows the opposite of what the program wrote, once. The
-program cannot tell, so it goes on to send the check that was right for the
+that window the pad shows the opposite of what the program wrote, once. On a
+push-pull pin the program cannot tell, so it goes on to send the check that was right for the
 data it meant, and the receiver's own error check has to find the damage.
 
 | [`examples/glitch`](examples/glitch), unchanged firmware | Clean | Armed for one bit | Left alone |
@@ -119,8 +120,9 @@ verification method of its own: **a pre-registered blind census.**
 | 10 receivers drawn from 20 roles | 10 of 10 |
 | All hand-ins, three rounds | **60 of 62** |
 
-CI reruns those 60, and the pilot's 3 programs, on the RTL, cycle for cycle
-against the reference model: `census_rtl`, 63 of 63.
+CI reruns those 60, and the pilot's 3 programs, on the RTL: the same pin
+events on the same clock as the reference model, and the same received
+words, on the recorded cases (`census_rtl`, 63 of 63).
 
 The two failures, FrSky PXX1 and low-speed USB, are reported in full
 ([`RESULTS.md`](flex/RESULTS.md), [`RESULTS2.md`](flex/RESULTS2.md),
@@ -131,7 +133,8 @@ each session was run, is set out in
 **Every protocol in both catalogues that fits 8 pins, 68 of 68, runs as
 firmware on the chip in simulation**, each judged by the catalogue's own
 decoder; the other 4 of the 72 are parallel buses of 11 to 16 lines. 34 of
-the 68 have been written blind. Separately, 10 receivers have been written
+the 68 were first written blind; many of the other 34 were rebuilt blind
+later, and are not counted. Separately, 10 receivers have been written
 blind; they are counted on their own, not in the 34.
 [`flex/COVERAGE.md`](flex/COVERAGE.md) lists all 72 with the evidence for
 each, and CI recomputes it on every push.
@@ -141,14 +144,14 @@ each, and CI recomputes it on every push.
 <!-- summary:begin -->
 | What was checked | Result | Evidence |
 |---|---|---|
-| One clock of the chip's RTL equals one clock of an independent specification, for every state and every input | proved (SAT) | [`sim/test_formal.ml`](sim/test_formal.ml) |
+| One clock of the chip's RTL equals one clock of a separate specification, for every state and every input (it shares the RTL's interface types; its injector part was written after reading the RTL) | proved (SAT) | [`sim/test_formal.ml`](sim/test_formal.ml) |
 | The gate netlist equals the RTL, after layout | proved, 2,772 signals (v2.6 layout) | [`gl_equiv/`](gl_equiv) |
 | Chip-level tests through the SPI port and the pins, on the RTL | 168 | [`test/test.py`](test/test.py) |
 | Of those, judged by a decoder this project did not write | 135, and in 132 a fault on the wire must change the verdict | [`test/sigrok.py`](test/sigrok.py) |
 | The chip-level tests on the gate netlist | 168 of 168 (v2.6 layout) | [`gl_test`](.github/workflows/gds.yaml) |
 | Tests with the layout's cell delays, at three corners | 36 of 36 (v2.6 layout) | [`gl_sdf`](.github/workflows/gds.yaml) |
 | Blind census, three pre-registered rounds: hand-ins that pass their hidden test, judged by an outside decoder | 60 of 62 | [`flex/RESULTS3.md`](flex/RESULTS3.md) and the two before it |
-| Those 60, and the pilot's 3 programs, on the RTL, cycle for cycle against the reference model (`census_rtl`) | 63 of 63 | [`flex/run_on_chip.py`](flex/run_on_chip.py) |
+| Those 60, and the pilot's 3 programs, replayed on the RTL: the same pin events on the same clock as the reference model, and the same received words (`census_rtl`) | 63 of 63 | [`flex/run_on_chip.py`](flex/run_on_chip.py) |
 | Bugs planted on purpose, all caught | 755: 63 hardware, 3 specification, 14 driver, 675 firmware | [`verification-layers.md`](docs/verification-layers.md) |
 | Setup slack at 40 MHz, slow corner | +3.73 ns (v2.6 layout) | [`metrics.md`](docs/metrics.md) |
 | Hold slack, fast corner | +0.060 ns (v2.6 layout) | [`metrics.md`](docs/metrics.md) |
@@ -231,8 +234,8 @@ to v2.6, are in [`docs/repository.md`](docs/repository.md).
 
 ## Running
 
-With the tools below installed, `./reproduce.sh` re-runs every check that
-needs no layout build and prints one pass or fail line per claim (about 15
+With the tools below installed, `./reproduce.sh` re-runs most of the checks
+that need no layout build and prints one pass or fail line for each (about 15
 minutes for the OCaml suite and proofs, about 40 for the two memory
 proofs, then about 25 for the cocotb suite).
 

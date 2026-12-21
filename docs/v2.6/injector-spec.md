@@ -1,7 +1,7 @@
 # v2.6 output fault injector: specification (draft 2, 2026-12-18)
 
-Status: RTL, reference model and proofs are built and pass locally; not laid out yet. Nothing
-here is claimed in the other docs until the full flow passes.
+Status: built, laid out and signed off as v2.6 (see [`metrics.md`](../metrics.md#v26-the-output-injector)).
+This is the draft the RTL was built from; the text below is kept as written.
 
 ## Purpose
 
