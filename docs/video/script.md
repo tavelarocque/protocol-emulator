@@ -104,7 +104,7 @@ the chip's RTL is `test_glitch_sbus`.
 so do not linger. Press Spin, let it turn once, and cut.
 
 **5, the scorecard.** The heatmap colours: green caught, orange silently
-accepted, red receiver hung, pale blue no effect. The numbers behind
+accepted, red failed follow-up, pale blue no effect. The numbers behind
 "almost everything":
 
 - SBUS caught 80 of 80 flips and 40 of 40 holds.
@@ -120,7 +120,7 @@ All of them are in [`docs/scorecard.md`](../scorecard.md).
   the ACK. Only the flip of the ACK slot, which the receiver drives itself,
   had no effect.
 - "Nine of them": nine flips, plus the SOF hold, left the next clean frame
-  stored wrong. The scorecard counts these ten as receiver hung.
+  stored wrong. The scorecard counts these ten as failed follow-ups.
 - The controller decided all of this through its own registers. No
   checker of this project's was involved.
 

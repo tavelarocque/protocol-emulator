@@ -16,9 +16,11 @@ census judged by outside decoders, 26 of 27 protocols selected from
 external lists passed, 20 of them at full wire speed with the chip clocked
 at or below its 40 MHz limit.
 
-The five receivers are four open-source HDL cores and sigrok's decoders,
-each judging every reachable position of one test frame in a
-pre-registered scorecard. Across all three census rounds, 60 of 62
+The five receivers are four open-source HDL cores (the USB one patched to
+run at low speed and for one bug, changes listed in
+[`test/usbhostslave/README.md`](../test/usbhostslave/README.md)) and
+sigrok's decoders, each judging every reachable position of one test frame
+in a pre-registered scorecard. Across all three census rounds, 60 of 62
 hand-ins passed; with the chip at or below its 40 MHz limit, 57 of 62, 47
 of them at full wire speed.
 

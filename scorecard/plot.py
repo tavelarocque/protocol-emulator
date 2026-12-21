@@ -7,6 +7,8 @@ from plan import BITS
 from verify import RESULTS, audit, read
 
 OUT = Path(__file__).resolve().parents[1] / "docs/img/scorecard"
+# Reader-facing names. The records keep the pre-registered outcome names.
+LABELS = {"receiver hung": "failed follow-up"}
 COLORS = {
     "caught": "#147769",
     "missed": "#7458ac",
@@ -110,7 +112,7 @@ def draw(rx, matrix):
     line(22, 229, 1174, 229, "#c3ced9")
     for x, key in zip((26, 167, 314, 551, 754, 907, 1072), COLORS):
         swatch(x, 251, 21, 20, key)
-        text(x + 29, 267, key.capitalize(), "start")
+        text(x + 29, 267, LABELS.get(key, key).capitalize(), "start")
     return "\n".join([*svg, "</svg>", ""])
 
 
@@ -120,7 +122,7 @@ if __name__ == "__main__":
     for rx in BITS:
         audit(rx, True)
     OUT.mkdir(parents=True, exist_ok=True)
-    print("\n| Receiver | Fault | Counted | Caught | Missed | Silently accepted | Receiver hung | No effect | Unreachable | No edge |")
+    print("\n| Receiver | Fault | Counted | Caught | Missed | Silently accepted | Failed follow-up | No effect | Unreachable | No edge |")
     print("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|")
     for rx in BITS:
         matrix = cells(rx)

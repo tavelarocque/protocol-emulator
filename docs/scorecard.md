@@ -26,7 +26,7 @@ Shares use the counted cells in each row. Unreachable settings and holds
 with no qualifying edge are excluded. The null controls have their own
 records and do not enter the percentages.
 
-| Receiver | Fault | Counted | Caught | Missed | Silently accepted | Receiver hung | No effect | Unreachable | No edge |
+| Receiver | Fault | Counted | Caught | Missed | Silently accepted | Failed follow-up | No effect | Unreachable | No edge |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | CAN | flip | 68 | 58 (85.3%) | 0 (0.0%) | 0 (0.0%) | 9 (13.2%) | 1 (1.5%) | 4 | 0 |
 | CAN | hold | 28 | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 1 (3.6%) | 27 (96.4%) | 0 | 44 |
@@ -106,8 +106,10 @@ and count only reachable cells with a qualifying edge where required.
 The OpenCores controller acknowledged every disarmed follow-up. In all 164
 CAN records, its TX output and the bus match the clean capture clock for
 clock from SOF. Yet ten follow-ups returned a wrong payload under the right
-identifier and length. These are **receiver hung** under the first rule.
-The test ends at that failure and says nothing about how long it lasts.
+identifier and length. These are **failed follow-ups** under the first rule
+(pre-registered as "receiver hung"; the records keep that name). No
+receiver hung: the controller kept acknowledging frames. The test ends at
+that failure and says nothing about how long it lasts.
 
 Each of those ten faults raised BEI. The receive message count (RMC) was
 zero before sending the follow-up. The follow-up put exactly one message
@@ -242,6 +244,11 @@ register reads, timing and single-point reclassification.
   do not measure physical hardware.
 - The results cover each receiver at the specified settings. Another
   sample point, parity setting or filter could change its row.
+- The USB receiver is patched, not the core as published: usbhostslave's
+  device example set to connect at low speed, and one fix (it never
+  toggled DATA0/DATA1 on IN packets), listed in
+  [`test/usbhostslave/README.md`](../test/usbhostslave/README.md). The
+  CAN, UART and I2C cores are unmodified.
 - These frames and faults describe specific behaviour. They cannot rank
   the receivers in general.
 

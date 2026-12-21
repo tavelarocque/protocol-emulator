@@ -10,8 +10,9 @@ on-chip RLE capture, one sample a clock, in `BUF_CTRL` mode 3 (v2.4),
 four threads instead of two (v2.5), and the output injector (v2.6).
 Each time the
 model, both independent specifications, the proofs, the planted bugs and
-the coverage that the build requires were extended first, and every earlier
-program still runs unchanged. Everything else since v1.4 is firmware,
+the coverage that the build requires were extended first, and every
+program in this repository written for an earlier version still runs
+unchanged. Everything else since v1.4 is firmware,
 testing and documentation, none of which can put the chip at risk.
 
 Generated files cannot drift: CI regenerates the Verilog, the firmware

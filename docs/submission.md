@@ -123,6 +123,15 @@ converted, and their self-tests, written in cycles for the old clock, could
 not validate them; the details are in
 [`REJUDGE40-RESULTS.md`](../flex/REJUDGE40-RESULTS.md).
 
+CAN's round 2 pass carries a caveat. Its task sheet describes a node
+reading the bus at the sample point, 112 cycles into each 160-cycle bit,
+and the blind program checks for lost arbitration 4 cycles into each bit
+instead. It passes because the hidden test's other nodes change the line
+only at bit starts, so the two readings agree; on a bus with propagation
+delay they would not
+([`RESULTS2.md`](../flex/RESULTS2.md#how-hard-the-judges-are)). The judge
+had declared before any attempt that it does not check this.
+
 Eight protocols were named in advance as the likeliest to fail. The six
 that fit on 8 pins (FlexRay, LPC, AC'97, the SD card's native bus, FSI and
 CAN FD) all passed; the other two, the Z80 and Intel 8048 memory buses,
@@ -202,8 +211,11 @@ CRC register with any polynomial up to 32 bits and a bit sampler that recovers a
 clock; the frame is still a program. v2.4's ALU came from PXX1. The
 exceptions, which no protocol needed, are v2.4's pin capture, which records
 the pins into the packet buffer every clock cycle, so the chip can act as its
-own logic analyser, and v2.6's output injector. Every earlier program runs
-unchanged on every later version.
+own logic analyser, and v2.6's output injector. Every program in this
+repository written for an earlier version runs unchanged on every later
+one; the tests run them all on v2.6. A program assembled by hand with
+operand bits set in a `nop` (opcode `111`) would not: v2.4 gave those bits
+to the ALU.
 
 ## 3. One wrong bit, on purpose
 
@@ -303,7 +315,9 @@ them in full.
 The table is [`metrics.md`](metrics.md)'s, copied by a script; CI fails if
 a copy or a count is wrong. That file has every layout's figures: v2.6 is
 30,367 standard cells, 2,094 flip-flops and 5 SRAM macros, 47.4% utilised,
-6.55 mW typical.
+6.55 mW by the flow's power estimate (OpenSTA after routing, typical
+corner at 1.20 V and 25 C, a 40 MHz clock, the tool's default switching
+activity rather than a simulated workload, the SRAM macros included).
 
 ## 5. What this project does not claim
 

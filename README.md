@@ -126,6 +126,11 @@ verification method of its own: **a pre-registered blind census.**
 | 10 receivers drawn from 20 roles | 10 of 10 | 8 of 10 | 9 of 10 |
 | All hand-ins, three rounds | **60 of 62** | 47 of 62 | 57 of 62 |
 
+CAN's pass in the second row reads the bus 4 cycles into each bit rather
+than at the sheet's sample point, which agrees only because the test's
+other nodes switch at bit starts
+([`RESULTS2.md`](flex/RESULTS2.md#how-hard-the-judges-are)).
+
 The last two columns re-judge at 40 MHz the 24 passes first judged at 48
 or 50 MHz, under rules pushed before the run ([`REJUDGE40.md`](flex/REJUDGE40.md)),
 with the census record unchanged; the other 36 were judged at 40 MHz or

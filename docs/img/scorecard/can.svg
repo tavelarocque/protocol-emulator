@@ -575,7 +575,7 @@
 <rect x="314.00" y="251" width="21.00" height="20" fill="#ed9f22"/>
 <text x="343.00" y="267" text-anchor="start" font-size="16" font-weight="400">Silently accepted</text>
 <rect x="551.00" y="251" width="21.00" height="20" fill="#bb3450"/>
-<text x="580.00" y="267" text-anchor="start" font-size="16" font-weight="400">Receiver hung</text>
+<text x="580.00" y="267" text-anchor="start" font-size="16" font-weight="400">Failed follow-up</text>
 <rect x="754.00" y="251" width="21.00" height="20" fill="#90c3e9"/>
 <text x="783.00" y="267" text-anchor="start" font-size="16" font-weight="400">No effect</text>
 <rect x="907.00" y="251" width="21.00" height="20" fill="url(#hatch)"/>

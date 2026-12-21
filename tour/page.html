@@ -204,7 +204,7 @@ footer code { font-size: 12px; }
             <tr><td>Round 1's second question: the first 8 again, once on the full chip and twice each on chips without the delay field and without side-set</td><td class="num">40 of 40</td><td></td><td class="num"></td></tr>
           </tbody>
         </table>
-        <p class="note">Round 2, Part B passed CAN as a transmitter only. Numbers from <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/README.md#the-blind-census">the README</a> and <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/submission.md#1-flexibility-the-blind-census"><code>docs/submission.md</code></a>; the 40 MHz column from <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/REJUDGE40-RESULTS.md"><code>flex/REJUDGE40-RESULTS.md</code></a>.</p>
+        <p class="note">Round 2, Part B passed CAN as a transmitter only, and its program reads the bus 4 cycles into each bit rather than at the sample point, which agrees only because the test&#39;s other nodes switch at bit starts. Numbers from <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/README.md#the-blind-census">the README</a> and <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/submission.md#1-flexibility-the-blind-census"><code>docs/submission.md</code></a>; the 40 MHz column from <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/flex/REJUDGE40-RESULTS.md"><code>flex/REJUDGE40-RESULTS.md</code></a>.</p>
       </div>
       <div>
         <h3>The instruments are checked too</h3>
@@ -236,7 +236,7 @@ footer code { font-size: 12px; }
             <tr><th scope="row">Area</th><td>8x4 tiles; 30,367 standard cells, 2,094 flip-flops, 5 SRAM macros; 47.4% utilised</td></tr>
             <tr><th scope="row">Timing at a 25 ns target</th><td>met at every corner: +3.73 ns setup slack (slow), +0.060 ns hold slack (fast)</td></tr>
             <tr><th scope="row">Checks</th><td>0 DRC, LVS, antenna, slew or capacitance violations; Tiny Tapeout precheck passes</td></tr>
-            <tr><th scope="row">Power</th><td>6.55 mW typical</td></tr>
+            <tr><th scope="row">Power</th><td>6.55 mW, the flow&#39;s estimate: typical corner, 40 MHz, default switching activity, no simulated workload</td></tr>
           </tbody>
         </table>
       </div>

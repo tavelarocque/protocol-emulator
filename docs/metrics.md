@@ -507,7 +507,7 @@ run 50513893061) and the layout's `metrics.json`:
 | Wire | 1.62 m | 1.51 m |
 | Setup slack at a 25 ns target, slow / typical / fast | +3.73 / +6.66 / +6.88 ns | +4.45 / +5.85 / +6.36 ns |
 | Hold slack, fast / typical / slow | +0.060 / +0.224 / +0.510 ns | +0.094 / +0.270 / +0.574 ns |
-| Reported power | 6.55 mW | 6.37 mW |
+| Reported power (OpenSTA `report_power` after routing: typical corner, 1.20 V, 25 C, 25 ns clock, extracted wiring, the tool's default switching activity, SRAM macros included) | 6.55 mW | 6.37 mW |
 | Slew, capacitance and antenna violations; LVS and routing DRC errors | 0 | 0 |
 | Tiny Tapeout precheck | passes | passes |
 | Netlist proven equal to the RTL (`gl_equiv`) | 2,772 signals | 2,713 signals |
