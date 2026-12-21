@@ -1,0 +1,34 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -53,16 +53,16 @@
+ 
+ DECODERS = os.environ.get(
+     "CALIPER_DECODERS",
+-    "/tmp/claude-0/-home-claude/2c77ffdf-e166-586f-82c8-96f140f92ea4/scratchpad/flexB/decoders_extra")
+-
+-CLOCK_HZ = 50_000_000       # core clock: one cycle = 20 ns
+-BIT = 650                   # cycles per bit (13.0 us, 76.9 kHz)
+-LOW = 325                   # CLK low for the first 325 cycles of a bit, high for the rest
+-TOL = 2                     # cycles an edge may be from its place
+-SETUP = 100                 # DATA settled at least this long before a CLK rise
+-AFTER_FALL = 25             # DATA changes no sooner than this after a CLK fall
+-FIRST_BY = 1_000_000        # first packet's first CLK fall by this cycle (20 ms)
+-PERIOD_MIN, PERIOD_MAX = 990_000, 1_010_000   # first fall to first fall (20 ms +-1%)
++    "$WORK/extra_decoders")
++
++CLOCK_HZ = 40_000_000
++BIT = 520
++LOW = 260
++TOL = 1
++SETUP = 80
++AFTER_FALL = 20
++FIRST_BY = 800_000
++PERIOD_MIN, PERIOD_MAX = 792_000, 808_000
+ BITS = 24
+ MAX_READINGS = 6
+ 
+--- a/kit/run_args.txt
++++ b/kit/run_args.txt
+@@ -1 +1 @@
+--config start=0,clkdiv=25,sideset_base=0,sideset_count=1,out_base=1,out_count=1,threshold=16,timeout=39368,timeout_vector=0 -mode 0=pp -mode 1=pp
++-config start=0,clkdiv=20,sideset_base=0,sideset_count=1,out_base=1,out_count=1,threshold=16,timeout=39368,timeout_vector=0 -mode 0=pp -mode 1=pp

@@ -1,0 +1,11 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -51,7 +51,7 @@
+ 
+ DECODERS = os.environ.get(
+     "DSHOT_DECODERS",
+-    "/tmp/claude-0/-home-claude/2c77ffdf-e166-586f-82c8-96f140f92ea4/scratchpad/flexB/decoders_extra")
++    "$WORK/extra_decoders")
+ CLOCK_HZ = 48_000_000        # core clock: one cycle = 1/48 us
+ BIT = 80                     # cycles a bit period (600 kbit/s)
+ HIGH = {0: 30, 1: 60}        # cycles high for a 0 (625 ns) and a 1 (1250 ns)

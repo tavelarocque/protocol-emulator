@@ -1,0 +1,26 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -34,10 +34,10 @@
+ sys.dont_write_bytecode = True   # leave no __pycache__ in the run directory
+ import tempfile
+ 
+-DECODERS = "/tmp/claude-0/-home-claude/2c77ffdf-e166-586f-82c8-96f140f92ea4/scratchpad/flex2/decoders"
++DECODERS = "$WORK/decoders"
+ 
+ # ---- what TASK.md states ---------------------------------------------------
+-NS = 20                       # one cycle at 50 MHz
++NS = 25
+ SDA, SCL, DCX, CSX = 0, 1, 2, 3   # pin numbers (the decoder's sdo, dcx, wrx, csx)
+ T_CSS = 15      # CSX falling to first SCL rising
+ T_CS_SCL = 15   # TCSH: SCL low and unchanged this long before any CSX edge
+--- a/hidden/validate.py
++++ b/hidden/validate.py
+@@ -183,7 +183,7 @@
+         print("    stderr: " + stderr.strip()[-300:])
+ 
+     # The decoder ran as committed: no port.
+-    p = subprocess.run(["git", "-C", accept.DECODERS, "diff", "--stat", "--", "st7789"],
++    p = subprocess.run(["diff", "-r", '$WORK/decsrc/decoders/st7789', os.path.join(accept.DECODERS, "st7789")],
+                        capture_output=True, text=True)
+     expect(p.returncode == 0 and not p.stdout.strip(),
+            "the st7789 decoder folder has no change against its commit (no port)")

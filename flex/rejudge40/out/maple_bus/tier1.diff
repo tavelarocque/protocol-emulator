@@ -1,0 +1,40 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -44,13 +44,13 @@
+ 
+ sys.dont_write_bytecode = True
+ 
+-CLOCK_HZ = 50_000_000      # core clock: one cycle = 20 ns
+-CROSS_MIN = 7              # cycles between changes on different lines, at least (140 ns)
+-SAME_MIN = 12              # cycles between changes on the same line, at least (240 ns)
+-IN_FRAME_MAX = 100         # cycles between neighbouring changes inside a frame, at most (2 us)
+-GAP_MIN = 100              # idle cycles between frames, at least (2 us)
+-GAP_MAX = 50_000           # and at most (1 ms)
+-START_MAX = 50_000         # the first frame's first change by this cycle (1 ms)
++CLOCK_HZ = 40_000_000
++CROSS_MIN = 6
++SAME_MIN = 10
++IN_FRAME_MAX = 80
++GAP_MIN = 80
++GAP_MAX = 40_000
++START_MAX = 40_000
+ MAX_WORDS = 255            # N, the data words of a frame, 0 to this
+ MAX_FRAMES = 4             # frames in one run
+ A, B = 0, 1                # SDCKA on P0, SDCKB on P1
+@@ -195,13 +195,13 @@
+ 
+ def write_vcd(path, changes, cycles):
+     with open(path, "w") as f:
+-        f.write("$timescale 10 ns $end\n$scope module pins $end\n")
++        f.write("$timescale 5 ns $end\n$scope module pins $end\n")
+         f.write("$var wire 1 ! SDCKA $end\n$var wire 1 \" SDCKB $end\n$upscope $end\n")
+         f.write("$enddefinitions $end\n")
+         for cycle, a, b in changes:
+             if cycle < cycles:
+-                f.write("#%d\n%d!\n%d\"\n" % (2 * cycle, a, b))
+-        f.write("#%d\n" % (2 * cycles))
++                f.write("#%d\n%d!\n%d\"\n" % (5 * cycle, a, b))
++        f.write("#%d\n" % (5 * cycles))
+ 
+ 
+ def sigrok_tokens(changes, cycles):

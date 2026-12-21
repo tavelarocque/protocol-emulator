@@ -1,0 +1,24 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -48,10 +48,10 @@
+ 
+ sys.dont_write_bytecode = True
+ 
+-CLOCK_HZ = 50_000_000      # core clock: one cycle = 20 ns
++CLOCK_HZ = 40_000_000
+ PERIOD = 20                # cycles per LCLK period (2.5 MHz)
+ R0 = 100                   # ideal cycle of LCLK rising edge 0
+-TOL = 2                    # cycles a rising edge may be from its place
++TOL = 1
+ MIN_PHASE = 6              # cycles LCLK must stay high, and low
+ SLOT = 24                  # LCLK clocks per transaction slot
+ FIRST = 4                  # clock of transaction 0's START
+@@ -352,7 +352,7 @@
+         path = os.path.join(d, "lpc.bin")
+         with open(path, "wb") as f:
+             f.write(decoder_capture(samples))
+-        cmd = ["sigrok-cli", "-i", path, "-I", "binary:numchannels=8:samplerate=5000000",
++        cmd = ["sigrok-cli", "-i", path, "-I", "binary:numchannels=8:samplerate=4000000",
+                "-P", "lpc:lad0=0:lad1=1:lad2=2:lad3=3:lframe=4:lclk=5", "-A", "lpc"]
+         run = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+     if run.returncode != 0 or "srd:" in run.stderr or "Traceback" in run.stderr:

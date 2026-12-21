@@ -1,0 +1,11 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -56,7 +56,7 @@
+ 
+ HERE = os.path.dirname(os.path.abspath(__file__))
+ DECODERS = os.environ.get(
+-    "C2_DECODERS", "/tmp/claude-0/-home-claude/2c77ffdf-e166-586f-82c8-96f140f92ea4/scratchpad/flex2/decoders")
++    "C2_DECODERS", "$WORK/decoders")
+ 
+ CLOCK_HZ = 50_000_000      # core clock: one cycle = 20 ns
+ SLOT = 50                  # cycles per strobe slot (1 us)

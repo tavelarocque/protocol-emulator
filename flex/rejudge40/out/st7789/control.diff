@@ -1,0 +1,11 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -34,7 +34,7 @@
+ sys.dont_write_bytecode = True   # leave no __pycache__ in the run directory
+ import tempfile
+ 
+-DECODERS = "/tmp/claude-0/-home-claude/2c77ffdf-e166-586f-82c8-96f140f92ea4/scratchpad/flex2/decoders"
++DECODERS = "$WORK/decoders"
+ 
+ # ---- what TASK.md states ---------------------------------------------------
+ NS = 20                       # one cycle at 50 MHz

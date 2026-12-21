@@ -1,0 +1,21 @@
+{
+  "result": "fail",
+  "exit_status": 1,
+  "last_line": "ACCEPT FAIL",
+  "runs": [
+    {
+      "seed": 1,
+      "result": "fail",
+      "last_line": "ACCEPT FAIL",
+      "exit_status": 1,
+      "log": "tier1.log"
+    }
+  ],
+  "diff": "tier1.diff",
+  "selftest": {
+    "result": "fail",
+    "last_line": "SELFTEST FAIL: 5 wrong",
+    "exit_status": 1,
+    "log": "tier1.selftest.log"
+  }
+}

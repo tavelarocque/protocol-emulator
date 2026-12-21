@@ -1,0 +1,69 @@
+{
+  "name": "ac97",
+  "round": "1",
+  "original_clock": 50000000,
+  "original_clock_mhz": 50,
+  "control": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.log"
+      }
+    ],
+    "diff": "control.diff"
+  },
+  "tier1": {
+    "rate": "9.8304 MHz",
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "tier1.log"
+      }
+    ],
+    "diff": "tier1.diff",
+    "selftest": {
+      "result": "fail",
+      "last_line": "SELFTEST FAIL: 2 wrong",
+      "exit_status": 1,
+      "log": "tier1.selftest.log"
+    }
+  },
+  "tier2": {
+    "possible": true,
+    "change": "unchanged",
+    "rate": "12.288 MHz",
+    "why_not": null,
+    "result": "fail",
+    "exit_status": 1,
+    "last_line": "ACCEPT FAIL",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "fail",
+        "last_line": "ACCEPT FAIL",
+        "exit_status": 1,
+        "log": "tier2.log"
+      }
+    ],
+    "diff": "tier2.diff",
+    "selftest": {
+      "result": "fail",
+      "last_line": "SELFTEST FAIL: 2 wrong",
+      "exit_status": 1,
+      "log": "tier2.selftest.log"
+    }
+  },
+  "class": "pass at a scaled rate only"
+}

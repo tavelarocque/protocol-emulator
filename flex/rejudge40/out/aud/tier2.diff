@@ -1,0 +1,17 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -42,10 +42,10 @@
+ 
+ sys.dont_write_bytecode = True
+ 
+-CLOCK_HZ = 50_000_000        # core clock: one cycle = 20 ns
+-PERIOD = 50                  # AUDCK period in cycles (1 MHz)
+-HIGH = 25                    # AUDCK high for 25 cycles, low for 25
+-DEADLINE = 200               # cycles after the last nibble's rising edge
++CLOCK_HZ = 40_000_000
++PERIOD = 40
++HIGH = 20
++DEADLINE = 160
+ LEAD_MIN = 4                 # idle clock periods before the first command
+ TAIL = 4                     # idle clock periods after the last address
+ GAP_MAX = 20                 # idle periods between two addresses, 0 to this

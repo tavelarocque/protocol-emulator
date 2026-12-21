@@ -1,0 +1,112 @@
+{
+  "name": "usb_pd",
+  "round": "3B",
+  "original_clock": 50000000,
+  "original_clock_mhz": 50,
+  "control": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed1.log"
+      },
+      {
+        "seed": 2,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed2.log"
+      },
+      {
+        "seed": 3,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed3.log"
+      },
+      {
+        "seed": 4,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed4.log"
+      },
+      {
+        "seed": 5,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed5.log"
+      }
+    ],
+    "diff": "control.diff"
+  },
+  "tier1": {
+    "rate": "216 to 264 kbit/s",
+    "result": "fail",
+    "exit_status": 1,
+    "last_line": "ACCEPT FAIL",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "fail",
+        "last_line": "ACCEPT FAIL",
+        "exit_status": 1,
+        "log": "tier1.seed1.log"
+      },
+      {
+        "seed": 2,
+        "result": "fail",
+        "last_line": "ACCEPT FAIL",
+        "exit_status": 1,
+        "log": "tier1.seed2.log"
+      },
+      {
+        "seed": 3,
+        "result": "fail",
+        "last_line": "ACCEPT FAIL",
+        "exit_status": 1,
+        "log": "tier1.seed3.log"
+      },
+      {
+        "seed": 4,
+        "result": "fail",
+        "last_line": "ACCEPT FAIL",
+        "exit_status": 1,
+        "log": "tier1.seed4.log"
+      },
+      {
+        "seed": 5,
+        "result": "fail",
+        "last_line": "ACCEPT FAIL",
+        "exit_status": 1,
+        "log": "tier1.seed5.log"
+      }
+    ],
+    "diff": "tier1.diff",
+    "selftest": {
+      "result": "fail",
+      "last_line": "SELFTEST FAIL (62)",
+      "exit_status": 1,
+      "log": "tier1.selftest.log"
+    }
+  },
+  "tier2": {
+    "possible": false,
+    "change": null,
+    "rate": "270 to 330 kbit/s",
+    "why_not": "The first thread has a fixed sample at +122 and cannot rearm before +127. At 330 kbit/s only 121.21 cycles are available even without jitter. No supplied timing count or faster divider.",
+    "result": "not possible",
+    "last_line": null,
+    "exit_status": null,
+    "selftest": null,
+    "runs": [],
+    "diff": null
+  },
+  "class": "fail"
+}

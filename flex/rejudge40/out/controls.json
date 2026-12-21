@@ -1,0 +1,474 @@
+{
+  "ac97": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.log"
+      }
+    ],
+    "diff": "control.diff"
+  },
+  "aud": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.log"
+      }
+    ],
+    "diff": "control.diff"
+  },
+  "lpc": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.log"
+      }
+    ],
+    "diff": "control.diff"
+  },
+  "avr_pdi": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.log"
+      }
+    ],
+    "diff": "control.diff"
+  },
+  "maple_bus": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.log"
+      }
+    ],
+    "diff": "control.diff"
+  },
+  "flexray": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.log"
+      }
+    ],
+    "diff": "control.diff"
+  },
+  "can_fd": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.log"
+      }
+    ],
+    "diff": "control.diff"
+  },
+  "c2": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.log"
+      }
+    ],
+    "diff": "control.diff"
+  },
+  "fsi": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.log"
+      }
+    ],
+    "diff": "control.diff"
+  },
+  "mipi_dsi": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.log"
+      }
+    ],
+    "diff": "control.diff"
+  },
+  "mipi_rffe": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.log"
+      }
+    ],
+    "diff": "control.diff"
+  },
+  "qspi": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.log"
+      }
+    ],
+    "diff": "control.diff"
+  },
+  "st7789": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.log"
+      }
+    ],
+    "diff": "control.diff"
+  },
+  "jtag": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.log"
+      }
+    ],
+    "diff": "control.diff"
+  },
+  "dshot": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.log"
+      }
+    ],
+    "diff": "control.diff"
+  },
+  "spacewire": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.log"
+      }
+    ],
+    "diff": "control.diff"
+  },
+  "xy2_100": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.log"
+      }
+    ],
+    "diff": "control.diff"
+  },
+  "caliper": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.log"
+      }
+    ],
+    "diff": "control.diff"
+  },
+  "lfast": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.log"
+      }
+    ],
+    "diff": "control.diff"
+  },
+  "dmx512": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.log"
+      }
+    ],
+    "diff": "control.diff"
+  },
+  "cjtag": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed1.log"
+      },
+      {
+        "seed": 2,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed2.log"
+      },
+      {
+        "seed": 3,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed3.log"
+      },
+      {
+        "seed": 4,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed4.log"
+      },
+      {
+        "seed": 5,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed5.log"
+      }
+    ],
+    "diff": "control.diff"
+  },
+  "usb_pd": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed1.log"
+      },
+      {
+        "seed": 2,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed2.log"
+      },
+      {
+        "seed": 3,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed3.log"
+      },
+      {
+        "seed": 4,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed4.log"
+      },
+      {
+        "seed": 5,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed5.log"
+      }
+    ],
+    "diff": "control.diff"
+  },
+  "spdif": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed1.log"
+      },
+      {
+        "seed": 2,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed2.log"
+      },
+      {
+        "seed": 3,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed3.log"
+      },
+      {
+        "seed": 4,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed4.log"
+      },
+      {
+        "seed": 5,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed5.log"
+      }
+    ],
+    "diff": "control.diff"
+  },
+  "tdm_audio": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed1.log"
+      },
+      {
+        "seed": 2,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed2.log"
+      },
+      {
+        "seed": 3,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed3.log"
+      },
+      {
+        "seed": 4,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed4.log"
+      },
+      {
+        "seed": 5,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed5.log"
+      }
+    ],
+    "diff": "control.diff"
+  }
+}

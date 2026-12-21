@@ -1,0 +1,11 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -49,7 +49,7 @@
+ 
+ DECODERS = os.environ.get(
+     "SPACEWIRE_DECODERS",
+-    "/tmp/claude-0/-home-claude/2c77ffdf-e166-586f-82c8-96f140f92ea4/scratchpad/flexB/decoders_extra")
++    "$WORK/extra_decoders")
+ 
+ CLOCK_HZ = 50_000_000        # core clock: one cycle = 20 ns
+ BIT = 5                      # cycles a bit: 100 ns, 10 Mbit/s

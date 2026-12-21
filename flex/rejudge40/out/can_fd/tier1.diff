@@ -1,0 +1,33 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -62,10 +62,9 @@
+ # ported as PORT.diff shows). CANFD_DECODERS overrides it, for a copy kept
+ # elsewhere.
+ DECODERS = os.environ.get("CANFD_DECODERS",
+-                          "/tmp/claude-0/-home-claude/2c77ffdf-e166-586f-82c8-96f140f92ea4"
+-                          "/scratchpad/flex2/decoders")
+-
+-CLOCK_HZ = 50_000_000        # core clock: one cycle = 20 ns
++                          '$WORK/decoders')
++
++CLOCK_HZ = 40_000_000
+ NB = 100                     # cycles a nominal bit (500 kbit/s)
+ DB = 25                      # cycles a data-phase bit (2 Mbit/s)
+ NSP = 80                     # nominal sample point, cycles after a bit's start (80 %)
+@@ -75,14 +74,14 @@
+ FIRST_SOF = 2000             # the first frame's start of frame
+ IFS = 3 * NB                 # intermission: the next SOF this long after a frame's end
+ TAIL = 2000                  # the run goes on this long after the last frame's end
+-TOL = 1                      # cycles a chip edge may be from its ideal place
++TOL = 0
+ MAX_FRAMES = 6
+ MAX_DLC = 10                 # 16 data bytes: every frame of the test has a CRC-17
+ IDE_BIT = 1 << 15            # header word: extended identifier
+ BRS_BIT = 1 << 14            # header word: bit rate switch
+ SIM_FLAGS = ("config", "cycles", "inputs", "mode", "stimulus", "tx", "help")  # pe_sim run's
+ PIN = 0                      # P0
+-DECODER = "can-fd:can_rx=P0:nominal_bitrate=500000:fast_bitrate=2000000"
++DECODER = "can-fd:can_rx=P0:nominal_bitrate=400000:fast_bitrate=1600000"
+ DLC_LEN = [0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 20, 24, 32, 48, 64]
+ GRAY = [0b000, 0b001, 0b011, 0b010, 0b110, 0b111, 0b101, 0b100]
+ 

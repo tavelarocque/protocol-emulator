@@ -1,0 +1,51 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -44,13 +44,13 @@
+ sys.dont_write_bytecode = True
+ 
+ NAME = "tdm_audio"
+-CLOCK_HZ = 50_000_000        # core clock: one cycle = 20 ns
++CLOCK_HZ = 40_000_000
+ F_MIN, F_MAX = 512_000, 3_072_000   # bit clock (BCLK) range
+ DUTY = (0.40, 0.60)          # BCLK high for this share of each period
+-DELAY_MAX = 2.0              # DATA and FS change 0 to 2 cycles after BCLK falls
++DELAY_MAX = 1.6
+ BITS = 16                    # bits per slot
+ SLOTS_MAX = 8                # slots in a frame on the wire, and N, at most
+-FIRST_RISE_MIN = 200         # FS's first rise is seen no earlier than this cycle
++FIRST_RISE_MIN = 160
+ LEAD_MAX = 160               # bit clocks before FS's first rise, at most
+ TAIL = 400                   # the run goes on this much past the last deadline
+ BCLK, FS, DATA = 0, 1, 2     # pins
+@@ -193,26 +193,26 @@
+     fixed = [
+         example()(1),
+         Case("fastest clock, 8 of 8 slots, FS one bit, BCLK high 40 %, changes 2 cycles late",
+-             F_MAX, 0.40, 2.0, 8, 8, 1, lead_min(F_MAX, 0.40),
++             F_MAX, 0.40, 1.6, 8, 8, 1, lead_min(F_MAX, 0.40),
+              [rand_values(r(201), 8) for _ in range(3)], (5, []), r(202)),
+         Case("fastest clock, BCLK high 60 %, changes at the falling edge, FS 63 bits",
+              F_MAX, 0.60, 0.0, 2, 4, 63, 40,
+              [rand_values(r(203), 4) for _ in range(4)], None, r(204)),
+         Case("slowest clock, 1 of 8 slots, FS half the frame, three whole slots after",
+-             F_MIN, 0.50, 1.0, 1, 8, 64, 3,
++             F_MIN, 0.50, 0.8, 1, 8, 64, 3,
+              [rand_values(r(205), 8) for _ in range(2)], (3 * 16 + 7, rand_values(r(206), 3)), r(207)),
+         Case("one slot a frame, FS 15 bits",
+-             F_MAX, 0.40, 2.0, 1, 1, 15, 30,
++             F_MAX, 0.40, 1.6, 1, 1, 15, 30,
+              [rand_values(r(208), 1) for _ in range(6)], (0, []), r(209)),
+         Case("FS high through slots 1 to 3 and on: 3 of 6 slots, FS 95 bits",
+-             mhz(2.4), 0.45, 0.5, 3, 6, 95, 20,
++             mhz(2.4), 0.45, 0.4, 3, 6, 95, 20,
+              [rand_values(r(210), 6) for _ in range(3)], (60, rand_values(r(211), 3)), r(212)),
+         Case("all ones, all zeros and single bits, 4 of 4 slots",
+              F_MAX, 0.40, 0.0, 4, 4, 1, 17,
+              [[0x0000, 0xFFFF, 0x8000, 0x0001], [0x7FFF, 0xFFFE, 0xAAAA, 0x5555],
+               [0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF], [0x0001, 0x0000, 0x0000, 0x8000]], None, r(213)),
+         Case("2 of 5 slots, four whole slots after the last frame",
+-             mhz(1.0), 0.55, 1.5, 2, 5, 16, 50,
++             mhz(1.0), 0.55, 1.2, 2, 5, 16, 50,
+              [rand_values(r(214), 5) for _ in range(2)], (4 * 16, rand_values(r(215), 4)), r(216)),
+     ]
+     rng = random.Random(seed)

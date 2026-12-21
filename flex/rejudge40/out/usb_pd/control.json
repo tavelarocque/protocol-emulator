@@ -1,0 +1,43 @@
+{
+  "result": "pass",
+  "exit_status": 0,
+  "last_line": "ACCEPT PASS",
+  "runs": [
+    {
+      "seed": 1,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "control.seed1.log"
+    },
+    {
+      "seed": 2,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "control.seed2.log"
+    },
+    {
+      "seed": 3,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "control.seed3.log"
+    },
+    {
+      "seed": 4,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "control.seed4.log"
+    },
+    {
+      "seed": 5,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "control.seed5.log"
+    }
+  ],
+  "diff": "control.diff"
+}

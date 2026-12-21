@@ -1,0 +1,112 @@
+{
+  "name": "cjtag",
+  "round": "3A",
+  "original_clock": 50000000,
+  "original_clock_mhz": 50,
+  "control": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed1.log"
+      },
+      {
+        "seed": 2,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed2.log"
+      },
+      {
+        "seed": 3,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed3.log"
+      },
+      {
+        "seed": 4,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed4.log"
+      },
+      {
+        "seed": 5,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed5.log"
+      }
+    ],
+    "diff": "control.diff"
+  },
+  "tier1": {
+    "rate": "800 kHz",
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "tier1.seed1.log"
+      },
+      {
+        "seed": 2,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "tier1.seed2.log"
+      },
+      {
+        "seed": 3,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "tier1.seed3.log"
+      },
+      {
+        "seed": 4,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "tier1.seed4.log"
+      },
+      {
+        "seed": 5,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "tier1.seed5.log"
+      }
+    ],
+    "diff": "tier1.diff",
+    "selftest": {
+      "result": "fail",
+      "last_line": "SELFTEST FAIL: 3 wrong",
+      "exit_status": 1,
+      "log": "tier1.selftest.log"
+    }
+  },
+  "tier2": {
+    "possible": false,
+    "change": null,
+    "rate": "1 MHz",
+    "why_not": "Full speed, 50 cycles per period with fixed delay fields. Only 40 cycles available. No host time count.",
+    "result": "not possible",
+    "last_line": null,
+    "exit_status": null,
+    "selftest": null,
+    "runs": [],
+    "diff": null
+  },
+  "class": "pass at a scaled rate only"
+}

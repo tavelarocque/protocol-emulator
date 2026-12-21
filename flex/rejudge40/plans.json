@@ -1,0 +1,668 @@
+{
+  "ac97": {
+    "rate1": "9.8304 MHz",
+    "rate2": "12.288 MHz",
+    "wire": "BIT_CLK_HZ drives the codec. Scale 12,288,000 to 9,830,400. PERIOD follows, HIGH remains the specified two cycles, and 256 edges still make one frame.",
+    "limits": "Keep the 10 ns setup and hold test (no simultaneous change on a 25 ns grid). LOW_BY is the 40-cycle startup guard against a 1 us warm reset, kept at its original 800 ns. The codec phase and first-frame index are cycle and edge choices.",
+    "configuration": "Waits track external BIT_CLK. No host interval or divider above one. Try unchanged even though the input can now have three-cycle periods.",
+    "notes": [
+      23,
+      25
+    ],
+    "common": {
+      "LOW_BY": "32"
+    },
+    "tier1": {
+      "BIT_CLK_HZ": "9_830_400"
+    },
+    "tier2": {},
+    "config": null,
+    "possible": true,
+    "literals": {}
+  },
+  "aud": {
+    "rate1": "800 kHz",
+    "rate2": "1 MHz",
+    "wire": "PERIOD/HIGH = 50/25 cycles generates 800 kHz at 40 MHz. At 1 MHz use 40/20. DEADLINE is four AUDCK periods (200 or 160 cycles).",
+    "limits": "No absolute wire bound. The phase, trailing run budget, lead and gap counts are specified in cycles or AUDCK periods.",
+    "configuration": "Read on external edges unchanged. timeout=0 is an immediate branch, not a bit timer.",
+    "notes": [
+      15,
+      27,
+      28
+    ],
+    "common": {},
+    "tier1": {},
+    "tier2": {
+      "PERIOD": "40",
+      "HIGH": "20",
+      "DEADLINE": "160"
+    },
+    "config": null,
+    "possible": true,
+    "literals": {}
+  },
+  "lpc": {
+    "rate1": "2 MHz",
+    "rate2": "2.5 MHz",
+    "wire": "PERIOD = 20 cycles for Tier 1, 16 for Tier 2. R0 starts the synchronous grid at five periods. Capture uses two samples per LCLK, hence 4 or 5 MS/s.",
+    "limits": "Keep ±40 ns TOL (one whole cycle). MIN_PHASE=6, DEV_DELAY=4 and the two forbidden setup cycles are specified in cycles. No independent absolute gap.",
+    "configuration": "clkdiv 10 × 40/50 = 8. The preamble and half-clock ticks scale together.",
+    "notes": [
+      16,
+      17
+    ],
+    "common": {
+      "TOL": "1"
+    },
+    "tier1": {},
+    "tier2": {
+      "PERIOD": "16",
+      "R0": "80"
+    },
+    "config": [
+      "clkdiv",
+      10,
+      8
+    ],
+    "possible": true,
+    "literals": {
+      "tier1": [
+        [
+          "samplerate=5000000",
+          "samplerate=4000000"
+        ]
+      ]
+    }
+  },
+  "avr_pdi": {
+    "rate1": "800 kHz",
+    "rate2": "1 MHz",
+    "wire": "SLOT/HIGH_AT = 50/25 or 40/20. T0 anchors the synchronous schedule after 40 slots, so starts at 2000 or 1600. The fixed guard and idle counts are slots.",
+    "limits": "Keep ±40 ns edge tolerance and 100 ns device delay. The five-cycle setup rule is given in cycles. The first edge at 50 or 40 us is inside the 100 us enable limit.",
+    "configuration": "clkdiv 5 × 40/50 = 4. No timing word in the host bytes.",
+    "notes": [
+      14,
+      15
+    ],
+    "common": {
+      "TOL": "1",
+      "DEV_DELAY": "4"
+    },
+    "tier1": {},
+    "tier2": {
+      "SLOT": "40",
+      "HIGH_AT": "20",
+      "T0": "1600"
+    },
+    "config": [
+      "clkdiv",
+      5,
+      4
+    ],
+    "possible": true,
+    "literals": {}
+  },
+  "maple_bus": {
+    "rate1": "Variable, no fixed rate",
+    "rate2": "Variable, no fixed rate",
+    "wire": "No prescribed bit rate. Both tiers run the same timing-window test. The 160 ns example is explicitly reference only. Encode 25 ns per cycle in the VCD.",
+    "limits": "Keep CROSS_MIN 140 ns and SAME_MIN 240 ns (6 and 10 cycles), IN_FRAME_MAX and GAP_MIN 2 us (80), GAP_MAX and START_MAX 1 ms (40000). These are the sheet’s edge and idle limits.",
+    "configuration": "No divider above one or host time count. Run unchanged against the task limits. The steps and bit pairs have data-dependent lengths.",
+    "notes": [
+      33,
+      36
+    ],
+    "common": {
+      "CROSS_MIN": "6",
+      "SAME_MIN": "10",
+      "IN_FRAME_MAX": "80",
+      "GAP_MIN": "80",
+      "GAP_MAX": "40_000",
+      "START_MAX": "40_000"
+    },
+    "tier1": {},
+    "tier2": {},
+    "config": null,
+    "possible": true,
+    "literals": {
+      "common": [
+        [
+          "$timescale 10 ns",
+          "$timescale 5 ns"
+        ],
+        [
+          "(2 * cycle, a, b)",
+          "(5 * cycle, a, b)"
+        ],
+        [
+          "(2 * cycles))",
+          "(5 * cycles))"
+        ]
+      ]
+    }
+  },
+  "flexray": {
+    "rate1": "8 Mbit/s",
+    "rate2": "10 Mbit/s",
+    "wire": "BITRATE 10 to 8 Mbit/s drives both decoder and judge. BIT remains five cycles. TSS, CID, minimum gap and frame splitting follow BIT. Five 5 ns VCD samples make a cycle.",
+    "limits": "Keep 200 us GAP_MAX and START_MAX. The ±20 ns edge limit permits zero whole cycles of displacement at 25 ns.",
+    "configuration": "Five fixed cycles per data bit at full speed. Four are available. No host timing parameter.",
+    "notes": [
+      14
+    ],
+    "common": {
+      "TOL": "0",
+      "GAP_MAX": "8_000",
+      "START_MAX": "8_000",
+      "VCD_PER_CYCLE": "5"
+    },
+    "tier1": {
+      "BITRATE": "8_000_000"
+    },
+    "tier2": {},
+    "config": null,
+    "possible": false,
+    "literals": {
+      "common": [
+        [
+          "$timescale 10 ns",
+          "$timescale 5 ns"
+        ]
+      ]
+    }
+  },
+  "can_fd": {
+    "rate1": "400 kbit/s / 1.6 Mbit/s",
+    "rate2": "500 kbit/s / 2 Mbit/s",
+    "wire": "Scale nominal_bitrate and fast_bitrate in DECODER. NB/DB remain 100/25 cycles. NSP/DSP remain 80/20 at 80%. BRS_LEN, DEL_LEN and IFS inherit those timings.",
+    "limits": "Keep ±20 ns TOL (zero whole cycles). FIRST_SOF and TAIL are explicit cycle positions. No other absolute bound.",
+    "configuration": "The 25-cycle data loop already runs every cycle and would need 20. timeout=75 could scale to 60 but only adds nominal-phase cycles. It cannot shorten the fast loop.",
+    "notes": [
+      43
+    ],
+    "common": {
+      "TOL": "0"
+    },
+    "tier1": {},
+    "tier2": {},
+    "config": null,
+    "possible": false,
+    "literals": {
+      "tier1": [
+        [
+          "nominal_bitrate=500000:fast_bitrate=2000000",
+          "nominal_bitrate=400000:fast_bitrate=1600000"
+        ]
+      ]
+    }
+  },
+  "c2": {
+    "rate1": "800 kstrobes/s",
+    "rate2": "1 Mstrobe/s",
+    "wire": "SLOT=50 or 40. R0 starts the strobe grid after 40 slot times, at 2000 or 1600. DEV_DELAY and READ_AT are cycle offsets for the scripted peer and decoder.",
+    "limits": "Keep TOL ±40 ns, LOW_MIN/MAX 80 to 800 ns, HIGH_MIN 120 ns and RESET_LOW_MIN 22 us. RESET_FALL_BY and RESET_RISE_BY are cycle-only bounds. The ideal reset waveform is a stimulus check, independent of program timing.",
+    "configuration": "clkdiv 5 × 40/50 = 4. The host supplies transactions, not timing.",
+    "notes": [
+      12
+    ],
+    "common": {
+      "TOL": "1",
+      "LOW_MIN, LOW_MAX": "4, 32",
+      "HIGH_MIN": "5",
+      "RESET_LOW_MIN": "880"
+    },
+    "tier1": {},
+    "tier2": {
+      "SLOT": "40",
+      "R0": "1600"
+    },
+    "config": [
+      "clkdiv",
+      5,
+      4
+    ],
+    "possible": true,
+    "literals": {}
+  },
+  "fsi": {
+    "rate1": "2 MHz",
+    "rate2": "2.5 MHz",
+    "wire": "PERIOD/HALF stay 20/10 cycles, giving 2 MHz. F0 starts the grid and FIRST and GAP count clocks.",
+    "limits": "Keep TOL ±40 ns. DEV_DELAY is a four-cycle peer offset. No independent absolute gap.",
+    "configuration": "The fixed 20-cycle block at divider one would need 16. There is no timing count.",
+    "notes": [
+      95,
+      96
+    ],
+    "common": {
+      "TOL": "1"
+    },
+    "tier1": {},
+    "tier2": {},
+    "config": null,
+    "possible": false,
+    "literals": {}
+  },
+  "mipi_dsi": {
+    "rate1": "Variable, no fixed rate",
+    "rate2": "Variable, no fixed rate",
+    "wire": "No single state or bit rate is specified. LP states may differ. Test both tiers unchanged in physical units.",
+    "limits": "STATE_MIN and GAP_MIN use D-PHY TLPX 50 ns rounded up, two cycles. STATE_MAX is 1 us. INIT_MIN is 100 us. INIT_MAX is cycle-only. GAP_MAX is 20 us.",
+    "configuration": "No host timing value or divider above one. Test the unmodified transmitter against the same LP limits.",
+    "notes": [
+      29,
+      37
+    ],
+    "common": {
+      "STATE_MIN": "2",
+      "STATE_MAX": "40",
+      "INIT_MIN": "4_000",
+      "GAP_MIN": "2",
+      "GAP_MAX": "800"
+    },
+    "tier1": {},
+    "tier2": {},
+    "config": null,
+    "possible": true,
+    "literals": {}
+  },
+  "mipi_rffe": {
+    "rate1": "2 MHz",
+    "rate2": "2.5 MHz",
+    "wire": "T/HIGH stay 20/10 cycles, including SSC and idle periods. Encode a 25 ns VCD cycle as five 5 ns samples.",
+    "limits": "TOL, SETUP, FIRST, LOW_BY, HOLD_AT, SLAVE_AT, LET_GO_AT and TAIL are sheet-defined cycle offsets. No absolute specification window changes.",
+    "configuration": "20 cycles of instructions and delays at divider one would need 16. No host timing word.",
+    "notes": [
+      86,
+      92,
+      93,
+      94
+    ],
+    "common": {},
+    "tier1": {},
+    "tier2": {},
+    "config": null,
+    "possible": false,
+    "literals": {
+      "common": [
+        [
+          "$timescale 10 ns",
+          "$timescale 5 ns"
+        ],
+        [
+          "(2 * c))",
+          "(5 * c))"
+        ],
+        [
+          "(2 * len(sclk))",
+          "(5 * len(sclk))"
+        ]
+      ]
+    }
+  },
+  "qspi": {
+    "rate1": "Variable, no fixed rate",
+    "rate2": "Variable, no fixed rate",
+    "wire": "SCK is variable. The sheet allows any clock within its timing limits. No nominal rate constant. The fastest possible two-cycle SCK becomes 20 MHz.",
+    "limits": "Keep PAGE_GAP_MIN/MAX at 3 to 4 ms. Keep SCK_SLOW at 400 ns and CS_HIGH_MIN at the flash minimum 50 ns rounded up. The same-cycle setup exclusions cover 2/5 ns. FIRST_CS_BY, SCK_LOW_BY and CS_HIGH_MAX are cycle-only limits.",
+    "configuration": "No host timing value or divider above one. Run unchanged against the same bounds. The page delay is encoded in instructions.",
+    "notes": [
+      52,
+      53,
+      54
+    ],
+    "common": {
+      "PAGE_GAP_MIN": "120_000",
+      "PAGE_GAP_MAX": "160_000",
+      "SCK_SLOW": "16",
+      "CS_HIGH_MIN": "2"
+    },
+    "tier1": {},
+    "tier2": {},
+    "config": null,
+    "possible": true,
+    "literals": {}
+  },
+  "st7789": {
+    "rate1": "Variable, no fixed rate",
+    "rate2": "Variable, no fixed rate",
+    "wire": "NS is the core period, 20 to 25 ns. SCL has a minimum period but no fixed rate. Both tiers apply the same timing limits.",
+    "limits": "All T_* constants stay in ns. T_CSS/T_CS_SCL/T_SHW/T_SLW are 15, T_CHW 40, T_SCYC 66 and data and D/C setup and hold 10. The cycle budget is unchanged.",
+    "configuration": "No host timing parameter or divider above one. Run unchanged. Four cycles gives 100 ns for the inner bit loop.",
+    "notes": [
+      17
+    ],
+    "common": {},
+    "tier1": {},
+    "tier2": {},
+    "config": null,
+    "possible": true,
+    "literals": {}
+  },
+  "jtag": {
+    "rate1": "800 kHz",
+    "rate2": "1 MHz",
+    "wire": "SLOT/HIGH = 50/25 or 40/20. R0 anchors the scheduled grid at 40 periods (2000 or 1600). Idle slots count TCK periods.",
+    "limits": "Keep TOL ±40 ns (one cycle) and SETUP 40 ns (two cycles). LOW_BY and DEV_DELAY are cycle-only offsets. No other absolute limit.",
+    "configuration": "clkdiv 5 × 40/50 = 4. No timing words.",
+    "notes": [
+      14,
+      15
+    ],
+    "common": {
+      "TOL": "1"
+    },
+    "tier1": {},
+    "tier2": {
+      "SLOT": "40",
+      "HIGH": "20",
+      "R0": "1600"
+    },
+    "config": [
+      "clkdiv",
+      5,
+      4
+    ],
+    "possible": true,
+    "literals": {}
+  },
+  "dshot": {
+    "rate1": "500 kbit/s",
+    "rate2": "600 kbit/s",
+    "wire": "BIT/HIGH remain 80 and 30/60 for 500 kbit/s. Request dshot_rate=500 literally even though the pinned decoder only lists 150/300/600/1200. Tier 2 uses exact 200/3 cycles per bit with 25/50 high. FRAME and SPLIT derive from BIT. GAP_MIN is explicitly three bits. Round only the simulator run budget up.",
+    "limits": "Keep the two original ticks of edge tolerance in time (1/24 us). Keep GAP_MAX at 100 us, START_MIN/MAX at 10/100 us and LOW_BY as the explicit startup cycle.",
+    "configuration": "clkdiv 2 × 40/48 = 5/3 rounds to 2. Test that single allowed value. Its 40 ticks still take 80 cycles, so the resulting output is 500 kbit/s. Do not try another divider.",
+    "notes": [
+      13,
+      14,
+      18
+    ],
+    "common": {
+      "TOL": "5 / 3",
+      "GAP_MAX": "4000",
+      "START_MIN": "400",
+      "START_MAX": "4000"
+    },
+    "tier1": {},
+    "tier2": {
+      "BIT": "200 / 3",
+      "HIGH": "{0: 25, 1: 50}",
+      "GAP_MIN": "200"
+    },
+    "config": [
+      "clkdiv",
+      2,
+      2
+    ],
+    "possible": true,
+    "literals": {
+      "tier1": [
+        [
+          "dshot_rate=600",
+          "dshot_rate=500"
+        ]
+      ],
+      "tier2": [
+        [
+          "return START_MAX + len(frames) * (FRAME + GAP_MAX)",
+          "return __import__(\"math\").ceil(START_MAX + len(frames) * (FRAME + GAP_MAX))"
+        ]
+      ]
+    }
+  },
+  "spacewire": {
+    "rate1": "8 Mbit/s",
+    "rate2": "10 Mbit/s",
+    "wire": "BIT stays five cycles. END_NEAR follows two bits. The data/strobe decoder reads edges without a bitrate option.",
+    "limits": "Keep the ±20 ns limit (zero cycles) and 80 ns MIN_SEP (four cycles). The cycle-only start bounds still guarantee more than the minimum 19.2 us quiet interval. LOW_BY and TAIL are cycle counts.",
+    "configuration": "Fixed five-cycle bit loop at full speed, four needed. No host timing word.",
+    "notes": [
+      44,
+      45,
+      46
+    ],
+    "common": {
+      "TOL": "0"
+    },
+    "tier1": {},
+    "tier2": {},
+    "config": null,
+    "possible": false,
+    "literals": {}
+  },
+  "xy2_100": {
+    "rate1": "1.6 MHz",
+    "rate2": "2 MHz",
+    "wire": "BIT stays 25, FRAME is 20 bits (80 kframes/s). HIGH_MIN/MAX and LOW_MIN/MAX = 10/15 encode the explicit 40 to 60% duty range, so scale with BIT.",
+    "limits": "Keep TOL ±20 ns (zero whole cycles), SETUP/HOLD 100 ns (four cycles). LOW_BY, START_MAX, SETTLE and QUIET are cycle bounds.",
+    "configuration": "Fixed 25-cycle bit at full speed, 20 needed. The two host words are positions only.",
+    "notes": [
+      24,
+      25,
+      26
+    ],
+    "common": {
+      "TOL": "0",
+      "SETUP": "4",
+      "HOLD": "4"
+    },
+    "tier1": {},
+    "tier2": {},
+    "config": null,
+    "possible": false,
+    "literals": {}
+  },
+  "caliper": {
+    "rate1": "61.53846 kHz",
+    "rate2": "76.92308 kHz",
+    "wire": "BIT/LOW are 650/325 or 520/260, using the specified 13 us bit before scaling. The first-fall window is a separate time limit on packet spacing, not a fraction of a bit.",
+    "limits": "Keep TOL ±40 ns, SETUP 2 us, AFTER_FALL 500 ns, FIRST_BY 20 ms, and PERIOD_MIN/MAX 19.8 to 20.2 ms (792000 to 808000). The unmodified packet spacing at 40 MHz is 25 ms.",
+    "configuration": "clkdiv 25 × 40/50 = 20. timeout=39368 counts divided ticks. The tick stays 500 ns after the divider change, so keep this count to preserve the 20 ms packet time. Scaling it again would shorten time twice.",
+    "notes": [
+      14,
+      22
+    ],
+    "common": {
+      "TOL": "1",
+      "SETUP": "80",
+      "AFTER_FALL": "20",
+      "FIRST_BY": "800_000",
+      "PERIOD_MIN, PERIOD_MAX": "792_000, 808_000"
+    },
+    "tier1": {},
+    "tier2": {
+      "BIT": "520",
+      "LOW": "260"
+    },
+    "config": [
+      "clkdiv",
+      25,
+      20
+    ],
+    "possible": true,
+    "literals": {}
+  },
+  "lfast": {
+    "rate1": "4 Mbit/s",
+    "rate2": "5 Mbit/s",
+    "wire": "BIT remains ten cycles. GAP_MIN follows the 20-bit detection rule. The decoder learns timing from the first bit.",
+    "limits": "Keep TOL ±20 ns and GAP_MAX 40 us. LOW_BY and START_MIN/MAX are cycle-only bounds.",
+    "configuration": "The ten-cycle loop at divider one cannot run in eight. timeout=300 could become 240 but changes only the idle gap.",
+    "notes": [
+      14,
+      15,
+      44,
+      46
+    ],
+    "common": {
+      "TOL": "0",
+      "GAP_MAX": "1600"
+    },
+    "tier1": {},
+    "tier2": {},
+    "config": null,
+    "possible": false,
+    "literals": {}
+  },
+  "dmx512": {
+    "rate1": "200 kbit/s",
+    "rate2": "250 kbit/s",
+    "wire": "BIT = 200 or 160, SLOT = 11 bits. The packaged decoder hard-codes 4 us and has no rate setting. Present the true 40 MHz capture unchanged to that decoder.",
+    "limits": "Keep BREAK 92 us to 1 ms, MAB 12 us to 1 ms, MARK_MIN 80 ns, MTBF_MAX 100 us, MBB_MAX 2 ms, B2B_MIN 1204 us and DECODER_BREAK 88 us. TOL is ±80 ns (three cycles). START_MAX is the sheet’s startup cycle bound.",
+    "configuration": "clkdiv 200 × 40/50 = 160. No other runtime count.",
+    "notes": [
+      12
+    ],
+    "common": {
+      "TOL": "3",
+      "BREAK_MIN, BREAK_MAX": "3_680, 40_000",
+      "MAB_MIN, MAB_MAX": "480, 40_000",
+      "MTBF_MAX": "4_000",
+      "MBB_MAX": "80_000",
+      "B2B_MIN": "48_160"
+    },
+    "tier1": {},
+    "tier2": {
+      "BIT": "160"
+    },
+    "config": [
+      "clkdiv",
+      200,
+      160
+    ],
+    "possible": true,
+    "literals": {}
+  },
+  "cjtag": {
+    "rate1": "800 kHz",
+    "rate2": "1 MHz",
+    "wire": "SLOT/HALF stay 50/25. BASE and escape positions are defined on the cycle grid.",
+    "limits": "Keep ±40 ns TOL (one cycle). TS_START, TS_END, RELEASE_BY and TAIL are cycle-only offsets.",
+    "configuration": "Full speed, 50 cycles per period with fixed delay fields. Only 40 cycles available. No host time count.",
+    "notes": [
+      14
+    ],
+    "common": {
+      "TOL": "1"
+    },
+    "tier1": {},
+    "tier2": {},
+    "config": null,
+    "possible": false,
+    "literals": {}
+  },
+  "usb_pd": {
+    "rate1": "216 to 264 kbit/s",
+    "rate2": "270 to 330 kbit/s",
+    "wire": "Scale RATE_MIN/MAX and every explicit nominal 300 kbit/s case to 240 kbit/s. DRIFT stays fractional. VCD uses 25 ns per cycle.",
+    "limits": "Keep the 150 ns jitter ceiling. On this grid the integer perturbation after rounding is at most five cycles plus up to half a rounding cycle (six plus half would exceed 150 ns). GAP_MIN 25 us, gap cap 500 us and DEADLINE 195 us follow US. EARLY is a cycle guard. SIGROK_TAIL still exceeds 1 ms.",
+    "configuration": "The first thread has a fixed sample at +122 and cannot rearm before +127. At 330 kbit/s only 121.21 cycles are available even without jitter. No supplied timing count or faster divider.",
+    "notes": [
+      36,
+      38
+    ],
+    "common": {
+      "JITTER": "5"
+    },
+    "tier1": {
+      "RATE_MIN, RATE_MAX": "216_000, 264_000"
+    },
+    "tier2": {},
+    "config": null,
+    "possible": false,
+    "literals": {
+      "common": [
+        [
+          "$timescale 20 ns",
+          "$timescale 25 ns"
+        ]
+      ],
+      "tier1": [
+        [
+          "rates=[300_000, 300_000]",
+          "rates=[240_000, 240_000]"
+        ],
+        [
+          "RATE_MIN, 300_000, RATE_MAX",
+          "RATE_MIN, 240_000, RATE_MAX"
+        ]
+      ]
+    }
+  },
+  "spdif": {
+    "rate1": "38.4 kframes/s",
+    "rate2": "48 kframes/s",
+    "wire": "FS scales to 38400, UI follows. PPM stays 1000 and JITTER stays one cycle because it is specified as about 0.12 UI. Five 5 ns samples give a 25 ns VCD cycle. Channel-status bits stay payload.",
+    "limits": "Keep DEADLINE at 12 us. CLEAN and TAIL are cycle guards, not rate settings.",
+    "configuration": "The 28-slot loop needs at least 14 cycles per bit. At 48 kHz × 64 only 13.02083 are available. timeout=17 could round to 14 but affects startup only.",
+    "notes": [
+      30,
+      46
+    ],
+    "common": {
+      "DEADLINE": "480",
+      "VCD_NS": "5",
+      "SAMPLES_PER_CYCLE": "25 // VCD_NS"
+    },
+    "tier1": {
+      "FS": "38_400"
+    },
+    "tier2": {},
+    "config": null,
+    "possible": false,
+    "literals": {}
+  },
+  "tdm_audio": {
+    "rate1": "409.6 kHz to 2.4576 MHz",
+    "rate2": "512 kHz to 3.072 MHz",
+    "wire": "Scale F_MIN/MAX, the fixed mhz() examples and therefore all random BCLKs. DUTY stays 40 to 60% and the word deadline remains 16 periods. Tier 2 restores all external frequencies.",
+    "limits": "Keep the 40 ns maximum source delay (1.6 cycles before existing edge rounding), including all fixed examples in cycles. FIRST_RISE_MIN remains 4 us. TAIL is a simulation budget.",
+    "configuration": "The waits track external BCLK. The TX word selects a slot count, not a delay. Run unchanged.",
+    "notes": [
+      52,
+      53,
+      54
+    ],
+    "common": {
+      "DELAY_MAX": "1.6",
+      "FIRST_RISE_MIN": "160"
+    },
+    "tier1": {
+      "F_MIN, F_MAX": "409_600, 2_457_600"
+    },
+    "tier2": {},
+    "config": null,
+    "possible": true,
+    "literals": {
+      "common": [
+        [
+          "0.40, 2.0, 8,",
+          "0.40, 1.6, 8,"
+        ],
+        [
+          "0.40, 2.0, 1,",
+          "0.40, 1.6, 1,"
+        ],
+        [
+          "0.50, 1.0, 1,",
+          "0.50, 0.8, 1,"
+        ],
+        [
+          "0.45, 0.5, 3,",
+          "0.45, 0.4, 3,"
+        ],
+        [
+          "0.55, 1.5, 2,",
+          "0.55, 1.2, 2,"
+        ]
+      ],
+      "tier1": [
+        [
+          "return x * 1_000_000",
+          "return x * 800_000"
+        ]
+      ]
+    }
+  }
+}

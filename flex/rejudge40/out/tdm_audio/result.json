@@ -1,0 +1,153 @@
+{
+  "name": "tdm_audio",
+  "round": "3B",
+  "original_clock": 50000000,
+  "original_clock_mhz": 50,
+  "control": {
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed1.log"
+      },
+      {
+        "seed": 2,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed2.log"
+      },
+      {
+        "seed": 3,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed3.log"
+      },
+      {
+        "seed": 4,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed4.log"
+      },
+      {
+        "seed": 5,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "control.seed5.log"
+      }
+    ],
+    "diff": "control.diff"
+  },
+  "tier1": {
+    "rate": "409.6 kHz to 2.4576 MHz",
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "tier1.seed1.log"
+      },
+      {
+        "seed": 2,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "tier1.seed2.log"
+      },
+      {
+        "seed": 3,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "tier1.seed3.log"
+      },
+      {
+        "seed": 4,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "tier1.seed4.log"
+      },
+      {
+        "seed": 5,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "tier1.seed5.log"
+      }
+    ],
+    "diff": "tier1.diff",
+    "selftest": {
+      "result": "pass",
+      "last_line": "SELFTEST PASS",
+      "exit_status": 0,
+      "log": "tier1.selftest.log"
+    }
+  },
+  "tier2": {
+    "possible": true,
+    "change": "unchanged",
+    "rate": "512 kHz to 3.072 MHz",
+    "why_not": null,
+    "result": "pass",
+    "exit_status": 0,
+    "last_line": "ACCEPT PASS",
+    "runs": [
+      {
+        "seed": 1,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "tier2.seed1.log"
+      },
+      {
+        "seed": 2,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "tier2.seed2.log"
+      },
+      {
+        "seed": 3,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "tier2.seed3.log"
+      },
+      {
+        "seed": 4,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "tier2.seed4.log"
+      },
+      {
+        "seed": 5,
+        "result": "pass",
+        "last_line": "ACCEPT PASS",
+        "exit_status": 0,
+        "log": "tier2.seed5.log"
+      }
+    ],
+    "diff": "tier2.diff",
+    "selftest": {
+      "result": "fail",
+      "last_line": "SELFTEST FAIL: 4 wrong",
+      "exit_status": 1,
+      "log": "tier2.selftest.log"
+    }
+  },
+  "class": "pass at the required rate"
+}

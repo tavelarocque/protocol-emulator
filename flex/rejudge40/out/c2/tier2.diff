@@ -1,0 +1,35 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -56,18 +56,18 @@
+ 
+ HERE = os.path.dirname(os.path.abspath(__file__))
+ DECODERS = os.environ.get(
+-    "C2_DECODERS", "/tmp/claude-0/-home-claude/2c77ffdf-e166-586f-82c8-96f140f92ea4/scratchpad/flex2/decoders")
+-
+-CLOCK_HZ = 50_000_000      # core clock: one cycle = 20 ns
+-SLOT = 50                  # cycles per strobe slot (1 us)
+-R0 = 2000                  # ideal cycle of the rising edge of slot 0
+-TOL = 2                    # cycles a rising edge may be from its place
++    "C2_DECODERS", "$WORK/decoders")
++
++CLOCK_HZ = 40_000_000
++SLOT = 40
++R0 = 1600
++TOL = 1
+ DEV_DELAY = 3              # the device changes C2D this long after an ideal rising edge
+ READ_AT = 6                # the decoder is shown the level this long after a device strobe's rise
+-LOW_MIN, LOW_MAX = 4, 40   # C2CK low time of a strobe, cycles (80 ns to 800 ns)
+-HIGH_MIN = 6               # C2CK high time between two strobes, cycles (120 ns)
++LOW_MIN, LOW_MAX = 4, 32
++HIGH_MIN = 5
+ RESET_FALL_BY = 300        # C2CK must fall for the device reset by this cycle
+-RESET_LOW_MIN = 1100       # and stay low at least this long (22 us)
++RESET_LOW_MIN = 880
+ RESET_RISE_BY = 1800       # and rise again by this cycle
+ MAX_FRAMES = 10
+ 
+--- a/kit/run_args.txt
++++ b/kit/run_args.txt
+@@ -1 +1 @@
+--config clkdiv=5,sideset_base=0,sideset_count=1,set_base=1,out_base=1,in_base=1 -mode 0=pp -mode 1=od
++-config clkdiv=4,sideset_base=0,sideset_count=1,set_base=1,out_base=1,in_base=1 -mode 0=pp -mode 1=od

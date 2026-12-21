@@ -1,0 +1,11 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -52,7 +52,7 @@
+ 
+ # The census copy of the decoders: sigrok-cli 0.7.2's own plus round 2's,
+ # with qspi and smart_qspi ported mechanically (PORT.diff beside this file).
+-DECODERS = "/tmp/claude-0/-home-claude/2c77ffdf-e166-586f-82c8-96f140f92ea4/scratchpad/flex2/decoders"
++DECODERS = "$WORK/decoders"
+ 
+ CLOCK_HZ = 50_000_000         # core clock: one cycle = 20 ns
+ IO = (0, 1, 2, 3)             # IO0..IO3 on P0..P3

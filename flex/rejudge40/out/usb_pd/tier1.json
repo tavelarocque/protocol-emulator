@@ -1,0 +1,49 @@
+{
+  "result": "fail",
+  "exit_status": 1,
+  "last_line": "ACCEPT FAIL",
+  "runs": [
+    {
+      "seed": 1,
+      "result": "fail",
+      "last_line": "ACCEPT FAIL",
+      "exit_status": 1,
+      "log": "tier1.seed1.log"
+    },
+    {
+      "seed": 2,
+      "result": "fail",
+      "last_line": "ACCEPT FAIL",
+      "exit_status": 1,
+      "log": "tier1.seed2.log"
+    },
+    {
+      "seed": 3,
+      "result": "fail",
+      "last_line": "ACCEPT FAIL",
+      "exit_status": 1,
+      "log": "tier1.seed3.log"
+    },
+    {
+      "seed": 4,
+      "result": "fail",
+      "last_line": "ACCEPT FAIL",
+      "exit_status": 1,
+      "log": "tier1.seed4.log"
+    },
+    {
+      "seed": 5,
+      "result": "fail",
+      "last_line": "ACCEPT FAIL",
+      "exit_status": 1,
+      "log": "tier1.seed5.log"
+    }
+  ],
+  "diff": "tier1.diff",
+  "selftest": {
+    "result": "fail",
+    "last_line": "SELFTEST FAIL (62)",
+    "exit_status": 1,
+    "log": "tier1.selftest.log"
+  }
+}

@@ -1,0 +1,16 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -54,11 +54,11 @@
+ DECODERS = os.environ.get("JTAG_DECODERS", "/usr/share/libsigrokdecode/decoders")
+ DECODER = "jtag:tdi=TDI:tdo=TDO:tck=TCK:tms=TMS"
+ 
+-CLOCK_HZ = 50_000_000      # core clock: one cycle = 20 ns
++CLOCK_HZ = 40_000_000
+ SLOT = 50                  # cycles per TCK slot (1 us, TCK at 1 MHz)
+ R0 = 2000                  # ideal cycle of the rising edge of slot 0
+ HIGH = 25                  # the falling edge belongs this long after the rising one
+-TOL = 2                    # cycles an edge may be from its place
++TOL = 1
+ SETUP = 2                  # TMS/TDI steady from this many cycles before the rising edge
+ DEV_DELAY = 3              # the TAP changes TDO this long after a falling edge's place
+ LOW_BY = 100               # TCK (high from reset) must be driven low by this cycle

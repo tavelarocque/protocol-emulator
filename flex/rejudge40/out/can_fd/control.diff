@@ -1,0 +1,12 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -62,8 +62,7 @@
+ # ported as PORT.diff shows). CANFD_DECODERS overrides it, for a copy kept
+ # elsewhere.
+ DECODERS = os.environ.get("CANFD_DECODERS",
+-                          "/tmp/claude-0/-home-claude/2c77ffdf-e166-586f-82c8-96f140f92ea4"
+-                          "/scratchpad/flex2/decoders")
++                          '$WORK/decoders')
+ 
+ CLOCK_HZ = 50_000_000        # core clock: one cycle = 20 ns
+ NB = 100                     # cycles a nominal bit (500 kbit/s)

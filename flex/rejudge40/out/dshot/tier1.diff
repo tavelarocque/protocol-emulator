@@ -1,0 +1,34 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -51,24 +51,24 @@
+ 
+ DECODERS = os.environ.get(
+     "DSHOT_DECODERS",
+-    "/tmp/claude-0/-home-claude/2c77ffdf-e166-586f-82c8-96f140f92ea4/scratchpad/flexB/decoders_extra")
+-CLOCK_HZ = 48_000_000        # core clock: one cycle = 1/48 us
++    "$WORK/extra_decoders")
++CLOCK_HZ = 40_000_000
+ BIT = 80                     # cycles a bit period (600 kbit/s)
+ HIGH = {0: 30, 1: 60}        # cycles high for a 0 (625 ns) and a 1 (1250 ns)
+ FRAME = 16 * BIT             # 1280 cycles a frame
+-TOL = 2                      # cycles an edge may be from its ideal place
++TOL = 5 / 3
+ GAP_MIN = 240                # pause after a frame's last bit period, at least
+-GAP_MAX = 4800               # and at most
++GAP_MAX = 4000
+ LOW_BY = 100                 # P0 must be driven low by this cycle
+-START_MIN = 480              # the first frame's first rise, not before this cycle
+-START_MAX = 4800             # and not after this one
++START_MIN = 400
++START_MAX = 4000
+ MAX_FRAMES = 8               # frames in one run
+ TELEMETRY = 1 << 15          # bit 15 of a TX word
+ SIM_FLAGS = ("config", "cycles", "inputs", "mode", "stimulus", "tx", "help")  # pe_sim run's
+ SPLIT = 2 * BIT              # more silence than this between two edges ends a
+                              # frame (inside one the most is 50 cycles)
+ PIN = 0                      # P0
+-DECODER = "dshot:din=P0:dshot_rate=600:bidir=False"
++DECODER = "dshot:din=P0:dshot_rate=500:bidir=False"
+ ANNOTATIONS = "dshot=bit:cmd:throttle:checksum:errors"
+ 
+ 

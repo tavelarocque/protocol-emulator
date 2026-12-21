@@ -1,0 +1,19 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -55,13 +55,13 @@
+ 
+ sys.dont_write_bytecode = True
+ 
+-CLOCK_HZ = 50_000_000        # core clock: one cycle = 20 ns
++CLOCK_HZ = 40_000_000
+ SLOT = 50                    # PDI_CLK period (1 MHz) in cycles: one bit slot
+ HIGH_AT = 25                 # rising edge, cycles after the slot's falling edge
+ T0 = 2000                    # ideal falling edge of slot 0
+-TOL = 2                      # cycles a PDI_CLK edge may be off its place
++TOL = 1
+ SETUP = 5                    # P1 changes at least this many cycles before a rise
+-DEV_DELAY = 5                # the device changes P1 this long after a falling edge
++DEV_DELAY = 4
+ ENABLE_IDLE = 16             # idle slots before the first frame
+ GUARD = 128                  # idle slots between a request and the device's answer
+ AFTER_REPLY = 2              # idle slots between the answer and the next frame

@@ -1,0 +1,17 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -45,12 +45,12 @@
+ 
+ sys.dont_write_bytecode = True
+ 
+-CLOCK_HZ = 50_000_000          # core clock: one cycle = 20 ns
++CLOCK_HZ = 40_000_000
+ BIT_CLK_HZ = 12_288_000        # AC '97 BIT_CLK
+ PERIOD = CLOCK_HZ / BIT_CLK_HZ # 4.069... cycles
+ HIGH = 2                       # BIT_CLK high phase, cycles
+ CLK, SYNC, SDO = 0, 1, 2       # pins
+-LOW_BY = 40                    # SYNC and SDATA_OUT low from this cycle on
++LOW_BY = 32
+ FIRST_MAX = 255                # SYNC first sampled high at falling edge 1..this
+ FRAME = 256                    # bits a frame
+ SYNC_BITS = 16                 # falling edges per frame at which SYNC is high

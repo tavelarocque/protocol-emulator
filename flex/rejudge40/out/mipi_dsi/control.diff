@@ -1,0 +1,11 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -53,7 +53,7 @@
+ # ones, with MIPI_DSI ported as PORT.diff shows. MIPI_DSI_DECODERS overrides it.
+ DECODERS = os.environ.get(
+     "MIPI_DSI_DECODERS",
+-    "/tmp/claude-0/-home-claude/2c77ffdf-e166-586f-82c8-96f140f92ea4/scratchpad/flex2/decoders")
++    "$WORK/decoders")
+ 
+ CLOCK_HZ = 50_000_000        # core clock: one cycle = 20 ns
+ STATE_MIN = 3                # cycles: every LP state of a transmission, at least (60 ns >= TLPX 50 ns)

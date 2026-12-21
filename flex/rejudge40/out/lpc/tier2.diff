@@ -1,0 +1,22 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -48,10 +48,10 @@
+ 
+ sys.dont_write_bytecode = True
+ 
+-CLOCK_HZ = 50_000_000      # core clock: one cycle = 20 ns
+-PERIOD = 20                # cycles per LCLK period (2.5 MHz)
+-R0 = 100                   # ideal cycle of LCLK rising edge 0
+-TOL = 2                    # cycles a rising edge may be from its place
++CLOCK_HZ = 40_000_000
++PERIOD = 16
++R0 = 80
++TOL = 1
+ MIN_PHASE = 6              # cycles LCLK must stay high, and low
+ SLOT = 24                  # LCLK clocks per transaction slot
+ FIRST = 4                  # clock of transaction 0's START
+--- a/kit/run_args.txt
++++ b/kit/run_args.txt
+@@ -1 +1 @@
+--config clkdiv=10,out_base=0,out_count=4,set_base=0,set_count=4,in_base=0,threshold=16,sideset_base=4,sideset_count=2,out_msb_first=1,autopull=1 -mode 0=od -mode 1=od -mode 2=od -mode 3=od -mode 4=pp -mode 5=pp
++-config clkdiv=8,out_base=0,out_count=4,set_base=0,set_count=4,in_base=0,threshold=16,sideset_base=4,sideset_count=2,out_msb_first=1,autopull=1 -mode 0=od -mode 1=od -mode 2=od -mode 3=od -mode 4=pp -mode 5=pp

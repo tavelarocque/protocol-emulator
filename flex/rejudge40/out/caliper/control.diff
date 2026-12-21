@@ -1,0 +1,11 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -53,7 +53,7 @@
+ 
+ DECODERS = os.environ.get(
+     "CALIPER_DECODERS",
+-    "/tmp/claude-0/-home-claude/2c77ffdf-e166-586f-82c8-96f140f92ea4/scratchpad/flexB/decoders_extra")
++    "$WORK/extra_decoders")
+ 
+ CLOCK_HZ = 50_000_000       # core clock: one cycle = 20 ns
+ BIT = 650                   # cycles per bit (13.0 us, 76.9 kHz)

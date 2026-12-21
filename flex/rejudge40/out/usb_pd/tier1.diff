@@ -1,0 +1,43 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -48,10 +48,10 @@
+ sys.dont_write_bytecode = True
+ 
+ NAME = "usb_pd"
+-CLOCK_HZ = 50_000_000        # core clock: one cycle = 20 ns
++CLOCK_HZ = 40_000_000
+ US = CLOCK_HZ // 1_000_000   # 50 cycles a microsecond
+-RATE_MIN, RATE_MAX = 270_000, 330_000   # fBitRate, bit/s
+-JITTER = 7                   # integer jitter added to a rounded ideal place:
++RATE_MIN, RATE_MAX = 216_000, 264_000
++JITTER = 5
+                              # every edge is within 7.5 cycles (150 ns) of it
+ DRIFT = 0.0024               # largest change of the bit rate within a packet
+ GAP_MIN = 25 * US            # tInterFrameGap
+@@ -250,7 +250,7 @@
+     fixed.append(Case("the sheet's example", [
+         Packet(0, 0x0161, []),
+         Packet(0, 0x1082, [0x1304B12C]),
+-    ], r(201), rates=[300_000, 300_000], start=5000, gaps=[50 * US, 0]))
++    ], r(201), rates=[240_000, 240_000], start=5000, gaps=[50 * US, 0]))
+     # Every kind of SOP*, with zero to seven objects.
+     rng = r(202)
+     fixed.append(Case("each SOP* kind", [random_packet(rng, n=n, kind=k) for k, n in
+@@ -285,7 +285,7 @@
+     fixed.append(Case("rates changing from packet to packet", [
+         random_packet(rng, n=3), random_packet(rng, n=5, damaged=True),
+         random_packet(rng, n=1), random_packet(rng, n=0)], rng,
+-        rates=[RATE_MAX, RATE_MIN, 300_000, RATE_MAX]))
++        rates=[RATE_MAX, RATE_MIN, 240_000, RATE_MAX]))
+     rng = r(seed)
+     rand = []
+     for i in range(8):
+@@ -303,7 +303,7 @@
+ 
+ def write_vcd(path, changes, end):
+     with open(path, "w") as f:
+-        f.write("$timescale 20 ns $end\n")             # one sample per cycle
++        f.write("$timescale 25 ns $end\n")             # one sample per cycle
+         f.write("$scope module pins $end\n$var wire 1 ! CC1 $end\n$upscope $end\n")
+         f.write("$enddefinitions $end\n")
+         for cycle, level in changes:

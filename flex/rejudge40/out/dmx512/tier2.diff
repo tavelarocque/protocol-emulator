@@ -1,0 +1,32 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -49,16 +49,16 @@
+ 
+ DECODERS = os.environ.get("DMX512_DECODERS", "")   # "" = the packaged decoders
+ 
+-CLOCK_HZ = 50_000_000        # core clock: one cycle = 20 ns
+-BIT = 200                    # 4 us a bit at 250 kbit/s
++CLOCK_HZ = 40_000_000
++BIT = 160
+ SLOT = 11 * BIT              # start bit, 8 data bits, 2 stop bits: 2200 cycles
+-TOL = 4                      # cycles an edge in a slot may be from its ideal place
+-BREAK_MIN, BREAK_MAX = 4_600, 50_000      # 92 us to 1 ms
+-MAB_MIN, MAB_MAX = 600, 50_000            # 12 us to 1 ms
++TOL = 3
++BREAK_MIN, BREAK_MAX = 3_680, 40_000
++MAB_MIN, MAB_MAX = 480, 40_000
+ MARK_MIN = 4                              # MTBF and MBB at least 4 cycles (80 ns)
+-MTBF_MAX = 5_000                          # 100 us
+-MBB_MAX = 100_000                         # 2 ms
+-B2B_MIN = 60_200                          # 1204 us, BREAK fall to BREAK fall
++MTBF_MAX = 4_000
++MBB_MAX = 80_000
++B2B_MIN = 48_160
+ START_MAX = 50_000                        # first BREAK's fall, at the latest
+ MAX_SLOTS = 512              # data slots in a packet, 0 to this
+ MAX_PACKETS = 5              # packets in one run
+--- a/kit/run_args.txt
++++ b/kit/run_args.txt
+@@ -1 +1 @@
+--config clkdiv=200,out_base=0,out_count=1,set_base=0,set_count=1 -mode 0=pp
++-config clkdiv=160,out_base=0,out_count=1,set_base=0,set_count=1 -mode 0=pp
