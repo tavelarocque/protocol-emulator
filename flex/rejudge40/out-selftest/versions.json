@@ -1,0 +1,11 @@
+{
+  "python": "CPython 3.12.16",
+  "sigrok-cli": "0.7.2",
+  "libsigrokdecode": "0.5.3/6:1:2",
+  "sigrok embedded Python": "3.15.0",
+  "os": "macOS-27.2.1-arm64-arm-64bit",
+  "Icarus": "not used",
+  "cocotb": "not used",
+  "OCaml": "not used",
+  "simulator": "Prebuilt pe_sim binaries only. See inputs.json for hashes."
+}
