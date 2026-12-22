@@ -1,0 +1,3 @@
+runs 4473 armed 1461 by view Counter({'uart': 420, 'usb': 276, 'can': 164, 'can-bus': 164, 'i2cslave': 97, 'i2cslave-bus': 97, 'i2c': 81, 'i2c-bus': 81, 'spi': 81})
+armed by class Counter({'no change': 611, 'silent misdecode': 551, 'error annotation': 299})
+mismatches []
