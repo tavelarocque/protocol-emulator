@@ -5,25 +5,18 @@
 **A protocol emulator that can also act as the faulty part.** Each protocol
 on this chip is a program, and an injector beside the pads, separate from
 that program, changes one selected bit while the program stays exactly the
-same. Pointed at five receivers written by other people, it rediscovered a
-flaw in the OpenCores CAN controller that was reported in 2009 and never
-fixed (in RTL simulation of the pinned version). In a pre-registered blind
-census judged by outside decoders, 26 of 27 protocols selected from external
-lists passed, 20 of them at full wire speed with the chip clocked at or
-below its 40 MHz limit.
+same. Pointed at receivers written by other people, it rediscovered a flaw
+in the OpenCores CAN controller that was reported in 2009 and never fixed
+(in RTL simulation of the pinned version).
+
+| | |
+|---|---|
+| **68 of 68** | protocols in two open-source logic analysers' catalogues that fit 8 pins run on it as firmware ([list](flex/COVERAGE.md)) |
+| **26 of 27** | protocols chosen by outside lists passed a pre-registered blind test ([how, and what changes at the chip's 40 MHz limit](#the-blind-census)) |
+| **40 MHz** | timing closes at every corner of the finished layout ([metrics](docs/metrics.md)) |
 
 **All results are from simulation, layout and static timing. There is no
 silicon and no FPGA.**
-
-**Terms.** [sigrok](https://sigrok.org) is an open-source logic-analyser
-suite whose protocol decoders, written by other people, read recorded pins
-and report what they decode and any error. SBUS is the inverted serial bus
-a radio-control receiver uses to pass its channels to servos and flight
-controllers, with a parity bit on every byte. The blind census is three
-pre-registered rounds in which each protocol's program was written blind,
-from a task sheet, the instruction-set document and the simulator alone,
-then judged by a hidden test that hands the recorded pins to an outside
-decoder ([below](#the-blind-census)).
 
 ![An SBUS byte sent twice by the same firmware. Injector off, 0x37 is on the wire. Injector armed, one bit is inverted, 0x3F is on the wire, and sigrok reports a parity error](docs/img/glitch.svg)
 
@@ -32,15 +25,6 @@ decoder ([below](#the-blind-census)).
 · [The judge card: one page](docs/judge-card.md)
 · [The submission summary](docs/submission.md)
 · [A tour in one page](https://tavelarocque.github.io/protocol-emulator/tour.html)
-
-| Claim | One number | Evidence |
-|---|---|---|
-| Protocols are programs, not gates | **68 of 68** protocols in sigrok's and DSView's catalogues that fit 8 pins run as firmware on the chip in simulation, each judged by the catalogue's own decoder | [`flex/COVERAGE.md`](flex/COVERAGE.md) |
-| Flexibility, measured blind | **26 of 27** protocols chosen by outside lists, **60 of 62** hand-ins overall, pass their hidden test, three pre-registered rounds; with the chip clocked at or below 40 MHz, 25 of 27 and 57 of 62 (20 and 47 at the task's full wire rate) | [`flex/RESULTS3.md`](flex/RESULTS3.md) and the two before it, [`flex/REJUDGE40-RESULTS.md`](flex/REJUDGE40-RESULTS.md) |
-| It lies on purpose, firmware unchanged | **1** chosen bit inverted at the pad: the CAN frame is not acknowledged, sigrok reports the SBUS parity error | `test_glitch_can`, `test_glitch_sbus` |
-| Bugs planted to test the tests | **755 of 755** caught | [`docs/verification-layers.md`](docs/verification-layers.md) |
-| The same tests on the gates | **168 of 168** on the v2.6 netlist | [`gl_test`](.github/workflows/gds.yaml) |
-| Designed for tapeout | timing closes at **40 MHz** at every corner; **0** DRC, LVS and antenna violations | [`docs/metrics.md`](docs/metrics.md) |
 
 The chip has four CPU threads that read pins, write pins and count clock
 cycles. UART, CAN, a low-speed USB host or 10 Mbit Ethernet (over a clean,
@@ -51,6 +35,18 @@ decoder takes two, one to read the track and one to answer). It is an entry for 
 [Jane Street protocol emulator competition](https://blog.janestreet.com/protocol-emulator-asic-competition/)
 by Tave La Rocque, written in Hardcaml and designed for tapeout through
 [Tiny Tapeout](https://tinytapeout.com) on IHP 130 nm CMOS5L (8x4 tiles).
+
+## The claims, each with its evidence
+
+| Claim | One number | Evidence |
+|---|---|---|
+| Protocols are programs, not gates | **68 of 68** protocols in sigrok's and DSView's catalogues that fit 8 pins run as firmware on the chip in simulation, each judged by the catalogue's own decoder | [`flex/COVERAGE.md`](flex/COVERAGE.md) |
+| Flexibility, measured blind | **26 of 27** protocols chosen by outside lists, **60 of 62** hand-ins overall, pass their hidden test, three pre-registered rounds; with the chip clocked at or below 40 MHz, 25 of 27 and 57 of 62 (20 and 47 at the task's full wire rate) | [`flex/RESULTS3.md`](flex/RESULTS3.md) and the two before it, [`flex/REJUDGE40-RESULTS.md`](flex/REJUDGE40-RESULTS.md) |
+| It lies on purpose, firmware unchanged | **1** chosen bit inverted at the pad: the CAN frame is not acknowledged, sigrok reports the SBUS parity error | `test_glitch_can`, `test_glitch_sbus` |
+| Bugs planted to test the tests | **755 of 755** caught | [`docs/verification-layers.md`](docs/verification-layers.md) |
+| The same tests on the gates | **168 of 168** on the v2.6 netlist | [`gl_test`](.github/workflows/gds.yaml) |
+| Designed for tapeout | timing closes at **40 MHz** at every corner; **0** DRC, LVS and antenna violations | [`docs/metrics.md`](docs/metrics.md) |
+
 Timing closes at 40 MHz at every corner of its layout, with +3.73 ns of
 setup slack at the slow corner and +0.060 ns of hold slack at the fast one,
 the thinnest margin. The RTL tests clock it at 40 MHz or less. 24 of the 60
@@ -58,6 +54,16 @@ blind passes were first judged on the reference model at 48 or 50 MHz;
 re-judged at 40 MHz under a pre-registered rule, 11 of them still meet
 their task's wire rate, 10 only a slower one, and 3 fail
 ([`flex/REJUDGE40-RESULTS.md`](flex/REJUDGE40-RESULTS.md)).
+
+**Terms.** [sigrok](https://sigrok.org) is an open-source logic-analyser
+suite whose protocol decoders, written by other people, read recorded pins
+and report what they decode and any error. SBUS is the inverted serial bus
+a radio-control receiver uses to pass its channels to servos and flight
+controllers, with a parity bit on every byte. The blind census is three
+pre-registered rounds in which each protocol's program was written blind,
+from a task sheet, the instruction-set document and the simulator alone,
+then judged by a hidden test that hands the recorded pins to an outside
+decoder ([below](#the-blind-census)).
 
 ## How it compares with PIO and PRU
 
