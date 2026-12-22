@@ -262,14 +262,9 @@ simulation of the pinned version (`49e4413d`).
   is 12 clocks, so this does not hinge on the settings used here.
 - **What it does not show.** The core failed safely: it sent no ACK,
   delivered no wrong data and took the next frame. The scorecard's 60%
-  hold is not a legal frame. The test does not show a failure within CAN's
-  clock tolerance at this core's settings. It loses its first frame at a
-  1.6% offset between the two clocks. With the segments it was given
-  (PBS1 4, PBS2 6) the usual formula allows about 0.8% between two nodes.
-  With other segments at the same bit time and sample point it allows
-  about 2%, and the OpenCores controller at SJW 4 takes 2.5%. At round 1's
-  SJW 1 that controller takes 0.75%. The review calls the lost frame a
-  legal one. That holds only for the wider segments.
+  hold is not a legal frame. Whether two nodes inside CAN's clock
+  tolerance would lose a frame depends on the bit-timing settings
+  assumed, so this report makes no claim about that.
 - **Upstream.** In a comment on [issue
   1](https://github.com/WangXuan95/FPGA-CAN/issues/1), dated 2022-08-28, a
   user asked whether the adjustment should be limited by the SJW. The
