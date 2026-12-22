@@ -58,20 +58,29 @@ reference model at 48 or 50 MHz; re-judged at 40 MHz under a
 pre-registered rule, 11 still meet their task's wire rate, 10 only a
 slower one, and 3 fail (section 1).
 
-**How it differs from the RP2040's PIO**, which it starts from:
+**How it compares with PIO and PRU.** It starts from the RP2040's PIO.
+The first five rows are what it adds; in the others at least one of the
+other three is ahead. The page behind each cell is in
+[`comparison.md`](comparison.md).
 
-| | RP2040 PIO | This core |
-|---|---|---|
-| Waiting on a pin | blocks forever | optional timeout, jumps to a per-thread vector |
-| I2C / open-drain | emulated by toggling pin direction | per-pin open-drain mode in hardware |
-| Bit timing | fractional clock divider | counter loops, value supplied by the host at run time |
-| Program loading | internal bus | SPI port, so any external host can load firmware |
-| Undefined encodings | some are reserved | none: every 16-bit word is a defined instruction |
-| Program memory | 32 words, shared by four state machines | 256 words per thread, in SRAM |
-| CRC | none in PIO; the DMA sniffer has two fixed polynomials, over the words DMA moves | a register per thread, any polynomial up to 32 bits, that follows the shifted bits |
-| Data faster than the host | DMA in the microcontroller | a 1024-word buffer, played and recorded by the chip |
-| Recovering a sender's clock | in the program, which needs many clocks to the bit | a bit sampler on both clock edges, for codes at four clocks to the bit |
-| A fault on the wire | a second program that sends it | the injector, with the program unchanged |
+<!-- compare:begin -->
+| | This chip | RP2040 PIO | RP2350 PIO | TI PRU (AM335x) |
+|---|---|---|---|---|
+| A wrong bit on the wire, program unchanged | the injector: inverts one pin for a set number of clocks after the edge the host names | no hardware that counts edges; software can invert a pad (`OUTOVER`) | the same | none: the program's output register drives the pins |
+| Recovering a sender's clock | the bit sampler, beside the program: four clocks to a bit are enough | in the program: the datasheet's Manchester receiver takes 12 clocks to a bit | the same | in the program; a shift register samples at a fixed rate |
+| CRC | a register in each thread, any polynomial up to 32 bits, fed by the bits as they shift | not in PIO; the DMA controller does CRC-32 and CRC-16-CCITT on the words it moves | the same | CRC-32 in its Ethernet port; otherwise in the program |
+| A wait that gives up | in the `wait` instruction: the host sets a limit, and the program jumps when it runs out | `WAIT` has no limit; a polling loop can count one, or the host can force a jump | the same | a wait is a polling loop, which can count its own limit |
+| Open-drain pins | a mode of the pin: writing 1 releases it | by switching the pin's direction in the program | the same | none: a pin is an output or an input |
+| Program memory | 256 words of 16 bits for each thread | 32 words of 16 bits, shared by four state machines | the same | 8 KB for each core, 2,048 instructions |
+| Clock | 40 MHz | 133 MHz, or 200 MHz at a raised core voltage | 150 MHz | 200 MHz |
+| Bit timing | a whole-number clock divider, and counted loops | a fractional clock divider, in steps of 1/256, and counted loops | the same | counted loops |
+| Delay in an instruction | 0 to 15 clocks, less the bits side-set takes | 0 to 31 clocks, less the bits side-set takes | the same | none: a delay is more instructions |
+| FIFOs | 4 words of 16 bits each way | 4 words of 32 bits each way, or 8 in one direction | the same | none: 8 KB of data memory for each core and 12 KB shared |
+| Data behind the FIFOs | 1,024 words of 16 bits, played or recorded by the chip | 264 KB of memory, by DMA | 520 KB of memory, by DMA | the processor's whole memory, by load and store |
+| Arithmetic | count down, and, or, xor, not, on 16 bits | count down, invert, reverse, on 32 bits | the same | a general-purpose 32-bit core: add, subtract, shift, logic, multiply |
+| Programs at once | 4 threads | 8 state machines | 12 state machines | 2 cores |
+| Pins for protocols | 8 | 30 | 30 or 48, by package | 16 out and 17 in for each core |
+<!-- compare:end -->
 
 Every claim below links to its evidence, and the full argument is in
 [`design-and-verification.md`](design-and-verification.md).

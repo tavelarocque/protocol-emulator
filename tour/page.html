@@ -277,7 +277,7 @@ footer code { font-size: 12px; }
       </div>
       <div>
         <p>Each host transaction is 24 bits: a read or write bit, a 7-bit register address and 16 data bits. Two banks of per-thread registers reach threads 0 and 1, or, with PAIR set, threads 2 and 3. One write to CTRL starts or stops any of the four threads in the same cycle.</p>
-        <p>Every instruction takes one cycle plus its 0 to 15 cycle delay field, unless it waits on a pin or a FIFO, so a program's timing can be read off its listing. When several threads write one pin in the same cycle, the highest-numbered wins. The full list of what the core adds to PIO is in <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/README.md#how-it-differs-from-pio">the README</a>.</p>
+        <p>Every instruction takes one cycle plus its 0 to 15 cycle delay field, unless it waits on a pin or a FIFO, so a program's timing can be read off its listing. When several threads write one pin in the same cycle, the highest-numbered wins. The full list of what the core adds to PIO is in <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/README.md#how-it-compares-with-pio-and-pru">the README</a>.</p>
       </div>
     </div>
   </section>

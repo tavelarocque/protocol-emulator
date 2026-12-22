@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """The one table of numbers, docs/metrics.md's summary, copied into the README
-and docs/submission.md, and checked against what can be counted.
+and docs/submission.md, and checked against what can be counted. And the one
+comparison with PIO and PRU, docs/comparison.md, copied without its page
+numbers into four documents.
 
-    python3 docs/summary.py            # copy the table
+    python3 docs/summary.py            # copy the tables
     python3 docs/summary.py --check    # fail if a copy or a count is wrong
 """
 import ast
@@ -12,6 +14,8 @@ import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 BEGIN, END = "<!-- summary:begin -->\n", "<!-- summary:end -->\n"
+COMPARE = "<!-- compare:begin -->\n", "<!-- compare:end -->\n"
+COMPARE_COPIES = ("README.md", "docs/submission.md", "docs/architecture.md", "docs/isa.md")
 # Tests whose decoder is handed an undamaged recording only.
 NO_FAULT = {"test_ds1307_clock", "test_pwm", "test_onchip_capture"}
 
@@ -21,8 +25,18 @@ def read(path):
         return f.read()
 
 
-def block(text):
-    return text[text.index(BEGIN) + len(BEGIN):text.index(END)]
+def block(text, marks=(BEGIN, END)):
+    return text[text.index(marks[0]) + len(marks[0]):text.index(marks[1])]
+
+
+def comparison():
+    """docs/comparison.md's table without its sources, and the cells (other
+    than a row's name) that give none."""
+    table = block(read("docs/comparison.md"), COMPARE)
+    bare = ["%s: %s" % (row.split("|")[1].strip(), cell.strip())
+            for row in table.splitlines()[2:] for cell in row.strip("|").split("|")[1:]
+            if not re.search(r"<sub>.*\]\(.+\).*</sub>", cell)]
+    return re.sub(r" <sub>.*?</sub>", "", table), bare
 
 
 def chip_tests():
@@ -149,15 +163,19 @@ def census(table):
 def main():
     table = block(read("docs/metrics.md"))
     errors = check(table)
-    for path in ("docs/submission.md", "README.md"):
+    compare, bare = comparison()
+    errors += ["comparison.md: no source for %s" % cell for cell in bare]
+    # Links in metrics.md are relative to docs/; the README's are not.
+    from_root = re.sub(r"\]\((?!\.\./)", "](docs/", table).replace("](../", "](")
+    copies = [("docs/submission.md", "metrics.md", (BEGIN, END), table),
+              ("README.md", "metrics.md", (BEGIN, END), from_root)]
+    copies += [(path, "comparison.md", COMPARE, compare) for path in COMPARE_COPIES]
+    for path, source, marks, copy in copies:
         text = read(path)
-        copy = table
-        if path == "README.md":  # links are relative to docs/
-            copy = re.sub(r"\]\((?!\.\./)", "](docs/", table).replace("](../", "](")
-        new = text[:text.index(BEGIN) + len(BEGIN)] + copy + text[text.index(END):]
+        new = text[:text.index(marks[0]) + len(marks[0])] + copy + text[text.index(marks[1]):]
         if new != text:
             if "--check" in sys.argv:
-                errors.append("%s's table is not metrics.md's (run docs/summary.py)" % path)
+                errors.append("%s's table is not %s's (run docs/summary.py)" % (path, source))
             else:
                 with open(os.path.join(ROOT, path), "w", encoding="utf-8") as f:
                     f.write(new)

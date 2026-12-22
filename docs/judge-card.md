@@ -55,13 +55,14 @@ full wire speed.
   fail line per check (setup in [`running.md`](running.md)). It does not run
   the scorecard or the CAN reproduction.
 
-## How it compares with PIO
+## How it compares with PIO and PRU
 
 It starts from the RP2040's PIO and adds what protocol emulation needs:
 waits that time out, open-drain pins in hardware, 256 words of program
 memory per thread, a CRC register that follows the shifted bits, a
 1024-word packet buffer, a bit sampler for clock recovery, and the injector.
-The table is in the [README](../README.md#how-it-differs-from-pio).
+PIO and PRU are ahead on clock speed, data memory and arithmetic. The table,
+with the page behind each cell, is [`comparison.md`](comparison.md).
 
 ## What it does not claim
 
