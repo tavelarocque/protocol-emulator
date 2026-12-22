@@ -75,3 +75,23 @@ CAN verdict.
 For USB, bit 0 is D+ and bits 9 and 8 observe VO before and after injection.
 The verifier checks both rails for the entire DATA0, including the two
 SE0 bit times when FSE0 masks VO.
+
+## Round 2
+
+Round 2's receivers write to `results2/` and its figures to
+`../docs/img/scorecard2/`. The [report](../docs/scorecard2.md) gives the
+commands. Pass the round 2 receivers to `run.py` and `verify.py`, and `2`
+to `plot.py`. One run cannot mix receivers from both rounds.
+
+| Receiver | Bit 0 | Bits starting at 1 | Receiver evidence |
+|---|---|---|---|
+| u16550 | SBUS line before the inverter | unused | LSR reads with their clock, bytes read from RBR |
+| ueuart | serial line | `rx_err_o` | delivered bytes |
+| fpgacan | bus level | core TX | delivered identifier and data, `acked` |
+| spi | MOSI | SCK, CS_n | delivered bytes |
+| i2cslave | SDA | SCL, slave pulling SDA low | register writes, `host` firmware reports |
+| lin, dmx | line | unused | sigrok annotations: `fields`, `errors`, `delivered` |
+
+Events carry valid in their top bit. FPGA-CAN events are valid, last,
+the 11-bit identifier and one data byte. i2cSlave events are valid, the
+register address and the data byte.

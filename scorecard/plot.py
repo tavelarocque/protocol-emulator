@@ -34,8 +34,22 @@ REGIONS = {
     "uart": [(10, c if c != " " else "space") for c in "The quick brown "],
     "sbus": [(12, "Header")] + [(12, f"Byte {i}") for i in range(1, 8)],
 }
-TICKS = dict(can=5, usb=8, i2c=1, uart=10, sbus=6)
-NAMES = dict(can="CAN", usb="USB", i2c="I2C", uart="UART", sbus="SBUS")
+REGIONS.update(
+    u16550=REGIONS["sbus"], ueuart=REGIONS["uart"], fpgacan=REGIONS["can"],
+    spi=[(8, f"Data {b}") for b in ("5A", "A5", "3C", "C3")],
+    i2cslave=[(1, "Start"), (7, "Address 0x3C"), (1, "R/W"), (1, "ACK"),
+              (8, "Pointer 00"), (1, "ACK"), (8, "Data 5A"), (1, "ACK"),
+              (8, "Data A5"), (1, "ACK"), (1, "Stop")],
+    lin=[(11, "Sync 55"), (11, "PID A3"), (11, "Data 11"), (11, "Data 22"),
+         (11, "Data 33"), (11, "Data 44"), (11, "Checksum B1")],
+    dmx=[(11, "Start code 00")] + [(11, f"Slot {b}") for b in ("5A", "A5", "3C", "C3")],
+)
+TICKS = dict(can=5, usb=8, i2c=1, uart=10, sbus=6,
+             u16550=6, ueuart=10, fpgacan=5, spi=4, i2cslave=2, lin=11, dmx=11)
+NAMES = dict(can="CAN", usb="USB", i2c="I2C", uart="UART", sbus="SBUS",
+             u16550="UART 16550 (SBUS stream)", ueuart="ultraembedded UART",
+             fpgacan="FPGA-CAN", spi="SPI slave (MOSI)", i2cslave="i2cSlave",
+             lin="LIN (sigrok)", dmx="DMX512 (sigrok)")
 LEFT, SPAN = 94, 1080
 
 
@@ -89,7 +103,9 @@ def draw(rx, matrix):
     # Offset labels for adjacent one-bit fields, keeping the leader lines ordered.
     shifts = {"can": {1: -17, 12: -35, 13: -7, 14: 14, 15: 12,
                       47: -25, 62: -76, 63: -25, 64: 26, 65: 30},
-              "i2c": {8: -8, 9: 8, 27: -6, 28: 3}}
+              "i2c": {8: -8, 9: 8, 27: -6, 28: 3},
+              "i2cslave": {8: -10, 9: 8, 18: 0, 27: 0, 36: -8, 37: 6}}
+    shifts["fpgacan"] = shifts["can"]
     start = 0
     for length, label in REGIONS[rx]:
         x = LEFT + step * start
