@@ -1,0 +1,121 @@
+== can
+  flip counted 68 crash 0 error 7 silent 61 vanished 0 nochange 0 | groups 1/2/3 1/60/0
+  hold counted 28 crash 0 error 0 silent 14 vanished 0 nochange 14 | groups 1/2/3 0/14/0
+    ('flip', 'ACK slot', 'silent') 1
+    ('flip', 'ID-CRC', 'error') 2
+    ('flip', 'ID-CRC', 'silent') 59
+    ('flip', 'SOF', 'silent') 1
+    ('flip', 'delim/EOF', 'error') 5
+    ('hold', 'ID-CRC', 'nochange') 14
+    ('hold', 'ID-CRC', 'silent') 13
+    ('hold', 'SOF', 'silent') 1
+  controls {('clean', 'nochange'): 164, ('followup', 'nochange'): 164, ('frame', 'nochange'): 10, ('null', 'nochange'): 68} stderr 0 repeat_bad 0
+  mismatches [] 0
+== uart
+  flip counted 160 crash 0 error 31 silent 129 vanished 0 nochange 0 | groups 1/2/3 128/0/1
+  hold counted 100 crash 0 error 31 silent 69 vanished 0 nochange 0 | groups 1/2/3 68/0/1
+    ('flip', 'data', 'silent') 128
+    ('flip', 'start', 'error') 15
+    ('flip', 'start', 'silent') 1
+    ('flip', 'stop', 'error') 16
+    ('hold', 'data', 'silent') 68
+    ('hold', 'start', 'error') 15
+    ('hold', 'start', 'silent') 1
+    ('hold', 'stop', 'error') 16
+  controls {('clean', 'nochange'): 420, ('followup', 'nochange'): 420, ('frame', 'nochange'): 10, ('null', 'nochange'): 160} stderr 0 repeat_bad 0
+  mismatches [] 0
+== i2c
+  flip counted 29 crash 0 error 0 silent 28 vanished 0 nochange 1 | groups 1/2/3 28/0/0
+  hold counted 23 crash 0 error 0 silent 22 vanished 1 nochange 1 | groups 1/2/3 22/0/0
+    ('flip', 'ACK', 'silent') 3
+    ('flip', 'START', 'silent') 1
+    ('flip', 'STOP', 'nochange') 1
+    ('flip', 'addr', 'silent') 8
+    ('flip', 'data', 'silent') 16
+    ('hold', 'ACK', 'silent') 2
+    ('hold', 'START', 'silent') 1
+    ('hold', 'STOP', 'nochange') 1
+    ('hold', 'addr', 'silent') 6
+    ('hold', 'data', 'silent') 13
+  controls {('clean', 'nochange'): 81, ('followup', 'nochange'): 81, ('frame', 'nochange'): 10, ('null', 'nochange'): 29} stderr 0 repeat_bad 0
+  mismatches [] 0
+== usb
+  flip counted 99 crash 0 error 97 silent 0 vanished 0 nochange 2 | groups 1/2/3 0/0/0
+  hold counted 78 crash 0 error 78 silent 0 vanished 0 nochange 0 | groups 1/2/3 0/0/0
+    ('flip', 'EOP', 'error') 1
+    ('flip', 'EOP', 'nochange') 2
+    ('flip', 'PID', 'error') 8
+    ('flip', 'SYNC', 'error') 8
+    ('flip', 'data/CRC16', 'error') 80
+    ('hold', 'EOP', 'error') 1
+    ('hold', 'PID', 'error') 4
+    ('hold', 'SYNC', 'error') 7
+    ('hold', 'data/CRC16', 'error') 66
+  controls {('clean', 'nochange'): 276, ('followup', 'nochange'): 276, ('frame', 'nochange'): 10, ('null', 'nochange'): 99} stderr 0 repeat_bad 0
+  mismatches [] 0
+== can-bus
+  flip counted 68 crash 0 error 48 silent 19 vanished 0 nochange 1 | groups 1/2/3 0/19/0
+  hold counted 28 crash 0 error 7 silent 7 vanished 0 nochange 14 | groups 1/2/3 0/7/0
+    ('flip', 'ACK slot', 'nochange') 1
+    ('flip', 'ID-CRC', 'error') 43
+    ('flip', 'ID-CRC', 'silent') 18
+    ('flip', 'SOF', 'silent') 1
+    ('flip', 'delim/EOF', 'error') 5
+    ('hold', 'ID-CRC', 'error') 7
+    ('hold', 'ID-CRC', 'nochange') 14
+    ('hold', 'ID-CRC', 'silent') 6
+    ('hold', 'SOF', 'silent') 1
+  controls {('clean', 'nochange'): 164, ('followup', 'nochange'): 164, ('frame', 'nochange'): 10, ('null', 'nochange'): 68} stderr 0 repeat_bad 0
+  mismatches [] 0
+== i2c-bus
+  flip counted 29 crash 0 error 0 silent 25 vanished 0 nochange 4 | groups 1/2/3 25/0/0
+  hold counted 23 crash 0 error 0 silent 20 vanished 1 nochange 3 | groups 1/2/3 20/0/0
+    ('flip', 'ACK', 'nochange') 3
+    ('flip', 'START', 'silent') 1
+    ('flip', 'STOP', 'nochange') 1
+    ('flip', 'addr', 'silent') 8
+    ('flip', 'data', 'silent') 16
+    ('hold', 'ACK', 'nochange') 2
+    ('hold', 'START', 'silent') 1
+    ('hold', 'STOP', 'nochange') 1
+    ('hold', 'addr', 'silent') 6
+    ('hold', 'data', 'silent') 13
+  controls {('clean', 'nochange'): 81, ('followup', 'nochange'): 81, ('frame', 'nochange'): 10, ('null', 'nochange'): 29} stderr 0 repeat_bad 0
+  mismatches [] 0
+== spi
+  flip counted 31 crash 0 error 0 silent 31 vanished 0 nochange 0 | groups 1/2/3 31/0/0
+  hold counted 19 crash 0 error 0 silent 19 vanished 0 nochange 0 | groups 1/2/3 19/0/0
+    ('flip', 'data', 'silent') 31
+    ('hold', 'data', 'silent') 19
+  controls {('clean', 'nochange'): 81, ('followup', 'nochange'): 81, ('frame', 'nochange'): 10, ('null', 'nochange'): 31} stderr 0 repeat_bad 0
+  mismatches [] 0
+== i2cslave
+  flip counted 38 crash 0 error 0 silent 37 vanished 0 nochange 1 | groups 1/2/3 37/0/0
+  hold counted 21 crash 0 error 0 silent 20 vanished 1 nochange 1 | groups 1/2/3 20/0/0
+    ('flip', 'ACK', 'silent') 4
+    ('flip', 'START', 'silent') 1
+    ('flip', 'STOP', 'nochange') 1
+    ('flip', 'addr', 'silent') 8
+    ('flip', 'data', 'silent') 24
+    ('hold', 'ACK', 'silent') 3
+    ('hold', 'START', 'silent') 1
+    ('hold', 'STOP', 'nochange') 1
+    ('hold', 'addr', 'silent') 2
+    ('hold', 'data', 'silent') 14
+  controls {('clean', 'nochange'): 97, ('followup', 'nochange'): 97, ('frame', 'nochange'): 10, ('null', 'nochange'): 38} stderr 0 repeat_bad 0
+  mismatches [] 0
+== i2cslave-bus
+  flip counted 38 crash 0 error 0 silent 33 vanished 0 nochange 5 | groups 1/2/3 33/0/0
+  hold counted 21 crash 0 error 0 silent 17 vanished 1 nochange 4 | groups 1/2/3 17/0/0
+    ('flip', 'ACK', 'nochange') 4
+    ('flip', 'START', 'silent') 1
+    ('flip', 'STOP', 'nochange') 1
+    ('flip', 'addr', 'silent') 8
+    ('flip', 'data', 'silent') 24
+    ('hold', 'ACK', 'nochange') 3
+    ('hold', 'START', 'silent') 1
+    ('hold', 'STOP', 'nochange') 1
+    ('hold', 'addr', 'silent') 2
+    ('hold', 'data', 'silent') 14
+  controls {('clean', 'nochange'): 97, ('followup', 'nochange'): 97, ('frame', 'nochange'): 10, ('null', 'nochange'): 38} stderr 0 repeat_bad 0
+  mismatches [] 0

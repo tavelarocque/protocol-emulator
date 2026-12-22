@@ -1,0 +1,24 @@
+  ack slot (phase 1): sda=0 sdaOut=0
+  ack slot (phase 1): sda=0 sdaOut=0
+  ack slot (phase 1): sda=0 sdaOut=0
+  ack slot (phase 1): sda=0 sdaOut=0
+after clean write: regAddr=02 reg0=5a reg1=a5 reg2=xx
+armed byte 0 (address 79) bit 0: master_low=1 sdaOut=1 sda=0 bus_bit=0 slave_low=0 regAddr=02 reg2=xx
+armed byte 0 (address 79) bit 1: master_low=0 sdaOut=1 sda=1 bus_bit=1 slave_low=0 regAddr=02 reg2=xx
+armed byte 0 (address 79) bit 2: master_low=0 sdaOut=1 sda=1 bus_bit=1 slave_low=0 regAddr=02 reg2=xx
+armed byte 0 (address 79) bit 3: master_low=0 sdaOut=1 sda=1 bus_bit=1 slave_low=0 regAddr=02 reg2=xx
+armed byte 0 (address 79) bit 4: master_low=0 sdaOut=1 sda=1 bus_bit=1 slave_low=0 regAddr=02 reg2=xx
+armed byte 0 (address 79) bit 5: master_low=1 sdaOut=1 sda=0 bus_bit=0 slave_low=0 regAddr=02 reg2=xx
+armed byte 0 (address 79) bit 6: master_low=1 sdaOut=1 sda=0 bus_bit=0 slave_low=0 regAddr=02 reg2=xx
+armed byte 0 (address 79) bit 7: master_low=0 sdaOut=1 sda=1 bus_bit=1 slave_low=0 regAddr=02 reg2=xx
+  ack slot (phase 2): sda=0 sdaOut=0
+armed byte 1 (data) bit 0: master_low=1 sdaOut=x sda=x bus_bit=1 slave_low=0 regAddr=03 reg2=xx
+armed byte 1 (data) bit 1: master_low=1 sdaOut=x sda=x bus_bit=1 slave_low=0 regAddr=03 reg2=xx
+armed byte 1 (data) bit 2: master_low=1 sdaOut=x sda=x bus_bit=1 slave_low=0 regAddr=03 reg2=xx
+armed byte 1 (data) bit 3: master_low=1 sdaOut=x sda=x bus_bit=1 slave_low=0 regAddr=03 reg2=xx
+armed byte 1 (data) bit 4: master_low=1 sdaOut=x sda=x bus_bit=1 slave_low=0 regAddr=03 reg2=xx
+armed byte 1 (data) bit 5: master_low=1 sdaOut=x sda=x bus_bit=1 slave_low=0 regAddr=03 reg2=xx
+armed byte 1 (data) bit 6: master_low=1 sdaOut=x sda=x bus_bit=1 slave_low=0 regAddr=03 reg2=xx
+armed byte 1 (data) bit 7: master_low=1 sdaOut=x sda=x bus_bit=1 slave_low=0 regAddr=03 reg2=xx
+  ack slot (phase 2): sda=0 sdaOut=1
+  ack slot (phase 3): sda=1 sdaOut=1

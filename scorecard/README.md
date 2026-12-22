@@ -95,3 +95,17 @@ to `plot.py`. One run cannot mix receivers from both rounds.
 Events carry valid in their top bit. FPGA-CAN events are valid, last,
 the 11-bit identifier and one data byte. i2cSlave events are valid, the
 register address and the data byte.
+
+## sigrok's decoders on the saved frames
+
+`sigrok_replay.py` replays the saved captures through sigrok's stock
+decoders ([report](../docs/scorecard-sigrok.md)). Its records are in
+`results-sigrok/`. These two need only Python 3.
+
+```sh
+python3 sigrok_replay.py --audit --summary   # add --batch 2 for round 2's frames
+python3 check_inputs.py
+```
+
+`sigrok_can_remote.py` checks the CAN decoder on a remote frame and needs
+sigrok-cli. `review-sigrok/` holds the independent reviewer's own scripts.

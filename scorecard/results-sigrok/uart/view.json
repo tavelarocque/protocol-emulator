@@ -1,0 +1,31 @@
+{
+ "view": "uart",
+ "receiver": "uart",
+ "samplerate": 10000000,
+ "channels": {
+  "channel 0": "packed bit 0"
+ },
+ "commands": {
+  "content": "sigrok-cli -i IN -I binary:numchannels=1:samplerate=10000000 -P uart:rx=0:baudrate=250000:data_bits=8:parity=none:stop_bits=1.0:bit_order=lsb-first:format=hex -A uart=rx-data --protocol-decoder-samplenum",
+  "errors": "sigrok-cli -i IN -I binary:numchannels=1:samplerate=10000000 -P uart:rx=0:baudrate=250000:data_bits=8:parity=none:stop_bits=1.0:bit_order=lsb-first:format=hex -A uart=rx-warnings:rx-parity-err:rx-break --protocol-decoder-samplenum",
+  "full": "sigrok-cli -i IN -I binary:numchannels=1:samplerate=10000000 -P uart:rx=0:baudrate=250000:data_bits=8:parity=none:stop_bits=1.0:bit_order=lsb-first:format=hex -A uart --protocol-decoder-samplenum"
+ },
+ "clean_content": [
+  "54",
+  "68",
+  "65",
+  "20",
+  "71",
+  "75",
+  "69",
+  "63",
+  "6B",
+  "20",
+  "62",
+  "72",
+  "6F",
+  "77",
+  "6E",
+  "20"
+ ]
+}

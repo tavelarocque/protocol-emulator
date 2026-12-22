@@ -1,0 +1,22 @@
+{
+ "view": "spi",
+ "receiver": "spi",
+ "samplerate": 10000000,
+ "channels": {
+  "channel 0": "packed bit 1",
+  "channel 1": "packed bit 8",
+  "channel 2": "packed bit 2"
+ },
+ "commands": {
+  "content": "sigrok-cli -i IN -I binary:numchannels=3:samplerate=10000000 -P spi:clk=0:mosi=1:cs=2:cs_polarity=active-low:cpol=0:cpha=0:bitorder=msb-first:wordsize=8 -A spi=mosi-data:mosi-transfer --protocol-decoder-samplenum",
+  "errors": "sigrok-cli -i IN -I binary:numchannels=3:samplerate=10000000 -P spi:clk=0:mosi=1:cs=2:cs_polarity=active-low:cpol=0:cpha=0:bitorder=msb-first:wordsize=8 -A spi=warnings --protocol-decoder-samplenum",
+  "full": "sigrok-cli -i IN -I binary:numchannels=3:samplerate=10000000 -P spi:clk=0:mosi=1:cs=2:cs_polarity=active-low:cpol=0:cpha=0:bitorder=msb-first:wordsize=8 -A spi --protocol-decoder-samplenum"
+ },
+ "clean_content": [
+  "5A",
+  "A5",
+  "3C",
+  "C3",
+  "5A A5 3C C3"
+ ]
+}

@@ -483,6 +483,15 @@ wrote [its findings](review-scorecard2.md). A third Claude session made
 the corrections. Two earlier attempts with GPT-6.3 Astra were stopped by
 its provider's content filter before they committed anything.
 
+The replay of those damaged frames through sigrok's own decoders
+([`scorecard-sigrok.md`](scorecard-sigrok.md)) was made the same way, under
+rules committed first. One Claude agent wrote the rules and another built
+the runner and ran it. A third, which had done neither, recounted and
+replayed it with its own code and wrote
+[its findings](review-scorecard-sigrok.md); a further Claude session made
+the corrections. An earlier attempt with GPT-6.3 Astra was stopped by its
+provider's content filter before it committed anything.
+
 Nothing reached `main` without my explicit approval, given for each push
 on its own.
 

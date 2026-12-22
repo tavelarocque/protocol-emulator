@@ -1,0 +1,101 @@
+{
+ "view": "spi",
+ "receiver": "spi",
+ "name": "gate-06",
+ "kind": "gate",
+ "index": 6,
+ "samplerate": 10000000,
+ "channels": {
+  "channel 0": "packed bit 1",
+  "channel 1": "packed bit 8",
+  "channel 2": "packed bit 2"
+ },
+ "commands": {
+  "content": "sigrok-cli -i IN -I binary:numchannels=3:samplerate=10000000 -P spi:clk=0:mosi=1:cs=2:cs_polarity=active-low:cpol=0:cpha=0:bitorder=msb-first:wordsize=8 -A spi=mosi-data:mosi-transfer --protocol-decoder-samplenum",
+  "errors": "sigrok-cli -i IN -I binary:numchannels=3:samplerate=10000000 -P spi:clk=0:mosi=1:cs=2:cs_polarity=active-low:cpol=0:cpha=0:bitorder=msb-first:wordsize=8 -A spi=warnings --protocol-decoder-samplenum",
+  "full": "sigrok-cli -i IN -I binary:numchannels=3:samplerate=10000000 -P spi:clk=0:mosi=1:cs=2:cs_polarity=active-low:cpol=0:cpha=0:bitorder=msb-first:wordsize=8 -A spi --protocol-decoder-samplenum"
+ },
+ "run": {
+  "capture": "frame",
+  "span": [
+   0,
+   4288
+  ],
+  "input_sha256": "da007cf2fc215939239c3d9e80b1e871ca9f24da3125c7cc24940beac73241bd",
+  "calls": {
+   "content": {
+    "exit": 0,
+    "stderr": "",
+    "lines": [
+     "472-792 spi-1: 5A",
+     "892-1212 spi-1: A5",
+     "1312-1632 spi-1: 3C",
+     "1732-2052 spi-1: C3",
+     "432-2132 spi-1: 5A A5 3C C3"
+    ],
+    "timed_out": false
+   },
+   "errors": {
+    "exit": 0,
+    "stderr": "",
+    "lines": [],
+    "timed_out": false
+   },
+   "full": {
+    "exit": 0,
+    "stderr": "",
+    "lines": [
+     "752-792 spi-1: 0",
+     "712-752 spi-1: 1",
+     "672-712 spi-1: 0",
+     "632-672 spi-1: 1",
+     "592-632 spi-1: 1",
+     "552-592 spi-1: 0",
+     "512-552 spi-1: 1",
+     "472-512 spi-1: 0",
+     "472-792 spi-1: 5A",
+     "1172-1212 spi-1: 1",
+     "1132-1172 spi-1: 0",
+     "1092-1132 spi-1: 1",
+     "1052-1092 spi-1: 0",
+     "1012-1052 spi-1: 0",
+     "972-1012 spi-1: 1",
+     "932-972 spi-1: 0",
+     "892-932 spi-1: 1",
+     "892-1212 spi-1: A5",
+     "1592-1632 spi-1: 0",
+     "1552-1592 spi-1: 0",
+     "1512-1552 spi-1: 1",
+     "1472-1512 spi-1: 1",
+     "1432-1472 spi-1: 1",
+     "1392-1432 spi-1: 1",
+     "1352-1392 spi-1: 0",
+     "1312-1352 spi-1: 0",
+     "1312-1632 spi-1: 3C",
+     "2012-2052 spi-1: 1",
+     "1972-2012 spi-1: 1",
+     "1932-1972 spi-1: 0",
+     "1892-1932 spi-1: 0",
+     "1852-1892 spi-1: 0",
+     "1812-1852 spi-1: 0",
+     "1772-1812 spi-1: 1",
+     "1732-1772 spi-1: 1",
+     "1732-2052 spi-1: C3",
+     "432-2132 spi-1: 5A A5 3C C3"
+    ],
+    "timed_out": false
+   }
+  },
+  "cls": "no change",
+  "vanished": false,
+  "content": [
+   "5A",
+   "A5",
+   "3C",
+   "C3",
+   "5A A5 3C C3"
+  ],
+  "repeat_identical": true,
+  "repeat_sha256": "ca07ee156bac9df364f84a1706c5b3265b06ae7956d4e4deabb30a8973031d80"
+ }
+}

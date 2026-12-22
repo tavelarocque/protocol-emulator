@@ -1,0 +1,29 @@
+{
+ "view": "can",
+ "receiver": "can",
+ "samplerate": 10000000,
+ "channels": {
+  "channel 0": "packed bit 8"
+ },
+ "commands": {
+  "content": "sigrok-cli -i IN -I binary:numchannels=1:samplerate=10000000 -P can:can_rx=0:nominal_bitrate=250000:fast_bitrate=250000:sample_point=75 -A can=sof:eof:id:ext-id:full-id:ide:reserved-bit:rtr:srr:dlc:crc-sequence:crc-delimiter:ack-slot:ack-delimiter:data --protocol-decoder-samplenum",
+  "errors": "sigrok-cli -i IN -I binary:numchannels=1:samplerate=10000000 -P can:can_rx=0:nominal_bitrate=250000:fast_bitrate=250000:sample_point=75 -A can=warnings --protocol-decoder-samplenum",
+  "full": "sigrok-cli -i IN -I binary:numchannels=1:samplerate=10000000 -P can:can_rx=0:nominal_bitrate=250000:fast_bitrate=250000:sample_point=75 -A can --protocol-decoder-samplenum"
+ },
+ "clean_content": [
+  "Start of frame",
+  "Identifier: 291 (0x123)",
+  "Identifier extension bit: standard frame",
+  "Reserved bit 0: 0",
+  "Remote transmission request: data frame",
+  "Data length code: 3",
+  "Data byte 0: 0x01",
+  "Data byte 1: 0x02",
+  "Data byte 2: 0x03",
+  "CRC-15 sequence: 0x1cb9",
+  "CRC delimiter: 1",
+  "ACK slot: NACK",
+  "ACK delimiter: 1",
+  "End of frame"
+ ]
+}

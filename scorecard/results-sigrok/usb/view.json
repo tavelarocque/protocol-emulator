@@ -1,0 +1,28 @@
+{
+ "view": "usb",
+ "receiver": "usb",
+ "samplerate": 12000000,
+ "channels": {
+  "channel 0": "packed bit 0",
+  "channel 1": "packed bit 1"
+ },
+ "commands": {
+  "content": "sigrok-cli -i IN -I binary:numchannels=2:samplerate=12000000 -P usb_signalling:dp=0:dm=1:signalling=low-speed,usb_packet:signalling=low-speed -A usb_packet=sync-ok:pid:framenum:addr:ep:crc5-ok:data:crc16-ok:packet-out:packet-in:packet-sof:packet-setup:packet-data0:packet-data1:packet-data2:packet-mdata:packet-ack:packet-nak:packet-stall:packet-nyet:packet-pre:packet-err:packet-split:packet-ping:packet-reserved --protocol-decoder-samplenum",
+  "errors": "sigrok-cli -i IN -I binary:numchannels=2:samplerate=12000000 -P usb_signalling:dp=0:dm=1:signalling=low-speed,usb_packet:signalling=low-speed -A usb_signalling=error,usb_packet=sync-err:crc5-err:crc16-err:packet-invalid --protocol-decoder-samplenum",
+  "full": "sigrok-cli -i IN -I binary:numchannels=2:samplerate=12000000 -P usb_signalling:dp=0:dm=1:signalling=low-speed,usb_packet:signalling=low-speed -A usb_signalling,usb_packet --protocol-decoder-samplenum"
+ },
+ "clean_content": [
+  "SYNC: 00000001",
+  "PID: DATA0",
+  "Databyte: 80",
+  "Databyte: 06",
+  "Databyte: 00",
+  "Databyte: 01",
+  "Databyte: 00",
+  "Databyte: 00",
+  "Databyte: 12",
+  "Databyte: 00",
+  "CRC16: 0xF4E0",
+  "DATA0 [ 80 06 00 01 00 00 12 00 ]"
+ ]
+}
