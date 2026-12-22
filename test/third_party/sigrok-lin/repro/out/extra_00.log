@@ -1,0 +1,10 @@
+uart-1: Frame error
+lin-1: Break condition
+lin-1: Sync
+lin-1: ID: 23 Parity: 2 (ok)
+lin-1: Data: 0x11
+lin-1: Data: 0x22
+lin-1: Data: 0x33
+lin-1: Data: 0x44
+lin-1: Data: 0xB1
+lin-1: Checksum: 0x00
