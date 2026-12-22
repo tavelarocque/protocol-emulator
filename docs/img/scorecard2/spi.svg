@@ -1,0 +1,263 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 292" width="100%" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#1d3143">
+<title>SPI slave (MOSI) / 32 positions</title>
+<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#c4cdd6"/><path d="M-1 1L1 -1M0 6L6 0M5 7L7 5" stroke="#526374" stroke-width="2"/></pattern></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="22.00" y="30" text-anchor="start" font-size="22" font-weight="700">SPI slave (MOSI) / 32 positions</text>
+<text x="1174.00" y="30" text-anchor="end" font-size="16" font-weight="400">Bit position, starting at 0</text>
+<text x="229.00" y="68" text-anchor="middle" font-size="15" font-weight="600">Data 5A</text>
+<path d="M229.00 74L229.00 91" stroke="#64778a"/>
+<path d="M95.00 91L363.00 91" stroke="#64778a"/>
+<text x="499.00" y="68" text-anchor="middle" font-size="15" font-weight="600">Data A5</text>
+<path d="M499.00 74L499.00 91" stroke="#64778a"/>
+<path d="M365.00 91L633.00 91" stroke="#64778a"/>
+<path d="M364.00 92L364.00 180" stroke="#293e54"/>
+<text x="769.00" y="68" text-anchor="middle" font-size="15" font-weight="600">Data 3C</text>
+<path d="M769.00 74L769.00 91" stroke="#64778a"/>
+<path d="M635.00 91L903.00 91" stroke="#64778a"/>
+<path d="M634.00 92L634.00 180" stroke="#293e54"/>
+<text x="1039.00" y="68" text-anchor="middle" font-size="15" font-weight="600">Data C3</text>
+<path d="M1039.00 74L1039.00 91" stroke="#64778a"/>
+<path d="M905.00 91L1173.00 91" stroke="#64778a"/>
+<path d="M904.00 92L904.00 180" stroke="#293e54"/>
+<text x="75.00" y="124" text-anchor="end" font-size="18" font-weight="600">Flip</text>
+<g><title>flip 0 / unreachable</title>
+<rect x="94.60" y="100" width="32.55" height="36" fill="url(#hatch)"/>
+</g>
+<g><title>flip 1 / silently accepted</title>
+<rect x="128.35" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 2 / silently accepted</title>
+<rect x="162.10" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 3 / silently accepted</title>
+<rect x="195.85" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 4 / silently accepted</title>
+<rect x="229.60" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 5 / silently accepted</title>
+<rect x="263.35" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 6 / silently accepted</title>
+<rect x="297.10" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 7 / silently accepted</title>
+<rect x="330.85" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 8 / silently accepted</title>
+<rect x="364.60" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 9 / silently accepted</title>
+<rect x="398.35" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 10 / silently accepted</title>
+<rect x="432.10" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 11 / silently accepted</title>
+<rect x="465.85" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 12 / silently accepted</title>
+<rect x="499.60" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 13 / silently accepted</title>
+<rect x="533.35" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 14 / silently accepted</title>
+<rect x="567.10" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 15 / silently accepted</title>
+<rect x="600.85" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 16 / silently accepted</title>
+<rect x="634.60" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 17 / silently accepted</title>
+<rect x="668.35" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 18 / silently accepted</title>
+<rect x="702.10" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 19 / silently accepted</title>
+<rect x="735.85" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 20 / silently accepted</title>
+<rect x="769.60" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 21 / silently accepted</title>
+<rect x="803.35" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 22 / silently accepted</title>
+<rect x="837.10" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 23 / silently accepted</title>
+<rect x="870.85" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 24 / silently accepted</title>
+<rect x="904.60" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 25 / silently accepted</title>
+<rect x="938.35" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 26 / silently accepted</title>
+<rect x="972.10" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 27 / silently accepted</title>
+<rect x="1005.85" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 28 / silently accepted</title>
+<rect x="1039.60" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 29 / silently accepted</title>
+<rect x="1073.35" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 30 / silently accepted</title>
+<rect x="1107.10" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>flip 31 / silently accepted</title>
+<rect x="1140.85" y="100" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<text x="75.00" y="167" text-anchor="end" font-size="18" font-weight="600">Hold</text>
+<g><title>hold 0 / no edge</title>
+<rect x="94.60" y="143" width="32.55" height="36" fill="#e8edf2"/>
+<path d="M102.41 161.0L119.34 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 1 / silently accepted</title>
+<rect x="128.35" y="143" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>hold 2 / silently accepted</title>
+<rect x="162.10" y="143" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>hold 3 / silently accepted</title>
+<rect x="195.85" y="143" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>hold 4 / no edge</title>
+<rect x="229.60" y="143" width="32.55" height="36" fill="#e8edf2"/>
+<path d="M237.41 161.0L254.34 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 5 / silently accepted</title>
+<rect x="263.35" y="143" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>hold 6 / silently accepted</title>
+<rect x="297.10" y="143" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>hold 7 / silently accepted</title>
+<rect x="330.85" y="143" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>hold 8 / silently accepted</title>
+<rect x="364.60" y="143" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>hold 9 / silently accepted</title>
+<rect x="398.35" y="143" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>hold 10 / silently accepted</title>
+<rect x="432.10" y="143" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>hold 11 / silently accepted</title>
+<rect x="465.85" y="143" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>hold 12 / no edge</title>
+<rect x="499.60" y="143" width="32.55" height="36" fill="#e8edf2"/>
+<path d="M507.41 161.0L524.34 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 13 / silently accepted</title>
+<rect x="533.35" y="143" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>hold 14 / silently accepted</title>
+<rect x="567.10" y="143" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>hold 15 / silently accepted</title>
+<rect x="600.85" y="143" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>hold 16 / silently accepted</title>
+<rect x="634.60" y="143" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>hold 17 / no edge</title>
+<rect x="668.35" y="143" width="32.55" height="36" fill="#e8edf2"/>
+<path d="M676.16 161.0L693.09 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 18 / silently accepted</title>
+<rect x="702.10" y="143" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>hold 19 / no edge</title>
+<rect x="735.85" y="143" width="32.55" height="36" fill="#e8edf2"/>
+<path d="M743.66 161.0L760.59 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 20 / no edge</title>
+<rect x="769.60" y="143" width="32.55" height="36" fill="#e8edf2"/>
+<path d="M777.41 161.0L794.34 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 21 / no edge</title>
+<rect x="803.35" y="143" width="32.55" height="36" fill="#e8edf2"/>
+<path d="M811.16 161.0L828.09 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 22 / silently accepted</title>
+<rect x="837.10" y="143" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>hold 23 / no edge</title>
+<rect x="870.85" y="143" width="32.55" height="36" fill="#e8edf2"/>
+<path d="M878.66 161.0L895.59 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 24 / silently accepted</title>
+<rect x="904.60" y="143" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>hold 25 / no edge</title>
+<rect x="938.35" y="143" width="32.55" height="36" fill="#e8edf2"/>
+<path d="M946.16 161.0L963.09 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 26 / silently accepted</title>
+<rect x="972.10" y="143" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>hold 27 / no edge</title>
+<rect x="1005.85" y="143" width="32.55" height="36" fill="#e8edf2"/>
+<path d="M1013.66 161.0L1030.59 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 28 / no edge</title>
+<rect x="1039.60" y="143" width="32.55" height="36" fill="#e8edf2"/>
+<path d="M1047.41 161.0L1064.34 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 29 / no edge</title>
+<rect x="1073.35" y="143" width="32.55" height="36" fill="#e8edf2"/>
+<path d="M1081.16 161.0L1098.09 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 30 / silently accepted</title>
+<rect x="1107.10" y="143" width="32.55" height="36" fill="#ed9f22"/>
+</g>
+<g><title>hold 31 / no edge</title>
+<rect x="1140.85" y="143" width="32.55" height="36" fill="#e8edf2"/>
+<path d="M1148.66 161.0L1165.59 161.0" stroke="#65778a"/>
+</g>
+<path d="M110.88 183L110.88 190" stroke="#64778a"/>
+<text x="110.88" y="209" text-anchor="middle" font-size="15" font-weight="400">0</text>
+<path d="M245.88 183L245.88 190" stroke="#64778a"/>
+<text x="245.88" y="209" text-anchor="middle" font-size="15" font-weight="400">4</text>
+<path d="M380.88 183L380.88 190" stroke="#64778a"/>
+<text x="380.88" y="209" text-anchor="middle" font-size="15" font-weight="400">8</text>
+<path d="M515.88 183L515.88 190" stroke="#64778a"/>
+<text x="515.88" y="209" text-anchor="middle" font-size="15" font-weight="400">12</text>
+<path d="M650.88 183L650.88 190" stroke="#64778a"/>
+<text x="650.88" y="209" text-anchor="middle" font-size="15" font-weight="400">16</text>
+<path d="M785.88 183L785.88 190" stroke="#64778a"/>
+<text x="785.88" y="209" text-anchor="middle" font-size="15" font-weight="400">20</text>
+<path d="M920.88 183L920.88 190" stroke="#64778a"/>
+<text x="920.88" y="209" text-anchor="middle" font-size="15" font-weight="400">24</text>
+<path d="M1055.88 183L1055.88 190" stroke="#64778a"/>
+<text x="1055.88" y="209" text-anchor="middle" font-size="15" font-weight="400">28</text>
+<path d="M1157.12 183L1157.12 190" stroke="#64778a"/>
+<text x="1157.12" y="209" text-anchor="middle" font-size="15" font-weight="400">31</text>
+<path d="M22.00 229L1174.00 229" stroke="#c3ced9"/>
+<rect x="26.00" y="251" width="21.00" height="20" fill="#147769"/>
+<text x="55.00" y="267" text-anchor="start" font-size="16" font-weight="400">Caught</text>
+<rect x="167.00" y="251" width="21.00" height="20" fill="#7458ac"/>
+<text x="196.00" y="267" text-anchor="start" font-size="16" font-weight="400">Missed</text>
+<rect x="314.00" y="251" width="21.00" height="20" fill="#ed9f22"/>
+<text x="343.00" y="267" text-anchor="start" font-size="16" font-weight="400">Silently accepted</text>
+<rect x="551.00" y="251" width="21.00" height="20" fill="#bb3450"/>
+<text x="580.00" y="267" text-anchor="start" font-size="16" font-weight="400">Failed follow-up</text>
+<rect x="754.00" y="251" width="21.00" height="20" fill="#90c3e9"/>
+<text x="783.00" y="267" text-anchor="start" font-size="16" font-weight="400">No effect</text>
+<rect x="907.00" y="251" width="21.00" height="20" fill="url(#hatch)"/>
+<text x="936.00" y="267" text-anchor="start" font-size="16" font-weight="400">Unreachable</text>
+<rect x="1072.00" y="251" width="21.00" height="20" fill="#e8edf2"/>
+<path d="M1077.04 261.0L1087.96 261.0" stroke="#65778a"/>
+<text x="1101.00" y="267" text-anchor="start" font-size="16" font-weight="400">No edge</text>
+</svg>

@@ -29,6 +29,64 @@ module scorecard;
     .clk_i(clk), .rst_i(!rst_n), .ale_i(ale), .rd_i(rd), .wr_i(wr),
     .cs_can_i(1'b1), .port_0_io(port_io), .rx_i(bus_level), .tx_o(tx)
   );
+`elsif CASE_fpgacan
+  // Round 2. 40 clocks a bit with the sample point near 75%; 80 for the
+  // pre-registered fallback.
+  localparam PIN = 1;
+  localparam [15:0] PTS = `BITTIME == 80 ? 59 : 29;
+  localparam [15:0] PBS1 = `BITTIME == 80 ? 8 : 4;
+  localparam [15:0] PBS2 = `BITTIME == 80 ? 12 : 6;
+  wire tx, valid, last;
+  wire [7:0] data;
+  wire [28:0] id;
+  wire ide, tx_ready;
+  wire bus_level = (!uio_oe[1] || uio_out[1]) && tx;
+  assign inputs = {7'h7f, bus_level};
+  assign lines = {6'b0, tx, bus_level};
+  can_top #(.default_c_PTS(PTS), .default_c_PBS1(PBS1), .default_c_PBS2(PBS2)) receiver (
+    .rstn(rst_n), .clk(clk), .can_rx(bus_level), .can_tx(tx),
+    .tx_valid(1'b0), .tx_ready(tx_ready), .tx_data(32'b0),
+    .rx_valid(valid), .rx_last(last), .rx_data(data), .rx_id(id), .rx_ide(ide)
+  );
+  reg [20:0] rx_event;
+  always @(negedge clk) rx_event <= valid ? {1'b1, last, id[10:0], data} : 21'b0;
+`elsif CASE_spi
+  localparam PIN = 1;
+  wire miso, valid;
+  wire [7:0] data;
+  wire sck = uio_out[0], mosi = uio_out[1], cs_n = uio_out[3];
+  assign inputs = {5'h1f, miso === 1'b0 ? 1'b0 : 1'b1, 2'b11};
+  assign lines = {5'b0, cs_n, sck, mosi};
+  SPI_Slave #(.SPI_MODE(0)) receiver (
+    .i_Rst_L(rst_n), .i_Clk(clk), .o_RX_DV(valid), .o_RX_Byte(data),
+    .i_TX_DV(1'b0), .i_TX_Byte(8'h00),
+    .i_SPI_Clk(sck), .o_SPI_MISO(miso), .i_SPI_MOSI(mosi), .i_SPI_CS_n(cs_n)
+  );
+  reg [8:0] rx_event;
+  always @(negedge clk) rx_event <= valid ? {1'b1, data} : 9'b0;
+`elsif CASE_i2cslave
+  localparam PIN = 0;
+  reg aux_clk = 0;
+  tri1 sda;
+  wire scl = !uio_oe[1];
+  assign sda = uio_oe[0] ? 1'b0 : 1'bz;
+  wire [7:0] reg0, reg1, reg2, reg3;
+  assign inputs = {6'h3f, scl, sda === 1'b0 ? 1'b0 : 1'b1};
+  wire slave_low = receiver.sdaOut === 1'b0;
+  assign lines = {5'b0, slave_low, scl, sda === 1'b0 ? 1'b0 : 1'b1};
+  i2cSlave receiver (
+    .clk(aux_clk), .rst(!rst_n), .sda(sda), .scl(scl),
+    .myReg0(reg0), .myReg1(reg1), .myReg2(reg2), .myReg3(reg3),
+    .myReg4(8'h00), .myReg5(8'h00), .myReg6(8'h00), .myReg7(8'h00)
+  );
+  // The serial interface's writes into the register file, once each.
+  reg write_seen = 0;
+  reg [16:0] rx_event = 0;
+  always @(negedge aux_clk) begin
+    write_seen <= receiver.writeEn === 1'b1;
+    rx_event <= receiver.writeEn === 1'b1 && !write_seen ?
+      {1'b1, receiver.regAddr, receiver.dataToRegIF} : 17'b0;
+  end
 `elsif CASE_usb
   localparam PIN = 2;
   reg usb_clk = 0, usb_rst = 1;
@@ -81,7 +139,37 @@ module scorecard;
   localparam PIN = 0;
   wire serial = !uio_oe[0] || uio_out[0];
   assign inputs = 8'hff;
-`ifdef CASE_uart
+`ifdef CASE_u16550
+  // Round 2. SBUS rests low: an inverter in front of the UART, as usual,
+  // and a pull-down while the pin is not driven yet.
+  wire sbus_line = uio_oe[0] && uio_out[0];
+  reg aux_clk = 0;
+  reg [2:0] wb_adr = 0;
+  reg [7:0] wb_dat = 0;
+  reg wb_we = 0, wb_stb = 0;
+  wire [7:0] wb_out;
+  wire wb_ack, int_o, stx, rts, dtr;
+  uart_top receiver (
+    .wb_clk_i(aux_clk), .wb_rst_i(!rst_n), .wb_adr_i(wb_adr), .wb_dat_i(wb_dat),
+    .wb_dat_o(wb_out), .wb_we_i(wb_we), .wb_stb_i(wb_stb), .wb_cyc_i(wb_stb),
+    .wb_sel_i(4'b1111), .wb_ack_o(wb_ack), .int_o(int_o),
+    .srx_pad_i(!sbus_line), .stx_pad_o(stx), .rts_pad_o(rts), .cts_pad_i(1'b1),
+    .dtr_pad_o(dtr), .dsr_pad_i(1'b1), .ri_pad_i(1'b1), .dcd_pad_i(1'b1)
+  );
+  assign lines = {7'b0, sbus_line};
+`elsif CASE_ueuart
+  wire rx_err, valid, txd, busy;
+  wire [7:0] data;
+  uart #(.UART_DIVISOR_W(9)) receiver (
+    .clk_i(clk), .rst_i(!rst_n), .bit_div_i(9'd`BITTIME - 9'd1), .stop_bits_i(1'b0),
+    .wr_i(1'b0), .data_i(8'h00), .tx_busy_o(busy),
+    .rd_i(1'b1), .data_o(data), .rx_ready_o(valid), .rx_err_o(rx_err),
+    .rxd_i(serial), .txd_o(txd)
+  );
+  assign lines = {6'b0, rx_err, serial};
+  reg [8:0] rx_event;
+  always @(negedge clk) rx_event <= valid ? {1'b1, data} : 9'b0;
+`elsif CASE_uart
   wire frame_error, overrun, valid;
   wire [7:0] data;
   reg [15:0] prescale = 5;

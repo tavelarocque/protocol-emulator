@@ -3,10 +3,14 @@ from collections import Counter
 from html import escape
 from pathlib import Path
 
-from plan import BITS
-from verify import RESULTS, audit, read
+import sys
 
-OUT = Path(__file__).resolve().parents[1] / "docs/img/scorecard"
+from plan import ROUND1, ROUND2
+from verify import audit, read, results
+
+# python plot.py: round 1, into docs/img/scorecard. python plot.py 2: round 2.
+ROUND = ROUND2 if sys.argv[1:] == ["2"] else ROUND1
+OUT = Path(__file__).resolve().parents[1] / ("docs/img/scorecard2" if ROUND is ROUND2 else "docs/img/scorecard")
 # Reader-facing names. The records keep the pre-registered outcome names.
 LABELS = {"receiver hung": "failed follow-up"}
 COLORS = {
@@ -30,13 +34,27 @@ REGIONS = {
     "uart": [(10, c if c != " " else "space") for c in "The quick brown "],
     "sbus": [(12, "Header")] + [(12, f"Byte {i}") for i in range(1, 8)],
 }
-TICKS = dict(can=5, usb=8, i2c=1, uart=10, sbus=6)
-NAMES = dict(can="CAN", usb="USB", i2c="I2C", uart="UART", sbus="SBUS")
+REGIONS.update(
+    u16550=REGIONS["sbus"], ueuart=REGIONS["uart"], fpgacan=REGIONS["can"],
+    spi=[(8, f"Data {b}") for b in ("5A", "A5", "3C", "C3")],
+    i2cslave=[(1, "Start"), (7, "Address 0x3C"), (1, "R/W"), (1, "ACK"),
+              (8, "Pointer 00"), (1, "ACK"), (8, "Data 5A"), (1, "ACK"),
+              (8, "Data A5"), (1, "ACK"), (1, "Stop")],
+    lin=[(11, "Sync 55"), (11, "PID A3"), (11, "Data 11"), (11, "Data 22"),
+         (11, "Data 33"), (11, "Data 44"), (11, "Checksum B1")],
+    dmx=[(11, "Start code 00")] + [(11, f"Slot {b}") for b in ("5A", "A5", "3C", "C3")],
+)
+TICKS = dict(can=5, usb=8, i2c=1, uart=10, sbus=6,
+             u16550=6, ueuart=10, fpgacan=5, spi=4, i2cslave=2, lin=11, dmx=11)
+NAMES = dict(can="CAN", usb="USB", i2c="I2C", uart="UART", sbus="SBUS",
+             u16550="UART 16550 (SBUS stream)", ueuart="ultraembedded UART",
+             fpgacan="FPGA-CAN", spi="SPI slave (MOSI)", i2cslave="i2cSlave",
+             lin="LIN (sigrok)", dmx="DMX512 (sigrok)")
 LEFT, SPAN = 94, 1080
 
 
 def cells(rx):
-    root = RESULTS / rx
+    root = results(rx) / rx
     rows = read(root / "plan.json")
     return {fault: [row[fault] if isinstance(row[fault], str) else
                     read(root / f"{fault}-{row['position']:03}.json")["outcome"]
@@ -85,7 +103,9 @@ def draw(rx, matrix):
     # Offset labels for adjacent one-bit fields, keeping the leader lines ordered.
     shifts = {"can": {1: -17, 12: -35, 13: -7, 14: 14, 15: 12,
                       47: -25, 62: -76, 63: -25, 64: 26, 65: 30},
-              "i2c": {8: -8, 9: 8, 27: -6, 28: 3}}
+              "i2c": {8: -8, 9: 8, 27: -6, 28: 3},
+              "i2cslave": {8: -10, 9: 8, 18: 0, 27: 0, 36: -8, 37: 6}}
+    shifts["fpgacan"] = shifts["can"]
     start = 0
     for length, label in REGIONS[rx]:
         x = LEFT + step * start
@@ -119,12 +139,12 @@ def draw(rx, matrix):
 if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Verification requires Python assertions")
-    for rx in BITS:
+    for rx in ROUND:
         audit(rx, True)
     OUT.mkdir(parents=True, exist_ok=True)
     print("\n| Receiver | Fault | Counted | Caught | Missed | Silently accepted | Failed follow-up | No effect | Unreachable | No edge |")
     print("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|")
-    for rx in BITS:
+    for rx in ROUND:
         matrix = cells(rx)
         (OUT / f"{rx}.svg").write_text(draw(rx, matrix))
         for fault, values in matrix.items():

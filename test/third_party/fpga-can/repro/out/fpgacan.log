@@ -1,0 +1,42 @@
+CONFIG PTS=29 PBS1=4 PBS2=6, 40 clocks a bit, sample point 30 clocks after the bit's sync clock
+FRAME 1: 65 bits, ACK slot at 56, falling edges at 0 4 7 12 19 21 31 37 43 47 49 53, longest gap 10 bits
+FRAME 0: 72 bits, ACK slot at 63, falling edges at 0 4 7 12 20 26 29 35 37 43 47 52 55 59, longest gap 8 bits
+RESULT frame 1 clean: PASS
+RESULT frame 0 clean: PASS
+LATE_FALL pos 0: first loss at 10 clocks
+LATE_FALL pos 4: first loss at 10 clocks
+LATE_FALL pos 7: first loss at 10 clocks
+LATE_FALL pos 12: first loss at 10 clocks
+LATE_FALL pos 20: first loss at 10 clocks
+LATE_FALL pos 26: first loss at 10 clocks
+LATE_FALL pos 29: first loss at 10 clocks
+LATE_FALL pos 35: first loss at 10 clocks
+LATE_FALL pos 37: first loss at 10 clocks
+LATE_FALL pos 43: first loss at 10 clocks
+LATE_FALL pos 47: first loss at 10 clocks
+LATE_FALL pos 52: first loss at 10 clocks
+LATE_FALL pos 55: first loss at 10 clocks
+LATE_FALL pos 59: first loss at 10 clocks
+RESULT late falling edge: 14 edges before the ACK slot, smallest losing delay 10 clocks (25% of a bit), largest 10
+RESULT late rising edge: smallest losing delay 31 clocks
+RESULT early falling edge: smallest losing advance 10 clocks
+RESULT frame 1 clock offset: every frame passes for |df| up to 1.55%, first loss at 1.60%
+RESULT frame 0 clock offset: every frame passes for |df| up to 2.00%, first loss at 2.05%
+RESULT offset 0.00% with one falling edge moved 1 clocks: 0 of 108 frames lost
+RESULT offset 0.00% with one falling edge moved 2 clocks: 0 of 108 frames lost
+RESULT offset 0.00% with one falling edge moved 3 clocks: 0 of 108 frames lost
+RESULT offset 0.00% with one falling edge moved 4 clocks: 0 of 108 frames lost
+RESULT offset 0.00% with one falling edge moved 5 clocks: 0 of 108 frames lost
+RESULT offset 0.00% with one falling edge moved 6 clocks: 0 of 108 frames lost
+RESULT offset 0.50% with one falling edge moved 1 clocks: 0 of 216 frames lost
+RESULT offset 0.50% with one falling edge moved 2 clocks: 0 of 216 frames lost
+RESULT offset 0.50% with one falling edge moved 3 clocks: 0 of 216 frames lost
+RESULT offset 0.50% with one falling edge moved 4 clocks: 0 of 216 frames lost
+RESULT offset 0.50% with one falling edge moved 5 clocks: 4 of 216 frames lost
+RESULT offset 0.50% with one falling edge moved 6 clocks: 32 of 216 frames lost
+RESULT offset 0.98% with one falling edge moved 1 clocks: 0 of 216 frames lost
+RESULT offset 0.98% with one falling edge moved 2 clocks: 0 of 216 frames lost
+RESULT offset 0.98% with one falling edge moved 3 clocks: 0 of 216 frames lost
+RESULT offset 0.98% with one falling edge moved 4 clocks: 4 of 216 frames lost
+RESULT offset 0.98% with one falling edge moved 5 clocks: 26 of 216 frames lost
+RESULT offset 0.98% with one falling edge moved 6 clocks: 48 of 216 frames lost

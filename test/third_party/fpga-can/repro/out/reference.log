@@ -1,0 +1,37 @@
+CONFIG OpenCores CAN, BRP 0, TSEG1 14 tq, TSEG2 5 tq, SJW 4 tq (8 clocks), 40 clocks a bit, sample point 30 clocks
+RESULT frame 1 clean: PASS
+RESULT frame 0 clean: PASS
+HOLD24 pos 0: lost
+RESULT falling edge late by 24 clocks: 13 of 14 positions pass
+RESULT SJW 4 tq, frame 0 clock offset: every frame passes for |df| up to 3.15%, first loss at 3.20%
+RESULT SJW 4 tq, frame 1 clock offset: every frame passes for |df| up to 2.50%, first loss at 2.55%
+RESULT SJW 1 tq, frame 0 clock offset: every frame passes for |df| up to 0.65%, first loss at 0.70%
+RESULT SJW 1 tq, frame 1 clock offset: every frame passes for |df| up to 0.75%, first loss at 0.80%
+ 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39
+RESULT SJW 4 tq, falling edge at 0 late: first loss at 11 clocks
+ 29 30 31 32 33 34 35 36 37 38 39
+RESULT SJW 4 tq, falling edge at 12 late: first loss at 29 clocks
+ 29 30 31 32 33 34 35 36 37 38 39
+RESULT SJW 4 tq, falling edge at 20 late: first loss at 29 clocks
+ 29 30 31 32 33 34 35 36 37 38 39
+RESULT SJW 4 tq, falling edge at 26 late: first loss at 29 clocks
+ 29 30 31 32 33 34 35 36 37 38 39
+RESULT SJW 4 tq, falling edge at 29 late: first loss at 29 clocks
+ 29 30 31 32 33 34 35 36 37 38 39
+RESULT SJW 4 tq, falling edge at 35 late: first loss at 29 clocks
+ 29 30 31 32 33 34 35 36 37 38 39
+RESULT SJW 4 tq, falling edge at 37 late: first loss at 29 clocks
+ 29 30 31 32 33 34 35 36 37 38 39
+RESULT SJW 4 tq, falling edge at 4 late: first loss at 29 clocks
+ 29 30 31 32 33 34 35 36 37 38 39
+RESULT SJW 4 tq, falling edge at 43 late: first loss at 29 clocks
+ 29 30 31 32 33 34 35 36 37 38 39
+RESULT SJW 4 tq, falling edge at 47 late: first loss at 29 clocks
+ 29 30 31 32 33 34 35 36 37 38 39
+RESULT SJW 4 tq, falling edge at 52 late: first loss at 29 clocks
+ 29 30 31 32 33 34 35 36 37 38 39
+RESULT SJW 4 tq, falling edge at 55 late: first loss at 29 clocks
+ 29 30 31 32 33 34 35 36 37 38 39
+RESULT SJW 4 tq, falling edge at 59 late: first loss at 29 clocks
+ 29 30 31 32 33 34 35 36 37 38 39
+RESULT SJW 4 tq, falling edge at 7 late: first loss at 29 clocks
