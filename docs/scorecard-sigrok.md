@@ -1,0 +1,350 @@
+# sigrok decoders on damaged frames
+
+Round 1 of the injector scorecard saved the pin waveforms of 585 damaged
+frames (356 flips, 229 holds) on CAN, UART, I2C and low-speed USB. This
+study replays them through sigrok's stock decoders, in libsigrokdecode
+0.5.3, and records how each decoder reports each frame. No decoder crashed
+or raised an exception. 244 frames got an error annotation and 18 decoded
+exactly like the clean frame. The other 323 decoded to different content
+with no error. They fall in three groups that are kept apart everywhere
+below. Group 1 (247): the protocol has no check that covers the damaged
+bit, so no decoder could tell. Group 2 (74, all CAN): the protocol has a
+check (CAN's CRC-15 or stuffing) that the decoder does not claim to verify.
+Group 3 (2, both UART): the decoder claims to verify the check. Both were
+examined, and in both the decoder's own check read a level that met the
+rule. Neither group 1 nor group 2 is a decoder fault.
+
+The rules were fixed and committed first, in the
+[pre-registration](scorecard-sigrok-prereg.md): the input conversion, the
+decoders and their options, the four classes in their order, the regions
+and groups, the controls and the predictions. Changes since are in the
+[deviation log](#deviation-log). The runner is
+[`scorecard/sigrok_replay.py`](../scorecard/sigrok_replay.py) and the
+records are in [`scorecard/results-sigrok/`](../scorecard/results-sigrok/).
+
+This says nothing against the clean-frame verdicts the project's census
+takes from sigrok's decoders. Those rest on a decoder reading a clean frame
+correctly. In this run every clean capture decoded to the clean content:
+1,922 in the primary view and 510 in the bus view, including 941 follow-up
+frames no decoder had read before. A decoder that does not check a CRC can
+still read a clean frame correctly.
+
+## Method in brief
+
+Each saved capture became a raw binary file, one sample per chip clock, and
+`sigrok-cli -I binary` read it at the exact sample rate. The primary view
+is the chip's own output: CAN's TXD pad, the UART line, I2C's SCL and the
+chip's SDA pad, and USB's D+ and D- from the end of the SETUP token to 16
+clocks after DATA0. Each run made three calls: the content classes, the
+error classes and every class (kept, not used to classify). Each run got
+one class, in this order:
+
+1. **Crash or exception**: a non-zero exit, `Traceback` or a line starting
+   `srd:` on stderr, or more than 60 s.
+2. **Error annotation**: the error call printed at least one line.
+3. **Silent misdecode**: no error line, and the content differs from the
+   clean frame's. "Vanished" marks a run whose frame did not appear at all.
+4. **No change**: no error line, and the same content as the clean frame.
+
+The decoders were CAN (`can`), UART (`uart`, 8N1), I2C (`i2c`) and USB
+(`usb_signalling` with `usb_packet`), at round 1's bus settings. The
+command lines are in each record and in the pre-registration.
+
+## Results
+
+Primary view, all counted points.
+
+| Decoder | Fault | Counted | Crash | Error | Silent misdecode | of which vanished | No change |
+|---|---|---:|---:|---:|---:|---:|---:|
+| CAN | flip | 68 | 0 | 7 | 61 | 0 | 0 |
+| CAN | hold | 28 | 0 | 0 | 14 | 0 | 14 |
+| UART | flip | 160 | 0 | 31 | 129 | 0 | 0 |
+| UART | hold | 100 | 0 | 31 | 69 | 0 | 0 |
+| I2C | flip | 29 | 0 | 0 | 28 | 0 | 1 |
+| I2C | hold | 23 | 0 | 0 | 22 | 1 | 1 |
+| USB | flip | 99 | 0 | 97 | 0 | 0 | 2 |
+| USB | hold | 78 | 0 | 78 | 0 | 0 | 0 |
+| All | flip | 356 | 0 | 135 | 218 | 0 | 3 |
+| All | hold | 229 | 0 | 109 | 105 | 1 | 15 |
+
+### Silent misdecodes by group
+
+| Decoder | Fault | Group 1: no check in the protocol | Group 2: a check the decoder does not claim | Group 3: a check the decoder claims |
+|---|---|---:|---:|---:|
+| CAN | flip | 1 | 60 | 0 |
+| CAN | hold | 0 | 14 | 0 |
+| UART | flip | 128 | 0 | 1 |
+| UART | hold | 68 | 0 | 1 |
+| I2C | flip | 28 | 0 | 0 |
+| I2C | hold | 22 | 0 | 0 |
+| USB | flip | 0 | 0 | 0 |
+| USB | hold | 0 | 0 | 0 |
+| All | both | 247 | 74 | 2 |
+
+### CAN
+
+| Fault | Region (positions) | Group | Counted | Error | Silent misdecode | No change |
+|---|---|---:|---:|---:|---:|---:|
+| flip | SOF (0) | 2 | 1 | 0 | 1 | 0 |
+| flip | identifier to CRC (1 to 61) | 2 | 61 | 2 | 59 | 0 |
+| flip | delimiters and EOF (62, 64 to 67) | 3 | 5 | 5 | 0 | 0 |
+| flip | ACK slot (63) | 1 | 1 | 0 | 1 | 0 |
+| hold | SOF (0) | 2 | 1 | 0 | 1 | 0 |
+| hold | identifier to CRC | 2 | 27 | 0 | 13 | 14 |
+
+The decoder prints the CRC field but does not compute it, and it removes
+stuff bits without checking them (pre-registration, region table). So a
+flipped identifier, data or CRC bit decodes to a frame with different
+fields and no warning. [Flip 20](../scorecard/results-sigrok/can/flip-020.json)
+gives data byte 0 as `0x84` for `0x01`. In
+[flip 35](../scorecard/results-sigrok/can/flip-035.json) data byte 1 reads
+`0x06` for `0x02`, and the CRC field still reads `0x1cb9`. Two flips raised
+a warning through a form check: [flip 13](../scorecard/results-sigrok/can/flip-013.json)
+(IDE, read as an extended frame, then ACK delimiter and EOF warnings) and
+[flip 15](../scorecard/results-sigrok/can/flip-015.json) (DLC read as 11,
+"Data length code (DLC) > 8 is not allowed"). Every flip of the CRC
+delimiter, the ACK delimiter or an EOF bit raised its form warning. The
+flipped ACK slot reads `ACK slot: ACK`, which is a valid frame.
+
+Every hold that delays a rising edge (14) gave no change. Every hold that
+delays a falling edge (14) gave a silent misdecode. The decoder
+resynchronises on falling edges, so after the late edge it reads one bit
+off: [hold 26](../scorecard/results-sigrok/can/hold-026.json) gives the
+data as `02 04 06`.
+
+### UART
+
+| Fault | Region | Group | Counted | Error | Silent misdecode | No change |
+|---|---|---:|---:|---:|---:|---:|
+| flip | start | 3 | 16 | 15 | 1 | 0 |
+| flip | data | 1 | 128 | 0 | 128 | 0 |
+| flip | stop | 3 | 16 | 16 | 0 | 0 |
+| hold | start | 3 | 16 | 15 | 1 | 0 |
+| hold | data | 1 | 68 | 0 | 68 | 0 |
+| hold | stop | 3 | 16 | 16 | 0 | 0 |
+
+8N1 has no check on the data bits, so every data flip and every data hold
+changed a byte with no warning. The decoder samples once at the middle of
+each bit, before a held edge arrives. Every stop fault and 15 of 16 start
+faults of each type gave "Frame error". The one start fault of each type
+with no error is the last character's; see the group 3 examination below.
+
+### I2C
+
+| Fault | Region | Counted | Silent misdecode | of which vanished | No change |
+|---|---|---:|---:|---:|---:|
+| flip | START | 1 | 1 | 0 | 0 |
+| flip | address and R/W | 8 | 8 | 0 | 0 |
+| flip | ACK | 3 | 3 | 0 | 0 |
+| flip | data | 16 | 16 | 0 | 0 |
+| flip | STOP | 1 | 0 | 0 | 1 |
+| hold | START | 1 | 1 | 1 | 0 |
+| hold | address and R/W | 6 | 6 | 0 | 0 |
+| hold | ACK | 2 | 2 | 0 | 0 |
+| hold | data | 13 | 13 | 0 | 0 |
+| hold | STOP | 1 | 0 | 0 | 1 |
+
+All I2C regions are group 1: the protocol has no check, and the 0.5.3
+decoder declares a warning class but never emits it. No I2C run got an
+error annotation. A held data bit makes SDA change while SCL is high, which
+the decoder reads as a repeated START (falling edges) or a STOP (rising
+edges): [hold 12](../scorecard/results-sigrok/i2c/hold-012.json) reads
+`Start repeat`, then a write to address `6B`. The held START (hold 0) loses
+the whole transfer: SDA falls after SCL has fallen, so no START is seen and
+nothing else is decoded.
+
+### USB
+
+| Fault | Region (positions) | Counted | Error | No change |
+|---|---|---:|---:|---:|
+| flip | SYNC (0 to 7) | 8 | 8 | 0 |
+| flip | PID (8 to 15) | 8 | 8 | 0 |
+| flip | data and CRC16 (16 to 95) | 80 | 80 | 0 |
+| flip | EOP (96 to 98) | 3 | 1 | 2 |
+| hold | SYNC | 7 | 7 | 0 |
+| hold | PID | 4 | 4 | 0 |
+| hold | data and CRC16 | 66 | 66 | 0 |
+| hold | EOP | 1 | 1 | 0 |
+
+Every USB region is group 3, and no USB run was a silent misdecode. The
+errors were SYNC errors (15 runs, 3 of them also with a PID not in the
+decoder's table), a PID not in the table alone (12), CRC16 errors (146) and
+EOP errors (2). No run
+raised a bit stuff error. The two flips with no change are the SE0 bits of
+the EOP, where FSE0 masks the flipped signal and D+ and D- are identical to
+the clean capture.
+
+## Group 3 examination
+
+Two silent misdecodes are in group 3: the flip and the hold of the last
+UART character's start bit
+([flip 150](../scorecard/results-sigrok/uart/flip-150.json),
+[hold 150](../scorecard/results-sigrok/uart/hold-150.json)). For each, the
+runner found the start and stop samples the decoder read (from its bit
+annotations, each centred on its sample) and the level there.
+
+| Run | Clean start sample | Decoder's start sample, level | Decoder's stop sample, level | Content | Verdict |
+|---|---:|---|---|---|---|
+| flip 150 | 6232 | 6272, low | 6632, high | `90` for `20` | check not violated |
+| hold 150 | 6232 | 6256, low | 6616, high | `90` for `20` | check not violated |
+
+The flip kept the line high through the start bit, so the decoder started
+at the next falling edge, 40 clocks late. The hold made the start edge 24
+clocks late. Either way each data sample fell one bit late, so the space
+`20` read as `90`, and the stop sample landed on the idle line, which is
+high. The decoder's checks read a low start and a high stop, so no rule was
+broken where it looked. No group 3 case was "check violated, no error
+printed", so no reproduction or upstream search was needed.
+
+## CAN runs whose input depends on more than the fault
+
+The rule from the pre-registration was applied again to the records, with
+no decoder involved. It gave the same runs:
+
+- **Stopped by its own bit** (21 flips: 3, 6, 10, 11, 17, 18, 19, 25, 28,
+  34, 36, 42, 45, 46, 49, 50, 51, 54, 56, 57, 58). The flipped bit was
+  recessive, the chip read back a dominant bus and stopped sending. All 21
+  are silent misdecodes in group 2. The decoder reads the recessive tail as
+  ones to the end of the frame, and an all-recessive tail passes every form
+  check it makes.
+- **Receiver-influenced** (flip 12, the RTR bit). The chip stopped at bit
+  43, after the receiver's error flag. It is a silent misdecode in group 2
+  (`Remote transmission request: remote frame`).
+
+These runs are classified like the others and kept in the counts. In every
+UART and I2C run the chip's register matched the clean capture, and in
+every USB run it matched through DATA0.
+
+## Controls
+
+All controls passed. No protocol's counts are withheld.
+
+- **Clean.** 1,922 primary runs (40 gate frames, 941 step-2 clean frames,
+  941 follow-ups) and 510 bus-view runs: every one exited 0, wrote nothing
+  to stderr, printed no error line and decoded to the clean content.
+- **Null.** All 356 primary nulls and all 97 bus-view nulls gave "no
+  change" with empty stderr.
+- **Repeat.** The whole replay ran twice: 3,618 runs, three calls each.
+  Every exit code, stderr and stdout matched byte for byte.
+- **Decoders.** The five decoder sources had the pre-registered SHA-256
+  hashes ([decoders.json](../scorecard/results-sigrok/decoders.json)).
+  Tool versions are in [versions.json](../scorecard/results-sigrok/versions.json).
+
+No run in either view wrote anything to stderr.
+
+## Secondary view: the bus as the receiver saw it
+
+The same decoders on the bus line (CAN) and the bus SDA (I2C), which carry
+the receiver's acknowledge and error flags. The clean content has `ACK`
+where the primary view has `NACK`. These counts are not part of the
+primary counts or the predictions.
+
+| Decoder | Fault | Counted | Crash | Error | Silent misdecode (group 1 / 2 / 3) | of which vanished | No change |
+|---|---|---:|---:|---:|---|---:|---:|
+| CAN bus | flip | 68 | 0 | 48 | 19 (0 / 19 / 0) | 0 | 1 |
+| CAN bus | hold | 28 | 0 | 7 | 7 (0 / 7 / 0) | 0 | 14 |
+| I2C bus | flip | 29 | 0 | 0 | 25 (25 / 0 / 0) | 0 | 4 |
+| I2C bus | hold | 23 | 0 | 0 | 20 (20 / 0 / 0) | 1 | 3 |
+
+On the CAN bus, the receiver's error flag follows most damaged frames. The
+decoder reads its dominant bits as a broken EOF or CRC delimiter, so 41
+more flips and 7 more holds get an error than in the primary view. The
+flipped ACK slot gives no change, since the receiver acknowledges in that
+slot anyway. On the I2C bus the slave's ACK covers the ACK flips and holds,
+so those five give no change.
+
+## Predictions
+
+Scored against the [pre-registered predictions](scorecard-sigrok-prereg.md#predictions).
+No crash was predicted, and none happened.
+
+| Decoder | Region | Fault | Prediction | Result |
+|---|---|---|---|---|
+| CAN | SOF to CRC (0 to 61) | flip | Changed in all 62; silent misdecode in at least 70%, error in the rest; the 21 truncated frames pass every form check; group 2 | **Met.** All 62 changed: 60 silent misdecodes (96.8%), 2 errors. All 21 truncated frames were silent misdecodes. All in group 2. |
+| CAN | SOF to CRC | hold, rising (14) | No change | **Met.** 14 of 14. |
+| CAN | SOF to CRC | hold, falling (14) | Changed in all; silent misdecode in at least 10; group 2 | **Met.** 14 of 14 silent misdecodes, group 2. The one-bit offset is visible in the content (hold 26), but was not checked bit by bit in every run. |
+| CAN | CRC delimiter, ACK delimiter, EOF (62, 64 to 67) | flip | Error in all 5 | **Met.** 5 of 5. |
+| CAN | ACK slot (63) | flip | Silent misdecode, `ACK slot: ACK`, group 1 | **Met.** |
+| UART | data | flip (128) | Silent misdecode in all, group 1 | **Met.** 128 of 128. |
+| UART | data | hold (68) | Silent misdecode in all, group 1 | **Met.** 68 of 68. |
+| UART | stop | flip and hold (16 each) | Error in all (`Frame error`) | **Met.** 16 of 16 of each, all `Frame error`. |
+| UART | start | flip and hold (16 each) | Error in at least 14; the last character's start a silent misdecode, group 3, check not violated | **Met.** 15 errors of each; position 150 a silent misdecode in group 3, check not violated, for both. |
+| I2C | START (0) | flip | Silent misdecode; START seen 19 clocks late, after the first SCL rise | **Met.** START at sample 216, not 197; the first SCL rise is at 212. |
+| I2C | START | hold | Silent misdecode (vanished) | **Met.** |
+| I2C | address, R/W (1 to 8) | flip (8), hold (6) | Silent misdecode in all | **Met.** 8 of 8 and 6 of 6. |
+| I2C | ACK (9, 18, 27) | flip (3) | Silent misdecode in all (`ACK` for `NACK`) | **Met.** 3 of 3. |
+| I2C | ACK | hold (2) | Silent misdecode in both: `ACK`, a STOP 4 clocks into SCL high, later bytes vanish | **Met.** Both read `ACK` then `Stop`, 4 clocks after the SCL rise, and nothing after. |
+| I2C | data | flip (16) | Silent misdecode in all | **Met.** 16 of 16. |
+| I2C | data | hold (13) | Silent misdecode in all: the wrong bit, then a repeated START or a STOP in mid-byte | **Class met, mechanism partly.** 13 of 13 silent misdecodes. 11 show a repeated START or a STOP. Holds 17 and 26, the last data bit of each byte, show only the wrong bit (`5B` for `5A`, `A4` for `A5`) and no START or STOP. |
+| I2C | STOP (28) | flip and hold | No change | **Met.** |
+| I2C | all | all | No error annotation; all silent misdecodes in group 1 | **Met.** |
+| USB | SYNC to CRC16 (0 to 95) | flip (96) | Error in all 96 | **Met.** 96 of 96. |
+| USB | SYNC to CRC16 | hold (77) | Error in at least 70; the rest no change | **Met.** 77 of 77. |
+| USB | EOP SE0 (96, 97) | flip | No change | **Met.** Both. |
+| USB | EOP J (98) | flip | Error (`EOP Error`) | **Met.** |
+| USB | EOP J (98) | hold | No change: one more sample of SE0, then J | **Missed.** It gave `EOP Error`. When FSE0 ends, the rails follow VO, and the hold keeps VO at its old level for 5 clocks. So the line shows K for 5 samples after the SE0, not a longer SE0, and the decoder's sample there reads K. |
+
+One prediction missed (USB hold 98) and one was met for its class but only
+partly for its mechanism (I2C data holds 17 and 26).
+
+## Reproduce
+
+From `scorecard/`, with Python 3 only, re-audit the saved records and print
+the tables above. The audit re-converts every capture from round 1's
+records, checks each input's SHA-256, and derives every class, label,
+examination and control again from the saved output.
+
+```sh
+python3 sigrok_replay.py --audit --summary
+```
+
+To replay from scratch you need sigrok-cli 0.7.2 and libsigrokdecode 0.5.3
+(the run used Homebrew's). The runner checks the decoder hashes first and
+stops if any differs. It replaces the records in `results-sigrok/`. Both
+passes took 83 s with 6 workers.
+
+```sh
+python3 sigrok_replay.py --jobs 6
+python3 sigrok_replay.py --audit
+```
+
+## What this does not show
+
+The pre-registration lists the limits. In short: only these decoders, at
+these options, in libsigrokdecode 0.5.3; only one-pin digital faults in
+whole chip clocks, sampled once per chip clock; RTL simulation, not
+silicon. It does not rank the decoders. A decoder that does not check a CRC
+is still a useful way to read frames.
+
+## Deviation log
+
+1. **2026-12-21, group 3 examination, made mechanical.** Written into the
+   runner and committed before any decoder read a faulted capture. The
+   pre-registration says to give the sample each claimed check read and
+   the level there. The runner does it this way. CAN: the CRC delimiter,
+   the ACK delimiter, or the seven bits before the EOF annotation, each at
+   its bit annotation's start plus 30 samples (the 75% point). UART: the
+   start and stop samples (annotation start plus 20) of every frame the
+   decoder started anywhere but a clean frame's start. USB, whose checks
+   cover many bits: SYNC, the PID table, whole bytes with a matching
+   CRC16, and an EOP ending, recomputed from `usb_signalling`'s bit
+   annotations of each packet. A third verdict, "check not read", was
+   added for a check whose field the decoder never reached. It did not
+   occur.
+2. **2026-12-21, vanished frames, the text tests.** Fixed in the runner
+   before any faulted capture was decoded. CAN: no text starting
+   `Identifier: ` (the IDE text also contains "Identifier", but it cannot
+   appear without an identifier). USB: sigrok-cli's output does not name
+   the annotation class, so a packet text is a content line that is not a
+   field text (`SYNC: `, `PID: `, `Databyte: `, `CRC16: ` and the other
+   field prefixes).
+3. **2026-12-21, record layout.** Decided before any faulted capture was
+   decoded. Each point's file (`flip-NNN.json`, `hold-NNN.json`,
+   `null-NNN.json`) holds its armed run and, as its controls, its own clean
+   and follow-up runs. Gate frames are in `gate-NN.json`. Each view's
+   sample rate, channels and commands are in `view.json` and again in each
+   record. No rule changed.
+4. **2026-12-22, tool versions written again.** After the run, outcomes
+   seen. The first `versions.json` recorded OCaml as null because the opam
+   environment was not loaded. It was written again with it loaded. No
+   decoder or outcome is affected.
