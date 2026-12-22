@@ -18,6 +18,8 @@
 
 import { openSync, readSync, closeSync, writeFileSync } from 'fs';
 import { createRequire } from 'module';
+import { relative } from 'path';
+import { fileURLToPath } from 'url';
 import { Simulator, USBCDC, ConsoleLogger, LogLevel } from 'rp2040js';
 import { bootromB1 } from './build/bootrom.mjs';
 
@@ -86,10 +88,15 @@ export class Board {
   // now on the hardware runs with the CPU.
   power({ chipHz, devMode = 0, usb = false, flashHex = '', device = null }) {
     if (!flashHex) {
-      flashHex = new URL('./build/empty.hex', import.meta.url).pathname;
+      flashHex = fileURLToPath(new URL('./build/empty.hex', import.meta.url));
       writeFileSync(flashHex, '');
     }
-    hw.init(chipHz, usb ? 48e6 : 0, flashHex, this.nanos * 1000);
+    // The flash model (../spiflash.v, not ours to change) keeps the last 128
+    // characters of its file's name, so it gets the name from the current
+    // directory, which does not grow with the path of the checkout.
+    const name = relative(process.cwd(), flashHex);
+    if (Buffer.byteLength(name) > 128) throw new Error('path too long for the flash model: ' + name);
+    hw.init(chipHz, usb ? 48e6 : 0, name, this.nanos * 1000);
     this.rstN = 0;
     this.usbRst = 1;
     this.ui = -1;

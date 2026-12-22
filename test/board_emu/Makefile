@@ -6,6 +6,18 @@ USB_FILES = $(addprefix $(USB)/,$(shell sed -n '/^USB_DEVICE_FILES/,/^$$/p' ../M
 NODE_INC ?= $(dir $(shell which node))../include/node
 BUILD = build
 
+# Where Ubuntu's package puts Verilator's headers. A Mac's Verilator says
+# where they are, and its linker must be told that Node supplies the addon's
+# N-API symbols when it loads it.
+VERILATOR_INC = /usr/share/verilator/include
+ADDON_LDFLAGS =
+SHA256SUM = sha256sum
+ifeq ($(shell uname),Darwin)
+VERILATOR_INC = $(shell verilator --getenv VERILATOR_ROOT)/include
+ADDON_LDFLAGS = -undefined dynamic_lookup
+SHA256SUM = shasum -a 256
+endif
+
 FIRMWARE = tt-demo-rp2040-v2.0.4.uf2
 FIRMWARE_URL = https://github.com/TinyTapeout/tt-micropython-firmware/releases/download/v2.0.4/$(FIRMWARE)
 FIRMWARE_SHA256 = 600af466bcafc315fe5414677e442207302be4a0b49f2e8d4388e3519d3dcac3
@@ -26,20 +38,20 @@ $(BUILD)/Vboard__ALL.a: board.v $(DEVICES) $(SRAM) ../../src/project.v ../../src
 	  $(USB_FILES) $(DEVICES) $(SRAM) ../../src/project.v ../../src/protocol_emulator.v board.v --build -j 4
 
 cosim.node: cosim.cpp $(BUILD)/Vboard__ALL.a
-	g++ -O2 -shared -fPIC -o $@ cosim.cpp -I$(BUILD) -I/usr/share/verilator/include \
-	  -I/usr/share/verilator/include/vltstd -I$(NODE_INC) \
-	  $(BUILD)/Vboard__ALL.a $(BUILD)/libverilated.a -lpthread
+	g++ -O2 -shared -fPIC -o $@ cosim.cpp -I$(BUILD) -I$(VERILATOR_INC) \
+	  -I$(VERILATOR_INC)/vltstd -I$(NODE_INC) \
+	  $(BUILD)/Vboard__ALL.a $(BUILD)/libverilated.a -lpthread $(ADDON_LDFLAGS)
 
 $(BUILD)/$(FIRMWARE):
 	mkdir -p $(BUILD)
 	curl -sSL -o $@.tmp $(FIRMWARE_URL)
-	echo "$(FIRMWARE_SHA256)  $@.tmp" | sha256sum -c - && mv $@.tmp $@
+	echo "$(FIRMWARE_SHA256)  $@.tmp" | $(SHA256SUM) -c - && mv $@.tmp $@
 
 # The RP2040 B1 boot ROM (Raspberry Pi, BSD-3-Clause) as rp2040js ships it
 $(BUILD)/bootrom.mjs:
 	mkdir -p $(BUILD)
 	curl -sSL -o $@.tmp $(BOOTROM_URL)
-	echo "$(BOOTROM_SHA256)  $@.tmp" | sha256sum -c - && mv $@.tmp $@
+	echo "$(BOOTROM_SHA256)  $@.tmp" | $(SHA256SUM) -c - && mv $@.tmp $@
 
 node_modules: package.json
 	npm install --no-audit --no-fund

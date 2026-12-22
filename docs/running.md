@@ -14,9 +14,8 @@ proofs. It does not run the injector scorecard
 ([`scorecard.md`](scorecard.md#reproduce)) or the standalone CAN
 reproduction ([`can-finding.md`](can-finding.md)).
 
-CI runs all of this on Ubuntu 24.04. On macOS everything here works but the
-two things marked below: the board emulation's build, and one library for
-the infrared tests.
+CI runs all of this on Ubuntu 24.04. On macOS everything here works but one
+library for the infrared tests, marked below.
 
 ## OCaml: the RTL, the reference model and the proofs
 
@@ -99,14 +98,13 @@ The proof and its five planted bugs take about four minutes.
 
 ## The demo board
 
-The board emulation needs Verilator and Node 22, and **its Makefile builds
-on Linux only**: it expects Verilator's headers where Ubuntu puts them.
+The board emulation needs Verilator (`brew install verilator`, or
+`apt install verilator`) and Node 22. It builds in seconds and runs in about
+two minutes.
 
 ```
 make -C test/board_emu
 cd test/board_emu && node run_board.mjs && node run_usb.mjs
 ```
 
-Run it from a checkout whose full path is under 98 characters, or the SPI
-flash scenario cannot find its file. See
-[`test/board_emu/README.md`](../test/board_emu/README.md).
+See [`test/board_emu/README.md`](../test/board_emu/README.md).
