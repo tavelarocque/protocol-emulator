@@ -12,7 +12,7 @@ them, so they cannot drift.
 | [`uart_rx.s`](uart_rx.s) | UART receiver, with framing-error recovery | 15 |
 | [`spi_controller.s`](spi_controller.s) | SPI controller, mode 0, any speed | 26 |
 | [`spi_fast.s`](spi_fast.s) | SPI controller, side-set, 2 cycles per bit | 26 |
-| [`spi_mode1.s`](spi_mode1.s), [`spi_mode3.s`](spi_mode3.s) | SPI controller, modes 1 and 3 | 26 each |
+| [`spi_mode1.s`](spi_mode1.s), [`spi_mode2.s`](spi_mode2.s), [`spi_mode3.s`](spi_mode3.s) | SPI controller, modes 1, 2 and 3; mode 2 has [its own check](spi_mode2) | 26 each |
 | [`spi_target.s`](spi_target.s) | SPI device, mode 0 | 23 |
 | [`i2c_controller.s`](i2c_controller.s) | I2C controller, writes, timed by loops | 49 |
 | [`i2c.s`](i2c.s) | I2C controller, reads and writes, timed by the clock divider | 30 |

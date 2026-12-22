@@ -516,6 +516,29 @@
    (run %{dep:../bin/firmware_src.exe} spi_mode1 %{dep:../model/firmware.ml}))))
 
 (rule
+ (targets spi_mode2.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   spi_mode2.s
+   (run %{dep:../bin/firmware_src.exe} spi_mode2 %{dep:../model/firmware.ml}))))
+
+; Judges mode 2 on the reference model, with sigrok if it is installed.
+
+(rule
+ (alias runtest)
+ (deps
+  spi_mode2.s
+  spi_controller.s
+  (env_var REQUIRE_SIGROK))
+ (action
+  (run
+   python3
+   %{dep:spi_mode2/check.py}
+   --pe-sim
+   %{exe:../bin/pe_sim.exe})))
+
+(rule
  (targets spi_mode3.s)
  (mode promote)
  (action
