@@ -110,7 +110,13 @@ The script supplies these values through the same plan mechanism.
   task-rate plan, including its fractional tolerance and run-length ceiling.
 
 All other rates follow the frozen full-rate constants or the core clock.
-No limit was relaxed. Each `full.diff` records the judge edits. Old
+No limit was changed from the frozen plan. Limits set in time are kept or
+rounded to the stricter clock. A few limits are given only in cycles, and
+the plan leaves those alone. One of them is wider in time: MIPI RFFE's
+edge tolerance is two cycles, 50 ns at 40 MHz and 40 ns at 50 MHz. In a
+separate check the program also passes with that tolerance set to zero.
+
+Each `full.diff` records the judge edits. Old
 inline comments in the diff context can still quote 50 MHz values.
 
 ## Negative checks
