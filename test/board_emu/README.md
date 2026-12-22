@@ -133,12 +133,12 @@ emulated board:
 
 | Protocol | Run | Time |
 |---|---|---:|
-| UART | `UartTx` sending 12 bytes | 211 ms |
-| SPI flash | read | 262 ms |
-| JTAG | session | 479 ms |
-| SWD | session | 851 ms |
+| UART | `UartTx` sending 12 bytes | 205 ms |
+| SPI flash | read | 271 ms |
+| JTAG | session | 494 ms |
+| SWD | session | 880 ms |
 | 1-Wire | `OneWire` ROM read and DS18B20 temperature | 601 ms |
-| PS/2 | `Ps2` reset, identify, LEDs, and key press/release | 386 ms |
+| PS/2 | `Ps2` reset, identify, LEDs, and key press/release | 388 ms |
 
 These are slow but harmless. Each of those protocols is clocked by the chip,
 which simply waits for the board.
@@ -165,25 +165,25 @@ With that patched, the read still failed:
 **The driver now (PioPort, batches queued with the state machine
 stopped).** The 18-byte descriptor reads back correctly.
 
-- **Handshakes come at the engine's own pace.** Every one starts 4.08 bit
+- **Handshakes come at the engine's own pace.** Every one starts 4.06 bit
   times after the device's data, so the engine was waiting on nothing.
-- **The handshake's last word has margin.** It reached the chip 52.6 and
-  52.9 µs before the ends of the two 8-byte data packets, and 22.2 µs before
+- **The handshake's last word has margin.** It reached the chip 52.7 and
+  53.0 µs before the ends of the two 8-byte data packets, and 22.3 µs before
   the end of the 2-byte one. A zero-length packet ends 10.7 µs sooner than
   that, so it would still be on time.
 - **The CPU's speed barely matters.** With the emulated CPU three times
-  slower, the margins are 52.7, 52.9 and 21.9 µs, and the handshakes start
-  after 4.10 to 4.12 bit times. The small differences are where the clocks'
+  slower, the margins are 53.2, 52.9 and 21.9 µs, and the handshakes start
+  after 4.00 to 4.03 bit times. The small differences are where the clocks'
   phases happen to fall, not the CPU's pace.
 - **The RP2350 board's port rate holds too.** With the port at 12 MHz, the
-  rate it runs at on the RP2350 board, the margins are 51.2, 51.2 and
-  20.4 µs, so a zero-length packet's handshake would still have 9.7 µs to
-  spare, and the handshakes start after 4.08 bit times.
+  rate it runs at on the RP2350 board, the margins are 51.4, 51.4 and
+  20.7 µs, so a zero-length packet's handshake would still have 10.0 µs to
+  spare, and the handshakes start after 4.06 bit times.
 
 **The planted bug (`--mutant push-after-start`).** This puts the
 handshake's words in one at a time after the engine starts, each after a
 status read, as the driver used to. The run must fail, and it does. Even on the PIO port, the handshake reached the
-bus 1.1 ms (about 1,650 bit times) after the device's data, and the read
+bus 1.3 ms (about 1,940 bit times) after the device's data, and the read
 failed as the old driver's did.
 
 **Two intermediate versions** of `PioPort` were tried and measured on the
