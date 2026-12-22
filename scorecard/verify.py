@@ -5,7 +5,7 @@ from pathlib import Path
 import json
 
 from classify import classify, verdict
-from plan import BITS, FAULTS, ROUND1, ROUND2, check_window, edges, plan, select
+from plan import ADDENDUM, BITS, FAULTS, ROUND1, ROUND2, check_window, edges, plan, select
 
 RESULTS = Path(__file__).resolve().parent / "results"
 RESULTS2 = Path(__file__).resolve().parent / "results2"
@@ -15,8 +15,8 @@ FALLBACK = ("can", "uart", "ueuart", "fpgacan", "spi")
 
 
 def results(rx):
-    """Round 1's records stay in results/, round 2's go to results2/."""
-    return RESULTS2 if rx in ROUND2 else RESULTS
+    """Round 1's records stay in results/, round 2's (and its addition's) go to results2/."""
+    return RESULTS2 if rx in ROUND2 + ADDENDUM else RESULTS
 
 
 def read(path):
@@ -68,6 +68,15 @@ def check_frame(rx, frame):
     elif rx == "u16550":
         assert sum(v & 1 for _, v in frame["lsr"]) == len(data)
         assert all(0 <= t < frame["cycles"] for t, _ in frame["lsr"])
+    elif rx == "wbuart":
+        events = frame["events"]
+        assert data == [v & 255 for _, v in events]
+        assert all(0 <= t < frame["cycles"] for t, _ in events)
+        assert frame["rx_error"] == any(v & 14 for _, v in wire)
+        # The flags kept with each o_wr are the error lines in that clock.
+        for t, v in events:
+            line = next(w for u, w in reversed(wire) if u <= t)
+            assert (v >> 8 & 7) << 1 == line & 14, (t, v, line)
 
 
 def check_point(record, rows):

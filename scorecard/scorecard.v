@@ -157,6 +157,22 @@ module scorecard;
     .dtr_pad_o(dtr), .dsr_pad_i(1'b1), .ri_pad_i(1'b1), .dcd_pad_i(1'b1)
   );
   assign lines = {7'b0, sbus_line};
+`elsif CASE_wbuart
+  // Round 2, added later (docs/scorecard2-addendum.md). The same SBUS line
+  // as u16550. 8 data bits, two stop bits, even parity, 100 clocks a bit
+  // on the chip's clock; bit 30 (no flow control) is ignored by rxuart.
+  localparam [30:0] SETUP = 31'h4D000064;
+  wire sbus_line = uio_oe[0] && uio_out[0];
+  wire rx_wr, rx_break, rx_perr, rx_ferr, rx_ck;
+  wire [7:0] data;
+  rxuart #(.INITIAL_SETUP(SETUP)) receiver (
+    .i_clk(clk), .i_reset(!rst_n), .i_setup(SETUP), .i_uart_rx(!sbus_line),
+    .o_wr(rx_wr), .o_data(data), .o_break(rx_break),
+    .o_parity_err(rx_perr), .o_frame_err(rx_ferr), .o_ck_uart(rx_ck)
+  );
+  assign lines = {4'b0, rx_break, rx_ferr, rx_perr, sbus_line};
+  reg [11:0] rx_event;
+  always @(negedge clk) rx_event <= rx_wr ? {1'b1, rx_break, rx_ferr, rx_perr, data} : 12'b0;
 `elsif CASE_ueuart
   wire rx_err, valid, txd, busy;
   wire [7:0] data;

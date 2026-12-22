@@ -26,7 +26,8 @@ def verdict(rx, frame, expected):
     elif rx == "u16550":
         # Overrun, parity, framing or break in any line status read.
         error = any(lsr & 0x1E for _, lsr in frame["lsr"])
-    elif rx == "ueuart":
+    elif rx in ("ueuart", "wbuart"):
+        # wbuart: o_parity_err, o_frame_err or o_break in any clock.
         error = frame["rx_error"]
     elif rx == "fpgacan":
         # The core's only signal: it acknowledges a frame or it does not.
