@@ -22,6 +22,10 @@ VERILOG_SOURCES += $(CORES)/verilog-i2c/i2c_slave.v
 else ifeq ($(RX),u16550)
 COMPILE_ARGS += -g2005 -I$(CORES)/uart16550
 VERILOG_SOURCES += $(wildcard $(CORES)/uart16550/*.v)
+else ifeq ($(RX),wbuart)
+# rxuart.v declares localparams in its parameter port list (SystemVerilog).
+COMPILE_ARGS += -g2012
+VERILOG_SOURCES += $(CORES)/wbuart32/rxuart.v
 else ifeq ($(RX),ueuart)
 VERILOG_SOURCES += $(CORES)/ultraembedded-uart/uart.v
 else ifeq ($(RX),fpgacan)

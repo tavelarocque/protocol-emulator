@@ -83,6 +83,13 @@ Round 2's receivers write to `results2/` and its figures to
 commands. Pass the round 2 receivers to `run.py` and `verify.py`, and `2`
 to `plot.py`. One run cannot mix receivers from both rounds.
 
+`wbuart` (ZipCPU `rxuart`) was added to round 2 after its results were
+known ([addendum](../docs/scorecard2-addendum.md)). It runs on its own,
+writes `results2/run-wbuart.json` and `results2/versions-wbuart.json`
+instead of `run.json` and `versions.json`, and is drawn with
+`python plot.py wbuart`. `python wbuart_evidence.py` breaks its row down
+by bit kind and compares it with `u16550` cell by cell.
+
 | Receiver | Bit 0 | Bits starting at 1 | Receiver evidence |
 |---|---|---|---|
 | u16550 | SBUS line before the inverter | unused | LSR reads with their clock, bytes read from RBR |
@@ -91,10 +98,12 @@ to `plot.py`. One run cannot mix receivers from both rounds.
 | spi | MOSI | SCK, CS_n | delivered bytes |
 | i2cslave | SDA | SCL, slave pulling SDA low | register writes, `host` firmware reports |
 | lin, dmx | line | unused | sigrok annotations: `fields`, `errors`, `delivered` |
+| wbuart | SBUS line before the inverter | `o_parity_err`, `o_frame_err`, `o_break` | delivered bytes, each `o_wr` with the three flags in that clock |
 
 Events carry valid in their top bit. FPGA-CAN events are valid, last,
 the 11-bit identifier and one data byte. i2cSlave events are valid, the
-register address and the data byte.
+register address and the data byte. wbuart events are valid, break,
+frame error, parity error and the data byte.
 
 ## sigrok's decoders on the saved frames
 

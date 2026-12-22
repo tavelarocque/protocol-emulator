@@ -3,13 +3,18 @@ from bisect import bisect_right
 from statistics import mode
 
 BITS = dict(can=40, uart=40, usb=8, i2c=19, sbus=100,
-            u16550=100, ueuart=40, fpgacan=40, spi=40, i2cslave=36, lin=104, dmx=40)
+            u16550=100, ueuart=40, fpgacan=40, spi=40, i2cslave=36, lin=104, dmx=40,
+            wbuart=100)
 PIN = dict(can=1, uart=0, usb=2, i2c=0, sbus=0,
-           u16550=0, ueuart=0, fpgacan=1, spi=1, i2cslave=0, lin=0, dmx=0)
+           u16550=0, ueuart=0, fpgacan=1, spi=1, i2cslave=0, lin=0, dmx=0,
+           wbuart=0)
 ROUND1 = ("can", "uart", "usb", "i2c", "sbus")
 ROUND2 = ("u16550", "ueuart", "fpgacan", "spi", "i2cslave", "lin", "dmx")
+# Added to round 2 after its results were known (docs/scorecard2-addendum.md).
+# Records in results2/, run on its own.
+ADDENDUM = ("wbuart",)
 # Round 2 receivers that reuse a round 1 frame and its positions.
-FRAME = dict(u16550="sbus", ueuart="uart", fpgacan="can")
+FRAME = dict(u16550="sbus", ueuart="uart", fpgacan="can", wbuart="sbus")
 # Characters swept after the break and mark, for the DMX512 engine.
 CHARACTERS = dict(lin=7, dmx=5)
 # Thread clock divider of the I2C controller.

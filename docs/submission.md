@@ -481,9 +481,13 @@ first ([`scorecard2.md`](scorecard2.md)), was built by a Claude agent. A
 different Claude agent, which had not built it, reviewed it, reran it and
 wrote [its findings](review-scorecard2.md). A third Claude session made
 the corrections. Two earlier attempts with GPT-6.3 Astra were stopped by
-its provider's content filter before they committed anything.
+its provider's content filter before they committed anything. A sixth
+core, added after those results at the reviewer's suggestion under its own
+[addendum](scorecard2-addendum.md), was built by another Claude agent and
+[reviewed](review-scorecard2-wbuart.md) by one that had not built it;
+again a further Claude session made the corrections.
 
-The replay of those damaged frames through sigrok's own decoders
+The replay of the scorecard's saved frames through sigrok's own decoders
 ([`scorecard-sigrok.md`](scorecard-sigrok.md)) was made the same way, under
 rules committed first. One Claude agent wrote the rules and another built
 the runner and ran it. A third, which had done neither, recounted and

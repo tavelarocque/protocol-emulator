@@ -1,0 +1,44 @@
+CASE e2_clean setup=4d000064
+WR t=1155 data=3a perr=0 ferr=0 break=0 since_last_edge=155
+WR t=2355 data=c5 perr=0 ferr=0 break=0 since_last_edge=155
+WR t=3555 data=5a perr=0 ferr=0 break=0 since_last_edge=155
+END t=7600
+CASE e2_parity setup=4d000064
+WR t=1155 data=3a perr=0 ferr=0 break=0 since_last_edge=155
+FLAG parity t=2155 wr=0
+WR t=2355 data=c5 perr=1 ferr=0 break=0 since_last_edge=455
+CLEAR parity t=2356 wr=0
+WR t=3555 data=5a perr=0 ferr=0 break=0 since_last_edge=155
+END t=7600
+CASE e2_stop1 setup=4d000064
+WR t=1155 data=3a perr=0 ferr=0 break=0 since_last_edge=155
+FLAG frame t=2255 wr=0
+WR t=5007 data=c5 perr=0 ferr=0 break=0 since_last_edge=1607
+END t=7600
+CASE e2_stop2 setup=4d000064
+WR t=1155 data=3a perr=0 ferr=0 break=0 since_last_edge=155
+WR t=2355 data=c5 perr=0 ferr=1 break=0 since_last_edge=55
+FLAG frame t=2355 wr=1
+END t=7600
+CASE n1_clean setup=40000064
+WR t=956 data=3a perr=0 ferr=0 break=0 since_last_edge=56
+WR t=1956 data=c5 perr=0 ferr=0 break=0 since_last_edge=256
+WR t=2956 data=5a perr=0 ferr=0 break=0 since_last_edge=56
+END t=7000
+CASE n1_stop setup=40000064
+WR t=956 data=3a perr=0 ferr=0 break=0 since_last_edge=56
+FLAG frame t=1955 wr=0
+WR t=4507 data=c5 perr=0 ferr=0 break=0 since_last_edge=1607
+END t=7000
+CASE e1_clean setup=45000064
+WR t=1056 data=3a perr=0 ferr=0 break=0 since_last_edge=56
+WR t=2156 data=c5 perr=0 ferr=0 break=0 since_last_edge=56
+WR t=3256 data=5a perr=0 ferr=0 break=0 since_last_edge=56
+END t=7300
+CASE e1_parity setup=45000064
+WR t=1056 data=3a perr=0 ferr=0 break=0 since_last_edge=56
+FLAG parity t=2055 wr=0
+WR t=2156 data=c5 perr=0 ferr=0 break=0 since_last_edge=356
+CLEAR parity t=2156 wr=1
+WR t=3256 data=5a perr=0 ferr=0 break=0 since_last_edge=56
+END t=7300

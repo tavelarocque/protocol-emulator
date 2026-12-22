@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from time import monotonic
 
 from classify import verdict
-from plan import BITS, ROUND1, ROUND2, plan, select
+from plan import ADDENDUM, BITS, ROUND1, ROUND2, plan, select
 from verify import FALLBACK, check_point, results
 
 ROOT = Path(__file__).resolve().parent
@@ -99,12 +99,16 @@ def main():
         parser.error("use positive sizes and leave two CPUs free")
     if len(set(args.receivers)) != len(args.receivers):
         parser.error("duplicate receiver")
-    if len({rx in ROUND2 for rx in args.receivers}) != 1:
+    if len({rx in ROUND1 for rx in args.receivers}) != 1:
         parser.error("run round 1 and round 2 receivers separately")
+    if set(args.receivers) & set(ADDENDUM) and len(args.receivers) > 1:
+        parser.error("run a receiver added later on its own")
+    # A later addition keeps its own run summary and tool versions.
+    suffix = f"-{args.receivers[0]}" if args.receivers[0] in ADDENDUM else ""
     RESULTS = results(args.receivers[0])
     RESULTS.mkdir(exist_ok=True)
     subprocess.run([sys.executable, str(ROOT.parent / "test" / "tool_versions.py"),
-                    str(RESULTS / "versions.json")], check=True)
+                    str(RESULTS / f"versions{suffix}.json")], check=True)
     started, start = datetime.now(timezone.utc), monotonic()
     with ThreadPoolExecutor(args.jobs) as pool:
         gates = {rx: pool.submit(gate, rx, args.reuse_gate) for rx in args.receivers}
@@ -126,7 +130,7 @@ def main():
             batches = info["batches"]
             print(rx, "worker seconds per point",
                   round(sum(x["seconds"] for x in batches) / sum(x["points"] for x in batches), 2))
-    save(RESULTS / "run.json", dict(
+    save(RESULTS / f"run{suffix}.json", dict(
         started=started.isoformat(timespec="seconds"),
         elapsed_seconds=round(monotonic() - start, 1),
         cpus=os.cpu_count(), jobs=args.jobs, full=args.full,

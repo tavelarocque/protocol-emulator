@@ -1,0 +1,69 @@
+CASE clean setup=4d000064 poll=1
+BYTE t=1157 data=3a P=0 F=0 B=0
+BYTE t=2357 data=c5 P=0 F=0 B=0
+BYTE t=3557 data=5a P=0 F=0 B=0
+END reads with P set: 0, with F set: 0
+CASE parity setup=4d000064 poll=1
+BYTE t=1157 data=3a P=0 F=0 B=0
+BYTE t=2357 data=c5 P=1 F=0 B=0
+BYTE t=3557 data=5a P=1 F=0 B=0
+END reads with P set: 5244, with F set: 0
+CASE stop1 setup=4d000064 poll=1
+BYTE t=1157 data=3a P=0 F=0 B=0
+FLAGS t=2256 (no byte) P=0 F=1
+FLAGS t=2257 (no byte) P=0 F=0
+BYTE t=5009 data=c5 P=0 F=0 B=0
+END reads with P set: 0, with F set: 1
+CASE stop2 setup=4d000064 poll=1
+BYTE t=1157 data=3a P=0 F=0 B=0
+FLAGS t=2356 (no byte) P=0 F=1
+BYTE t=2357 data=c5 P=0 F=0 B=0
+END reads with P set: 0, with F set: 1
+CASE clean setup=45000064 poll=1
+BYTE t=1058 data=3a P=0 F=0 B=0
+BYTE t=2158 data=c5 P=0 F=0 B=0
+BYTE t=3258 data=5a P=0 F=0 B=0
+END reads with P set: 0, with F set: 0
+CASE parity setup=45000064 poll=1
+BYTE t=1058 data=3a P=0 F=0 B=0
+BYTE t=2158 data=c5 P=0 F=0 B=0
+BYTE t=3258 data=5a P=0 F=0 B=0
+END reads with P set: 0, with F set: 0
+CASE stop1 setup=45000064 poll=1
+BYTE t=1058 data=3a P=0 F=0 B=0
+FLAGS t=2156 (no byte) P=0 F=1
+FLAGS t=2157 (no byte) P=0 F=0
+BYTE t=4809 data=c5 P=0 F=0 B=0
+END reads with P set: 0, with F set: 1
+CASE clean setup=4d000064 poll=7
+BYTE t=1160 data=3a P=0 F=0 B=0
+BYTE t=2357 data=c5 P=0 F=0 B=0
+BYTE t=3561 data=5a P=0 F=0 B=0
+END reads with P set: 0, with F set: 0
+CASE parity setup=4d000064 poll=7
+BYTE t=1160 data=3a P=0 F=0 B=0
+BYTE t=2357 data=c5 P=1 F=0 B=0
+BYTE t=3561 data=5a P=1 F=0 B=0
+END reads with P set: 750, with F set: 0
+CASE stop1 setup=4d000064 poll=7
+BYTE t=1160 data=3a P=0 F=0 B=0
+BYTE t=5010 data=c5 P=0 F=0 B=0
+END reads with P set: 0, with F set: 0
+CASE stop2 setup=4d000064 poll=7
+BYTE t=1160 data=3a P=0 F=0 B=0
+BYTE t=2357 data=c5 P=0 F=0 B=0
+END reads with P set: 0, with F set: 0
+CASE clean setup=45000064 poll=7
+BYTE t=1062 data=3a P=0 F=0 B=0
+BYTE t=2161 data=c5 P=0 F=0 B=0
+BYTE t=3260 data=5a P=0 F=0 B=0
+END reads with P set: 0, with F set: 0
+CASE parity setup=45000064 poll=7
+BYTE t=1062 data=3a P=0 F=0 B=0
+BYTE t=2161 data=c5 P=0 F=0 B=0
+BYTE t=3260 data=5a P=0 F=0 B=0
+END reads with P set: 0, with F set: 0
+CASE stop1 setup=45000064 poll=7
+BYTE t=1062 data=3a P=0 F=0 B=0
+BYTE t=4814 data=c5 P=0 F=0 B=0
+END reads with P set: 0, with F set: 0

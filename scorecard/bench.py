@@ -269,7 +269,7 @@ async def capture(dut, send, bit):
     wire = [[0, int(dut.sample.value) >> 6]]
     events = []
     tasks = [cocotb.start_soon(changes(dut.sample, wire, origin, 6))]
-    if RX in ("usb", "i2c", "uart", "ueuart", "fpgacan", "spi", "i2cslave"):
+    if RX in ("usb", "i2c", "uart", "ueuart", "fpgacan", "spi", "i2cslave", "wbuart"):
         event = dut.usb_event if RX == "usb" else dut.rx_event
         tasks.append(cocotb.start_soon(changes(event, events, origin)))
     if RX == "u16550":
@@ -300,6 +300,13 @@ async def capture(dut, send, bit):
         frame["delivered"] = [v & 255 for t, v in events if v]
         if RX == "ueuart":
             frame["rx_error"] = any(v & 2 for _, v in wire)
+        return frame
+    if RX == "wbuart":
+        # Each o_wr with its byte and the three error lines in that clock;
+        # the lines themselves are wire bits 1 to 3.
+        frame["events"] = [[t, v] for t, v in events if v]
+        frame["delivered"] = [v & 255 for t, v in events if v]
+        frame["rx_error"] = any(v & 14 for _, v in wire)
         return frame
     if RX == "i2cslave":
         frame["events"] = [[t, v] for t, v in events if v]
@@ -346,7 +353,8 @@ async def capture(dut, send, bit):
 def expected_output():
     if RX in FRAME:
         return {"u16550": i2c2.SbusTx.message(glitch.SBUS_CHANNELS), "ueuart": UART,
-                "fpgacan": [[glitch.IDENT, *glitch.DATA]]}[RX]
+                "fpgacan": [[glitch.IDENT, *glitch.DATA]],
+                "wbuart": i2c2.SbusTx.message(glitch.SBUS_CHANNELS)}[RX]
     if RX in ("spi", "dmx"):
         return SPI if RX == "spi" else [0] + DMX
     if RX == "i2cslave":

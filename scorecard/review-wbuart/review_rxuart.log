@@ -1,0 +1,122 @@
+CASE 8E2 polarity: even-parity chars  i_setup=4d000064
+  o_wr  data=00 perr=0 ferr=0 brk=0  (143 clocks after the line's last edge)
+  o_wr  data=01 perr=0 ferr=0 brk=0  (244 clocks after the line's last edge)
+  o_wr  data=a5 perr=0 ferr=0 brk=0  (143 clocks after the line's last edge)
+  o_wr  data=ff perr=0 ferr=0 brk=0  (143 clocks after the line's last edge)
+  -- two clean characters after recovery:
+  o_wr  data=12 perr=0 ferr=0 brk=0  (143 clocks after the line's last edge)
+  o_wr  data=34 perr=0 ferr=0 brk=0  (244 clocks after the line's last edge)
+  END o_wr=6, o_wr with a flag=0, flag rises=0
+CASE 8E2 polarity: odd-parity chars into E2  i_setup=4d000064
+  perr -> 1  wr=0
+  o_wr  data=00 perr=1 ferr=0 brk=0  (244 clocks after the line's last edge)
+  perr -> 0  wr=0
+  perr -> 1  wr=0
+  o_wr  data=01 perr=1 ferr=0 brk=0  (143 clocks after the line's last edge)
+  perr -> 0  wr=0
+  -- two clean characters after recovery:
+  o_wr  data=12 perr=0 ferr=0 brk=0  (143 clocks after the line's last edge)
+  o_wr  data=34 perr=0 ferr=0 brk=0  (244 clocks after the line's last edge)
+  END o_wr=4, o_wr with a flag=2, flag rises=2
+CASE 8O2 (bit 24 = 0) with odd-parity chars  i_setup=4c000064
+  o_wr  data=00 perr=0 ferr=0 brk=0  (244 clocks after the line's last edge)
+  o_wr  data=01 perr=0 ferr=0 brk=0  (143 clocks after the line's last edge)
+  -- two clean characters after recovery:
+  o_wr  data=12 perr=0 ferr=0 brk=0  (244 clocks after the line's last edge)
+  o_wr  data=34 perr=0 ferr=0 brk=0  (143 clocks after the line's last edge)
+  END o_wr=4, o_wr with a flag=0, flag rises=0
+CASE 8E2 data bit 3 flipped  i_setup=4d000064
+  o_wr  data=a1 perr=0 ferr=0 brk=0  (345 clocks after the line's last edge)
+  perr -> 1  wr=0
+  o_wr  data=54 perr=1 ferr=0 brk=0  (143 clocks after the line's last edge)
+  perr -> 0  wr=0
+  o_wr  data=3e perr=0 ferr=0 brk=0  (244 clocks after the line's last edge)
+  -- two clean characters after recovery:
+  o_wr  data=12 perr=0 ferr=0 brk=0  (143 clocks after the line's last edge)
+  o_wr  data=34 perr=0 ferr=0 brk=0  (244 clocks after the line's last edge)
+  END o_wr=5, o_wr with a flag=1, flag rises=1
+CASE 8E2 parity bit flipped  i_setup=4d000064
+  o_wr  data=a1 perr=0 ferr=0 brk=0  (345 clocks after the line's last edge)
+  perr -> 1  wr=0
+  o_wr  data=5c perr=1 ferr=0 brk=0  (244 clocks after the line's last edge)
+  perr -> 0  wr=0
+  o_wr  data=3e perr=0 ferr=0 brk=0  (244 clocks after the line's last edge)
+  -- two clean characters after recovery:
+  o_wr  data=12 perr=0 ferr=0 brk=0  (143 clocks after the line's last edge)
+  o_wr  data=34 perr=0 ferr=0 brk=0  (244 clocks after the line's last edge)
+  END o_wr=5, o_wr with a flag=1, flag rises=1
+CASE 8E2 first stop low  i_setup=4d000064
+  o_wr  data=a1 perr=0 ferr=0 brk=0  (345 clocks after the line's last edge)
+  ferr -> 1  wr=0
+  ferr -> 0  wr=0
+  o_wr  data=5c perr=0 ferr=0 brk=0  (1605 clocks after the line's last edge)
+  -- two clean characters after recovery:
+  o_wr  data=12 perr=0 ferr=0 brk=0  (143 clocks after the line's last edge)
+  o_wr  data=34 perr=0 ferr=0 brk=0  (244 clocks after the line's last edge)
+  END o_wr=4, o_wr with a flag=0, flag rises=1
+CASE 8E2 second stop low  i_setup=4d000064
+  o_wr  data=a1 perr=0 ferr=0 brk=0  (345 clocks after the line's last edge)
+  o_wr  data=5c perr=0 ferr=1 brk=0  (42 clocks after the line's last edge)
+  ferr -> 1  wr=1
+  ferr -> 0  wr=0
+  -- two clean characters after recovery:
+  o_wr  data=12 perr=0 ferr=0 brk=0  (143 clocks after the line's last edge)
+  o_wr  data=34 perr=0 ferr=0 brk=0  (244 clocks after the line's last edge)
+  END o_wr=4, o_wr with a flag=1, flag rises=1
+CASE 8E2 parity wrong and first stop low  i_setup=4d000064
+  o_wr  data=a1 perr=0 ferr=0 brk=0  (345 clocks after the line's last edge)
+  perr -> 1  wr=0
+  ferr -> 1  wr=0
+  perr -> 0  wr=0
+  ferr -> 0  wr=0
+  o_wr  data=5c perr=0 ferr=0 brk=0  (1605 clocks after the line's last edge)
+  -- two clean characters after recovery:
+  o_wr  data=12 perr=0 ferr=0 brk=0  (143 clocks after the line's last edge)
+  o_wr  data=34 perr=0 ferr=0 brk=0  (244 clocks after the line's last edge)
+  END o_wr=4, o_wr with a flag=0, flag rises=2
+CASE 8E2 first stop low, last character  i_setup=4d000064
+  o_wr  data=a1 perr=0 ferr=0 brk=0  (345 clocks after the line's last edge)
+  ferr -> 1  wr=0
+  ferr -> 0  wr=0
+  o_wr  data=5c perr=0 ferr=0 brk=0  (1605 clocks after the line's last edge)
+  -- two clean characters after recovery:
+  o_wr  data=12 perr=0 ferr=0 brk=0  (143 clocks after the line's last edge)
+  o_wr  data=34 perr=0 ferr=0 brk=0  (244 clocks after the line's last edge)
+  END o_wr=4, o_wr with a flag=0, flag rises=1
+CASE 8N1 stop low  i_setup=40000064
+  o_wr  data=a1 perr=0 ferr=0 brk=0  (146 clocks after the line's last edge)
+  ferr -> 1  wr=0
+  ferr -> 0  wr=0
+  o_wr  data=5c perr=0 ferr=0 brk=0  (1605 clocks after the line's last edge)
+  -- two clean characters after recovery:
+  o_wr  data=12 perr=0 ferr=0 brk=0  (45 clocks after the line's last edge)
+  o_wr  data=34 perr=0 ferr=0 brk=0  (45 clocks after the line's last edge)
+  END o_wr=4, o_wr with a flag=0, flag rises=1
+CASE 8E1 parity bit flipped  i_setup=45000064
+  o_wr  data=a1 perr=0 ferr=0 brk=0  (246 clocks after the line's last edge)
+  perr -> 1  wr=0
+  o_wr  data=5c perr=0 ferr=0 brk=0  (145 clocks after the line's last edge)
+  perr -> 0  wr=1
+  o_wr  data=3e perr=0 ferr=0 brk=0  (145 clocks after the line's last edge)
+  -- two clean characters after recovery:
+  o_wr  data=12 perr=0 ferr=0 brk=0  (44 clocks after the line's last edge)
+  o_wr  data=34 perr=0 ferr=0 brk=0  (145 clocks after the line's last edge)
+  END o_wr=5, o_wr with a flag=0, flag rises=1
+CASE 8E1 stop low  i_setup=45000064
+  o_wr  data=a1 perr=0 ferr=0 brk=0  (246 clocks after the line's last edge)
+  ferr -> 1  wr=0
+  ferr -> 0  wr=0
+  o_wr  data=5c perr=0 ferr=0 brk=0  (1605 clocks after the line's last edge)
+  -- two clean characters after recovery:
+  o_wr  data=12 perr=0 ferr=0 brk=0  (44 clocks after the line's last edge)
+  o_wr  data=34 perr=0 ferr=0 brk=0  (145 clocks after the line's last edge)
+  END o_wr=4, o_wr with a flag=0, flag rises=1
+CASE 8N2 second stop low  i_setup=48000064
+  o_wr  data=a1 perr=0 ferr=0 brk=0  (245 clocks after the line's last edge)
+  o_wr  data=5c perr=0 ferr=1 brk=0  (43 clocks after the line's last edge)
+  ferr -> 1  wr=1
+  ferr -> 0  wr=0
+  -- two clean characters after recovery:
+  o_wr  data=12 perr=0 ferr=0 brk=0  (144 clocks after the line's last edge)
+  o_wr  data=34 perr=0 ferr=0 brk=0  (144 clocks after the line's last edge)
+  END o_wr=4, o_wr with a flag=1, flag rises=1
