@@ -8,5 +8,5 @@ Both edges see the same input synchronizer delay.
 The census receiver sampled at +122. Each polarity now takes 32 issued
 instructions including 23 loop jumps. Delays put the next WAIT at +103.
 P1 and P2 carry data and strobe. The unmodified thread 1 framer has
-96 clocks of low strobe for its longest path (87 instructions). It
+100 clocks of low strobe for its longest path (87 instructions). It
 returns the original SOP, header, data and CRC status on RX1.

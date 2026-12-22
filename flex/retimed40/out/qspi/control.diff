@@ -1,7 +1,7 @@
 --- a/hidden/accept.py
 +++ b/hidden/accept.py
 @@ -52,9 +52,9 @@
- 
+
  # The census copy of the decoders: sigrok-cli 0.7.2's own plus round 2's,
  # with qspi and smart_qspi ported mechanically (PORT.diff beside this file).
 -DECODERS = "$OLD/scratchpad/flex2/decoders"

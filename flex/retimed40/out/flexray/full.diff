@@ -1,9 +1,9 @@
 --- a/hidden/accept.py
 +++ b/hidden/accept.py
 @@ -43,21 +43,21 @@
- 
+
  sys.dont_write_bytecode = True
- 
+
 -CLOCK_HZ = 50_000_000        # core clock: one cycle = 20 ns
 +CLOCK_HZ = 40_000_000
  BITRATE = 10_000_000         # FlexRay at 10 Mbit/s
@@ -24,11 +24,11 @@
  PIN = 0                      # P0
 -VCD_PER_CYCLE = 2            # VCD timescale 10 ns, two samples a cycle
 +VCD_PER_CYCLE = 5
- 
+
  HCRC_POLY, HCRC_INIT, HCRC_SIZE = 0x385, 0x01A, 11
  FCRC_POLY, FCRC_INIT, FCRC_SIZE = 0x5D6DCB, 0xFEDCBA, 24   # channel A
 @@ -186,7 +186,7 @@
- 
+
  def write_vcd(path, changes, cycles):
      with open(path, "w") as f:
 -        f.write("$timescale 10 ns $end\n")

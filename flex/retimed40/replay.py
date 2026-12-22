@@ -2,6 +2,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -92,8 +93,12 @@ def run(name, mode, output):
             shutil.copy(WORK / "repo/flex/census2/isa.md", isa)
         shutil.copytree(source / handin, kit)
         if mode != "control":
+            for path in kit.glob("*.s"):
+                path.unlink()
             for path in [*sorted((HERE / name).glob("*.s")), HERE / name / "run_args.txt"]:
                 shutil.copy(path, kit)
+            if not (kit / (name + ".s")).is_file():
+                raise ValueError(f"{name} missing program")
         if mode == "negative":
             path = kit / (name + ".s")
             old, new = FAULT[name]
@@ -106,17 +111,29 @@ def run(name, mode, output):
                 raise ValueError(f"{name} missing fault site")
             path.write_text("".join(lines))
         images = {}
-        for path in sorted(kit.glob("*.s")):
+        sources = [] if mode == "trace" else sorted(kit.glob("*.s"))
+        for path in sources:
             words = subprocess.check_output([sim, "asm", path], text=True).splitlines()
             if not 0 < len(words) <= 256:
                 raise ValueError(path.name)
             images[path.name] = dict(length=len(words), source=r.sha(path),
-                                     image=r.hashlib.sha256(bytes.fromhex("".join(words))).hexdigest())
+                                     image=hashlib.sha256(bytes.fromhex("".join(words))).hexdigest())
         res = r.judge(root, root, case, stage, plan)
+        if mode == "trace":
+            if res["result"] != "pass":
+                raise ValueError(f"{name} trace replay failed")
+            digests = (r.S / (name + ".sha256")).read_text().splitlines()
+            count = sum((root / name / x["log"]).read_text().count("): PASS")
+                        for x in res["runs"])
+            if len(digests) != count or not count:
+                raise ValueError(f"{name} incomplete trace comparison")
+            (dest / "trace.sha256").write_text("\n".join(digests) + "\n")
+            return
         for file in (root / name).glob("*.log"):
             log = re.sub(r'\$WORK/tmp/[^/]+/kits/', '$WORK/tmp/$RUN/kits/', redact(file.read_text()))
             (dest / file.name.replace(stage, mode)).write_text(log)
         diff = redact((root / name / res["diff"]).read_text())
+        diff = re.sub(r"^ $", "", diff, flags=re.MULTILINE)
         if mode in ("control", "full"):
             (dest / (mode + ".diff")).write_text(diff)
         elif diff != (dest / "full.diff").read_text():
@@ -148,8 +165,6 @@ def main():
     parser.add_argument("names", nargs="*")
     parser.add_argument("--out", type=Path, default=HERE / "out")
     parser.add_argument("--jobs", type=int, choices=range(1, 7), default=4)
-    parser.add_argument("--skip-controls", action="store_true")
-    parser.add_argument("--full-only", action="store_true")
     args = parser.parse_args()
     output = args.out.resolve()
     output.mkdir(exist_ok=True, parents=True)
@@ -159,16 +174,16 @@ def main():
         raise SystemExit("Simulator mismatch")
     if r.sha(r.HERE / "plans.json") != json.loads((r.HERE / "out/plan-hashes.json").read_text())["plans.json"]:
         raise SystemExit("Plan mismatch")
-    names = args.names or [n for n in CASES if (HERE / n / "run_args.txt").exists()]
-    if not args.skip_controls:
-        for name in CONTROLS:
-            run(name, "control", output)
+    names = args.names or [n for n in CASES if n in FAULT]
+    if len(set(names)) != len(names) or set(names) - FAULT.keys():
+        parser.error("Choose distinct protocols from " + ", ".join(FAULT))
+    for name in CONTROLS:
+        run(name, "control", output)
     with ThreadPoolExecutor(args.jobs) as pool:
         results = list(pool.map(lambda n: run(n, "full", output), names))
-        if args.full_only:
-            return
-        passed = [n for n, result in zip(names, results) if result == "pass"]
-        list(pool.map(lambda n: run(n, "negative", output), passed))
+        if any(result != "pass" for result in results):
+            raise SystemExit("Full rate not reached. Check the full logs.")
+        list(pool.map(lambda n: run(n, "negative", output), names))
         # Give the unchanged harness its usual bin names in a private view.
         with tempfile.TemporaryDirectory(dir=WORK / "tmp") as temp:
             r.S = Path(temp)
@@ -179,6 +194,17 @@ def main():
             for folder in ("decoders", "extra_decoders", "packaged"):
                 (r.S / folder).symlink_to(WORK / folder)
             list(pool.map(lambda n: run(n, "current", output), names))
+
+            # Separate diagnostic rerun. Feed the same inputs to both
+            # binaries, serially, and compare every byte of simulator stdout.
+            os.environ.update(TRACE_DIR=temp, CURRENT_SIM=str(CURRENT), WORK=str(WORK))
+            for binary in ("pe_sim_r12", "pe_sim_r3"):
+                launcher = r.S / "bin" / binary
+                launcher.unlink()
+                launcher.write_text(f"#!{sys.executable}\nPINNED = {binary!r}\n"
+                                    + (HERE / "compare.py").read_text())
+                launcher.chmod(0o755)
+            list(pool.map(lambda n: run(n, "trace", output), names))
 
 
 if __name__ == "__main__":

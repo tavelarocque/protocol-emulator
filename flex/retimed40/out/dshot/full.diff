@@ -1,7 +1,7 @@
 --- a/hidden/accept.py
 +++ b/hidden/accept.py
 @@ -51,17 +51,17 @@
- 
+
  DECODERS = os.environ.get(
      "DSHOT_DECODERS",
 -    "$OLD/scratchpad/flexB/decoders_extra")
@@ -28,11 +28,11 @@
  TELEMETRY = 1 << 15          # bit 15 of a TX word
  SIM_FLAGS = ("config", "cycles", "inputs", "mode", "stimulus", "tx", "help")  # pe_sim run's
 @@ -285,7 +285,7 @@
- 
+
  def run_cycles(frames):
      """As the task sheet says: 4800, plus 6080 for each frame."""
 -    return START_MAX + len(frames) * (FRAME + GAP_MAX)
 +    return __import__("math").ceil(START_MAX + len(frames) * (FRAME + GAP_MAX))
- 
- 
+
+
  def run_case(run_dir, args, frames):

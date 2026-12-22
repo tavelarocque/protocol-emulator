@@ -1,7 +1,7 @@
 --- a/hidden/accept.py
 +++ b/hidden/accept.py
 @@ -53,13 +53,13 @@
- 
+
  DECODERS = os.environ.get(
      "LFAST_DECODERS",
 -    "$OLD/scratchpad/flexB/decoders_extra")
