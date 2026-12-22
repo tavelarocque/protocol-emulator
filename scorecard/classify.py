@@ -21,8 +21,23 @@ def verdict(rx, frame, expected):
         expected = (expected["handshake"], expected["request"])
     elif rx == "sbus":
         error = any(e in ("Parity error", "Frame error") for _, _, e in frame["errors"])
-    elif rx == "i2c":
+    elif rx in ("i2c", "spi", "i2cslave"):
         error = False
+    elif rx == "u16550":
+        # Overrun, parity, framing or break in any line status read.
+        error = any(lsr & 0x1E for _, lsr in frame["lsr"])
+    elif rx == "ueuart":
+        error = frame["rx_error"]
+    elif rx == "fpgacan":
+        # The core's only signal: it acknowledges a frame or it does not.
+        error = not frame["acked"]
+    elif rx == "lin":
+        # The pre-registered list: UART frame errors, identifier parity,
+        # checksum and the decoder's Error state. "Sync is not 0x55" is
+        # recorded but is not on that list (docs/scorecard2.md, deviation 11).
+        error = any(e != "Sync is not 0x55" for _, _, e in frame["errors"])
+    elif rx == "dmx":
+        error = bool(frame["errors"])
     else:
         raise ValueError(rx)
     if error:

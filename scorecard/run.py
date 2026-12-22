@@ -11,12 +11,11 @@ from datetime import datetime, timezone
 from time import monotonic
 
 from classify import verdict
-from plan import BITS, plan, select
-from verify import check_point
+from plan import BITS, ROUND1, ROUND2, plan, select
+from verify import FALLBACK, check_point, results
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / "build"
-RESULTS = ROOT / "results"
 
 
 def load(path):
@@ -36,16 +35,16 @@ def simulate(rx, label, job):
     log = directory / "sim.log"
     with log.open("w") as out:
         result = subprocess.run(["make", "-s", f"RX={rx}", f"SIM_BUILD={directory}",
-                                 f"JOB_DIR={directory}"], cwd=ROOT, stdout=out, stderr=subprocess.STDOUT)
+                                 f"JOB_DIR={directory}", f"BIT={job['bit']}"], cwd=ROOT, stdout=out, stderr=subprocess.STDOUT)
     if result.returncode:
         raise RuntimeError(f"{rx} simulation failed, see {log}")
     return directory
 
 
 def gate(rx, reuse):
-    target = RESULTS / rx
+    target = results(rx) / rx
     target.mkdir(parents=True, exist_ok=True)
-    for bit in ([40, 80] if rx in ("uart", "can") else [BITS[rx]]):
+    for bit in ([40, 80] if rx in FALLBACK else [BITS[rx]]):
         path = target / f"gate-{bit}.json"
         if not reuse:
             start = monotonic()
@@ -74,7 +73,7 @@ def batch(rx, bit, rows, points, index):
             r = load(path)
             assert (r["receiver"], r["position"], r["fault"]) == (rx, pos, fault)
             assert r["bit"] == bit
-            shutil.copyfile(path, RESULTS / rx / path.name)
+            shutil.copyfile(path, results(rx) / rx / path.name)
             check_point(r, rows)
             times.append(r["seconds"])
             print(rx, fault, pos, r["outcome"], r["seconds"], flush=True)
@@ -88,7 +87,8 @@ def main():
     if not __debug__:
         raise SystemExit("Scorecard runs require Python assertions")
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--receivers", nargs="+", choices=BITS, default=list(BITS))
+    parser.add_argument("--receivers", nargs="+", choices=BITS, default=list(ROUND1),
+                        help="all from round 1 or all from round 2; default round 1")
     parser.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 3) - 2))
     parser.add_argument("--batch", type=int, help="default 1 for USB, 4 elsewhere")
     parser.add_argument("--reuse-gate", action="store_true")
@@ -99,6 +99,9 @@ def main():
         parser.error("use positive sizes and leave two CPUs free")
     if len(set(args.receivers)) != len(args.receivers):
         parser.error("duplicate receiver")
+    if len({rx in ROUND2 for rx in args.receivers}) != 1:
+        parser.error("run round 1 and round 2 receivers separately")
+    RESULTS = results(args.receivers[0])
     RESULTS.mkdir(exist_ok=True)
     subprocess.run([sys.executable, str(ROOT.parent / "test" / "tool_versions.py"),
                     str(RESULTS / "versions.json")], check=True)

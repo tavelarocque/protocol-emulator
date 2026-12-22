@@ -7,7 +7,8 @@ COCOTB_RESULTS_FILE = $(SIM_BUILD)/results.xml
 TEST = $(abspath ../test)
 CORES = $(TEST)/third_party
 SRC = $(abspath ../src)
-COMPILE_ARGS += -DSIM -DFUNCTIONAL -DCASE_$(RX)
+BIT ?= 40
+COMPILE_ARGS += -DSIM -DFUNCTIONAL -DCASE_$(RX) -DBITTIME=$(BIT)
 export PYTHONDONTWRITEBYTECODE = 1
 export PYTHONPATH := $(TEST):$(PYTHONPATH)
 export RX JOB_DIR
@@ -18,6 +19,20 @@ else ifeq ($(RX),uart)
 VERILOG_SOURCES += $(CORES)/verilog-uart/uart_rx.v
 else ifeq ($(RX),i2c)
 VERILOG_SOURCES += $(CORES)/verilog-i2c/i2c_slave.v
+else ifeq ($(RX),u16550)
+COMPILE_ARGS += -g2005 -I$(CORES)/uart16550
+VERILOG_SOURCES += $(wildcard $(CORES)/uart16550/*.v)
+else ifeq ($(RX),ueuart)
+VERILOG_SOURCES += $(CORES)/ultraembedded-uart/uart.v
+else ifeq ($(RX),fpgacan)
+VERILOG_SOURCES += $(wildcard $(CORES)/fpga-can/can_*.v)
+else ifeq ($(RX),spi)
+# SPI_Slave.v drives an output reg continuously, which needs SystemVerilog.
+COMPILE_ARGS += -g2012
+VERILOG_SOURCES += $(CORES)/nandland-spi-slave/SPI_Slave.v
+else ifeq ($(RX),i2cslave)
+COMPILE_ARGS += -I$(CORES)/i2cslave
+VERILOG_SOURCES += $(addprefix $(CORES)/i2cslave/,i2cSlave.v serialInterface.v registerInterface.v)
 else ifeq ($(RX),usb)
 COMPILE_ARGS += -I$(TEST)/usbhostslave/include -DSIM_COMPILE
 USB_DEVICE_FILES = \
