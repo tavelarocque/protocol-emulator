@@ -1,0 +1,25 @@
+{
+  "simulator": "76253ff8f6080d2622583fae5f5c9a9c913f861c5c2eea34939054739da59d43",
+  "images": {
+    "lfast.s": {
+      "length": 63,
+      "source": "c4c7ac3d3d39d91d3d3a0ea97f8869b0c00e978e8a9b8b477cf0034e4971f947",
+      "image": "db76aaf7537d3104161ffa80e9a868b107a6230640ae165bbca3df5a51063e5a"
+    }
+  },
+  "args": "e88454f508d533da0f039f9e1cca5cdb1d2d73010264ee8c43e878b0646d778a",
+  "runs": [
+    {
+      "seed": 1,
+      "result": "fail",
+      "last_line": "ACCEPT FAIL",
+      "exit_status": 1,
+      "log": "negative.log"
+    }
+  ],
+  "result": "fail",
+  "fault": [
+    "set pins, 1 [7]",
+    "set pins, 1 [6]"
+  ]
+}

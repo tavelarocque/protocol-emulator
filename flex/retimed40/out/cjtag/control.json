@@ -1,0 +1,49 @@
+{
+  "simulator": "2897858c347a1eb93e455918d5252f70c5b9e21eb9cb9d17ce47a4cd8e704918",
+  "images": {
+    "cjtag.s": {
+      "length": 217,
+      "source": "7599eb53c6611b694173e73b2fd9bf5de0895747260fcc55368925cf59d45755",
+      "image": "f5bcc4b01672c561ee1f5a266eeaa6f62335f40b6bcb2186f97150f74a8bea85"
+    }
+  },
+  "args": "059b37c0c1c00e08bb729c40ae04b083944944d08739f33227222146fb8657e7",
+  "runs": [
+    {
+      "seed": 1,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "control.seed1.log"
+    },
+    {
+      "seed": 2,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "control.seed2.log"
+    },
+    {
+      "seed": 3,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "control.seed3.log"
+    },
+    {
+      "seed": 4,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "control.seed4.log"
+    },
+    {
+      "seed": 5,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "control.seed5.log"
+    }
+  ],
+  "result": "pass"
+}

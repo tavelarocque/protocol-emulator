@@ -1,0 +1,31 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -52,9 +52,9 @@
+
+ # The census copy of the decoders: sigrok-cli 0.7.2's own plus round 2's,
+ # with qspi and smart_qspi ported mechanically (PORT.diff beside this file).
+-DECODERS = "$OLD/scratchpad/flex2/decoders"
+-
+-CLOCK_HZ = 50_000_000         # core clock: one cycle = 20 ns
++DECODERS = "$WORK/decoders"
++
++CLOCK_HZ = 40_000_000
+ IO = (0, 1, 2, 3)             # IO0..IO3 on P0..P3
+ SCK, CS = 4, 5                # SCK on P4, CS# on P5
+ USED = 0x3F                   # P0..P5
+@@ -62,11 +62,11 @@
+ LAST = 0x100                  # bit 8 of a TX word: the last byte of a page
+ SCK_LOW_BY = 100              # SCK driven low by this cycle
+ FIRST_CS_BY = 10_000          # the first CS# fall, at the latest
+-CS_HIGH_MIN = 3               # CS# high between WREN and QPP: tSHSL 50 ns -> 3 cycles
++CS_HIGH_MIN = 2
+ CS_HIGH_MAX = 1_000           # and at most this (so the test knows how long to run)
+-PAGE_GAP_MIN = 150_000        # QPP CS# rise to next WREN CS# fall: tPP max 3 ms
+-PAGE_GAP_MAX = 200_000        # and at most 4 ms
+-SCK_SLOW = 20                 # CS# fall -> first rise, rise -> rise, last rise -> CS# rise
++PAGE_GAP_MIN = 120_000
++PAGE_GAP_MAX = 160_000
++SCK_SLOW = 16
+ MAX_PAGES = 6
+ DATA_MAX = 256                # data bytes in a page: 4 to 256, a multiple of 4
+ SIM_FLAGS = ("config", "cycles", "inputs", "mode", "stimulus", "tx", "help")  # pe_sim run's

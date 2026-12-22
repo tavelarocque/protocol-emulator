@@ -1,0 +1,42 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -46,14 +46,14 @@
+ sys.dont_write_bytecode = True
+
+ HERE = os.path.dirname(os.path.abspath(__file__))
+-DECODERS = "$OLD/scratchpad/flex2/decoders"
++DECODERS = "$WORK/decoders"
+ if not os.path.isdir(os.path.join(DECODERS, "mipi_rffe")):   # the folder moved with the census
+     DECODERS = os.path.normpath(os.path.join(HERE, "..", "..", "decoders"))
+ DECODER = "mipi_rffe:sclk=SCLK:sdata=SDATA"
+
+-CLOCK_HZ = 50_000_000   # core clock: one cycle = 20 ns
+-T = 20                  # cycles per SCLK period (2.5 MHz)
+-HIGH = 10               # SCLK is high from a rising edge to the falling edge 10 cycles later
++CLOCK_HZ = 40_000_000
++T = 16
++HIGH = 8
+ TOL = 2                 # cycles an edge may be from its place
+ SETUP = 3               # SDATA must change at least this many cycles before SCLK falls
+ FIRST = 400             # the first sequence's SSC begins at this cycle
+@@ -301,17 +301,17 @@
+ def write_vcd(path, sclk, sd):
+     """Two samples per core cycle (10 ns), only where something changes."""
+     with open(path, "w") as f:
+-        f.write("$timescale 10 ns $end\n$scope module rffe $end\n")
++        f.write("$timescale 5 ns $end\n$scope module rffe $end\n")
+         f.write("$var wire 1 ! SCLK $end\n$var wire 1 \" SDATA $end\n$upscope $end\n")
+         f.write("$enddefinitions $end\n#0\n%d!\n%d\"\n" % (sclk[0], sd[0]))
+         for c in range(1, len(sclk)):
+             if sclk[c] != sclk[c - 1] or sd[c] != sd[c - 1]:
+-                f.write("#%d\n" % (2 * c))
++                f.write("#%d\n" % (5 * c))
+                 if sclk[c] != sclk[c - 1]:
+                     f.write("%d!\n" % sclk[c])
+                 if sd[c] != sd[c - 1]:
+                     f.write("%d\"\n" % sd[c])
+-        f.write("#%d\n" % (2 * len(sclk)))
++        f.write("#%d\n" % (5 * len(sclk)))
+
+
+ def sigrok_annotations(sclk, sd):

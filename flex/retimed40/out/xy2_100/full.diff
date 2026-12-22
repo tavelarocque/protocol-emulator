@@ -1,0 +1,29 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -55,18 +55,18 @@
+
+ DECODERS = os.environ.get(
+     "XY2_DECODERS",
+-    "$OLD/scratchpad/flexB/decoders_extra")
++    "$WORK/extra_decoders")
+
+ NAME = "xy2_100"
+-CLOCK_HZ = 50_000_000        # core clock: one cycle = 20 ns
+-BIT = 25                     # cycles a bit: 2 MHz
++CLOCK_HZ = 40_000_000
++BIT = 20
+ FRAME_BITS = 20
+ FRAME = BIT * FRAME_BITS     # 500 cycles a frame: 100 kHz
+-TOL = 1                      # cycles a rising edge of CLK may be from its place
+-HIGH_MIN, HIGH_MAX = 10, 15  # CLK high time, cycles (200 to 300 ns)
+-LOW_MIN, LOW_MAX = 10, 15    # CLK low time, cycles, inside the stream
+-SETUP = 5                    # SYNC, X, Y stable this long before a falling edge (100 ns)
+-HOLD = 5                     # and this long after it (100 ns)
++TOL = 0
++HIGH_MIN, HIGH_MAX = 8, 12
++LOW_MIN, LOW_MAX = 8, 12
++SETUP = 4
++HOLD = 4
+ LOW_BY = 100                 # CLK must be driven low by this cycle
+ START_MAX = 1000             # the first rising edge of CLK, by this cycle
+ SETTLE = 10                  # after the closing rising edge, SYNC, X, Y may change once, this soon

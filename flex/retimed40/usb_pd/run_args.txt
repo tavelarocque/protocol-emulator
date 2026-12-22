@@ -1,0 +1,1 @@
+-config set_base=1,set_count=2,in_base=0,in_msb_first=1 -mode 1=pp -mode 2=pp -mode 3=pp -mode 4=pp -mode 5=pp -mode 6=pp -mode 7=pp -thread1 usb_pd_t1.s -config1 in_base=1,out_base=3,out_count=5,set_base=3,set_count=5,threshold=16,crc_poly=0xEDB88320,crc_init=0xFFFFFFFF,crc_invert=1

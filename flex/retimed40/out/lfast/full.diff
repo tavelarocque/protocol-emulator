@@ -1,0 +1,23 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -53,13 +53,13 @@
+
+ DECODERS = os.environ.get(
+     "LFAST_DECODERS",
+-    "$OLD/scratchpad/flexB/decoders_extra")
+-
+-CLOCK_HZ = 50_000_000        # core clock: one cycle = 20 ns
+-BIT = 10                     # cycles a bit at 5 Mbit/s
+-TOL = 1                      # cycles a change may be from its ideal place
+-GAP_MIN = 200                # idle between frames, at least (4 us)
+-GAP_MAX = 2000               # and at most (40 us)
++    "$WORK/extra_decoders")
++
++CLOCK_HZ = 40_000_000
++BIT = 8
++TOL = 0
++GAP_MIN = 160
++GAP_MAX = 1600
+ LOW_BY = 100                 # P0 must be driven low by this cycle
+ START_MIN = 200              # the first frame's first rise, not before this cycle
+ START_MAX = 5000             # and not after this one

@@ -1,0 +1,53 @@
+{
+  "simulator": "2897858c347a1eb93e455918d5252f70c5b9e21eb9cb9d17ce47a4cd8e704918",
+  "images": {
+    "spdif.s": {
+      "length": 177,
+      "source": "fde790c77ffa873c458026199dc88cf84f8491bc3e52a61374f363e7408ccb55",
+      "image": "87587b0c4c54f8e1903b0dd40197263800dcd148cfaf929967469891241ebf51"
+    }
+  },
+  "args": "abb6675a52dbf0bb1a716ee519cd61a98f5d33dce0b621a6369e9202c3d0f689",
+  "runs": [
+    {
+      "seed": 1,
+      "result": "fail",
+      "last_line": "ACCEPT FAIL",
+      "exit_status": 1,
+      "log": "negative.seed1.log"
+    },
+    {
+      "seed": 2,
+      "result": "fail",
+      "last_line": "ACCEPT FAIL",
+      "exit_status": 1,
+      "log": "negative.seed2.log"
+    },
+    {
+      "seed": 3,
+      "result": "fail",
+      "last_line": "ACCEPT FAIL",
+      "exit_status": 1,
+      "log": "negative.seed3.log"
+    },
+    {
+      "seed": 4,
+      "result": "fail",
+      "last_line": "ACCEPT FAIL",
+      "exit_status": 1,
+      "log": "negative.seed4.log"
+    },
+    {
+      "seed": 5,
+      "result": "fail",
+      "last_line": "ACCEPT FAIL",
+      "exit_status": 1,
+      "log": "negative.seed5.log"
+    }
+  ],
+  "result": "fail",
+  "fault": [
+    "set y, 26",
+    "set y, 25"
+  ]
+}

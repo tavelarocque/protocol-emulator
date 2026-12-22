@@ -1,0 +1,49 @@
+{
+  "simulator": "2897858c347a1eb93e455918d5252f70c5b9e21eb9cb9d17ce47a4cd8e704918",
+  "images": {
+    "cjtag.s": {
+      "length": 217,
+      "source": "f5e13b3b38c59c079f591a7555a7ef26c616499cf6b4633f664d8bb8bbe296cd",
+      "image": "604e11c2917a7904ab4c689f1ff42a7da64b6de2f3872b67b6131c96dc749f9d"
+    }
+  },
+  "args": "059b37c0c1c00e08bb729c40ae04b083944944d08739f33227222146fb8657e7",
+  "runs": [
+    {
+      "seed": 1,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "full.seed1.log"
+    },
+    {
+      "seed": 2,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "full.seed2.log"
+    },
+    {
+      "seed": 3,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "full.seed3.log"
+    },
+    {
+      "seed": 4,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "full.seed4.log"
+    },
+    {
+      "seed": 5,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "full.seed5.log"
+    }
+  ],
+  "result": "pass"
+}

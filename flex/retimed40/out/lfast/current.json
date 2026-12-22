@@ -1,0 +1,22 @@
+{
+  "simulator": "31d8e2dfbe00ef27db5e5975d9a77c512ac65d0e376153aae3c130eb98126474",
+  "images": {
+    "lfast.s": {
+      "length": 63,
+      "source": "660dbeb08a6811135e42c581bdf53c7f378e9f8e06d9f2fbb5a3bc9d74a2d5a6",
+      "image": "aa89b057f95ba2394d430e23a297d4294ed768d604a18c9eab5368ee32686125"
+    }
+  },
+  "args": "e88454f508d533da0f039f9e1cca5cdb1d2d73010264ee8c43e878b0646d778a",
+  "runs": [
+    {
+      "seed": 1,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "current.log"
+    }
+  ],
+  "result": "pass",
+  "same_output": true
+}

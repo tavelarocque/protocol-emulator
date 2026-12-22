@@ -1,0 +1,20 @@
+argv=["$PYTHON", "accept.py", "$WORK/tmp/$RUN/kits/cjtag", "5"]
+exit_status=1
+last_line=ACCEPT FAIL
+--- stderr ---
+
+--- stdout ---
+case 0 (the task sheet's example: 2 scans, 36 bits): FAIL: waveform: OAC bit 0: the chip's TMSC output is 1 at the rising edge (cycle 1900), wanted 0
+case 1 (one-bit scans: 3 scans, 3 bits): FAIL: waveform: OAC bit 0: the chip's TMSC output is 1 at the rising edge (cycle 1900), wanted 0
+case 2 (all ones in, all zeros out, and the reverse: 4 scans, 80 bits): FAIL: waveform: OAC bit 0: the chip's TMSC output is 1 at the rising edge (cycle 1900), wanted 0
+case 3 (word boundaries: 5 scans, 95 bits): FAIL: waveform: OAC bit 0: the chip's TMSC output is 1 at the rising edge (cycle 1900), wanted 0
+case 4 (eight scans: 8 scans, 81 bits): FAIL: waveform: OAC bit 0: the chip's TMSC output is 1 at the rising edge (cycle 1900), wanted 0
+case 5 (random 0: 3 scans, 32 bits): FAIL: waveform: OAC bit 0: the chip's TMSC output is 1 at the rising edge (cycle 1900), wanted 0
+case 6 (random 1: 7 scans, 64 bits): FAIL: waveform: OAC bit 0: the chip's TMSC output is 1 at the rising edge (cycle 1900), wanted 0
+case 7 (random 2: 1 scan, 2 bits): FAIL: waveform: OAC bit 0: the chip's TMSC output is 1 at the rising edge (cycle 1900), wanted 0
+case 8 (random 3: 7 scans, 149 bits): FAIL: waveform: OAC bit 0: the chip's TMSC output is 1 at the rising edge (cycle 1900), wanted 0
+case 9 (random 4: 3 scans, 35 bits): FAIL: waveform: OAC bit 0: the chip's TMSC output is 1 at the rising edge (cycle 1900), wanted 0
+case 10 (random 5: 3 scans, 40 bits): FAIL: waveform: OAC bit 0: the chip's TMSC output is 1 at the rising edge (cycle 1900), wanted 0
+case 11 (random 6: 2 scans, 11 bits): FAIL: waveform: OAC bit 0: the chip's TMSC output is 1 at the rising edge (cycle 1900), wanted 0
+case 12 (random 7: 6 scans, 47 bits): FAIL: waveform: OAC bit 0: the chip's TMSC output is 1 at the rising edge (cycle 1900), wanted 0
+ACCEPT FAIL

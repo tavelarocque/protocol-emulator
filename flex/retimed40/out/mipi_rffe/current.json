@@ -1,0 +1,22 @@
+{
+  "simulator": "31d8e2dfbe00ef27db5e5975d9a77c512ac65d0e376153aae3c130eb98126474",
+  "images": {
+    "mipi_rffe.s": {
+      "length": 186,
+      "source": "b8f788b91bf145d06760c2356c56a916692bb6892a9509ac59881691bf683883",
+      "image": "7ad63c20c49e6ba2507b96e73133df9f8d7048ea813be6522492e94b68684278"
+    }
+  },
+  "args": "d4d9ea8847794189251842c5466564f741bd45f1bcbd137310795094f83ff16b",
+  "runs": [
+    {
+      "seed": 1,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "current.log"
+    }
+  ],
+  "result": "pass",
+  "same_output": true
+}

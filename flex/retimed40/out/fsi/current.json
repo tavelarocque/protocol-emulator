@@ -1,0 +1,22 @@
+{
+  "simulator": "31d8e2dfbe00ef27db5e5975d9a77c512ac65d0e376153aae3c130eb98126474",
+  "images": {
+    "fsi.s": {
+      "length": 167,
+      "source": "6c3890f8108bc9b4edd693888b405a9f651a69781ba237d29c2053ddbbf8db54",
+      "image": "1b7b0caea5ff505421215e4d7bbfcef278ef8eee0aa9ea621c13470619c625fc"
+    }
+  },
+  "args": "3adb8874c4d89ba77ee3b99d33a8c4512b0357ed85c2193ad4bac5d7fa184c78",
+  "runs": [
+    {
+      "seed": 1,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "current.log"
+    }
+  ],
+  "result": "pass",
+  "same_output": true
+}

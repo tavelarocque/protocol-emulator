@@ -1,0 +1,25 @@
+{
+  "simulator": "76253ff8f6080d2622583fae5f5c9a9c913f861c5c2eea34939054739da59d43",
+  "images": {
+    "xy2_100.s": {
+      "length": 54,
+      "source": "97f86d9df9df5dc7986a4aa7803d57ed42d2337431d55257f4445bd660151825",
+      "image": "70916ebddfb1e169d46f4f823fd8b310c0c79bb72f04027d551c28225dd51a27"
+    }
+  },
+  "args": "f3558cf44f68441e15f78944d8c8f16e96bc299cada6dd78de4fe4075ae9d50d",
+  "runs": [
+    {
+      "seed": 1,
+      "result": "fail",
+      "last_line": "ACCEPT FAIL",
+      "exit_status": 1,
+      "log": "negative.log"
+    }
+  ],
+  "result": "fail",
+  "fault": [
+    "mov pins, null",
+    "mov pins, x"
+  ]
+}

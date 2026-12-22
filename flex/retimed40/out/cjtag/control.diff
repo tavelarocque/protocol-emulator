@@ -1,0 +1,16 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -63,11 +63,11 @@
+ DECODER = "cjtag:tckc=TCKC:tmsc=TMSC"
+
+ NAME = "cjtag"
+-CLOCK_HZ = 50_000_000      # core clock: one cycle = 20 ns
++CLOCK_HZ = 40_000_000
+ SLOT = 50                  # cycles per TCKC period (1 MHz)
+ HALF = 25                  # TCKC falls at a slot's start and rises HALF later
+ BASE = 1000                # place of the first falling edge of TCKC
+-TOL = 2                    # cycles an edge may be from its place
++TOL = 1
+ RELEASE_BY = 10            # the chip releases TMSC this many cycles after a TDO bit's falling edge, at the latest
+ TS_START = 12              # the target drives a TDO bit from this long after the place of its falling edge
+ TS_END = 3                 # to this long after the place of the next falling edge

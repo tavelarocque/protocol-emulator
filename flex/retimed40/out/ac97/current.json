@@ -1,0 +1,22 @@
+{
+  "simulator": "31d8e2dfbe00ef27db5e5975d9a77c512ac65d0e376153aae3c130eb98126474",
+  "images": {
+    "ac97.s": {
+      "length": 64,
+      "source": "3f911443b3891ac2c5fc7529de174a8fa8ba2f4a6adc59f72b3f9e678fc9d5cb",
+      "image": "e1a40ef2c95fb57c35d5efa8e2080cd29dd569fb4c19e97475319e7142454b22"
+    }
+  },
+  "args": "3c85bc3575e43a8bc53dfb0b5e800d7e45bddd08350ee12bbeab4a7ea795d509",
+  "runs": [
+    {
+      "seed": 1,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "current.log"
+    }
+  ],
+  "result": "pass",
+  "same_output": true
+}

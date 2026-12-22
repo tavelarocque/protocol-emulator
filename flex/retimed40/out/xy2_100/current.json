@@ -1,0 +1,22 @@
+{
+  "simulator": "31d8e2dfbe00ef27db5e5975d9a77c512ac65d0e376153aae3c130eb98126474",
+  "images": {
+    "xy2_100.s": {
+      "length": 54,
+      "source": "39e7b941567904fc67520f1a01b76a93dc9f56aaa519efdfd503e012f5208a40",
+      "image": "e0231d386c07026d49fffb02b0f32d20a95989ed3c426dbc3a4a690254a71cc1"
+    }
+  },
+  "args": "f3558cf44f68441e15f78944d8c8f16e96bc299cada6dd78de4fe4075ae9d50d",
+  "runs": [
+    {
+      "seed": 1,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "current.log"
+    }
+  ],
+  "result": "pass",
+  "same_output": true
+}

@@ -1,0 +1,22 @@
+argv=["$PYTHON", "accept.py", "$WORK/tmp/$RUN/kits/spacewire"]
+exit_status=1
+last_line=ACCEPT FAIL
+--- stderr ---
+
+--- stdout ---
+case 0 (the task sheet's example: 1 packet, 1 byte): FAIL: waveform: bit 1 starts at cycle 1550, -1 from its place 1551 (limit +-0); waveform: only 1 bits are sent, the packets and a NULL after them need 31
+case 1 (one zero byte, EEP: 1 packet, 1 byte): FAIL: waveform: bit 1 starts at cycle 1550, -1 from its place 1551 (limit +-0); waveform: only 1 bits are sent, the packets and a NULL after them need 31
+case 2 (ones, a single one at each end: 1 packet, 3 bytes): FAIL: waveform: bit 1 starts at cycle 1550, -1 from its place 1551 (limit +-0); waveform: only 1 bits are sent, the packets and a NULL after them need 51
+case 3 (the task sheet's words: 2 packets, 3 bytes): FAIL: waveform: bit 1 starts at cycle 1550, -1 from its place 1551 (limit +-0); waveform: only 1 bits are sent, the packets and a NULL after them need 55
+case 4 (every parity: 1 packet, 11 bytes): FAIL: waveform: bit 1 starts at cycle 1550, -1 from its place 1551 (limit +-0); waveform: only 1 bits are sent, the packets and a NULL after them need 131
+case 5 (64 bytes: 1 packet, 64 bytes): FAIL: waveform: bit 1 starts at cycle 1550, -1 from its place 1551 (limit +-0); waveform: only 1 bits are sent, the packets and a NULL after them need 661
+case 6 (six one-byte packets: 6 packets, 6 bytes): FAIL: waveform: bit 1 starts at cycle 1550, -1 from its place 1551 (limit +-0); waveform: only 1 bits are sent, the packets and a NULL after them need 101
+case 7 (random 0: 2 packets, 5 bytes): FAIL: waveform: bit 1 starts at cycle 1550, -1 from its place 1551 (limit +-0); waveform: only 1 bits are sent, the packets and a NULL after them need 75
+case 8 (random 1: 4 packets, 122 bytes): FAIL: waveform: bit 1 starts at cycle 1550, -1 from its place 1551 (limit +-0); waveform: only 1 bits are sent, the packets and a NULL after them need 1253
+case 9 (random 2: 4 packets, 12 bytes): FAIL: waveform: bit 1 starts at cycle 1550, -1 from its place 1551 (limit +-0); waveform: only 1 bits are sent, the packets and a NULL after them need 153
+case 10 (random 3: 2 packets, 40 bytes): FAIL: waveform: bit 1 starts at cycle 1550, -1 from its place 1551 (limit +-0); waveform: only 1 bits are sent, the packets and a NULL after them need 425
+case 11 (random 4: 5 packets, 10 bytes): FAIL: waveform: bit 1 starts at cycle 1550, -1 from its place 1551 (limit +-0); waveform: only 1 bits are sent, the packets and a NULL after them need 137
+case 12 (random 5: 5 packets, 127 bytes): FAIL: waveform: bit 1 starts at cycle 1550, -1 from its place 1551 (limit +-0); waveform: only 1 bits are sent, the packets and a NULL after them need 1307
+case 13 (random 6: 3 packets, 8 bytes): FAIL: waveform: bit 1 starts at cycle 1550, -1 from its place 1551 (limit +-0); waveform: only 1 bits are sent, the packets and a NULL after them need 109
+case 14 (random 7: 3 packets, 112 bytes): FAIL: waveform: bit 1 starts at cycle 1550, -1 from its place 1551 (limit +-0); waveform: only 1 bits are sent, the packets and a NULL after them need 1149
+ACCEPT FAIL

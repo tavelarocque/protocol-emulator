@@ -1,0 +1,22 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -52,13 +52,13 @@
+ # FSI_DECODERS overrides the place, for a copy of this folder kept elsewhere.
+ DECODERS = os.environ.get(
+     "FSI_DECODERS",
+-    "$OLD/scratchpad/flex2/decoders")
+-
+-CLOCK_HZ = 50_000_000      # core clock: one cycle = 20 ns
+-PERIOD = 20                # cycles per FSI clock (2.5 MHz)
++    "$WORK/decoders")
++
++CLOCK_HZ = 40_000_000
++PERIOD = 16
+ F0 = 100                   # ideal cycle of falling edge 0
+-HALF = 10                  # rising edge k is HALF cycles after falling edge k
+-TOL = 2                    # cycles an edge may be from its place
++HALF = 8
++TOL = 1
+ DEV_DELAY = 4              # the slave changes DATA this long after an ideal rising edge
+ FIRST = 4                  # clock of transaction 0's START
+ D_MIN, D_MAX = 17, 80      # clocks from the command's last CRC bit to the slave's START

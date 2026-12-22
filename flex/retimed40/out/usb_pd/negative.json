@@ -1,0 +1,58 @@
+{
+  "simulator": "2897858c347a1eb93e455918d5252f70c5b9e21eb9cb9d17ce47a4cd8e704918",
+  "images": {
+    "usb_pd.s": {
+      "length": 26,
+      "source": "20f236f5f0324d886130d09dc348be68eef9a776f7b78575039ce29ccc17abd2",
+      "image": "2f8f185ae3deeb16c77460c76b7ab600a4b5e3dd2a592474bbe88857cb705a9c"
+    },
+    "usb_pd_t1.s": {
+      "length": 216,
+      "source": "38ca7d9c8cb1b9a24ab1361a00c4c9d4a6acc5a25b4fe4155e21c34652c916a1",
+      "image": "e7a87240ddebd6613455b8c3b0f5fa456f4ccb4c8b60330450efdd5138f6c29e"
+    }
+  },
+  "args": "478f870696cd8f8c8716217a82eb278dd88c21456b1b4172e4c81980677883d0",
+  "runs": [
+    {
+      "seed": 1,
+      "result": "fail",
+      "last_line": "ACCEPT FAIL",
+      "exit_status": 1,
+      "log": "negative.seed1.log"
+    },
+    {
+      "seed": 2,
+      "result": "fail",
+      "last_line": "ACCEPT FAIL",
+      "exit_status": 1,
+      "log": "negative.seed2.log"
+    },
+    {
+      "seed": 3,
+      "result": "fail",
+      "last_line": "ACCEPT FAIL",
+      "exit_status": 1,
+      "log": "negative.seed3.log"
+    },
+    {
+      "seed": 4,
+      "result": "fail",
+      "last_line": "ACCEPT FAIL",
+      "exit_status": 1,
+      "log": "negative.seed4.log"
+    },
+    {
+      "seed": 5,
+      "result": "fail",
+      "last_line": "ACCEPT FAIL",
+      "exit_status": 1,
+      "log": "negative.seed5.log"
+    }
+  ],
+  "result": "fail",
+  "fault": [
+    "set x, 22",
+    "set x, 28"
+  ]
+}

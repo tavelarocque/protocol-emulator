@@ -1,0 +1,55 @@
+{
+  "simulator": "31d8e2dfbe00ef27db5e5975d9a77c512ac65d0e376153aae3c130eb98126474",
+  "images": {
+    "usb_pd.s": {
+      "length": 26,
+      "source": "bb187c5b55db1e33d2439ec98e7cb92130469a50eb2c9ccdd6db047634e07707",
+      "image": "2eab83a0a2f6215f10c4587745114092be332c9fc898dec3772514160ffbeb15"
+    },
+    "usb_pd_t1.s": {
+      "length": 216,
+      "source": "38ca7d9c8cb1b9a24ab1361a00c4c9d4a6acc5a25b4fe4155e21c34652c916a1",
+      "image": "e7a87240ddebd6613455b8c3b0f5fa456f4ccb4c8b60330450efdd5138f6c29e"
+    }
+  },
+  "args": "478f870696cd8f8c8716217a82eb278dd88c21456b1b4172e4c81980677883d0",
+  "runs": [
+    {
+      "seed": 1,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "current.seed1.log"
+    },
+    {
+      "seed": 2,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "current.seed2.log"
+    },
+    {
+      "seed": 3,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "current.seed3.log"
+    },
+    {
+      "seed": 4,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "current.seed4.log"
+    },
+    {
+      "seed": 5,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "current.seed5.log"
+    }
+  ],
+  "result": "pass",
+  "same_output": true
+}
