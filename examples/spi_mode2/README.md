@@ -18,7 +18,7 @@ eight bugs in the program or its settings. All eight are caught, seven of
 them by sigrok as well.
 
 `dune runtest` runs it too, where it uses sigrok if `sigrok-cli` is
-installed. The mode has no chip-level test: the other three modes do
+installed. CI runs it again with sigrok required. The mode has no chip-level test: the other three modes do
 ([`test/test.py`](../../test/test.py)), and the RTL is checked against the
 reference model on every cycle. Its planted bugs are not in the project's
 total.

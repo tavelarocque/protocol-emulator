@@ -36,6 +36,12 @@ jobs:
         run: |
           python3 flex/can_check/selftest.py
           python3 examples/glitch/glitch.py
+      - name: SPI mode 2 judged by sigrok's decoder as well (examples/spi_mode2)
+        env:
+          REQUIRE_SIGROK: 1  # a missing sigrok-cli fails, not skips
+        run: |
+          sudo apt-get install -y sigrok-cli
+          python3 examples/spi_mode2/check.py
       - name: The program memory the proofs use equals IHP's model of the SRAM macro (formal/sram_equiv.py)
         run: |
           pip install yowasp-yosys==0.70.0.0.post1259
