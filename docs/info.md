@@ -89,6 +89,11 @@ Four parts work beside the programs, set up through registers:
 | 0x6E | SMP_SYNC (global): the sync word, 8 bits, first bit lowest |
 | 0x6F | SMP_STATUS (read): bit 0 carrier, bit 1 sync word seen |
 
+Reset needs the clock: hold `rst_n` low for a few clock cycles while it runs
+(the tests use ten). It clears every register and leaves the memories as
+they were. Tiny Tapeout powers a design down when another is selected, so
+after selecting this one again, reset it and load the program again.
+
 Status pins: uo[1] thread 0 running, uo[2] thread 0 RX data waiting, uo[3]
 thread 0 TX FIFO full; uo[4]-uo[6] the same for thread 1; uo[7] on-chip
 capture done (CAP_STATUS bit 1). Threads 2 and 3 have no status pins: the
