@@ -20,61 +20,60 @@ wrong.
 
 | # | Time | Picture | Source |
 |---|---|---|---|
-| 1 | 0:00 to 0:10 | The terminal: clean, damaged, clean, with sigrok's PARITY ERROR in red | Live: `python3 docs/video/glitch_take.py --pause 2`. Fallback: [glitch-terminal.png](assets/dark/glitch-terminal.png) |
-| 2 | 0:10 to 0:16 | The flipped bit as a waveform | [glitch.png](assets/dark/glitch.png) |
-| 3 | 0:16 to 0:34 | Block diagram, then the layout in 3D: one Spin | [architecture.png](assets/dark/architecture.png), then live `open docs/chip.html` and Spin. Still: [layout-3d.png](assets/dark/layout-3d.png) |
-| 4 | 0:34 to 0:52 | The census numbers | [census.png](assets/dark/census.png), from [`docs/tour.html#census`](../tour.html) |
-| 5 | 0:52 to 1:12 | Scorecard heatmaps: SBUS, USB, then UART | [scorecard-sbus.png](assets/dark/scorecard-sbus.png), [scorecard-usb.png](assets/dark/scorecard-usb.png), [scorecard-uart.png](assets/dark/scorecard-uart.png) |
-| 6 | 1:12 to 1:30 | The CAN heatmap. Hold on the red cells | [scorecard-can.png](assets/dark/scorecard-can.png) |
-| 7 | 1:30 to 1:44 | The byte buffer: frame 1 leaves `11` behind, frame 2 lands one slot late | [can-buffer.png](assets/dark/can-buffer.png) |
-| 8 | 1:44 to 1:55 | The reproduction: vendored file in red, patched copy in green; then OpenCores issues #18 and #29 | [can-repro.png](assets/dark/can-repro.png), then [upstream.png](assets/dark/upstream.png) (or the live [issue #18](https://opencores.org/projects/can/issues/18)) |
-| 9 | 1:55 to 2:00 | The README's first screen, then the claim and the repository's address | [README on GitHub](https://github.com/tavelarocque/protocol-emulator#readme), then [end-card.png](assets/dark/end-card.png) |
+| 1 | 0:00 to 0:12 | The terminal: clean, damaged, clean, with sigrok's PARITY ERROR in red | Live: `python3 docs/video/glitch_take.py --pause 2`. Fallback: [glitch-terminal.png](assets/dark/glitch-terminal.png) |
+| 2 | 0:12 to 0:17 | The flipped bit as a waveform | [glitch.png](assets/dark/glitch.png) |
+| 3 | 0:17 to 0:36 | Block diagram, then the layout in 3D: one Spin | [architecture.png](assets/dark/architecture.png), then live `open docs/chip.html` and Spin. Still: [layout-3d.png](assets/dark/layout-3d.png) |
+| 4 | 0:36 to 1:01 | The census numbers | [census.png](assets/dark/census.png), from [`docs/tour.html#census`](../tour.html) |
+| 5 | 1:01 to 1:20 | Scorecard heatmaps: SBUS, USB, then UART | [scorecard-sbus.png](assets/dark/scorecard-sbus.png), [scorecard-usb.png](assets/dark/scorecard-usb.png), [scorecard-uart.png](assets/dark/scorecard-uart.png) |
+| 6 | 1:20 to 1:34 | The CAN heatmap. Hold on the red cells | [scorecard-can.png](assets/dark/scorecard-can.png) |
+| 7 | 1:34 to 1:42 | The byte buffer: frame 1 leaves `11` behind, frame 2 lands one slot late | [can-buffer.png](assets/dark/can-buffer.png) |
+| 8 | 1:42 to 1:53 | The reproduction: vendored file in red, patched copy in green; then OpenCores issues #18 and #29 | [can-repro.png](assets/dark/can-repro.png), then [upstream.png](assets/dark/upstream.png) (or the live [issue #18](https://opencores.org/projects/can/issues/18)) |
+| 9 | 1:53 to 2:00 | The README's first screen, then the claim and the repository's address | [README on GitHub](https://github.com/tavelarocque/protocol-emulator#readme), then [end-card.png](assets/dark/end-card.png) |
 
 ## The words
 
-About 320, at a steady pace. Leave a beat where a paragraph ends.
+About 310, at a steady pace. Leave a beat where a paragraph ends.
 
 **1. Cold open (0:00).** Same firmware. Same message. Three times. The
 second time, a hardware injector, separate from the firmware, flips one
 bit at the pin. sigrok, a decoder I didn't write, catches it.
 
-**2. The bit (0:10).** One bit: 0x37 became 0x3F.
+**2. The bit (0:12).** One bit: 0x37 became 0x3F.
 
-**3. The chip (0:16).** This is my Tiny Tapeout entry: a protocol
+**3. The chip (0:17).** This is my Tiny Tapeout entry: a protocol
 emulator that can also act as the faulty part. Four small threads read pins, write pins and
 count clocks. Nothing in the hardware knows UART or CAN. A protocol is a
 program you load. It's designed for tapeout, and timing closes at
 40 megahertz.
 
-**4. Flexibility (0:34).** Is it flexible? I didn't get to pick the
+**4. Flexibility (0:36).** Is it flexible? I didn't get to pick the
 protocols. I pre-registered a blind census. AI agents given only a task
 sheet, the instruction manual and a simulator wrote the programs, and
 hidden tests, judged by outside decoders, scored them. Twenty-six of the
 twenty-seven protocols the outside lists chose passed, twenty of them at
 full wire speed with the chip clocked at or below its forty megahertz
-limit. Sixty of sixty-two passed overall.
+limit.
 
-**5. The scorecard (0:52).** Then I aimed the injector at receivers I
+**5. The scorecard (1:01).** Then I aimed the injector at receivers I
 didn't write: four open-source cores and sigrok's decoders. I published
-the predictions first. Every reachable bit of one test frame was flipped once and
-held once.
+the predictions first. Every reachable bit of one test frame was flipped once.
 SBUS and USB caught almost everything. UART and I2C have no check on their
-data, so they passed damaged bytes on without a word.
+data, so they passed damaged bytes on.
 
-**6. CAN (1:12).** Then CAN. The OpenCores controller flagged nearly every
+**6. CAN (1:20).** Then CAN. The OpenCores controller flagged nearly every
 flip. But nine times, the next frame came out wrong. Same
 firmware, one flipped bit, and the clean frame after it was acknowledged,
 then stored with stale bytes.
 
-**7. Why (1:30).** The controller forgets to reset one counter when a
+**7. Why (1:34).** The controller forgets to reset one counter when a
 frame fails. The next frame lands one slot late, and the host reads the
 old byte.
 
-**8. Not my chip (1:44).** To rule out my chip, I took it away: frames
+**8. Not my chip (1:42).** To rule out my chip, I took it away: frames
 built from the spec, straight into the controller. Same bug. Someone
 reported it in 2009. It was never fixed.
 
-**9. Close (1:55).** All of this is RTL simulation, every number linked
+**9. Close (1:53).** All of this is RTL simulation, every number linked
 to its evidence.
 
 ## Before recording
