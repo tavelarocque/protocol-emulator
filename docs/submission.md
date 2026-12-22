@@ -476,6 +476,13 @@ Astra session, which wrote `flex/counts.py` and its output
 [`flex/COUNTS.md`](../flex/COUNTS.md); Claude brought the stale counts
 it found into these documents.
 
+The scorecard's second round, seven more receivers under rules committed
+first ([`scorecard2.md`](scorecard2.md)), was built by a Claude agent. A
+different Claude agent, which had not built it, reviewed it, reran it and
+wrote [its findings](review-scorecard2.md). A third Claude session made
+the corrections. Two earlier attempts with GPT-6.3 Astra were stopped by
+its provider's content filter before they committed anything.
+
 Nothing reached `main` without my explicit approval, given for each push
 on its own.
 
