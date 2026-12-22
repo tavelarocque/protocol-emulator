@@ -37,6 +37,9 @@ SCHEDULE = {
 }
 # Replace the first occurrence in executable source, never a judge.
 FAULT = {
+    "can_fd": ("jmp W [8]", "jmp W [7]"),
+    "cjtag": ("set x, 12", "set x, 13"),
+    "mipi_rffe": ("set x, 8 ", "set x, 7 "),
     "spacewire": ("set pins, 2 [3]", "set pins, 2 [2]"),
     "flexray": ("set pins, 1 [7]", "set pins, 1 [6]"),
     "ac97": ("set x, 28", "set x, 27"),

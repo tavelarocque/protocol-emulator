@@ -1,0 +1,21 @@
+argv=["$PYTHON", "accept.py", "$WORK/tmp/$RUN/kits/cjtag", "3"]
+exit_status=0
+last_line=ACCEPT PASS
+--- stderr ---
+
+--- stdout ---
+case 0 (the task sheet's example: 2 scans, 36 bits): PASS
+case 1 (one-bit scans: 3 scans, 3 bits): PASS
+case 2 (all ones in, all zeros out, and the reverse: 4 scans, 80 bits): PASS
+case 3 (word boundaries: 5 scans, 95 bits): PASS
+case 4 (eight scans: 8 scans, 81 bits): PASS
+case 5 (random 0: 1 scan, 24 bits): PASS
+case 6 (random 1: 8 scans, 174 bits): PASS
+case 7 (random 2: 1 scan, 32 bits): PASS
+case 8 (random 3: 4 scans, 33 bits): PASS
+case 9 (random 4: 1 scan, 15 bits): PASS
+case 10 (random 5: 4 scans, 70 bits): PASS
+case 11 (random 6: 2 scans, 12 bits): PASS
+case 12 (random 7: 6 scans, 85 bits): PASS
+RATE bytes=11 cycles=16820
+ACCEPT PASS

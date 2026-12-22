@@ -1,0 +1,31 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -62,20 +62,19 @@
+ # ported as PORT.diff shows). CANFD_DECODERS overrides it, for a copy kept
+ # elsewhere.
+ DECODERS = os.environ.get("CANFD_DECODERS",
+-                          "$OLD"
+-                          "/scratchpad/flex2/decoders")
+-
+-CLOCK_HZ = 50_000_000        # core clock: one cycle = 20 ns
+-NB = 100                     # cycles a nominal bit (500 kbit/s)
+-DB = 25                      # cycles a data-phase bit (2 Mbit/s)
+-NSP = 80                     # nominal sample point, cycles after a bit's start (80 %)
+-DSP = 20                     # data sample point (80 %)
++                          '$WORK/decoders')
++
++CLOCK_HZ = 40_000_000
++NB = 80
++DB = 20
++NSP = 64
++DSP = 16
+ BRS_LEN = NSP + DB - DSP     # 85: the BRS bit when the rate switches
+ DEL_LEN = DSP + NB - NSP     # 40: the CRC delimiter when the rate switched
+ FIRST_SOF = 2000             # the first frame's start of frame
+ IFS = 3 * NB                 # intermission: the next SOF this long after a frame's end
+ TAIL = 2000                  # the run goes on this long after the last frame's end
+-TOL = 1                      # cycles a chip edge may be from its ideal place
++TOL = 0
+ MAX_FRAMES = 6
+ MAX_DLC = 10                 # 16 data bytes: every frame of the test has a CRC-17
+ IDE_BIT = 1 << 15            # header word: extended identifier

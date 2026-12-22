@@ -1,0 +1,53 @@
+{
+  "simulator": "2897858c347a1eb93e455918d5252f70c5b9e21eb9cb9d17ce47a4cd8e704918",
+  "images": {
+    "cjtag.s": {
+      "length": 217,
+      "source": "7ab2f0e19ea11530d84272c9da793e401e66621fb269c81e56380fbdd81fb665",
+      "image": "fc117aa8bc5c2b858319ab6792467dfcc4f51c6a37ea2aa50736e60d846cd6df"
+    }
+  },
+  "args": "059b37c0c1c00e08bb729c40ae04b083944944d08739f33227222146fb8657e7",
+  "runs": [
+    {
+      "seed": 1,
+      "result": "fail",
+      "last_line": "ACCEPT FAIL",
+      "exit_status": 1,
+      "log": "negative.seed1.log"
+    },
+    {
+      "seed": 2,
+      "result": "fail",
+      "last_line": "ACCEPT FAIL",
+      "exit_status": 1,
+      "log": "negative.seed2.log"
+    },
+    {
+      "seed": 3,
+      "result": "fail",
+      "last_line": "ACCEPT FAIL",
+      "exit_status": 1,
+      "log": "negative.seed3.log"
+    },
+    {
+      "seed": 4,
+      "result": "fail",
+      "last_line": "ACCEPT FAIL",
+      "exit_status": 1,
+      "log": "negative.seed4.log"
+    },
+    {
+      "seed": 5,
+      "result": "fail",
+      "last_line": "ACCEPT FAIL",
+      "exit_status": 1,
+      "log": "negative.seed5.log"
+    }
+  ],
+  "result": "fail",
+  "fault": [
+    "set x, 12",
+    "set x, 13"
+  ]
+}
