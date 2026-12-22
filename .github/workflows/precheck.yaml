@@ -1,0 +1,36 @@
+# Runs today's Tiny Tapeout precheck, with its newer PDK, on the GDS that
+# main's gds run 50935898563 (commit dcf95f7) already built. Nothing is laid
+# out again, and nothing is published.
+name: precheck-pdk
+on:
+  push:
+    branches: [precheck-pdk]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  precheck:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Get the finished layout from main's run
+        uses: actions/download-artifact@v8
+        with:
+          name: tt_submission
+          path: layout
+          run-id: 50935898563
+          github-token: ${{ github.token }}
+
+      - name: Show which layout it is
+        run: |
+          cat layout/tt_submission/commit_id.json layout/tt_submission/pdk.json
+          sha256sum layout/tt_submission/*.gds*
+
+      - name: Hand it to the precheck, which reads this run's artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: tt_submission
+          path: layout
+          if-no-files-found: error
+
+      - name: Tiny Tapeout precheck, ttihp27a as of 8 December 2026
+        uses: TinyTapeout/tt-gds-action/precheck@715292c32fb10dbb8efe8e4378e66828e6977c05
