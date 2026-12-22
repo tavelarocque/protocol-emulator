@@ -4,13 +4,13 @@
 
 **A protocol emulator that can also act as the faulty part.** Each protocol
 on this chip is a program, and an injector beside the pads, separate from
-that program, changes one selected bit while the program sends the exact
-same frame. Pointed at five receivers written by other people, it
-rediscovered a flaw in the OpenCores CAN controller that was reported in
-2009 and never fixed (in RTL simulation of the pinned version). In a
-pre-registered blind census judged by outside decoders, 26 of 27 protocols
-selected from external lists passed, 20 of them at full wire speed with the
-chip clocked at or below its 40 MHz limit.
+that program, changes one selected bit while the program stays exactly the
+same. Pointed at five receivers written by other people, it rediscovered a
+flaw in the OpenCores CAN controller that was reported in 2009 and never
+fixed (in RTL simulation of the pinned version). In a pre-registered blind
+census judged by outside decoders, 26 of 27 protocols selected from external
+lists passed, 20 of them at full wire speed with the chip clocked at or
+below its 40 MHz limit.
 
 **Terms.** [sigrok](https://sigrok.org) is an open-source logic-analyser
 suite whose protocol decoders, written by other people, read recorded pins
