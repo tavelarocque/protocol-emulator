@@ -41,6 +41,13 @@ records and do not enter the percentages.
 | SBUS | flip | 80 | 80 (100.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 16 | 0 |
 | SBUS | hold | 40 | 40 (100.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 | 56 |
 
+**The UART and I2C rows show receivers with no error check on the data,
+behaving as designed.** UART 8N1 has no parity bit and I2C has no checksum,
+so a changed data bit looks the same as a real one. The UART's one check is
+the stop bit, and that is what its caught faults are. These rows measure
+what each format leaves unprotected, not faults in the cores. The CAN
+controller's failed follow-ups are a fault in the core.
+
 ### Controls and timing
 
 All five receivers passed ten consecutive clean frames at their original

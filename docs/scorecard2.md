@@ -88,6 +88,13 @@ records and do not enter the percentages.
 | DMX512 (sigrok) | flip | 53 | 14 (26.4%) | 0 (0.0%) | 39 (73.6%) | 0 (0.0%) | 0 (0.0%) | 2 | 0 |
 | DMX512 (sigrok) | hold | 26 | 8 (30.8%) | 0 (0.0%) | 18 (69.2%) | 0 (0.0%) | 0 (0.0%) | 0 | 29 |
 
+**The ultraembedded UART, SPI, i2cSlave and DMX512 rows show receivers with
+no error check on the data, behaving as designed.** None of those formats
+carries a parity bit or a checksum, so a changed data bit looks the same as
+a real one. The UART and DMX512 receivers do check the stop bit, and that
+is what their caught faults are. These rows measure what each format leaves
+unprotected, not faults in the cores.
+
 ### Controls and timing
 
 All seven receivers passed ten consecutive clean frames at their
