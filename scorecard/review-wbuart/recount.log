@@ -1,0 +1,47 @@
+clean gate: 10 of 10
+plan rebuilt here == plan.json: True | == u16550 plan.json: True
+plan cells: {('null', 'reachable'): 80, ('flip', 'reachable'): 80, ('hold', 'reachable'): 40, ('hold', 'no edge'): 56, ('null', 'unreachable'): 16, ('flip', 'unreachable'): 16}
+record files match plan: True 200
+fired, overlap clear, disarmed: 200 of 200
+o_break high in captures: 0
+null 80 {'no effect': '80 (100.0%)'}
+flip 80 {'caught': '80 (100.0%)'}
+hold 40 {'caught': '40 (100.0%)'}
+('flip', 'data') {'cells': 55, 'parity': 55, 'flag at o_wr': 55, 'n=25': 55, 'all 25, one wrong': 55, 'byte after msg': 0}
+('flip', 'first stop') {'cells': 6, 'frame': 6, 'flag at o_wr': 0, 'n=1': 1, 'a correct prefix': 6, 'byte after msg': 6, 'n=4': 1, 'n=5': 1, 'n=6': 1, 'n=7': 1, 'n=8': 1}
+('flip', 'parity') {'cells': 5, 'parity': 5, 'flag at o_wr': 5, 'n=25': 5, 'all 25 right': 5, 'byte after msg': 0}
+('flip', 'second stop') {'cells': 6, 'frame': 6, 'flag at o_wr': 6, 'n=1': 1, 'a correct prefix': 6, 'byte after msg': 0, 'n=4': 1, 'n=5': 1, 'n=6': 1, 'n=7': 1, 'n=8': 1}
+('flip', 'start') {'cells': 8, 'frame': 4, 'flag at o_wr': 3, 'n=1': 1, 'a correct prefix, then one wrong byte': 8, 'byte after msg': 5, 'parity+frame': 4, 'n=2': 1, 'n=3': 1, 'n=4': 1, 'n=5': 1, 'n=6': 1, 'n=7': 1, 'n=8': 1}
+('hold', 'data') {'cells': 25, 'parity': 25, 'flag at o_wr': 25, 'n=25': 25, 'all 25, one wrong': 25, 'byte after msg': 0}
+('hold', 'first stop') {'cells': 5, 'frame': 5, 'flag at o_wr': 0, 'n=1': 1, 'a correct prefix': 5, 'byte after msg': 5, 'n=4': 1, 'n=5': 1, 'n=6': 1, 'n=8': 1}
+('hold', 'parity') {'cells': 2, 'parity': 2, 'flag at o_wr': 2, 'n=25': 2, 'all 25 right': 2, 'byte after msg': 0}
+('hold', 'start') {'cells': 8, 'frame': 4, 'flag at o_wr': 3, 'n=1': 1, 'a correct prefix, then one wrong byte': 8, 'byte after msg': 5, 'parity+frame': 4, 'n=2': 1, 'n=3': 1, 'n=4': 1, 'n=5': 1, 'n=6': 1, 'n=7': 1, 'n=8': 1}
+second count (flag high in an o_wr clock): {'flip': 69, 'hold': 30}
+caught with no flag at any o_wr: 21
+   ('flip', 0, 'start', 1, 'last differs')
+   ('flip', 10, 'first stop', 1, 'prefix')
+   ('flip', 24, 'start', 3, 'last differs')
+   ('flip', 46, 'first stop', 4, 'prefix')
+   ('flip', 48, 'start', 5, 'last differs')
+   ('flip', 58, 'first stop', 5, 'prefix')
+   ('flip', 70, 'first stop', 6, 'prefix')
+   ('flip', 72, 'start', 7, 'last differs')
+   ('flip', 82, 'first stop', 7, 'prefix')
+   ('flip', 84, 'start', 8, 'last differs')
+   ('flip', 94, 'first stop', 8, 'prefix')
+   ('hold', 0, 'start', 1, 'last differs')
+   ('hold', 10, 'first stop', 1, 'prefix')
+   ('hold', 24, 'start', 3, 'last differs')
+   ('hold', 46, 'first stop', 4, 'prefix')
+   ('hold', 48, 'start', 5, 'last differs')
+   ('hold', 58, 'first stop', 5, 'prefix')
+   ('hold', 70, 'first stop', 6, 'prefix')
+   ('hold', 72, 'start', 7, 'last differs')
+   ('hold', 84, 'start', 8, 'last differs')
+   ('hold', 94, 'first stop', 8, 'prefix')
+cells with o_frame_err: 33 Counter({'flip': 20, 'hold': 13})
+  most bytes delivered in a frame-error cell: 8
+  u16550 bytes delivered in the same cells: {24: 10, 25: 23}
+late deliveries after the line's last edge (clocks): Counter({154: 87, 1606: 21}) 108
+same outcome as u16550: 120 differ: []
+oddities: [] 0
