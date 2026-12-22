@@ -31,7 +31,7 @@ weakest for this job:
 | I2C / open-drain | emulated by toggling pin direction | per-pin open-drain mode in hardware |
 | Bit timing | fractional clock divider per state machine | integer clock divider per thread, or counter loops on X/Y with the count supplied by the host at run time |
 | Program loading | host bus inside the RP2040 | SPI slave port, so an external host can load firmware |
-| Undefined encodings | n/a | every word is defined; reserved encodings are NOP |
+| Undefined encodings | some are reserved | every word is defined; reserved encodings are NOP |
 | Program memory | 32 words, shared by four state machines | 256 words per thread, in SRAM; jumps reach a 64-word page, chosen by a PAGE register |
 
 ## Machine state

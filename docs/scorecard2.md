@@ -445,10 +445,10 @@ match it.
 
 It was **reported upstream on 2026-11-13**, before this work, in [issue
 14](https://github.com/ZipCPU/wbuart32/issues/14) by another user, and
-rediscovered here. The issue covers one stop bit. Its comment of
-2026-11-23 adds that with two stop bits the parity error is still high at
-`o_wr` and reaches RXDATA. The author replied "Investigating ..." the same
-day, and on 2026-11-15 said a fix might take a week or two. The issue is
+rediscovered here. The author replied "Investigating ..." the same day,
+and on 2026-11-15 said a fix might take a week or two. The issue covers
+one stop bit; its reporter's comment of 2026-11-23 adds that with two stop
+bits the parity error is still high at `o_wr` and reaches RXDATA. The issue is
 open and upstream `master` has no commit after the pinned one. No fork has
 a change of its own to this logic in `rxuart.v` or `wbuart.v` (checked
 2026-12-21, read only; nothing was posted). What this work adds is small:

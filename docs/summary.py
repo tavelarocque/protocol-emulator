@@ -78,6 +78,7 @@ def check(table):
             errors.append("%r is not in both the summary and the layout tables" % text)
     errors += planted_by_file(rows)
     errors += census(table)
+    errors += first_blind()
     return errors
 
 
@@ -103,6 +104,23 @@ def planted_by_file(rows):
         found = sum(1 for l in lines if re.match(r"^\s{3,}[^\s,].*\scaught\s*$", l))
         if found and found != n:
             errors.append("planted bugs: the report gives %s.ml %d, the file prints %d" % (name, n, found))
+    return errors
+
+
+def first_blind():
+    """How many of the catalogues' protocols were first written blind, where
+    the documents say it, against the evidence column of flex/COVERAGE.md."""
+    rows = read("flex/COVERAGE.md").split("| Protocol (decoder id)")[1].splitlines()
+    ran = [r for r in rows if re.search(r"\| (chip-level test|round \d|pilot)", r)]
+    first = sum("| chip-level test" not in r for r in ran)
+    errors = []
+    for path in ("README.md", "docs/submission.md", "tour/page.html"):
+        text = " ".join(read(path).split())
+        said = re.findall(r"(\d+) (?:of the 68 (?:catalogue protocols )?were |of them were )?first written blind"
+                          r"(?: \(\d+ in the census|;| \(many|, by AI)", text)
+        if not said or any(int(n) != first for n in said):
+            errors.append("%s says %s catalogue protocols were first written blind, COVERAGE.md %d of %d"
+                          % (path, said, first, len(ran)))
     return errors
 
 

@@ -103,9 +103,9 @@ It departs from PIO where PIO is weakest for protocol emulation:
 | I2C / open-drain | emulated by toggling pin direction | per-pin open-drain mode in hardware |
 | Bit timing | fractional clock divider | counter loops, value supplied by the host at run time |
 | Program loading | internal bus | SPI port, so any external host can load firmware |
-| Undefined encodings | n/a | none: every 16-bit word is a defined instruction |
+| Undefined encodings | some are reserved | none: every 16-bit word is a defined instruction |
 | Program memory | 32 words, shared by four state machines | 256 words per thread, in SRAM |
-| CRC | in software on the host | a register per thread that follows the shifted bits |
+| CRC | none in PIO; the DMA sniffer has two fixed polynomials, over the words DMA moves | a register per thread, any polynomial up to 32 bits, that follows the shifted bits |
 | Data faster than the host | DMA in the microcontroller | a 1024-word buffer, played and recorded by the chip |
 | Recovering a sender's clock | in the program, which needs many clocks to the bit | a bit sampler on both clock edges, for codes at four clocks to the bit |
 | A fault on the wire | a second program that sends it | the injector, with the program unchanged |
