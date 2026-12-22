@@ -4,7 +4,33 @@ The README's and the submission's first paragraph, and the tour's header.
 The final wording is Tave's, at the top; the drafts it replaced are kept
 below it for the record.
 
-## Final: Tave's wording, Dec 21
+## Final: Tave's approved wording, Dec 22
+
+The README, whose three numbers sit in a table under it:
+
+> **A protocol emulator that can also act as the faulty part.** Each
+> protocol on this chip is a program, and an injector beside the pads,
+> separate from that program, changes one selected bit while the program
+> stays exactly the same. Pointed at receivers written by other people, it
+> rediscovered a flaw in the OpenCores CAN controller that was reported in
+> 2009 and never fixed (in RTL simulation of the pinned version).
+>
+> All results are from simulation, layout and static timing. There is no
+> silicon and no FPGA.
+
+The submission summary, the judge card and the tour, which have no such
+table, say "five receivers" and end with the census:
+
+> In a pre-registered blind census judged by outside decoders, 26 of 27
+> protocols selected from external lists passed, 20 of them at full wire
+> speed with the chip clocked at or below its 40 MHz limit.
+
+It replaces "while the program sends the exact same frame", which was wrong
+for the 22 of 68 CAN flips where the chip stopped sending
+([`scorecard-sigrok.md`](scorecard-sigrok.md)). It rests on the evidence
+listed under the next heading.
+
+## Tave's wording, Dec 21 (replaced)
 
 > **A protocol emulator that can also act as the faulty part.** Each
 > protocol on this chip is a program, and an injector beside the pads,
