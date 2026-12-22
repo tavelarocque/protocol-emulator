@@ -6,8 +6,8 @@ the injector scorecard
 
 - [ZipCPU/wbuart32](https://github.com/ZipCPU/wbuart32/tree/f43a6b83c3a70fb2ac0696a45c5545b233fb860b) at `f43a6b83c3a70fb2ac0696a45c5545b233fb860b` (2024-01-29), checked 2026-12-21. `rtl/rxuart.v` last changed in `3baafc7db12e5e307f3dd3aa69d31816bdfb7c07` (2024-01-12).
 - Unmodified `rtl/rxuart.v`, the full receiver (Dan Gisselquist). Not
-  `rxuartlite.v`, which has no error outputs, and not the `wbuart.v` bus
-  wrapper. Compared byte for byte with the file at the pinned commit on
+  `rxuartlite.v`, which has no error outputs. The scorecard uses only this
+  file. Compared byte for byte with the file at the pinned commit on
   2026-12-21.
 - Licence: the source header says GPL version 3 "or (at your option) any
   later version", and "License: GPL, v3". `LICENSE` is the repository's

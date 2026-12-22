@@ -17,13 +17,14 @@ follow, [reported upstream in 2022](#defects) and rediscovered here.
 
 A sixth core, ZipCPU's `rxuart`, was added after these results and the
 review were known, at the review's suggestion. It was not pre-registered
-and is reported on its own as a
-[later addition](#later-addition-zipcpu-rxuart), with its own
-[addendum](scorecard2-addendum.md). Everything above that section
-reports the pre-registered round. The addition caught all 120 faults, cell
-for cell as the 16550 did. In 21 of them its error flags were low in
-every clock where it delivered a byte, though its specification says they
-are valid then. This was already reported upstream.
+and is reported on its own as a [later
+addition](#later-addition-zipcpu-rxuart), with its own
+[addendum](scorecard2-addendum.md). Everything above that section reports
+the pre-registered round. The addition caught all 120 faults, cell for
+cell as the 16550 did. In 21 of them its error flags were low in every
+clock where it delivered a byte, though its specification says they are
+valid then. The same behaviour with one stop bit was reported upstream in
+2026, before this work.
 
 The [pre-registration](scorecard2-prereg.md) fixes the receivers, frames,
 settings, outcome order and predictions. It was committed alone before any
@@ -131,17 +132,19 @@ errors and two as parity errors.
 Every cell matches round 1's UART row (Forencich `uart_rx`). All 128 data
 flips and all 68 eligible data holds changed a byte with no error. All 16
 stop flips raised `rx_err_o`. Fifteen of 16 start flips did too. The flip
-and the hold on the last start bit ([flip 150](../scorecard/results2/ueuart/flip-150.json),
-[hold 150](../scorecard/results2/ueuart/hold-150.json)) changed the
-final space from `20` to `90` with no error, as in round 1.
+and the hold on the last start bit ([flip
+150](../scorecard/results2/ueuart/flip-150.json), [hold
+150](../scorecard/results2/ueuart/hold-150.json)) changed the final space
+from `20` to `90` with no error, as in round 1.
 
 ![FPGA-CAN outcomes by wire position](img/scorecard2/fpgacan.svg)
 
 The frame is round 1's, so the positions are too: stuff bits at 17, 25, 34
-and 42, CRC delimiter at 62, ACK at 63, ACK delimiter at 64. Flips 68 to 71
-are unreachable. All 63 flips from SOF to the CRC delimiter were caught.
-The ACK slot, the ACK delimiter and the first three EOF bits had no effect.
-The holds are described [below](#fpga-can-rejected-frames-with-one-late-falling-edge).
+and 42, CRC delimiter at 62, ACK at 63, ACK delimiter at 64. Flips 68 to
+71 are unreachable. All 63 flips from SOF to the CRC delimiter were
+caught. The ACK slot, the ACK delimiter and the first three EOF bits had
+no effect. The holds are described
+[below](#fpga-can-rejected-frames-with-one-late-falling-edge).
 
 ![SPI slave outcomes across the four bytes](img/scorecard2/spi.svg)
 
@@ -186,8 +189,9 @@ were caught.
 
 ## Predictions
 
-These assessments use the [original predictions](scorecard2-prereg.md#predictions)
-and count only reachable cells with a qualifying edge where required.
+These assessments use the [original
+predictions](scorecard2-prereg.md#predictions) and count only reachable
+cells with a qualifying edge where required.
 
 | Receiver | Flip | Hold |
 |---|---|---|
@@ -315,6 +319,11 @@ faulted capture.
 | ZipCPU rxuart (SBUS stream) | flip | 80 | 80 (100.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 16 | 0 |
 | ZipCPU rxuart (SBUS stream) | hold | 40 | 40 (100.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 | 56 |
 
+Caught here means that a flag was high in some clock. The core's
+specification says the flags are valid when `o_wr` is high. Judged that
+way, 21 of these 120 (11 flips and 10 holds) would be silently accepted:
+see [flag timing](#flag-timing-differs-from-the-cores-specification).
+
 The clean gate passed 10 of 10. All 80 reachable nulls had no effect. All
 200 armed points (80 nulls, 80 flips and 40 holds) fired with overlap
 clear and matched the requested pad windows, and `verify.py --full`
@@ -352,13 +361,13 @@ second-stop flip raised `o_frame_err` in the `o_wr` clock of its own
 character. Every first-stop fault raised `o_frame_err` for one clock with
 no `o_wr`. The core then waited in `RXU_RESET_IDLE` for 16 idle bit times
 and delivered the faulted character 1,606 clocks after the line's last
-edge, with no flag. For example,
-[flip 46](../scorecard/results2/wbuart/flip-046.json) delivered byte 3
-(`2E`, correct) at clock 37,637 of the capture and nothing from bytes 4
-to 24. Start faults misframed the character. In three flips and three holds the
-misframed character failed its second stop bit, with `o_wr`. In the
-other five of each it failed its first stop bit. In flip and hold 84 a
-parity error came first.
+edge, with no flag. For example, [flip
+46](../scorecard/results2/wbuart/flip-046.json) delivered byte 3 (`2E`,
+correct) at clock 37,637 of the capture and nothing from bytes 4 to 24.
+Start faults misframed the character. In three flips and three holds the
+misframed character failed its second stop bit, with `o_wr`. In the other
+five of each it failed its first stop bit. In flip and hold 84 a parity
+error came first.
 
 ### Prediction
 
@@ -371,14 +380,15 @@ Scored against the [addendum](scorecard2-addendum.md#prediction).
 | No failed follow-up | **Met.** |
 | `o_break` never set | **Met.** |
 | All 80 nulls no effect | **Met.** |
-| Every counted cell as `u16550` | **Met.** 120 of 120. |
-| Flag high in an `o_wr` clock: at most 74 of 80 flips and 35 of 40 holds | **Met.** 69 of 80 and 30 of 40. The prediction left the start cells open. In five of eight for each fault the misframed character failed only at a first stop bit. |
+| Every counted cell as `u16550` | **Met.** 120 of 120 under the addendum's rule; 99 of 120 with a flag high at `o_wr`. |
+| Flag high in an `o_wr` clock: at most 74 of 80 flips and 35 of 40 holds | **Met.** 69 of 80 and 30 of 40. The prediction left the start cells open. In five of eight for each fault the misframed character failed at a first stop bit. In flip and hold 84 a parity error came first and was cleared before the late `o_wr`; the addendum had expected only cells whose only error was a first-stop failure. |
 
 ### Compared with the 16550
 
 All 120 counted cells, and all 72 unreachable or no-edge cells, are the
-same: every counted cell caught. How they were caught differs in three
-ways:
+same: every counted cell caught. The two are judged differently: the
+16550 by the line status read with each byte, this core by its flags in
+any clock. How they were caught differs in three ways:
 
 - **Second stop bit.** This core checks it and flags the character
   itself. The 16550 checks only the first stop bit and caught these six
@@ -402,8 +412,9 @@ o_frame_err will also be valid." Under that reading the second count is
 the one that matters, and 21 of the 120 cells would be silently accepted:
 the 6 first-stop flips, the 5 first-stop holds, and the 5 start flips and
 5 start holds whose misframed character failed its first stop bit. Each
-delivered fewer than 25 bytes, with no flag in any `o_wr` clock. The rule
-was not changed. The row stands as the addendum defines it.
+delivered fewer than 25 bytes with no flag in any `o_wr` clock, and in the
+10 start cells the last of them was wrong. The rule was not changed. The
+row stands as the addendum defines it.
 
 A [standalone test](../test/third_party/wbuart32/repro/) of the unmodified
 receiver, and of the author's bus wrapper `wbuart.v` around it, with
@@ -412,8 +423,10 @@ shows the same in RTL simulation of the pinned version:
 
 - With two stop bits and the first one low, or one stop bit and it low,
   `o_frame_err` is high for one clock with no `o_wr`. The character is
-  delivered 16 bit times after the line's last edge with its flags low,
-  and the characters after it are lost.
+  delivered 16 bit times after the line's last edge with its flags low.
+  The characters after it are lost while the core waits for an idle line,
+  which its source intends; that is a difference from the 16550, not part
+  of the mismatch.
 - With one stop bit and parity, `o_parity_err` clears in the clock where
   `o_wr` is high, so a parity error is never valid at `o_wr`.
 - In `wbuart.v`, the RXDATA register's P bit is kept only if the parity
@@ -425,18 +438,30 @@ shows the same in RTL simulation of the pinned version:
 
 The receiver does detect these errors: its flags go high. What differs
 is when the flags are valid relative to `o_wr`, and what the register
-keeps. The specification says the opposite of what the code does, so
+keeps. In these cases the code does not do what the specification says, so
 this is a defect against the core's own documentation, not a documented
-limit. It was **reported upstream on 2026-11-13**, before this work, in
-[issue 14](https://github.com/ZipCPU/wbuart32/issues/14) by another user.
-The author replied "Investigating ..." the same day. The issue is open,
-upstream `master` has no commit after the pinned one, and none of the 64
-forks changes the logic of these files (checked 2026-12-21, read only;
-nothing was posted). This work adds the two-stop-bit details: parity
-errors and second-stop frame errors are valid at `o_wr`, a first-stop
-frame error is not, and the characters that follow it back to back are
-lost. For this row it means that the 120 catches count only for a
-consumer that watches the flags in every clock.
+limit. With two stop bits, parity errors and second-stop frame errors do
+match it.
+
+It was **reported upstream on 2026-11-13**, before this work, in [issue
+14](https://github.com/ZipCPU/wbuart32/issues/14) by another user, and
+rediscovered here. The issue covers one stop bit. Its comment of
+2026-11-23 adds that with two stop bits the parity error is still high at
+`o_wr` and reaches RXDATA. The author replied "Investigating ..." the same
+day, and on 2026-11-15 said a fix might take a week or two. The issue is
+open and upstream `master` has no commit after the pinned one. No fork has
+a change of its own to this logic in `rxuart.v` or `wbuart.v` (checked
+2026-12-21, read only; nothing was posted). What this work adds is small:
+with two stop bits, a frame error on the second is valid at `o_wr`, one on
+the first is not, and a parity error in the same character is lost with
+it. The issue also reports that `txuart` and `rxuart` disagree on parity
+polarity. That does not matter here: `txuart` is not used, and `rxuart`
+as set here checks even parity, as the clean gate shows.
+
+For this row it means that 21 of the 120 catches count only for a consumer
+that watches the flags in every clock. An [independent
+review](review-scorecard2-wbuart.md) recounted the row, reran the sweep
+with identical records and tested the core with its own testbench.
 
 ### What the addition does not show
 
@@ -593,3 +618,8 @@ records were deleted and the full run started again from the clean gate.
 The core's specification, which says the error flags are valid while
 `o_wr` is high, was read after the sweep. It did not change the rule
 ([above](#flag-timing-differs-from-the-cores-specification)).
+
+After the independent review (outcomes seen) the wording was corrected: what
+issue 14 already covers, the loss of the characters after a frame error,
+which is the core's design, and the 21 cells, now stated beside the table
+and the prediction. No record, count or class changed.

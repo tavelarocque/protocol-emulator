@@ -2,12 +2,13 @@
 
 Written for the later addition to scorecard round 2
 ([docs/scorecard2-addendum.md](../../../../docs/scorecard2-addendum.md),
-results in [docs/scorecard2.md](../../../../docs/scorecard2.md#later-addition-zipcpu-rxuart)).
-It uses no chip, no firmware and no injector. It drives the vendored
-files in `..`, unmodified, with UART characters built from the format: a
-low start bit, 8 data bits LSB first, an even parity bit if enabled, one
-or two high stop bits, 100 clocks a bit. Each case sends `3A C5 5A` back
-to back and then 40 idle bit times. The fault, if any, is on `C5`.
+results in
+[docs/scorecard2.md](../../../../docs/scorecard2.md#later-addition-zipcpu-rxuart)).
+It uses no chip, no firmware and no injector. It drives the vendored files
+in `..`, unmodified, with UART characters built from the format: a low
+start bit, 8 data bits LSB first, an even parity bit if enabled, one or
+two high stop bits, 100 clocks a bit. Each case sends `3A C5 5A` back to
+back and then 40 idle bit times. The fault, if any, is on `C5`.
 
 - `tb_rxuart.v` drives `rxuart.v` alone in 8E2 (the scorecard's setting,
   `i_setup` = `4D000064`), 8N1 (`40000064`) and 8E1 (`45000064`). It
@@ -62,7 +63,8 @@ So, in RTL simulation of the pinned version:
 - A character whose first (or only) stop bit is low is delivered with
   `o_wr` 16 bit times after the line goes quiet, with `o_frame_err` low.
   The flag was high for one clock at the stop sample, with no `o_wr`. The
-  characters that follow it back to back are lost.
+  characters that follow it back to back are lost while the core waits for
+  an idle line, which its source intends.
 - With one stop bit and parity, `o_parity_err` is low in the `o_wr`
   clock of a character with wrong parity.
 - In `wbuart.v`, P is kept only if the parity flag is high in an `o_wr`
@@ -77,16 +79,17 @@ flags are valid relative to `o_wr`, and what RXDATA keeps.
 ## Upstream
 
 Read only; nothing was posted. [Issue
-14](https://github.com/ZipCPU/wbuart32/issues/14), opened on 2026-11-13
-by another user and open on 2026-12-21, reports, at the same commit: the
+14](https://github.com/ZipCPU/wbuart32/issues/14), opened on 2026-11-13 by
+another user and open on 2026-12-21, reports, at the same commit: the
 parity flag cleared before `o_wr` with one stop bit, so RXDATA's P cannot
-be set; a frame error on the stop bit pulsing for one clock with `rx_stb`
+be set (a comment of 2026-11-23 adds that with two stop bits it does reach
+RXDATA); a frame error on the stop bit pulsing for one clock with `rx_stb`
 coming later with the flag low; and `r_rx_ferr` never being read. It also
 reports a parity polarity difference between `txuart` and `rxuart`, which
 this test does not use. The author replied "Investigating ..." the same
-day. Upstream `master` has no commit after the pinned one, and none of the
-64 forks changes the logic of `rxuart.v` or `wbuart.v` (checked
-2026-12-21). What this test adds to the issue: with two stop bits the
-parity flag is valid at `o_wr`, and so is a frame error on the second
-stop bit, which RXDATA still does not keep; and a first-stop frame error
-in a back-to-back stream also loses the characters after it.
+day, and on 2026-11-15 said a fix might take a week or two. Upstream
+`master` has no commit after the pinned one, and no fork has a change of
+its own to this logic in `rxuart.v` or `wbuart.v` (checked 2026-12-21).
+What this test adds to the issue: with two stop bits, a frame error on the
+second is valid at `o_wr`, though RXDATA still does not keep it, and one
+on the first is not.
