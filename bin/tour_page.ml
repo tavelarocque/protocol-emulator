@@ -13,7 +13,9 @@
 
    The page's words follow the README's rules, and the build fails on a
    word that breaks one: no em dash, nothing that says the chip has been
-   made, and no names of the tools used to write the repository. *)
+   made, and no names of the tools used to write the repository. One
+   sentence is let through, once and word for word: [census_authors], which
+   says who wrote the blind programs. *)
 
 open! Core
 
@@ -40,7 +42,13 @@ let has_word_ai text =
     (not (is_letter (i - 1))) && not (is_letter (i + 2)))
 ;;
 
+let census_authors =
+  "The programs were written by AI agents given only a task sheet, the instruction manual \
+   and a simulator."
+;;
+
 let check ~what text =
+  let text = String.substr_replace_first text ~pattern:census_authors ~with_:"" in
   List.iter forbidden ~f:(fun (pattern, name) ->
     if String.is_substring text ~substring:pattern
     then failwithf "%s contains %s, which the tour must not" what name ());
@@ -98,6 +106,8 @@ let () =
     let template = In_channel.read_all template in
     let svg = In_channel.read_all svg in
     let glitch = In_channel.read_all glitch in
+    if not (String.is_substring template ~substring:census_authors)
+    then failwith "tour/page.html does not say who wrote the blind programs";
     check ~what:"tour/page.html" template;
     check ~what:"docs/img/architecture.svg" svg;
     check ~what:"docs/img/glitch.svg" glitch;

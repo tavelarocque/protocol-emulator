@@ -138,9 +138,9 @@ verification method of its own: **a pre-registered blind census.**
    [`PREREG3.md`](flex/PREREG3.md)). Protocols came from sigrok's and
    DSView's decoder lists, which this project did not write, and in one
    part from this repository's own.
-2. Each was written blind, in a fresh session that had never seen this
-   repository, from a task sheet, the instruction-set document and the
-   simulator alone.
+2. [The programs were written by AI agents given only a task sheet, the
+   instruction manual and a simulator.](docs/submission.md#6-how-i-used-ai-tools)
+   Each protocol had a fresh session that had never seen this repository.
 3. A hidden test handed the recorded pins to the outside decoder and
    checked the timing the decoder does not. Each hidden test first had to
    reject broken waveforms.
@@ -170,8 +170,7 @@ words, on the recorded cases (`census_rtl`, 63 of 63).
 
 The two failures, FrSky PXX1 and low-speed USB, are reported in full
 ([`RESULTS.md`](flex/RESULTS.md), [`RESULTS2.md`](flex/RESULTS2.md),
-[`RESULTS3.md`](flex/RESULTS3.md)). Who wrote the blind programs, and how
-each session was run, is set out in
+[`RESULTS3.md`](flex/RESULTS3.md)). How each session was run is set out in
 [`docs/submission.md`](docs/submission.md#1-flexibility-the-blind-census).
 
 **Every protocol in both catalogues that fits 8 pins, 68 of 68, runs as
