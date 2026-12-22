@@ -85,6 +85,31 @@ textarea.small { height: 118px; white-space: pre; }
 .error.on { display: block; }
 .edited { font: 500 12px var(--cond); color: var(--ink2); }
 
+/* One button per pad bit, with the two traces on the same clock. */
+#injector { margin-top: 28px; }
+#injector .transport { margin-top: 0; gap: 8px 16px; font: 500 14px var(--cond); }
+#injector select { font: inherit; padding: 4px; background: white; border: 1px solid var(--rule); }
+#bitview { display: grid; grid-template-columns: 82px minmax(0, 1fr); margin: 12px 0 6px; }
+#bitview .key { padding-top: 26px; font: 500 14px/48px var(--cond); }
+#traces { display: grid; grid-template-columns: 82px minmax(0, 1fr); align-items: center; font: 500 14px var(--cond); }
+#traces svg { display: block; width: 100%; height: 42px; background: white; }
+#bits { display: flex; overflow-x: auto; background: #fff; }
+#bits button { flex: 1 0 36px; padding: 0; border: none; background: none; color: var(--ink); font: 500 13px/26px var(--mono); box-shadow: inset 1px 0 var(--rule); cursor: pointer; }
+#bits button:disabled { cursor: default; color: var(--ink2); background: var(--wash); text-decoration: line-through; }
+#bits button:enabled:hover { background: var(--wash); }
+#bits button[aria-pressed="true"] { background: var(--now); }
+#bits button:focus-visible { outline-offset: -2px; }
+#bits span { display: block; height: 48px; padding: 10px 0; color: #007380; font: 500 12px/28px var(--mono); }
+#bits .changed, #judgement .bad { color: var(--bad); }
+#bits i { display: block; height: 28px; font-style: normal; }
+#bits .high { border-top: 2px solid; }
+#bits .low { border-bottom: 2px solid; }
+#bits .edge { border-left: 2px solid; }
+#judgement { border-top: 1px solid var(--rule); padding-top: 8px; }
+#judgement b { font-weight: 600; }
+#sourceNote { margin: 3px 0; max-width: none; }
+#setting { font: 400 12px/1.5 var(--mono); color: var(--ink2); }
+
 #scope { display: block; width: 100%; cursor: crosshair; touch-action: none; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
 .stats { display: flex; flex-wrap: wrap; gap: 4px 28px; margin-top: 10px; font: 400 13px/1.5 var(--mono); }
 .stats b { font-weight: 600; }
@@ -119,8 +144,32 @@ footer code, .note code, p code { font: 400 12px var(--mono); }
       <h1>Protocol Emulator: playground</h1>
       <p>Pick a protocol, change its firmware, and run it. The program is assembled and run here, in the page, on the project's reference model; the pins come back as a waveform and the words the threads hand the host come back as a table.</p>
     </div>
-    <div class="status"><b>The reference model, in your browser</b>This is <code>model/isa.ml</code> and the assembler, compiled to JavaScript: the same code the tests check the RTL against every cycle, and the same run as the command-line <code>pe_sim</code>, which a test compares with this build line for line. The tests judge firmware with sigrok's decoders, not with this page. The chip is designed for tapeout; nothing here has run on an FPGA or on silicon.</div>
+    <div class="status"><b>The reference model, in your browser</b>This is <code>model/isa.ml</code> and the assembler, compiled to JavaScript. The tests compare this build with the command-line <code>pe_sim</code> line for line. The chip is designed for tapeout. Nothing here has run on an FPGA or on silicon.</div>
   </header>
+
+  <section id="injector" aria-labelledby="faultTitle">
+    <h2 id="faultTitle">Inject a fault <span>choose a bit on the wire</span></h2>
+    <p>Click a bit in either row, then arm the injector. These examples use the original presets, independent of the editor below.</p>
+    <div class="transport">
+      <label>Example <select id="protocol"><option value="sbus">SBUS</option><option value="can">CAN</option><option value="uart">UART</option></select></label>
+      <label>Pad action <select id="action"><option value="flip">Flip one bit</option><option value="0">Hold low</option><option value="1">Hold high</option></select></label>
+      <button class="play" id="inject">Arm and run</button>
+      <span id="target"></span>
+    </div>
+    <div id="bitview">
+      <div class="key">Clean<br>Injected</div>
+      <div id="bits" role="group" aria-label="Choose a bit to change"></div>
+    </div>
+    <div id="judgement" role="status"></div>
+    <p class="note" id="sourceNote"></p>
+    <div id="setting"></div>
+    <details>
+      <summary>Full pin traces and how the injector targets a bit</summary>
+      <div id="traces"></div>
+      <p class="note">The full run spans the same clocks in both rows. Yellow marks the selected bit. The close-up above shows one byte. Byte and data bit numbers start at zero. S marks start, P parity and T stop. Each checker samples midway through each bit at the clean frame timing.</p>
+      <p class="note">The <a href="https://github.com/tavelarocque/protocol-emulator/blob/main/docs/isa.md#the-output-injector">output injector</a> counts edges and inverts one pad for a window of clocks. Hold requests a level for one stable bit. If the pad already has that level, the window is zero clocks. Otherwise it lasts one bit. The firmware stays the same.</p>
+    </details>
+  </section>
 
   <div class="cols">
     <div>
@@ -187,6 +236,7 @@ footer code, .note code, p code { font: 400 12px var(--mono); }
 </div>
 
 <script>/*MODEL*/</script>
+<script>/*FAULT*/</script>
 <script>
 "use strict";
 const PRESETS = /*PRESETS*/null;
@@ -330,6 +380,74 @@ function fmtTime(cycles) {
   return (us / 1000).toFixed(us < 100000 ? 2 : 1) + " ms";
 }
 const hex = (w) => "0x" + w.toString(16).toUpperCase().padStart(4, "0");
+
+/* The output injector runs the stock presets, even while editing. */
+let example, selected;
+function chooseExample() {
+  const id = $("protocol").value;
+  example = faultExample(peModel, PRESETS.find(p => p.id === id));
+  selected = example.selected;
+  $("action").value = "flip";
+  $("bits").replaceChildren();
+  example.cells.forEach((cell, i) => {
+    const b = document.createElement("button");
+    b.disabled = cell.offset > 255;
+    b.title = b.disabled ? "Offset exceeds 255 clocks" : "Select " + cell.label;
+    b.onclick = () => { selected = i; showFault(); };
+    $("bits").appendChild(b);
+  });
+  $("sourceNote").textContent = "Judged in your browser by this project's " + {
+    sbus: "SBUS byte checker (inverted start, even parity and two stop bits). In CI, test_glitch_sbus uses sigrok's UART decoder for the D3 flip.",
+    uart: "UART checker (8N1 start and stop bits). There is no parity. A changed data byte can pass.",
+    can: "CAN checker (bit stuffing and CRC-15 through the CRC field, no ACK check). Crossed-out bits need offsets over 255 clocks. Labels follow the clean frame."
+  }[id];
+  const bits = $("bits"), b = bits.children[selected];
+  bits.scrollLeft = b.offsetLeft - bits.offsetLeft - (bits.clientWidth - b.offsetWidth) / 2;
+  runFault();
+}
+function showFault(damaged) {
+  const { clean, cells, byte, pin, period } = example;
+  const target = cells[selected];
+  $("target").textContent = "P" + pin + " · byte " + byte + " · " + target.label + " · " + period + " clocks per bit";
+  function trace(t, name) {
+    const path = t.edges.map(({ at, level }, i) =>
+      (i ? "H" + at + "V" : "M0 ") + (level ? 8 : 34)).join("") + "H" + example.cycles;
+    return name + '<svg role="img" aria-label="' + name + ' pad trace" preserveAspectRatio="none" viewBox="0 0 ' +
+      example.cycles + ' 42"><rect x="' + target.at + '" width="' + period + '" height="42" fill="var(--now)"/>' +
+      '<path d="' + path + '" fill="none" stroke="#007380" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>';
+  }
+  $("traces").innerHTML = trace(clean, "Clean") + (damaged ? trace(damaged, "Injected") : "");
+  cells.forEach(({ label, wire }, i) => {
+    const b = $("bits").children[i];
+    function sample(t) {
+      if (!t) return "<span></span>";
+      const v = t.bits[wire], edge = wire && v !== t.bits[wire - 1];
+      return '<span class="' + (v !== clean.bits[wire] ? "changed" : "") + '"><i class="' +
+        (v ? "high" : "low") + (edge ? " edge" : "") + '">' + v + "</i></span>";
+    }
+    b.setAttribute("aria-pressed", String(i === selected));
+    b.setAttribute("aria-label", label + ", clean " + clean.bits[wire] + (damaged ? ", injected " + damaged.bits[wire] : ""));
+    b.innerHTML = label + sample(clean) + sample(damaged);
+  });
+  const before = "Clean " + clean.verdict.value + " passes. ";
+  if (!damaged) {
+    $("judgement").textContent = before + "Press Arm and run to check the selected bit.";
+    $("setting").textContent = "";
+    return;
+  }
+  const v = damaged.verdict, [ctrl, time] = damaged.registers;
+  const change = damaged.length === 0 ? "Pad already at this level. " :
+    !v.error && v.value !== clean.verdict.value ? "Data changed. " : "";
+  $("judgement").innerHTML = before + "Injected " + (v.value || "frame") +
+    (v.error ? ' · <b class="bad">' + v.error + "</b>. " : " · <b>Pass</b>. ") +
+    change + (v.detail || "");
+  $("setting").textContent = "Cycle " + target.at + " · INJ_CTRL 0x0000 → INJ_TIME " + hex(time) + " → INJ_CTRL " + hex(ctrl);
+}
+function runFault() { showFault(example.run(selected, $("action").value)); }
+$("protocol").onchange = chooseExample;
+$("action").onchange = () => showFault();
+$("inject").onclick = runFault;
+chooseExample();
 
 function showResult() {
   const r = result, several = preset.threads.length > 1;

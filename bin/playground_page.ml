@@ -5,7 +5,7 @@
      playground_page.exe presets EXAMPLES_DIR test.py ws2812.tx > presets.json
        the presets, each checked here on the native model first: a run
        whose pins the test's own receiver cannot read stops the build
-     playground_page.exe page page.html pe_js.js plex.css presets.json > playground.html
+     playground_page.exe page page.html pe_js.js plex.css presets.json fault.js > playground.html
 
    Every program is the text of its examples/*.s file, which is generated
    from model/firmware.ml. Configurations and TX words come from
@@ -288,6 +288,85 @@ let uart () =
   (match Uart_model.decode ~divisor (Array.to_list (pin a 0)) with
    | Ok got when [%equal: int list] got bytes -> ()
    | _ -> fail p "the UART receiver model does not read the text back");
+  p
+;;
+
+(* The single-message runs of examples/glitch/glitch.py. Each starts at
+   reset, with the TX FIFO fed as it has room, just as in pe_sim. *)
+let sbus () =
+  let bit_time = 100 in
+  let channels =
+    [ 992; 1500; 172; 992; 1811; 172; 992; 992; 1200; 800 ] @ List.init 6 ~f:(Fn.const 992)
+  in
+  let bytes =
+    Firmware.sbus_message ~channels ~ch17:false ~ch18:false ~frame_lost:false ~failsafe:false
+  in
+  let p =
+    { base with
+      id = "sbus"
+    ; title = "SBUS"
+    ; spec = "100 kbit/s, inverted 8E2"
+    ; cycles = 12 * bit_time * (List.length bytes + 2)
+    ; modes = [ 0, Push_pull ]
+    ; pins = [ 0, "SBUS" ]
+    ; threads =
+        [ { firmware = "sbus_tx"
+          ; config = Firmware.sbus_tx_config
+          ; words =
+              List.mapi (Firmware.sbus_tx_words ~bit_time bytes) ~f:(fun i w ->
+                w, if i = 0 then "bit time less 6" else sprintf "byte %d" (i - 1))
+          }
+        ]
+    ; what =
+        "Sixteen channels in a 25-byte message. The firmware inverts the line and makes \
+         even parity for each byte. The output injector example uses byte 6."
+    ; model_test = "sim/test_sbus.ml"
+    ; chip_test = "test_glitch_sbus"
+    ; decoder = "uart", sigrok ^ "uart"
+    }
+  in
+  let a, _ = levels p in
+  let line = Array.map a ~f:(fun v -> v land 1) in
+  (match Pe_test.Test_sbus.Receiver.characters ~bit_time line with
+   | Ok got when [%equal: int list] (List.map got ~f:snd) bytes -> ()
+   | _ -> fail p "the SBUS receiver does not read the message");
+  p
+;;
+
+let can () =
+  let module Can = Firmware.Can in
+  let id = 0x123 and data = [ 1; 2; 3 ] and bit_time = 160 in
+  let p =
+    { base with
+      id = "can"
+    ; title = "CAN"
+    ; spec = "62.5 kbit/s, standard data frame"
+    ; cycles = 24_000
+    ; modes = [ 1, Push_pull ]
+    ; pins = [ 1, "TXD" ]
+    ; threads =
+        [ { firmware = "can_tx"
+          ; config = Can.tx_config ~clkdiv:(bit_time / 20)
+          ; words =
+              List.mapi (Can.tx_words ~id ~data) ~f:(fun i w ->
+                w, if i = 0 then "bit count less 1" else "15 bits, low bit first")
+          }
+        ]
+    ; what =
+        "ID 0x123 carries 01 02 03. The transmitter adds stuff bits and a 15-bit CRC. \
+         No other node drives the bus, so the host gets 1 for a missing ACK."
+    ; model_test = "sim/test_can.ml"
+    ; chip_test = "test_glitch_can"
+    ; decoder = "can (fields only)", sigrok ^ "can"
+    }
+  in
+  let a, rx = levels p in
+  let tx = pin a 1 in
+  let start = Array.findi_exn tx ~f:(fun _ v -> not v) |> fst in
+  List.iteri (Can.frame_bits ~id ~data ()) ~f:(fun i b ->
+    if Bool.to_int tx.(start + (i * bit_time) + (bit_time / 2)) <> b
+    then fail p "the CAN wire bits differ");
+  if not ([%equal: int list] rx.(0) [ Can.not_acknowledged ]) then fail p "expected no ACK";
   p
 ;;
 
@@ -935,6 +1014,8 @@ let to_json p =
 
 let presets ~tx_file ~run_args =
   [ uart ()
+  ; sbus ()
+  ; can ()
   ; spi ()
   ; i2c ()
   ; nec_tx ()
@@ -950,7 +1031,7 @@ let presets ~tx_file ~run_args =
   ]
 ;;
 
-let page ~template ~model ~fonts ~presets =
+let page ~template ~model ~fonts ~presets ~fault =
   let inside_script s = String.substr_replace_all s ~pattern:"</script" ~with_:"<\\/script" in
   let fill page (marker, text) =
     if List.length (String.substr_index_all page ~may_overlap:false ~pattern:marker) <> 1
@@ -958,7 +1039,11 @@ let page ~template ~model ~fonts ~presets =
     String.substr_replace_first page ~pattern:marker ~with_:text
   in
   List.fold
-    [ "/*PRESETS*/null", inside_script presets; "/*MODEL*/", inside_script model; "/*FONTS*/", fonts ]
+    [ "/*PRESETS*/null", inside_script presets
+    ; "/*MODEL*/", inside_script model
+    ; "/*FAULT*/", inside_script fault
+    ; "/*FONTS*/", fonts
+    ]
     ~init:template
     ~f:fill
 ;;
@@ -980,16 +1065,17 @@ let () =
     examples := dir;
     test_py := tests;
     print_endline (Json.to_string (L (List.map (presets ~tx_file ~run_args) ~f:to_json)))
-  | [| _; "page"; template; model; fonts; presets |] ->
+  | [| _; "page"; template; model; fonts; presets; fault |] ->
     print_string
       (page
          ~template:(In_channel.read_all template)
          ~model:(without_build_stamp (In_channel.read_all model))
+         ~fault:(In_channel.read_all fault)
          ~fonts:(In_channel.read_all fonts)
          ~presets:(String.strip (In_channel.read_all presets)))
   | _ ->
     prerr_endline
       "usage: playground_page.exe presets EXAMPLES_DIR test.py ws2812.tx run_args.txt\n\
-      \       playground_page.exe page page.html pe_js.js plex.css presets.json";
+      \       playground_page.exe page page.html pe_js.js plex.css presets.json fault.js";
     exit 2
 ;;

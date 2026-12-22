@@ -71,7 +71,8 @@
     %{dep:page.html}
     %{dep:pe_js.bc.js}
     %{dep:../demo/vendor/plex.css}
-    %{dep:presets.json}))))
+    %{dep:presets.json}
+    %{dep:fault.js}))))
 
 (rule
  (alias runtest)
@@ -85,4 +86,5 @@
    %{dep:pe_js.bc.js}
    %{dep:../bin/pe_sim.exe}
    %{dep:presets.json}
-   ../examples)))
+   ../examples
+   %{dep:fault.js})))
