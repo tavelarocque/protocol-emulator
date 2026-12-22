@@ -50,7 +50,9 @@ full wire speed.
 - **The same on the RTL:** `cd test && make COCOTB_TEST_MODULES=test COCOTB_TESTCASE=test_glitch_sbus,test_glitch_can`.
 - **The CAN defect without the chip:** `test/third_party/can/repro/run.sh`
   (Icarus Verilog, about 7 seconds) runs the vendored controller and the
-  patched copy on frames built from the CAN specification.
+  patched copy on frames built from the CAN specification. It
+  rewrites its recorded outputs; `git checkout test/third_party/can/repro/out`
+  puts them back.
 - **Most of the rest, in two hours or more:** `./reproduce.sh`, one pass or
   fail line per check (setup in [`running.md`](running.md)). It does not run
   the scorecard or the CAN reproduction.

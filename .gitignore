@@ -19,4 +19,6 @@ _build/
 _opam
 *.install
 _reproduce/
+_gl/
+_pdk/
 .venv/

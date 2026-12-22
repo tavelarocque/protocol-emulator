@@ -107,16 +107,23 @@ the RTL is checked against every cycle) and prints the pins whenever they
 change.
 
     dune build bin/pe_sim.exe
-    alias pe_sim=_build/default/bin/pe_sim.exe
+    pe_sim() { _build/default/bin/pe_sim.exe "$@"; }
 
     pe_sim asm examples/jtag.s          # 11 hex words, as loaded over SPI
 
-    printf '6\n0x55\n' > uart.tx        # divisor - 4 (10 cycles per bit), then a byte
-    pe_sim run examples/uart_tx.s -mode 0=pp -tx uart.tx -cycles 140 \
+    printf '6\n0x55\n' > _build/uart.tx # divisor - 4 (10 cycles per bit), then a byte
+    pe_sim run examples/uart_tx.s -mode 0=pp -tx _build/uart.tx -cycles 140 \
       -config out_base=0,out_count=1,set_base=0,set_count=1,threshold=8
 
 The UART run prints P0 (bit 0 of the hex byte) changing every 10 cycles: a
-start bit, 0x55 least significant bit first, and the stop bit.
+start bit, 0x55 least significant bit first, and the stop bit:
+
+    pins 0 ff
+    pins 5 fe
+    pins 15 ff
+    pins 25 fe
+    ...
+    pins 95 ff
 
 `pe_sim timing` works the same out from the program alone, for every loop:
 
@@ -132,13 +139,6 @@ host loads Y with the divisor less 4. Put `; @period y + 4` on the `bit:`
 line and `pe_sim asm` refuses the program if a change makes any path
 through that loop take another time. [`TIMING.md`](TIMING.md) has every loop
 of every program here.
-
-    pins 0 ff
-    pins 5 fe
-    pins 15 ff
-    pins 25 fe
-    ...
-    pins 95 ff
 
 On the chip, `host/protocol_emulator.py` does the loading and the FIFO
 words (`UartTx`, `SpiController`, `SpiDevice`, `I2cDevice`,

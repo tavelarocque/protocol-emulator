@@ -19,8 +19,8 @@ library for the infrared tests, marked below.
 
 ## OCaml: the RTL, the reference model and the proofs
 
-You need opam (run `opam init` once if it is new), z3 and Node 22. On macOS:
-`brew install opam z3 node@22 gmp pkg-config`. On Ubuntu:
+You need opam (run `opam init` once if it is new), z3 and Node 22 or newer. On
+macOS: `brew install opam z3 node gmp pkg-config`. On Ubuntu:
 `apt install opam z3 libgmp-dev pkg-config zlib1g-dev`, and Node from
 [nodejs.org](https://nodejs.org).
 
@@ -55,6 +55,7 @@ pip install -r test/requirements.txt
 cd test
 make COCOTB_TESTCASE=test_echo,test_glitch_sbus    # a few tests by name: seconds
 make                                               # all 168: about an hour
+cd ..
 ```
 
 Many of these tests hand the recorded pins to decoders other people wrote.
@@ -83,23 +84,25 @@ here with the `gh` command. The Liberty file comes from IHP's open PDK, at
 the revision the layout used. From the top of the repository:
 
 ```
-gh run download 50585162473 -R tavelarocque/protocol-emulator -n tt_submission -D gl
-rev=$(python3 -c "import json; print(json.load(open('gl/tt_submission/pdk.json'))['PDK_VERSION'])")
+gh run download 50585162473 -R tavelarocque/protocol-emulator -n tt_submission -D _gl
+rev=$(python3 -c "import json; print(json.load(open('_gl/tt_submission/pdk.json'))['PDK_VERSION'])")
 lib=ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lib/sg13cmos5l_stdcell_typ_1p20V_25C.lib
-git init -q pdk && cd pdk
+git init -q _pdk && cd _pdk
 git remote add origin https://github.com/IHP-GmbH/IHP-Open-PDK.git
 git sparse-checkout set --no-cone "$lib"
 git fetch -q --depth 1 --filter=blob:none origin "$rev" && git checkout -q FETCH_HEAD
 cd ..
-python3 gl_equiv/check.py --netlist gl/tt_submission/tt_um_tavelarocque_protocol_emulator.v --lib "pdk/$lib" --mutants --yosys yowasp-yosys
+python3 gl_equiv/check.py --netlist _gl/tt_submission/tt_um_tavelarocque_protocol_emulator.v --lib "_pdk/$lib" --mutants --yosys yowasp-yosys
 ```
 
-The proof and its five planted bugs take about four minutes.
+The proof and its five planted bugs take about four minutes. Keep the two
+folder names as they are: dune skips a folder whose name starts with `_`, and
+the submission holds a `dune` file that would stop `dune build`.
 
 ## The demo board
 
 The board emulation needs Verilator (`brew install verilator`, or
-`apt install verilator`) and Node 22. It builds in seconds and runs in about
+`apt install verilator`) and Node 22 or newer. It builds in seconds and runs in about
 two minutes.
 
 ```

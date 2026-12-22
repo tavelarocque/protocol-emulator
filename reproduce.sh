@@ -7,7 +7,7 @@
 #   ./reproduce.sh quick    skip the OCaml suite (random tests and the proof, the long part)
 #
 # Needs, all set up in docs/running.md: opam with the packages there
-# (js_of_ocaml included), z3, Node 22, Icarus Verilog, Python 3.13 or older
+# (js_of_ocaml included), z3, Node 22 or newer, Icarus Verilog, Python 3.13 or older
 # with `pip install -r test/requirements.txt`, and yowasp-yosys (pip) for the
 # memory stage, which fails without it. With sigrok-cli installed and
 # test/extra_decoders.sh run, the cocotb stage also has outside decoders
