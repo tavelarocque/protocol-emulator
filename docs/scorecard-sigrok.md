@@ -1,18 +1,22 @@
 # sigrok decoders on damaged frames
 
-Round 1 of the injector scorecard saved the pin waveforms of 585 damaged
+Round 1 of the injector scorecard saved the pin waveforms of 585 faulted
 frames (356 flips, 229 holds) on CAN, UART, I2C and low-speed USB. This
 study replays them through sigrok's stock decoders, in libsigrokdecode
 0.5.3, and records how each decoder reports each frame. No decoder crashed
 or raised an exception. 244 frames got an error annotation and 18 decoded
-exactly like the clean frame. The other 323 decoded to different content
+exactly like the clean frame (in two of them, USB flips 96 and 97, the
+fault never changed the wire). The other 323 decoded to different content
 with no error. They fall in three groups that are kept apart everywhere
-below. Group 1 (247): the protocol has no check that covers the damaged
-bit, so no decoder could tell. Group 2 (74, all CAN): the protocol has a
+below. Group 1 (247): the protocol has no check (CRC or parity) that covers
+the damaged bit, so a decoder has nothing to verify it against. Group 2 (74, all CAN): the protocol has a
 check (CAN's CRC-15 or stuffing) that the decoder does not claim to verify.
 Group 3 (2, both UART): the decoder claims to verify the check. Both were
 examined, and in both the decoder's own check read a level that met the
-rule. Neither group 1 nor group 2 is a decoder fault.
+rule, as it would for any 8N1 receiver that samples at mid-bit. None of the
+three groups is a decoder fault. An [independent
+review](review-scorecard-sigrok.md) recounted every table and replayed
+every capture with its own code. It changed no count.
 
 A second batch, round 2's SPI and i2cSlave captures, is reported in
 [its own section](#batch-2-round-2s-spi-and-i2cslave-captures) and is not
@@ -33,7 +37,9 @@ takes from sigrok's decoders. Those rest on a decoder reading a clean frame
 correctly. In this run every clean capture decoded to the clean content:
 1,922 in the primary view and 510 in the bus view, including 941 follow-up
 frames no decoder had read before. A decoder that does not check a CRC can
-still read a clean frame correctly.
+still read a clean frame correctly. The chip's CAN tests do not lean on
+sigrok for the CRC: they compare the CRC field it prints with one computed
+separately (`can_crc15` in [`test/sigrok.py`](../test/sigrok.py)).
 
 ## Method in brief
 
@@ -102,7 +108,8 @@ The decoder prints the CRC field but does not compute it, and it removes
 stuff bits without checking them (pre-registration, region table). So a
 flipped identifier, data or CRC bit decodes to a frame with different
 fields and no warning. [Flip 20](../scorecard/results-sigrok/can/flip-020.json)
-gives data byte 0 as `0x84` for `0x01`. In
+gives the data as `84 81 01` for `01 02 03`, since the flip also moves the
+stuff bits. In
 [flip 35](../scorecard/results-sigrok/can/flip-035.json) data byte 1 reads
 `0x06` for `0x02`, and the CRC field still reads `0x1cb9`. Two flips raised
 a warning through a form check: [flip 13](../scorecard/results-sigrok/can/flip-013.json)
@@ -111,6 +118,10 @@ a warning through a form check: [flip 13](../scorecard/results-sigrok/can/flip-0
 "Data length code (DLC) > 8 is not allowed"). Every flip of the CRC
 delimiter, the ACK delimiter or an EOF bit raised its form warning. The
 flipped ACK slot reads `ACK slot: ACK`, which is a valid frame.
+
+The decoder has two more form checks inside positions 1 to 61: a DLC of at
+most 8, which caught flip 15, and identifier bits that are not all
+recessive. Neither rule was broken in any of the 74 group 2 runs.
 
 Every hold that delays a rising edge (14) gave no change. Every hold that
 delays a falling edge (14) gave a silent misdecode. The decoder
@@ -196,8 +207,9 @@ annotations, each centred on its sample) and the level there.
 
 The flip kept the line high through the start bit, so the decoder started
 at the next falling edge, 40 clocks late. The hold made the start edge 24
-clocks late. Either way each data sample fell one bit late, so the space
-`20` read as `90`, and the stop sample landed on the idle line, which is
+clocks late, enough to put each data sample 4 clocks into the next bit.
+Either way each sample read the next bit's level, so the space `20` read as
+`90`, and the stop sample landed on the idle line, which is
 high. The decoder's checks read a low start and a high stop, so no rule was
 broken where it looked. No group 3 case was "check violated, no error
 printed", so no reproduction or upstream search was needed.
@@ -211,15 +223,38 @@ no decoder involved. It gave the same runs:
   34, 36, 42, 45, 46, 49, 50, 51, 54, 56, 57, 58). The flipped bit was
   recessive, the chip read back a dominant bus and stopped sending. All 21
   are silent misdecodes in group 2. The decoder reads the recessive tail as
-  ones to the end of the frame, and an all-recessive tail passes every form
-  check it makes.
+  ones. In 17 it reads on to the end of the frame, and the all-recessive
+  tail passes every form check. In the other 4 (flips 3, 6, 10 and 11) the
+  tail starts in the identifier, so it reads as a CAN FD frame with 64 data
+  bytes, and the capture ends before any form check is made.
 - **Receiver-influenced** (flip 12, the RTR bit). The chip stopped at bit
   43, after the receiver's error flag. It is a silent misdecode in group 2
-  (`Remote transmission request: remote frame`).
+  (`Remote transmission request: remote frame`). It then prints data bytes,
+  which a remote frame does not have; see [below](#data-bytes-in-a-can-remote-frame).
 
 These runs are classified like the others and kept in the counts. In every
 UART and I2C run the chip's register matched the clean capture, and in
 every USB run it matched through DATA0.
+
+## Data bytes in a CAN remote frame
+
+The review noticed this in flip 12. In libsigrokdecode 0.5.3 the `can`
+decoder takes the number of data bytes from the DLC in a remote frame too,
+though a CAN remote frame has no data field and the decoder's own comment
+says so. It then reads the CRC and the end of the frame as data. A
+[standalone check](../scorecard/sigrok_can_remote.py), with frames built
+from the CAN specification and no chip, firmware or injector, shows it: a
+remote frame with DLC 2 decodes with two data bytes and a wrong CRC value
+and no error, while a data frame with DLC 2 and a remote frame with DLC 0
+decode correctly.
+
+This was reported upstream in 2022 ([pull request
+86](https://github.com/sigrokproject/libsigrokdecode/pull/86)) and again in
+2026 ([pull request
+139](https://github.com/sigrokproject/libsigrokdecode/pull/139)), and
+rediscovered here. Both were open on 2026-12-21. Nothing was posted
+upstream. No count here changes: flip 12 is a silent misdecode either way.
+The census's CAN tests send only data frames, for this reason.
 
 ## Controls
 
@@ -253,8 +288,8 @@ primary counts or the predictions.
 | I2C bus | hold | 23 | 0 | 0 | 20 (20 / 0 / 0) | 1 | 3 |
 
 On the CAN bus, the receiver's error flag follows most damaged frames. The
-decoder reads its dominant bits as a broken EOF or CRC delimiter, so 41
-more flips and 7 more holds get an error than in the primary view. The
+decoder reads its dominant bits mostly as a broken EOF or CRC delimiter, so
+41 more flips and 7 more holds get an error than in the primary view. The
 flipped ACK slot gives no change, since the receiver acknowledges in that
 slot anyway. On the I2C bus the slave's ACK covers the ACK flips and holds,
 so those five give no change.
@@ -266,7 +301,7 @@ No crash was predicted, and none happened.
 
 | Decoder | Region | Fault | Prediction | Result |
 |---|---|---|---|---|
-| CAN | SOF to CRC (0 to 61) | flip | Changed in all 62; silent misdecode in at least 70%, error in the rest; the 21 truncated frames pass every form check; group 2 | **Met.** All 62 changed: 60 silent misdecodes (96.8%), 2 errors. All 21 truncated frames were silent misdecodes. All in group 2. |
+| CAN | SOF to CRC (0 to 61) | flip | Changed in all 62; silent misdecode in at least 70%, error in the rest; the 21 truncated frames pass every form check; group 2 | **Class met, mechanism partly.** All 62 changed: 60 silent misdecodes (96.8%), 2 errors. All 21 truncated frames were silent misdecodes. All in group 2. But only 17 of the 21 passed the form checks; in flips 3, 6, 10 and 11 the capture ends before any is made. |
 | CAN | SOF to CRC | hold, rising (14) | No change | **Met.** 14 of 14. |
 | CAN | SOF to CRC | hold, falling (14) | Changed in all; silent misdecode in at least 10; group 2 | **Met.** 14 of 14 silent misdecodes, group 2. The one-bit offset is visible in the content (hold 26), but was not checked bit by bit in every run. |
 | CAN | CRC delimiter, ACK delimiter, EOF (62, 64 to 67) | flip | Error in all 5 | **Met.** 5 of 5. |
@@ -290,8 +325,14 @@ No crash was predicted, and none happened.
 | USB | EOP J (98) | flip | Error (`EOP Error`) | **Met.** |
 | USB | EOP J (98) | hold | No change: one more sample of SE0, then J | **Missed.** It gave `EOP Error`. When FSE0 ends, the rails follow VO, and the hold keeps VO at its old level for 5 clocks. So the line shows K for 5 samples after the SE0, not a longer SE0, and the decoder's sample there reads K. |
 
-One prediction missed (USB hold 98) and one was met for its class but only
-partly for its mechanism (I2C data holds 17 and 26).
+One prediction missed (USB hold 98). Two were met for their class but only
+partly for their mechanism (CAN flips 3, 6, 10 and 11, and I2C data holds 17
+and 26).
+
+I2C has no CRC or parity, but some of its holds leave a trace that a
+stricter decoder could flag: a STOP or a repeated START that cuts a byte
+short. This happens in 11 data holds and 2 ACK holds here, and in 12 and 3
+in batch 2. The 0.5.3 decoder has no rule for it and does not claim one.
 
 ## Batch 2: round 2's SPI and i2cSlave captures
 
@@ -304,7 +345,9 @@ Python and no decoder. The chip's pad matched in the clean, armed and
 follow-up captures of all 420 UART points and 163 of 164 CAN points. CAN
 flip 12 differs because FPGA-CAN sends no error flag, so the chip sent the
 whole frame. Both were left out, as planned, with `u16550` (round 1's SBUS
-stream), LIN and DMX512.
+stream), LIN and DMX512. [`check_inputs.py`](../scorecard/check_inputs.py)
+repeats these comparisons, and also finds the 16550's pad identical to round
+1's SBUS in all 200 points.
 
 The decoders were `spi` (mode 0, 8-bit words, MSB first, CS# active low)
 on SCK, the chip's MOSI pad and CS#, and `i2c` on SCL and the chip's SDA
@@ -358,7 +401,9 @@ The slave's own ACK covers the four ACK flips and the three ACK holds, so
 they give no change on the bus. In
 [flip 8](../scorecard/results-sigrok/i2cslave-bus/flip-008.json) (R/W
 flipped to read) the bus view reads the slave's first read byte as `FF`:
-the bench records the slave's undefined read data as high (entry 5).
+the slave sends register 2, which nothing has written or reset, and the
+bench records its undefined bits as high. The review confirmed this by
+[simulating the core alone](review-scorecard-sigrok.md#i2cslave-flip-8-confirmed).
 
 **Predictions.** All met.
 
@@ -387,7 +432,11 @@ examination and control again from the saved output.
 ```sh
 python3 sigrok_replay.py --audit --summary
 python3 sigrok_replay.py --audit --batch 2 --summary
+python3 check_inputs.py            # what batch 2 repeats of round 1, and its line relations
 ```
+
+The records are about 25 MB in a checkout and about 0.4 MB in a clone,
+since most of them repeat.
 
 To replay from scratch you need sigrok-cli 0.7.2 and libsigrokdecode 0.5.3
 (the run used Homebrew's). The runner checks the decoder hashes first and
@@ -437,7 +486,7 @@ is still a useful way to read frames.
    and follow-up runs. Gate frames are in `gate-NN.json`. Each view's
    sample rate, channels and commands are in `view.json` and again in each
    record. No rule changed.
-4. **2026-12-22, tool versions written again.** After the run, outcomes
+4. **2026-12-21 (2026-12-22 UTC), tool versions written again.** After the run, outcomes
    seen. The first `versions.json` recorded OCaml as null because the opam
    environment was not loaded. It was written again with it loaded. No
    decoder or outcome is affected.
@@ -616,3 +665,18 @@ is still a useful way to read frames.
    views, with the three calls above. Reading `spi/pd.py` and its hash,
    and `registerInterface.v`, `serialInterface.v`, `scorecard/scorecard.v`
    and `src/protocol_emulator.v` for the SDA question.
+6. **2026-12-21, after the independent review.** All outcomes seen. No
+   record, count, class or group changed. The text was corrected where it
+   said more than the evidence: the four truncated CAN frames that reach no
+   form check, whose prediction is now scored "class met, mechanism
+   partly"; "no decoder could tell", which was too strong for I2C; and the
+   examples of CAN flip 20 and UART hold 150. The CAN remote frame section
+   and `check_inputs.py` were added. `--audit` now also exits non-zero if a
+   control fails; before, it only printed the failure, and none failed.
+
+   *What entry 5 should have said.* It was written after batch 1's outcomes
+   were known. The pre-registration planned batch 2 as round 2's 16550,
+   SPI, CAN and I2C captures, and entry 5 narrows that to SPI and i2cSlave.
+   The choice did not follow from outcomes: the inputs left out are
+   identical to ones already decoded, by batch 1 or by round 1, except
+   `fpgacan` flip 12, which no decoder had read when it was left out.

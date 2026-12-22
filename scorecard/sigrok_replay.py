@@ -794,7 +794,7 @@ def audit(args):
             print("  CONTROL", f)
         for n in notes[:20]:
             print("  STDERR", n)
-        bad |= bool(problems)
+        bad |= bool(problems) or bool(fails)
         if args.summary:
             summary(view, recs)
     sys.exit(1 if bad else 0)
