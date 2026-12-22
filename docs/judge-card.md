@@ -51,7 +51,7 @@ full wire speed.
 - **The CAN defect without the chip:** `test/third_party/can/repro/run.sh`
   (Icarus Verilog, about 7 seconds) runs the vendored controller and the
   patched copy on frames built from the CAN specification.
-- **Most of the rest, in well over an hour:** `./reproduce.sh`, one pass or
+- **Most of the rest, in two hours or more:** `./reproduce.sh`, one pass or
   fail line per check (setup in [`running.md`](running.md)). It does not run
   the scorecard or the CAN reproduction.
 

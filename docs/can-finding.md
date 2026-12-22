@@ -107,7 +107,9 @@ Run it with `test/third_party/can/repro/run.sh`. It needs `iverilog`, and
 optionally `sigrok-cli` (the command line of sigrok, an open-source
 logic-analyser suite whose decoders other people wrote). It exits non-zero if any run prints `FAIL` or
 `TIMEOUT`, or if any result differs from the ones below. The full output is
-saved in [out/all.txt](../test/third_party/can/repro/out/all.txt).
+saved in [out/all.txt](../test/third_party/can/repro/out/all.txt). Each run
+writes the files in `out/` again, and the time stamps in three of them
+change; `git checkout test/third_party/can/repro/out` puts them back.
 
 ### Results
 

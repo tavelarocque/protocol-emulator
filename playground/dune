@@ -7,8 +7,8 @@
 ; exact.js, run by `dune test`, requires the JavaScript build and the native
 ; pe_sim to print the same lines for every preset.
 
-; Without js_of_ocaml installed, the JavaScript build, the page and the
-; check are skipped, and the rest of the project builds as before.
+; js_of_ocaml is needed: without it `dune build` stops with an error (seen
+; with dune 3.25). docs/running.md has the commands that install it.
 
 (executable
  (name pe_js)

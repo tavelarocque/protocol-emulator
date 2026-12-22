@@ -93,7 +93,7 @@ addition matters, with the tests that show it:
 | ✅ | Tests | [`test/`](test) (chip level, on the RTL and the gates), [`sim/`](sim) (model, differential, proofs) |
 | ✅ | GDS, and the Tiny Tapeout precheck passing (v2.6 layout) | the [`gds` workflow](../../actions/workflows/gds.yaml); every figure in [`docs/metrics.md`](docs/metrics.md) |
 | ✅ | Architecture and instruction set | [below](#architecture), [`docs/isa.md`](docs/isa.md), datasheet in [`docs/info.md`](docs/info.md) |
-| ✅ | Assembler and simulator | [`model/asm.ml`](model/asm.ml), [`bin/pe_sim.ml`](bin/pe_sim.ml), and the [playground](https://tavelarocque.github.io/protocol-emulator/playground.html) |
+| ✅ | Assembler and simulator | [`model/asm.ml`](model/asm.ml), [`bin/pe_sim.ml`](bin/pe_sim.ml) ([how to use them](examples/README.md#try-one)), and the [playground](https://tavelarocque.github.io/protocol-emulator/playground.html) |
 | ✅ | Example programs | [`examples/`](examples), one file to a protocol engine |
 | ✅ | Verification write-up | [`docs/submission.md`](docs/submission.md), [`docs/design-and-verification.md`](docs/design-and-verification.md) |
 
@@ -271,8 +271,13 @@ to v2.6, are in [`docs/repository.md`](docs/repository.md).
 
 ## Running
 
+```
+git clone https://github.com/tavelarocque/protocol-emulator
+```
+
 With the tools installed, `./reproduce.sh` re-runs most of the checks that
-need no layout build and prints one pass or fail line for each, in well over
-an hour. Setup (the opam switch, Icarus Verilog and cocotb, Yosys for the
-netlist proof, Verilator and Node for the board) and the commands for each
-layer are in [`docs/running.md`](docs/running.md).
+need no layout build and prints one pass or fail line for each, in two hours
+or more. Setup (the opam switch, z3 and Node, Icarus Verilog and cocotb on
+Python 3.13 or older, sigrok-cli, Yosys for the memory and netlist proofs,
+Verilator for the board), how to run a single test, and the commands for
+each layer are in [`docs/running.md`](docs/running.md).

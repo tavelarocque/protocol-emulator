@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
-# Re-run every check behind the claims in docs/submission.md, in order, and
+# Re-run most of the checks behind the claims in docs/submission.md, in order, and
 # print one line per claim. Stops at nothing: a failed stage is reported and
 # the rest still run. Exit status is the number of failed stages.
 #
 #   ./reproduce.sh          everything that needs no layout build
 #   ./reproduce.sh quick    skip the OCaml suite (random tests and the proof, the long part)
 #
-# Needs: opam with the packages in docs/running.md, z3, python3, Icarus Verilog,
-# and `pip install -r test/requirements.txt`. With sigrok-cli installed, the
-# cocotb stage also has sigrok's decoders judge SWD, PS/2, CAN and every
-# protocol added on v2.0. With yowasp-yosys installed (pip), the memory the
-# proofs use is proven equal to IHP's model of the SRAM macro. The board
+# Needs, all set up in docs/running.md: opam with the packages there
+# (js_of_ocaml included), z3, Node 22, Icarus Verilog, Python 3.13 or older
+# with `pip install -r test/requirements.txt`, and yowasp-yosys (pip) for the
+# memory stage, which fails without it. With sigrok-cli installed and
+# test/extra_decoders.sh run, the cocotb stage also has outside decoders
+# judge the protocols; without them those verdicts are skipped. The board
 # emulation (Verilator, Node 22), the RTL-to-netlist proof, and SDF
 # timing-annotated gate-level simulation (`make -C test GATES=yes SDF=<sdf>`)
 # run in CI; section 8 of docs/design-and-verification.md has their commands.
