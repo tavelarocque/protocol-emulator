@@ -2,8 +2,18 @@
 from bisect import bisect_right
 from statistics import mode
 
-BITS = dict(can=40, uart=40, usb=8, i2c=19, sbus=100)
-PIN = dict(can=1, uart=0, usb=2, i2c=0, sbus=0)
+BITS = dict(can=40, uart=40, usb=8, i2c=19, sbus=100,
+            u16550=100, ueuart=40, fpgacan=40, spi=40, i2cslave=36, lin=104, dmx=40)
+PIN = dict(can=1, uart=0, usb=2, i2c=0, sbus=0,
+           u16550=0, ueuart=0, fpgacan=1, spi=1, i2cslave=0, lin=0, dmx=0)
+ROUND1 = ("can", "uart", "usb", "i2c", "sbus")
+ROUND2 = ("u16550", "ueuart", "fpgacan", "spi", "i2cslave", "lin", "dmx")
+# Round 2 receivers that reuse a round 1 frame and its positions.
+FRAME = dict(u16550="sbus", ueuart="uart", fpgacan="can")
+# Characters swept after the break and mark, for the DMX512 engine.
+CHARACTERS = dict(lin=7, dmx=5)
+# Thread clock divider of the I2C controller.
+I2C_DIV = dict(i2c=1, i2cslave=2)
 FAULTS = ("null", "flip", "hold")
 
 
@@ -15,6 +25,26 @@ def edges(wire, mask, level=None):
 def boundaries(rx, wire, bit):
     reg = edges(wire, 512)
     start = reg[0]
+    rx = FRAME.get(rx, rx)
+    if rx in CHARACTERS:
+        # Break (falling edge), mark after break (rising), then characters
+        # of a start bit, 8 data and 2 stop bits; each starts with a falling
+        # edge, at least 11 bit times after the one before.
+        falls = edges(wire, 512, False)
+        assert falls[0] == reg[0] and reg[1] < falls[1] == reg[2]
+        starts = [reg[2]]
+        while len(starts) < CHARACTERS[rx]:
+            starts.append(next(t for t in falls if t >= starts[-1] + 11 * bit))
+        return [t + j * bit for t in starts for j in range(11)]
+    if rx == "spi":
+        # MOSI is set one thread tick (half an SCK period) before the SCK
+        # rise that samples it.
+        rises = edges(wire, 2, True)
+        assert len(rises) == 32
+        starts = [t - bit // 2 for t in rises]
+        inside = [t for t in reg if starts[0] <= t <= starts[-1]]
+        assert set(inside) <= set(starts), (inside, starts)
+        return starts
     if rx == "can":
         # The clean receiver asserts its ACK a few clocks after the
         # nominal slot boundary. ACK + delimiter + seven EOF bits.
@@ -32,13 +62,16 @@ def boundaries(rx, wire, bit):
         end = edges(wire, 4, False)[1]
         count, remainder = divmod(end - start, bit)
         assert remainder == 0 and end - 3 * bit in edges(wire, 16, True)
-    elif rx == "i2c":
-        # H=4. OUT, MOV, five JMP cycles, then SET releases SCL. The
-        # long low times while waiting for new FIFO words are idle.
+    elif rx in ("i2c", "i2cslave"):
+        # H=4. OUT, MOV, five JMP cycles, then SET releases SCL, each one
+        # thread tick (I2C_DIV clocks). The long low times while waiting
+        # for new FIFO words are idle.
         rises = edges(wire, 2, True)
-        assert len(rises) == 28 and mode(b - a for a, b in zip(rises, rises[1:])) == bit
-        starts = [start] + [t - 7 for t in rises[:27]] + [reg[-1]]
-        assert set(reg) - set(starts) == {rises[-1] - 7}  # prepare STOP
+        lead = 7 * I2C_DIV[rx]
+        n = 9 * (3 if rx == "i2c" else 4)  # address and data bytes, each with its ACK
+        assert len(rises) == n + 1 and mode(b - a for a, b in zip(rises, rises[1:])) == bit
+        starts = [start] + [t - lead for t in rises[:n]] + [reg[-1]]
+        assert set(reg) - set(starts) == {rises[-1] - lead}  # prepare STOP
         return starts
     elif rx == "sbus":
         count = 96
@@ -60,7 +93,8 @@ def plan(rx, frame, bit):
         for fault, d in zip(FAULTS, (0, bit, round(bit * 0.6))):
             if fault == "hold" and t not in hold_edges:
                 cell = "no edge"
-            elif (fault == "hold" and offset) or k > 255 or offset > 255 or d > 255:
+            elif (fault == "hold" and offset) or not 1 <= k <= 255 or offset > 255 or d > 255:
+                # K = 0 (no edge of the pin before the bit) cannot be armed.
                 cell = "unreachable"
             else:
                 if k < len(reg) and reg[k] < t + d:

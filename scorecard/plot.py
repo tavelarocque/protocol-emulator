@@ -3,10 +3,14 @@ from collections import Counter
 from html import escape
 from pathlib import Path
 
-from plan import BITS
-from verify import RESULTS, audit, read
+import sys
 
-OUT = Path(__file__).resolve().parents[1] / "docs/img/scorecard"
+from plan import ROUND1, ROUND2
+from verify import audit, read, results
+
+# python plot.py: round 1, into docs/img/scorecard. python plot.py 2: round 2.
+ROUND = ROUND2 if sys.argv[1:] == ["2"] else ROUND1
+OUT = Path(__file__).resolve().parents[1] / ("docs/img/scorecard2" if ROUND is ROUND2 else "docs/img/scorecard")
 # Reader-facing names. The records keep the pre-registered outcome names.
 LABELS = {"receiver hung": "failed follow-up"}
 COLORS = {
@@ -36,7 +40,7 @@ LEFT, SPAN = 94, 1080
 
 
 def cells(rx):
-    root = RESULTS / rx
+    root = results(rx) / rx
     rows = read(root / "plan.json")
     return {fault: [row[fault] if isinstance(row[fault], str) else
                     read(root / f"{fault}-{row['position']:03}.json")["outcome"]
@@ -119,12 +123,12 @@ def draw(rx, matrix):
 if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Verification requires Python assertions")
-    for rx in BITS:
+    for rx in ROUND:
         audit(rx, True)
     OUT.mkdir(parents=True, exist_ok=True)
     print("\n| Receiver | Fault | Counted | Caught | Missed | Silently accepted | Failed follow-up | No effect | Unreachable | No edge |")
     print("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|")
-    for rx in BITS:
+    for rx in ROUND:
         matrix = cells(rx)
         (OUT / f"{rx}.svg").write_text(draw(rx, matrix))
         for fault, values in matrix.items():
