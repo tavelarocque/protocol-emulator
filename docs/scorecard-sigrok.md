@@ -14,6 +14,12 @@ Group 3 (2, both UART): the decoder claims to verify the check. Both were
 examined, and in both the decoder's own check read a level that met the
 rule. Neither group 1 nor group 2 is a decoder fault.
 
+A second batch, round 2's SPI and i2cSlave captures, is reported in
+[its own section](#batch-2-round-2s-spi-and-i2cslave-captures) and is not
+in these counts. Of its 109 damaged frames, 107 were silent misdecodes,
+all in group 1 (neither protocol has a check), and 2 gave no change. No
+decoder crashed and none printed an error.
+
 The rules were fixed and committed first, in the
 [pre-registration](scorecard-sigrok-prereg.md): the input conversion, the
 decoders and their options, the four classes in their order, the regions
@@ -287,6 +293,90 @@ No crash was predicted, and none happened.
 One prediction missed (USB hold 98) and one was met for its class but only
 partly for its mechanism (I2C data holds 17 and 26).
 
+## Batch 2: round 2's SPI and i2cSlave captures
+
+Batch 2's rules were fixed in the [deviation log](#deviation-log) (entry
+5) and committed alone before any decoder read a faulted round 2 capture.
+Its counts are kept apart from batch 1's. Only two of round 2's receivers
+went in: the SPI slave's captures and the i2cSlave's. Round 2's `ueuart`
+and `fpgacan` captures were checked against batch 1's UART and CAN with
+Python and no decoder. The chip's pad matched in the clean, armed and
+follow-up captures of all 420 UART points and 163 of 164 CAN points. CAN
+flip 12 differs because FPGA-CAN sends no error flag, so the chip sent the
+whole frame. Both were left out, as planned, with `u16550` (round 1's SBUS
+stream), LIN and DMX512.
+
+The decoders were `spi` (mode 0, 8-bit words, MSB first, CS# active low)
+on SCK, the chip's MOSI pad and CS#, and `i2c` on SCL and the chip's SDA
+pad. Neither protocol has a check, so every region is group 1. The `spi`
+decoder's only warning cannot fire when CS# is given, and the `i2c`
+decoder never emits its warning.
+
+| Decoder | Fault | Counted | Crash | Error | Silent misdecode (all group 1) | of which vanished | No change |
+|---|---|---:|---:|---:|---:|---:|---:|
+| SPI | flip | 31 | 0 | 0 | 31 | 0 | 0 |
+| SPI | hold | 19 | 0 | 0 | 19 | 0 | 0 |
+| i2cSlave | flip | 38 | 0 | 0 | 37 | 0 | 1 |
+| i2cSlave | hold | 21 | 0 | 0 | 20 | 1 | 1 |
+
+| Decoder | Fault | START | Address and R/W | ACK | Data | STOP |
+|---|---|---|---|---|---|---|
+| i2cSlave | flip | 1 silent | 8 silent | 4 silent | 24 silent | 1 no change |
+| i2cSlave | hold | 1 silent (vanished) | 2 silent | 3 silent | 14 silent | 1 no change |
+
+Every SPI flip and hold changed exactly one bit of one byte, in its data
+word and in the transfer text. A hold moves the MOSI edge to 4 clocks
+after the SCK rise, so the decoder reads the old level:
+[hold 2](../scorecard/results-sigrok/spi/hold-002.json) reads `7A` for
+`5A`, as round 2's SPI slave delivered.
+
+The i2cSlave rows behave like batch 1's I2C. A flipped ACK reads `ACK`.
+A held data edge lands 8 clocks into SCL high and reads as a repeated
+START or a STOP, except on the last bit of a byte
+([hold 26](../scorecard/results-sigrok/i2cslave/hold-026.json) reads
+`5B` for `5A` and nothing else). The START flip moves START to sample
+234, after the first SCL rise, and the address reads as `Read`,
+`Address read: 78`.
+
+**Controls.** All passed. Clean: 376 primary runs (20 gate frames, 178
+step-2 clean frames, 178 follow-ups) and 204 bus-view runs, all exit 0,
+empty stderr, no error line, clean content. Null: all 69 primary and 38
+bus-view nulls gave no change. Repeat: two passes of 855 runs matched byte
+for byte. No run wrote to stderr. In every run the chip's register and
+clock lines matched the clean capture, so no run depended on the
+receiver.
+
+**Secondary view.** The i2cSlave bus (SCL and the bus SDA), reported here
+only.
+
+| Decoder | Fault | Counted | Crash | Error | Silent misdecode (all group 1) | of which vanished | No change |
+|---|---|---:|---:|---:|---:|---:|---:|
+| i2cSlave bus | flip | 38 | 0 | 0 | 33 | 0 | 5 |
+| i2cSlave bus | hold | 21 | 0 | 0 | 17 | 1 | 4 |
+
+The slave's own ACK covers the four ACK flips and the three ACK holds, so
+they give no change on the bus. In
+[flip 8](../scorecard/results-sigrok/i2cslave-bus/flip-008.json) (R/W
+flipped to read) the bus view reads the slave's first read byte as `FF`:
+the bench records the slave's undefined read data as high (entry 5).
+
+**Predictions.** All met.
+
+| Decoder | Region | Fault | Result |
+|---|---|---|---|
+| SPI | data | flip (31) | **Met.** 31 silent misdecodes, group 1, each one bit of one byte. |
+| SPI | data | hold (19) | **Met.** 19 silent misdecodes, group 1, each one bit of one byte. |
+| SPI | all | both | **Met.** No error annotation. |
+| i2cSlave | START | flip | **Met.** START at sample 234, not 198; `Read`, `Address read: 78`. |
+| i2cSlave | START | hold | **Met.** Vanished. |
+| i2cSlave | address, R/W | flip (8), hold (2) | **Met.** All silent misdecodes; the two holds show the wrong bit only. |
+| i2cSlave | ACK | flip (4) | **Met.** All read `ACK`; none added a STOP (each STOP is at sample 1586, as in the clean frame). |
+| i2cSlave | ACK | hold (3) | **Met.** All read `ACK`, then a STOP 8 clocks after the SCL rise, and nothing after. |
+| i2cSlave | data | flip (24) | **Met.** 24 silent misdecodes, one wrong bit each. |
+| i2cSlave | data | hold (14) | **Met.** 14 silent misdecodes. Seven repeated STARTs (10, 19, 21, 24, 29, 31, 34) and five STOPs (20, 22, 25, 30, 33); holds 26 and 35 show the wrong bit only. |
+| i2cSlave | STOP | flip and hold | **Met.** No change. |
+| i2cSlave | all | both | **Met.** No error annotation; all group 1. |
+
 ## Reproduce
 
 From `scorecard/`, with Python 3 only, re-audit the saved records and print
@@ -296,16 +386,19 @@ examination and control again from the saved output.
 
 ```sh
 python3 sigrok_replay.py --audit --summary
+python3 sigrok_replay.py --audit --batch 2 --summary
 ```
 
 To replay from scratch you need sigrok-cli 0.7.2 and libsigrokdecode 0.5.3
 (the run used Homebrew's). The runner checks the decoder hashes first and
 stops if any differs. It replaces the records in `results-sigrok/`. Both
-passes took 83 s with 6 workers.
+passes took 83 s with 6 workers for batch 1 and 20 s for batch 2.
 
 ```sh
 python3 sigrok_replay.py --jobs 6
+python3 sigrok_replay.py --batch 2 --jobs 6
 python3 sigrok_replay.py --audit
+python3 sigrok_replay.py --audit --batch 2
 ```
 
 ## What this does not show
