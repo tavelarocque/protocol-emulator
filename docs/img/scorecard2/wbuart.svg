@@ -1,0 +1,722 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 292" width="100%" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#1d3143">
+<title>ZipCPU rxuart (SBUS stream) / 96 positions</title>
+<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#c4cdd6"/><path d="M-1 1L1 -1M0 6L6 0M5 7L7 5" stroke="#526374" stroke-width="2"/></pattern></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="22.00" y="30" text-anchor="start" font-size="22" font-weight="700">ZipCPU rxuart (SBUS stream) / 96 positions</text>
+<text x="1174.00" y="30" text-anchor="end" font-size="16" font-weight="400">Bit position, starting at 0</text>
+<text x="161.50" y="68" text-anchor="middle" font-size="15" font-weight="600">Header</text>
+<path d="M161.50 74L161.50 91" stroke="#64778a"/>
+<path d="M95.00 91L228.00 91" stroke="#64778a"/>
+<text x="296.50" y="68" text-anchor="middle" font-size="15" font-weight="600">Byte 1</text>
+<path d="M296.50 74L296.50 91" stroke="#64778a"/>
+<path d="M230.00 91L363.00 91" stroke="#64778a"/>
+<path d="M229.00 92L229.00 180" stroke="#293e54"/>
+<text x="431.50" y="68" text-anchor="middle" font-size="15" font-weight="600">Byte 2</text>
+<path d="M431.50 74L431.50 91" stroke="#64778a"/>
+<path d="M365.00 91L498.00 91" stroke="#64778a"/>
+<path d="M364.00 92L364.00 180" stroke="#293e54"/>
+<text x="566.50" y="68" text-anchor="middle" font-size="15" font-weight="600">Byte 3</text>
+<path d="M566.50 74L566.50 91" stroke="#64778a"/>
+<path d="M500.00 91L633.00 91" stroke="#64778a"/>
+<path d="M499.00 92L499.00 180" stroke="#293e54"/>
+<text x="701.50" y="68" text-anchor="middle" font-size="15" font-weight="600">Byte 4</text>
+<path d="M701.50 74L701.50 91" stroke="#64778a"/>
+<path d="M635.00 91L768.00 91" stroke="#64778a"/>
+<path d="M634.00 92L634.00 180" stroke="#293e54"/>
+<text x="836.50" y="68" text-anchor="middle" font-size="15" font-weight="600">Byte 5</text>
+<path d="M836.50 74L836.50 91" stroke="#64778a"/>
+<path d="M770.00 91L903.00 91" stroke="#64778a"/>
+<path d="M769.00 92L769.00 180" stroke="#293e54"/>
+<text x="971.50" y="68" text-anchor="middle" font-size="15" font-weight="600">Byte 6</text>
+<path d="M971.50 74L971.50 91" stroke="#64778a"/>
+<path d="M905.00 91L1038.00 91" stroke="#64778a"/>
+<path d="M904.00 92L904.00 180" stroke="#293e54"/>
+<text x="1106.50" y="68" text-anchor="middle" font-size="15" font-weight="600">Byte 7</text>
+<path d="M1106.50 74L1106.50 91" stroke="#64778a"/>
+<path d="M1040.00 91L1173.00 91" stroke="#64778a"/>
+<path d="M1039.00 92L1039.00 180" stroke="#293e54"/>
+<text x="75.00" y="124" text-anchor="end" font-size="18" font-weight="600">Flip</text>
+<g><title>flip 0 / caught</title>
+<rect x="94.60" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 1 / caught</title>
+<rect x="105.85" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 2 / caught</title>
+<rect x="117.10" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 3 / caught</title>
+<rect x="128.35" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 4 / unreachable</title>
+<rect x="139.60" y="100" width="10.05" height="36" fill="url(#hatch)"/>
+</g>
+<g><title>flip 5 / caught</title>
+<rect x="150.85" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 6 / caught</title>
+<rect x="162.10" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 7 / caught</title>
+<rect x="173.35" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 8 / unreachable</title>
+<rect x="184.60" y="100" width="10.05" height="36" fill="url(#hatch)"/>
+</g>
+<g><title>flip 9 / unreachable</title>
+<rect x="195.85" y="100" width="10.05" height="36" fill="url(#hatch)"/>
+</g>
+<g><title>flip 10 / caught</title>
+<rect x="207.10" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 11 / caught</title>
+<rect x="218.35" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 12 / caught</title>
+<rect x="229.60" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 13 / caught</title>
+<rect x="240.85" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 14 / caught</title>
+<rect x="252.10" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 15 / unreachable</title>
+<rect x="263.35" y="100" width="10.05" height="36" fill="url(#hatch)"/>
+</g>
+<g><title>flip 16 / unreachable</title>
+<rect x="274.60" y="100" width="10.05" height="36" fill="url(#hatch)"/>
+</g>
+<g><title>flip 17 / unreachable</title>
+<rect x="285.85" y="100" width="10.05" height="36" fill="url(#hatch)"/>
+</g>
+<g><title>flip 18 / caught</title>
+<rect x="297.10" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 19 / caught</title>
+<rect x="308.35" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 20 / caught</title>
+<rect x="319.60" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 21 / unreachable</title>
+<rect x="330.85" y="100" width="10.05" height="36" fill="url(#hatch)"/>
+</g>
+<g><title>flip 22 / unreachable</title>
+<rect x="342.10" y="100" width="10.05" height="36" fill="url(#hatch)"/>
+</g>
+<g><title>flip 23 / unreachable</title>
+<rect x="353.35" y="100" width="10.05" height="36" fill="url(#hatch)"/>
+</g>
+<g><title>flip 24 / caught</title>
+<rect x="364.60" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 25 / caught</title>
+<rect x="375.85" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 26 / caught</title>
+<rect x="387.10" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 27 / caught</title>
+<rect x="398.35" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 28 / caught</title>
+<rect x="409.60" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 29 / caught</title>
+<rect x="420.85" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 30 / caught</title>
+<rect x="432.10" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 31 / caught</title>
+<rect x="443.35" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 32 / caught</title>
+<rect x="454.60" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 33 / unreachable</title>
+<rect x="465.85" y="100" width="10.05" height="36" fill="url(#hatch)"/>
+</g>
+<g><title>flip 34 / unreachable</title>
+<rect x="477.10" y="100" width="10.05" height="36" fill="url(#hatch)"/>
+</g>
+<g><title>flip 35 / unreachable</title>
+<rect x="488.35" y="100" width="10.05" height="36" fill="url(#hatch)"/>
+</g>
+<g><title>flip 36 / caught</title>
+<rect x="499.60" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 37 / caught</title>
+<rect x="510.85" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 38 / caught</title>
+<rect x="522.10" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 39 / caught</title>
+<rect x="533.35" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 40 / caught</title>
+<rect x="544.60" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 41 / caught</title>
+<rect x="555.85" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 42 / caught</title>
+<rect x="567.10" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 43 / caught</title>
+<rect x="578.35" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 44 / caught</title>
+<rect x="589.60" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 45 / caught</title>
+<rect x="600.85" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 46 / caught</title>
+<rect x="612.10" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 47 / caught</title>
+<rect x="623.35" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 48 / caught</title>
+<rect x="634.60" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 49 / caught</title>
+<rect x="645.85" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 50 / caught</title>
+<rect x="657.10" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 51 / caught</title>
+<rect x="668.35" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 52 / caught</title>
+<rect x="679.60" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 53 / caught</title>
+<rect x="690.85" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 54 / caught</title>
+<rect x="702.10" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 55 / caught</title>
+<rect x="713.35" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 56 / caught</title>
+<rect x="724.60" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 57 / caught</title>
+<rect x="735.85" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 58 / caught</title>
+<rect x="747.10" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 59 / caught</title>
+<rect x="758.35" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 60 / caught</title>
+<rect x="769.60" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 61 / caught</title>
+<rect x="780.85" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 62 / caught</title>
+<rect x="792.10" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 63 / unreachable</title>
+<rect x="803.35" y="100" width="10.05" height="36" fill="url(#hatch)"/>
+</g>
+<g><title>flip 64 / unreachable</title>
+<rect x="814.60" y="100" width="10.05" height="36" fill="url(#hatch)"/>
+</g>
+<g><title>flip 65 / unreachable</title>
+<rect x="825.85" y="100" width="10.05" height="36" fill="url(#hatch)"/>
+</g>
+<g><title>flip 66 / unreachable</title>
+<rect x="837.10" y="100" width="10.05" height="36" fill="url(#hatch)"/>
+</g>
+<g><title>flip 67 / caught</title>
+<rect x="848.35" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 68 / caught</title>
+<rect x="859.60" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 69 / caught</title>
+<rect x="870.85" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 70 / caught</title>
+<rect x="882.10" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 71 / caught</title>
+<rect x="893.35" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 72 / caught</title>
+<rect x="904.60" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 73 / caught</title>
+<rect x="915.85" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 74 / caught</title>
+<rect x="927.10" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 75 / caught</title>
+<rect x="938.35" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 76 / caught</title>
+<rect x="949.60" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 77 / caught</title>
+<rect x="960.85" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 78 / caught</title>
+<rect x="972.10" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 79 / caught</title>
+<rect x="983.35" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 80 / caught</title>
+<rect x="994.60" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 81 / caught</title>
+<rect x="1005.85" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 82 / caught</title>
+<rect x="1017.10" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 83 / caught</title>
+<rect x="1028.35" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 84 / caught</title>
+<rect x="1039.60" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 85 / caught</title>
+<rect x="1050.85" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 86 / caught</title>
+<rect x="1062.10" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 87 / caught</title>
+<rect x="1073.35" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 88 / caught</title>
+<rect x="1084.60" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 89 / caught</title>
+<rect x="1095.85" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 90 / caught</title>
+<rect x="1107.10" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 91 / caught</title>
+<rect x="1118.35" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 92 / caught</title>
+<rect x="1129.60" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 93 / caught</title>
+<rect x="1140.85" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 94 / caught</title>
+<rect x="1152.10" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>flip 95 / caught</title>
+<rect x="1163.35" y="100" width="10.05" height="36" fill="#147769"/>
+</g>
+<text x="75.00" y="167" text-anchor="end" font-size="18" font-weight="600">Hold</text>
+<g><title>hold 0 / caught</title>
+<rect x="94.60" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 1 / caught</title>
+<rect x="105.85" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 2 / no edge</title>
+<rect x="117.10" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M119.51 161.0L124.74 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 3 / no edge</title>
+<rect x="128.35" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M130.76 161.0L135.99 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 4 / no edge</title>
+<rect x="139.60" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M142.01 161.0L147.24 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 5 / caught</title>
+<rect x="150.85" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 6 / no edge</title>
+<rect x="162.10" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M164.51 161.0L169.74 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 7 / no edge</title>
+<rect x="173.35" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M175.76 161.0L180.99 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 8 / no edge</title>
+<rect x="184.60" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M187.01 161.0L192.24 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 9 / no edge</title>
+<rect x="195.85" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M198.26 161.0L203.49 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 10 / caught</title>
+<rect x="207.10" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 11 / no edge</title>
+<rect x="218.35" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M220.76 161.0L225.99 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 12 / caught</title>
+<rect x="229.60" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 13 / no edge</title>
+<rect x="240.85" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M243.26 161.0L248.49 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 14 / no edge</title>
+<rect x="252.10" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M254.51 161.0L259.74 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 15 / no edge</title>
+<rect x="263.35" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M265.76 161.0L270.99 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 16 / no edge</title>
+<rect x="274.60" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M277.01 161.0L282.24 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 17 / no edge</title>
+<rect x="285.85" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M288.26 161.0L293.49 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 18 / caught</title>
+<rect x="297.10" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 19 / no edge</title>
+<rect x="308.35" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M310.76 161.0L315.99 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 20 / no edge</title>
+<rect x="319.60" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M322.01 161.0L327.24 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 21 / no edge</title>
+<rect x="330.85" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M333.26 161.0L338.49 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 22 / no edge</title>
+<rect x="342.10" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M344.51 161.0L349.74 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 23 / no edge</title>
+<rect x="353.35" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M355.76 161.0L360.99 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 24 / caught</title>
+<rect x="364.60" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 25 / caught</title>
+<rect x="375.85" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 26 / no edge</title>
+<rect x="387.10" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M389.51 161.0L394.74 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 27 / caught</title>
+<rect x="398.35" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 28 / no edge</title>
+<rect x="409.60" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M412.01 161.0L417.24 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 29 / no edge</title>
+<rect x="420.85" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M423.26 161.0L428.49 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 30 / caught</title>
+<rect x="432.10" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 31 / no edge</title>
+<rect x="443.35" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M445.76 161.0L450.99 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 32 / no edge</title>
+<rect x="454.60" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M457.01 161.0L462.24 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 33 / no edge</title>
+<rect x="465.85" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M468.26 161.0L473.49 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 34 / no edge</title>
+<rect x="477.10" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M479.51 161.0L484.74 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 35 / no edge</title>
+<rect x="488.35" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M490.76 161.0L495.99 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 36 / caught</title>
+<rect x="499.60" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 37 / no edge</title>
+<rect x="510.85" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M513.26 161.0L518.49 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 38 / caught</title>
+<rect x="522.10" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 39 / no edge</title>
+<rect x="533.35" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M535.76 161.0L540.99 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 40 / no edge</title>
+<rect x="544.60" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M547.01 161.0L552.24 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 41 / caught</title>
+<rect x="555.85" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 42 / caught</title>
+<rect x="567.10" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 43 / caught</title>
+<rect x="578.35" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 44 / no edge</title>
+<rect x="589.60" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M592.01 161.0L597.24 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 45 / no edge</title>
+<rect x="600.85" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M603.26 161.0L608.49 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 46 / caught</title>
+<rect x="612.10" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 47 / no edge</title>
+<rect x="623.35" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M625.76 161.0L630.99 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 48 / caught</title>
+<rect x="634.60" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 49 / caught</title>
+<rect x="645.85" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 50 / no edge</title>
+<rect x="657.10" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M659.51 161.0L664.74 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 51 / caught</title>
+<rect x="668.35" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 52 / caught</title>
+<rect x="679.60" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 53 / caught</title>
+<rect x="690.85" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 54 / caught</title>
+<rect x="702.10" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 55 / caught</title>
+<rect x="713.35" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 56 / no edge</title>
+<rect x="724.60" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M727.01 161.0L732.24 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 57 / no edge</title>
+<rect x="735.85" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M738.26 161.0L743.49 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 58 / caught</title>
+<rect x="747.10" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 59 / no edge</title>
+<rect x="758.35" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M760.76 161.0L765.99 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 60 / caught</title>
+<rect x="769.60" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 61 / no edge</title>
+<rect x="780.85" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M783.26 161.0L788.49 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 62 / no edge</title>
+<rect x="792.10" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M794.51 161.0L799.74 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 63 / no edge</title>
+<rect x="803.35" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M805.76 161.0L810.99 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 64 / no edge</title>
+<rect x="814.60" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M817.01 161.0L822.24 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 65 / no edge</title>
+<rect x="825.85" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M828.26 161.0L833.49 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 66 / no edge</title>
+<rect x="837.10" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M839.51 161.0L844.74 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 67 / caught</title>
+<rect x="848.35" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 68 / no edge</title>
+<rect x="859.60" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M862.01 161.0L867.24 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 69 / caught</title>
+<rect x="870.85" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 70 / caught</title>
+<rect x="882.10" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 71 / no edge</title>
+<rect x="893.35" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M895.76 161.0L900.99 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 72 / caught</title>
+<rect x="904.60" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 73 / caught</title>
+<rect x="915.85" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 74 / no edge</title>
+<rect x="927.10" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M929.51 161.0L934.74 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 75 / no edge</title>
+<rect x="938.35" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M940.76 161.0L945.99 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 76 / caught</title>
+<rect x="949.60" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 77 / caught</title>
+<rect x="960.85" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 78 / no edge</title>
+<rect x="972.10" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M974.51 161.0L979.74 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 79 / caught</title>
+<rect x="983.35" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 80 / no edge</title>
+<rect x="994.60" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M997.01 161.0L1002.24 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 81 / caught</title>
+<rect x="1005.85" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 82 / no edge</title>
+<rect x="1017.10" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M1019.51 161.0L1024.74 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 83 / no edge</title>
+<rect x="1028.35" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M1030.76 161.0L1035.99 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 84 / caught</title>
+<rect x="1039.60" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 85 / caught</title>
+<rect x="1050.85" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 86 / caught</title>
+<rect x="1062.10" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 87 / no edge</title>
+<rect x="1073.35" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M1075.76 161.0L1080.99 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 88 / no edge</title>
+<rect x="1084.60" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M1087.01 161.0L1092.24 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 89 / caught</title>
+<rect x="1095.85" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 90 / no edge</title>
+<rect x="1107.10" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M1109.51 161.0L1114.74 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 91 / no edge</title>
+<rect x="1118.35" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M1120.76 161.0L1125.99 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 92 / caught</title>
+<rect x="1129.60" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 93 / no edge</title>
+<rect x="1140.85" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M1143.26 161.0L1148.49 161.0" stroke="#65778a"/>
+</g>
+<g><title>hold 94 / caught</title>
+<rect x="1152.10" y="143" width="10.05" height="36" fill="#147769"/>
+</g>
+<g><title>hold 95 / no edge</title>
+<rect x="1163.35" y="143" width="10.05" height="36" fill="#e8edf2"/>
+<path d="M1165.76 161.0L1170.99 161.0" stroke="#65778a"/>
+</g>
+<path d="M99.62 183L99.62 190" stroke="#64778a"/>
+<text x="99.62" y="209" text-anchor="middle" font-size="15" font-weight="400">0</text>
+<path d="M167.12 183L167.12 190" stroke="#64778a"/>
+<text x="167.12" y="209" text-anchor="middle" font-size="15" font-weight="400">6</text>
+<path d="M234.62 183L234.62 190" stroke="#64778a"/>
+<text x="234.62" y="209" text-anchor="middle" font-size="15" font-weight="400">12</text>
+<path d="M302.12 183L302.12 190" stroke="#64778a"/>
+<text x="302.12" y="209" text-anchor="middle" font-size="15" font-weight="400">18</text>
+<path d="M369.62 183L369.62 190" stroke="#64778a"/>
+<text x="369.62" y="209" text-anchor="middle" font-size="15" font-weight="400">24</text>
+<path d="M437.12 183L437.12 190" stroke="#64778a"/>
+<text x="437.12" y="209" text-anchor="middle" font-size="15" font-weight="400">30</text>
+<path d="M504.62 183L504.62 190" stroke="#64778a"/>
+<text x="504.62" y="209" text-anchor="middle" font-size="15" font-weight="400">36</text>
+<path d="M572.12 183L572.12 190" stroke="#64778a"/>
+<text x="572.12" y="209" text-anchor="middle" font-size="15" font-weight="400">42</text>
+<path d="M639.62 183L639.62 190" stroke="#64778a"/>
+<text x="639.62" y="209" text-anchor="middle" font-size="15" font-weight="400">48</text>
+<path d="M707.12 183L707.12 190" stroke="#64778a"/>
+<text x="707.12" y="209" text-anchor="middle" font-size="15" font-weight="400">54</text>
+<path d="M774.62 183L774.62 190" stroke="#64778a"/>
+<text x="774.62" y="209" text-anchor="middle" font-size="15" font-weight="400">60</text>
+<path d="M842.12 183L842.12 190" stroke="#64778a"/>
+<text x="842.12" y="209" text-anchor="middle" font-size="15" font-weight="400">66</text>
+<path d="M909.62 183L909.62 190" stroke="#64778a"/>
+<text x="909.62" y="209" text-anchor="middle" font-size="15" font-weight="400">72</text>
+<path d="M977.12 183L977.12 190" stroke="#64778a"/>
+<text x="977.12" y="209" text-anchor="middle" font-size="15" font-weight="400">78</text>
+<path d="M1044.62 183L1044.62 190" stroke="#64778a"/>
+<text x="1044.62" y="209" text-anchor="middle" font-size="15" font-weight="400">84</text>
+<path d="M1112.12 183L1112.12 190" stroke="#64778a"/>
+<text x="1112.12" y="209" text-anchor="middle" font-size="15" font-weight="400">90</text>
+<path d="M1168.38 183L1168.38 190" stroke="#64778a"/>
+<text x="1168.38" y="209" text-anchor="middle" font-size="15" font-weight="400">95</text>
+<path d="M22.00 229L1174.00 229" stroke="#c3ced9"/>
+<rect x="26.00" y="251" width="21.00" height="20" fill="#147769"/>
+<text x="55.00" y="267" text-anchor="start" font-size="16" font-weight="400">Caught</text>
+<rect x="167.00" y="251" width="21.00" height="20" fill="#7458ac"/>
+<text x="196.00" y="267" text-anchor="start" font-size="16" font-weight="400">Missed</text>
+<rect x="314.00" y="251" width="21.00" height="20" fill="#ed9f22"/>
+<text x="343.00" y="267" text-anchor="start" font-size="16" font-weight="400">Silently accepted</text>
+<rect x="551.00" y="251" width="21.00" height="20" fill="#bb3450"/>
+<text x="580.00" y="267" text-anchor="start" font-size="16" font-weight="400">Failed follow-up</text>
+<rect x="754.00" y="251" width="21.00" height="20" fill="#90c3e9"/>
+<text x="783.00" y="267" text-anchor="start" font-size="16" font-weight="400">No effect</text>
+<rect x="907.00" y="251" width="21.00" height="20" fill="url(#hatch)"/>
+<text x="936.00" y="267" text-anchor="start" font-size="16" font-weight="400">Unreachable</text>
+<rect x="1072.00" y="251" width="21.00" height="20" fill="#e8edf2"/>
+<path d="M1077.04 261.0L1087.96 261.0" stroke="#65778a"/>
+<text x="1101.00" y="267" text-anchor="start" font-size="16" font-weight="400">No edge</text>
+</svg>

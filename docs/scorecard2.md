@@ -1,10 +1,11 @@
 # Injector robustness scorecard, round 2
 
 Seven more receivers took the same faults as round 1: five HDL cores and
-two sigrok decoders. The plan was 6 to 10 cores, so this round is short of
-it. None failed a follow-up. The SPI slave took every fault as wrong data
-with no error. The ultraembedded UART and sigrok's DMX512 decoder did the
-same for every data bit, since nothing checks those bits. The i2cSlave core
+two sigrok decoders, as pre-registered. The plan was 6 to 10 cores, so the
+pre-registered round, with five, is short of it. None failed a follow-up.
+The SPI slave took every fault as wrong data with no error. The
+ultraembedded UART and sigrok's DMX512 decoder did the same for every data
+bit, since nothing checks those bits. The i2cSlave core
 stored wrong data for every data-bit flip, but its holds were split: some
 lost or cut the write. The 16550 UART, with parity, caught every fault, as
 sigrok did on the same stream in round 1. Sigrok's LIN decoder caught 68 of
@@ -13,6 +14,16 @@ frame with a bit flipped before its ACK slot. It also refused the 14 frames
 with one late falling edge. Round 1's CAN controller took 13 of those 14.
 A standalone test traced this to a CAN timing rule the core does not
 follow, [reported upstream in 2022](#defects) and rediscovered here.
+
+A sixth core, ZipCPU's `rxuart`, was added after these results and the
+review were known, at the review's suggestion. It was not pre-registered
+and is reported on its own as a
+[later addition](#later-addition-zipcpu-rxuart), with its own
+[addendum](scorecard2-addendum.md). Everything above that section
+reports the pre-registered round. The addition caught all 120 faults, cell
+for cell as the 16550 did. In 21 of them its error flags were low in
+every clock where it delivered a byte, though its specification says they
+are valid then. This was already reported upstream.
 
 The [pre-registration](scorecard2-prereg.md) fixes the receivers, frames,
 settings, outcome order and predictions. It was committed alone before any
@@ -273,7 +284,169 @@ simulation of the pinned version (`49e4413d`).
   has no limit. Nothing was posted upstream.
 
 `test/third_party/fpga-can/repro/run.sh` repeats the test and exits
-non-zero on any unexpected result. No other receiver showed a defect.
+non-zero on any unexpected result. No other pre-registered receiver showed
+a defect. The later addition has
+[its own section](#flag-timing-differs-from-the-cores-specification).
+
+## Later addition: ZipCPU rxuart
+
+**Not part of the pre-registered round.** Added on 2026-12-21, after this
+round's results and its review were known, because the
+[review](review-scorecard2.md) (finding M5) named it as a UART receiver
+with error outputs that the round had missed. Its rules and prediction
+are in the [addendum](scorecard2-addendum.md), committed alone before the
+core was simulated at all. The prediction was written knowing the other
+UART rows' results. The tables, totals and predictions above are
+unchanged.
+
+| Key | Protocol | Receiver | Pinned source | Licence |
+|---|---|---|---|---|
+| `wbuart` | UART 8E2 (the SBUS stream) | ZipCPU `rxuart` (`wbuart32`) | [ZipCPU/wbuart32](../test/third_party/wbuart32/) at `f43a6b83`, `rtl/rxuart.v` | GPL 3 or later |
+
+The settings are `u16550`'s, so the two rows compare cell by cell: the
+same firmware, frame, 96 positions, flips, holds and inverted line. The
+core runs on the chip's 10 MHz clock with `i_setup` = `4D000064` (8 data
+bits, even parity, two stop bits, 100 clocks a bit). A cell is caught if
+`o_parity_err`, `o_frame_err` or `o_break` is high in any clock of the
+faulted capture.
+
+| Receiver | Fault | Counted | Caught | Missed | Silently accepted | Failed follow-up | No effect | Unreachable | No edge |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| ZipCPU rxuart (SBUS stream) | flip | 80 | 80 (100.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 16 | 0 |
+| ZipCPU rxuart (SBUS stream) | hold | 40 | 40 (100.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 (0.0%) | 0 | 56 |
+
+The clean gate passed 10 of 10. All 80 reachable nulls had no effect. All
+200 armed points (80 nulls, 80 flips and 40 holds) fired with overlap
+clear and matched the requested pad windows, and `verify.py --full`
+checked every record. `o_break` was never set in any capture. The plan is
+identical to `u16550`'s. A smoke run came first; its records were deleted
+and the full run started again from the clean gate. The full run used 10
+workers on an 18-CPU machine and took 195.8 s
+([run-wbuart.json](../scorecard/results2/run-wbuart.json)), with Icarus
+Verilog 13.0 and cocotb 2.0.1
+([versions-wbuart.json](../scorecard/results2/versions-wbuart.json)).
+
+Counting the addition, round 2 has six HDL cores and two sigrok decoders,
+and 587 nulls, 587 flips and 320 holds: 1,494 armed points. The
+pre-registered round's counts are the ones given earlier.
+
+![ZipCPU rxuart outcomes for the first eight SBUS bytes](img/scorecard2/wbuart.svg)
+
+By bit kind, from `scorecard/wbuart_evidence.py`:
+
+| Bit kind | Fault | Counted | Caught | Flag that rose | Flag high in an `o_wr` clock | Bytes delivered |
+|---|---|---:|---:|---|---:|---|
+| Start | flip | 8 | 8 | frame 4, parity and frame 4 | 3 | those before it and one misframed byte; for 5 the last came after the message |
+| Data | flip | 55 | 55 | parity | 55 | all 25, one wrong |
+| Parity | flip | 5 | 5 | parity | 5 | all 25 |
+| First stop | flip | 6 | 6 | frame | 0 | those before it and the faulted byte, after the message |
+| Second stop | flip | 6 | 6 | frame | 6 | those before it and the faulted byte |
+| Start | hold | 8 | 8 | frame 4, parity and frame 4 | 3 | as for start flips |
+| Data | hold | 25 | 25 | parity | 25 | all 25, one wrong |
+| Parity | hold | 2 | 2 | parity | 2 | all 25 |
+| First stop | hold | 5 | 5 | frame | 0 | as for first-stop flips |
+
+Every data and parity fault raised `o_parity_err`, still high in the
+character's `o_wr` clock, and the core delivered all 25 bytes. Every
+second-stop flip raised `o_frame_err` in the `o_wr` clock of its own
+character. Every first-stop fault raised `o_frame_err` for one clock with
+no `o_wr`. The core then waited in `RXU_RESET_IDLE` for 16 idle bit times
+and delivered the faulted character 1,606 clocks after the line's last
+edge, with no flag. For example,
+[flip 46](../scorecard/results2/wbuart/flip-046.json) delivered byte 3
+(`2E`, correct) at clock 37,637 of the capture and nothing from bytes 4
+to 24. Start faults misframed the character. In three flips and three holds the
+misframed character failed its second stop bit, with `o_wr`. In the
+other five of each it failed its first stop bit. In flip and hold 84 a
+parity error came first.
+
+### Prediction
+
+Scored against the [addendum](scorecard2-addendum.md#prediction).
+
+| Item | Result |
+|---|---|
+| Flips | **Met.** 80 of 80 caught, each bit kind by the flag predicted: parity for data and parity bits, frame for both stop bits, start bits through misframing. |
+| Holds | **Met.** 40 of 40 caught, as predicted per kind. Second stop bits have no edge. |
+| No failed follow-up | **Met.** |
+| `o_break` never set | **Met.** |
+| All 80 nulls no effect | **Met.** |
+| Every counted cell as `u16550` | **Met.** 120 of 120. |
+| Flag high in an `o_wr` clock: at most 74 of 80 flips and 35 of 40 holds | **Met.** 69 of 80 and 30 of 40. The prediction left the start cells open. In five of eight for each fault the misframed character failed only at a first stop bit. |
+
+### Compared with the 16550
+
+All 120 counted cells, and all 72 unreachable or no-edge cells, are the
+same: every counted cell caught. How they were caught differs in three
+ways:
+
+- **Second stop bit.** This core checks it and flags the character
+  itself. The 16550 checks only the first stop bit and caught these six
+  flips on the next character (four framing, two parity errors).
+- **After a frame error.** This core receives nothing until the line has
+  been idle for 16 bit times. In all 33 cells with a frame error (20
+  flips, 13 holds) it delivered only the bytes up to the faulted one. The
+  16550 resynchronises on the next falling edge and delivered 24 or 25 of
+  the 25 bytes in the same cells.
+- **First stop bit.** The 16550 read the byte with a framing error in its
+  line status. This core delivered the byte about 16 bit times later with
+  its flags low.
+
+### Flag timing differs from the core's specification
+
+The addendum took its rule (any flag in any clock) from the module's
+header comment. The repository's specification (`doc/src/spec.tex` at the
+pinned commit), read after the sweep, says the flags are valid while
+`o_wr` is high: "At this time, o_data, o_break, o_parity_err, and
+o_frame_err will also be valid." Under that reading the second count is
+the one that matters, and 21 of the 120 cells would be silently accepted:
+the 6 first-stop flips, the 5 first-stop holds, and the 5 start flips and
+5 start holds whose misframed character failed its first stop bit. Each
+delivered fewer than 25 bytes, with no flag in any `o_wr` clock. The rule
+was not changed. The row stands as the addendum defines it.
+
+A [standalone test](../test/third_party/wbuart32/repro/) of the unmodified
+receiver, and of the author's bus wrapper `wbuart.v` around it, with
+characters built from the UART format and no chip, firmware or injector,
+shows the same in RTL simulation of the pinned version:
+
+- With two stop bits and the first one low, or one stop bit and it low,
+  `o_frame_err` is high for one clock with no `o_wr`. The character is
+  delivered 16 bit times after the line's last edge with its flags low,
+  and the characters after it are lost.
+- With one stop bit and parity, `o_parity_err` clears in the clock where
+  `o_wr` is high, so a parity error is never valid at `o_wr`.
+- In `wbuart.v`, the RXDATA register's P bit is kept only if the parity
+  flag is high in an `o_wr` clock: with two stop bits it is, with one it
+  never is. Its F bit is the live one-clock flag. The kept `r_rx_ferr` is
+  assigned but never read. A reader polling every 7 clocks never saw a
+  frame error, not even on the second stop bit. The specification says P
+  and F are "not self clearing".
+
+The receiver does detect these errors: its flags go high. What differs
+is when the flags are valid relative to `o_wr`, and what the register
+keeps. The specification says the opposite of what the code does, so
+this is a defect against the core's own documentation, not a documented
+limit. It was **reported upstream on 2026-11-13**, before this work, in
+[issue 14](https://github.com/ZipCPU/wbuart32/issues/14) by another user.
+The author replied "Investigating ..." the same day. The issue is open,
+upstream `master` has no commit after the pinned one, and none of the 64
+forks changes the logic of these files (checked 2026-12-21, read only;
+nothing was posted). This work adds the two-stop-bit details: parity
+errors and second-stop frame errors are valid at `o_wr`, a first-stop
+frame error is not, and the characters that follow it back to back are
+lost. For this row it means that the 120 catches count only for a
+consumer that watches the flags in every clock.
+
+### What the addition does not show
+
+- It was not pre-registered with the round, and its prediction was
+  written knowing the other UART rows' results.
+- One configuration: 8E2 at 100 clocks a bit, with the receiver on the
+  transmitter's clock. One stop bit is covered only by the standalone
+  test.
+- The receiver module only. `wbuart.v` appears only in the standalone
+  test.
 
 ## Reproduce
 
@@ -300,6 +473,29 @@ python plot.py 2
 
 Round 1's receivers and round 2's cannot be mixed in one run. Round 1's
 commands are unchanged and still write to `results/`.
+
+The later addition runs on its own and writes its own run summary and
+tool versions (`run-wbuart.json`, `versions-wbuart.json`). To audit and
+redraw it offline:
+
+```sh
+cd scorecard
+python verify.py --full --receivers wbuart
+python plot.py wbuart
+python wbuart_evidence.py
+```
+
+To simulate it again, then audit:
+
+```sh
+cd scorecard
+python run.py --full --jobs 10 --receivers wbuart
+python verify.py --full --receivers wbuart
+python plot.py wbuart
+```
+
+The standalone test of the core's flags needs only Icarus Verilog and
+Python 3: `test/third_party/wbuart32/repro/run.sh`.
 
 ## What this does not show
 
@@ -388,3 +584,12 @@ on this log alone.
     Milkymist, which has no error outputs. It would not have qualified, but
     the reason given was wrong. The review also names a UART receiver with
     error outputs that was missed: `rxuart.v` in ZipCPU's `wbuart32`.
+
+### Later addition
+
+No rule in the [addendum](scorecard2-addendum.md) was changed after its
+commit. A smoke run came first, as for the pre-registered receivers; its
+records were deleted and the full run started again from the clean gate.
+The core's specification, which says the error flags are valid while
+`o_wr` is high, was read after the sweep. It did not change the rule
+([above](#flag-timing-differs-from-the-cores-specification)).
