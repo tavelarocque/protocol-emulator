@@ -1,0 +1,18 @@
+; The two halves of 10BASE-T, generated from model/firmware.ml like the files
+; one folder up.
+
+(rule
+ (targets eth_tx.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   eth_tx.s
+   (run %{dep:../../bin/firmware_src.exe} eth_tx %{dep:../../model/firmware.ml}))))
+
+(rule
+ (targets eth_rx.s)
+ (mode promote)
+ (action
+  (with-stdout-to
+   eth_rx.s
+   (run %{dep:../../bin/firmware_src.exe} eth_rx %{dep:../../model/firmware.ml}))))
