@@ -1,0 +1,286 @@
+{
+ "view": "spi",
+ "receiver": "spi",
+ "name": "null-005",
+ "kind": "null",
+ "fault": "null",
+ "position": 5,
+ "settings": {
+  "pin": 1,
+  "edge": 0,
+  "count": 4,
+  "offset": 0,
+  "length": 0
+ },
+ "samplerate": 10000000,
+ "channels": {
+  "channel 0": "packed bit 1",
+  "channel 1": "packed bit 8",
+  "channel 2": "packed bit 2"
+ },
+ "commands": {
+  "content": "sigrok-cli -i IN -I binary:numchannels=3:samplerate=10000000 -P spi:clk=0:mosi=1:cs=2:cs_polarity=active-low:cpol=0:cpha=0:bitorder=msb-first:wordsize=8 -A spi=mosi-data:mosi-transfer --protocol-decoder-samplenum",
+  "errors": "sigrok-cli -i IN -I binary:numchannels=3:samplerate=10000000 -P spi:clk=0:mosi=1:cs=2:cs_polarity=active-low:cpol=0:cpha=0:bitorder=msb-first:wordsize=8 -A spi=warnings --protocol-decoder-samplenum",
+  "full": "sigrok-cli -i IN -I binary:numchannels=3:samplerate=10000000 -P spi:clk=0:mosi=1:cs=2:cs_polarity=active-low:cpol=0:cpha=0:bitorder=msb-first:wordsize=8 -A spi --protocol-decoder-samplenum"
+ },
+ "region": "data",
+ "sub": "byte 0",
+ "group": 1,
+ "cls": "no change",
+ "vanished": false,
+ "labels": {
+  "register_same": true
+ },
+ "runs": {
+  "clean": {
+   "capture": "clean",
+   "span": [
+    0,
+    4288
+   ],
+   "input_sha256": "53853eb90b674f957f418e56c7ea02692077dc07be6893a9b06e2634f4542928",
+   "calls": {
+    "content": {
+     "exit": 0,
+     "stderr": "",
+     "lines": [
+      "480-800 spi-1: 5A",
+      "900-1220 spi-1: A5",
+      "1320-1640 spi-1: 3C",
+      "1740-2060 spi-1: C3",
+      "440-2140 spi-1: 5A A5 3C C3"
+     ],
+     "timed_out": false
+    },
+    "errors": {
+     "exit": 0,
+     "stderr": "",
+     "lines": [],
+     "timed_out": false
+    },
+    "full": {
+     "exit": 0,
+     "stderr": "",
+     "lines": [
+      "760-800 spi-1: 0",
+      "720-760 spi-1: 1",
+      "680-720 spi-1: 0",
+      "640-680 spi-1: 1",
+      "600-640 spi-1: 1",
+      "560-600 spi-1: 0",
+      "520-560 spi-1: 1",
+      "480-520 spi-1: 0",
+      "480-800 spi-1: 5A",
+      "1180-1220 spi-1: 1",
+      "1140-1180 spi-1: 0",
+      "1100-1140 spi-1: 1",
+      "1060-1100 spi-1: 0",
+      "1020-1060 spi-1: 0",
+      "980-1020 spi-1: 1",
+      "940-980 spi-1: 0",
+      "900-940 spi-1: 1",
+      "900-1220 spi-1: A5",
+      "1600-1640 spi-1: 0",
+      "1560-1600 spi-1: 0",
+      "1520-1560 spi-1: 1",
+      "1480-1520 spi-1: 1",
+      "1440-1480 spi-1: 1",
+      "1400-1440 spi-1: 1",
+      "1360-1400 spi-1: 0",
+      "1320-1360 spi-1: 0",
+      "1320-1640 spi-1: 3C",
+      "2020-2060 spi-1: 1",
+      "1980-2020 spi-1: 1",
+      "1940-1980 spi-1: 0",
+      "1900-1940 spi-1: 0",
+      "1860-1900 spi-1: 0",
+      "1820-1860 spi-1: 0",
+      "1780-1820 spi-1: 1",
+      "1740-1780 spi-1: 1",
+      "1740-2060 spi-1: C3",
+      "440-2140 spi-1: 5A A5 3C C3"
+     ],
+     "timed_out": false
+    }
+   },
+   "cls": "no change",
+   "vanished": false,
+   "content": [
+    "5A",
+    "A5",
+    "3C",
+    "C3",
+    "5A A5 3C C3"
+   ],
+   "repeat_identical": true,
+   "repeat_sha256": "cd205821e79946b667f5d64db4440745a1004dd6424b20da02e272314df7ea70"
+  },
+  "armed": {
+   "capture": "armed",
+   "span": [
+    0,
+    4288
+   ],
+   "input_sha256": "4b228593bc545c1b7a68dfbd647468fd1144f1c328bfacac0708ab82107fe90c",
+   "calls": {
+    "content": {
+     "exit": 0,
+     "stderr": "",
+     "lines": [
+      "468-788 spi-1: 5A",
+      "888-1208 spi-1: A5",
+      "1308-1628 spi-1: 3C",
+      "1728-2048 spi-1: C3",
+      "428-2128 spi-1: 5A A5 3C C3"
+     ],
+     "timed_out": false
+    },
+    "errors": {
+     "exit": 0,
+     "stderr": "",
+     "lines": [],
+     "timed_out": false
+    },
+    "full": {
+     "exit": 0,
+     "stderr": "",
+     "lines": [
+      "748-788 spi-1: 0",
+      "708-748 spi-1: 1",
+      "668-708 spi-1: 0",
+      "628-668 spi-1: 1",
+      "588-628 spi-1: 1",
+      "548-588 spi-1: 0",
+      "508-548 spi-1: 1",
+      "468-508 spi-1: 0",
+      "468-788 spi-1: 5A",
+      "1168-1208 spi-1: 1",
+      "1128-1168 spi-1: 0",
+      "1088-1128 spi-1: 1",
+      "1048-1088 spi-1: 0",
+      "1008-1048 spi-1: 0",
+      "968-1008 spi-1: 1",
+      "928-968 spi-1: 0",
+      "888-928 spi-1: 1",
+      "888-1208 spi-1: A5",
+      "1588-1628 spi-1: 0",
+      "1548-1588 spi-1: 0",
+      "1508-1548 spi-1: 1",
+      "1468-1508 spi-1: 1",
+      "1428-1468 spi-1: 1",
+      "1388-1428 spi-1: 1",
+      "1348-1388 spi-1: 0",
+      "1308-1348 spi-1: 0",
+      "1308-1628 spi-1: 3C",
+      "2008-2048 spi-1: 1",
+      "1968-2008 spi-1: 1",
+      "1928-1968 spi-1: 0",
+      "1888-1928 spi-1: 0",
+      "1848-1888 spi-1: 0",
+      "1808-1848 spi-1: 0",
+      "1768-1808 spi-1: 1",
+      "1728-1768 spi-1: 1",
+      "1728-2048 spi-1: C3",
+      "428-2128 spi-1: 5A A5 3C C3"
+     ],
+     "timed_out": false
+    }
+   },
+   "cls": "no change",
+   "vanished": false,
+   "content": [
+    "5A",
+    "A5",
+    "3C",
+    "C3",
+    "5A A5 3C C3"
+   ],
+   "repeat_identical": true,
+   "repeat_sha256": "beafab56c435a01ec3b249d539ed5ee1936f520c32ea4cdca06c2d38087e3431"
+  },
+  "followup": {
+   "capture": "followup",
+   "span": [
+    0,
+    4288
+   ],
+   "input_sha256": "ec861603d0c334bce41cd8c11f3055d91e7d3898134adaa2d31cdb48f1233fcc",
+   "calls": {
+    "content": {
+     "exit": 0,
+     "stderr": "",
+     "lines": [
+      "464-784 spi-1: 5A",
+      "884-1204 spi-1: A5",
+      "1304-1624 spi-1: 3C",
+      "1724-2044 spi-1: C3",
+      "424-2124 spi-1: 5A A5 3C C3"
+     ],
+     "timed_out": false
+    },
+    "errors": {
+     "exit": 0,
+     "stderr": "",
+     "lines": [],
+     "timed_out": false
+    },
+    "full": {
+     "exit": 0,
+     "stderr": "",
+     "lines": [
+      "744-784 spi-1: 0",
+      "704-744 spi-1: 1",
+      "664-704 spi-1: 0",
+      "624-664 spi-1: 1",
+      "584-624 spi-1: 1",
+      "544-584 spi-1: 0",
+      "504-544 spi-1: 1",
+      "464-504 spi-1: 0",
+      "464-784 spi-1: 5A",
+      "1164-1204 spi-1: 1",
+      "1124-1164 spi-1: 0",
+      "1084-1124 spi-1: 1",
+      "1044-1084 spi-1: 0",
+      "1004-1044 spi-1: 0",
+      "964-1004 spi-1: 1",
+      "924-964 spi-1: 0",
+      "884-924 spi-1: 1",
+      "884-1204 spi-1: A5",
+      "1584-1624 spi-1: 0",
+      "1544-1584 spi-1: 0",
+      "1504-1544 spi-1: 1",
+      "1464-1504 spi-1: 1",
+      "1424-1464 spi-1: 1",
+      "1384-1424 spi-1: 1",
+      "1344-1384 spi-1: 0",
+      "1304-1344 spi-1: 0",
+      "1304-1624 spi-1: 3C",
+      "2004-2044 spi-1: 1",
+      "1964-2004 spi-1: 1",
+      "1924-1964 spi-1: 0",
+      "1884-1924 spi-1: 0",
+      "1844-1884 spi-1: 0",
+      "1804-1844 spi-1: 0",
+      "1764-1804 spi-1: 1",
+      "1724-1764 spi-1: 1",
+      "1724-2044 spi-1: C3",
+      "424-2124 spi-1: 5A A5 3C C3"
+     ],
+     "timed_out": false
+    }
+   },
+   "cls": "no change",
+   "vanished": false,
+   "content": [
+    "5A",
+    "A5",
+    "3C",
+    "C3",
+    "5A A5 3C C3"
+   ],
+   "repeat_identical": true,
+   "repeat_sha256": "37e198466b28629f7d1870ff7dd969c90db0a264942217c8917ce76c165dc0dc"
+  }
+ },
+ "exam": null
+}

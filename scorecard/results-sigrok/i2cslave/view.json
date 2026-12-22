@@ -1,0 +1,27 @@
+{
+ "view": "i2cslave",
+ "receiver": "i2cslave",
+ "samplerate": 10000000,
+ "channels": {
+  "channel 0": "packed bit 1",
+  "channel 1": "packed bit 8"
+ },
+ "commands": {
+  "content": "sigrok-cli -i IN -I binary:numchannels=2:samplerate=10000000 -P i2c:scl=0:sda=1:address_format=shifted -A i2c=start:repeat-start:stop:ack:nack:address-read:address-write:data-read:data-write --protocol-decoder-samplenum",
+  "errors": "sigrok-cli -i IN -I binary:numchannels=2:samplerate=10000000 -P i2c:scl=0:sda=1:address_format=shifted -A i2c=warnings --protocol-decoder-samplenum",
+  "full": "sigrok-cli -i IN -I binary:numchannels=2:samplerate=10000000 -P i2c:scl=0:sda=1:address_format=shifted -A i2c --protocol-decoder-samplenum"
+ },
+ "clean_content": [
+  "Start",
+  "Write",
+  "Address write: 3C",
+  "NACK",
+  "Data write: 00",
+  "NACK",
+  "Data write: 5A",
+  "NACK",
+  "Data write: A5",
+  "NACK",
+  "Stop"
+ ]
+}
