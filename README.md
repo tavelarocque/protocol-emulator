@@ -12,6 +12,9 @@ census judged by outside decoders, 26 of 27 protocols selected from external
 lists passed, 20 of them at full wire speed with the chip clocked at or
 below its 40 MHz limit.
 
+**All results are from simulation, layout and static timing. There is no
+silicon and no FPGA.**
+
 **Terms.** [sigrok](https://sigrok.org) is an open-source logic-analyser
 suite whose protocol decoders, written by other people, read recorded pins
 and report what they decode and any error. SBUS is the inverted serial bus
