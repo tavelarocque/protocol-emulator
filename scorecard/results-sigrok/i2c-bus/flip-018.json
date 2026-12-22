@@ -1,0 +1,297 @@
+{
+ "view": "i2c-bus",
+ "receiver": "i2c",
+ "name": "flip-018",
+ "kind": "flip",
+ "fault": "flip",
+ "position": 18,
+ "settings": {
+  "pin": 0,
+  "edge": 0,
+  "count": 16,
+  "offset": 0,
+  "length": 19
+ },
+ "samplerate": 10000000,
+ "channels": {
+  "channel 0": "packed bit 1",
+  "channel 1": "packed bit 0"
+ },
+ "commands": {
+  "content": "sigrok-cli -i IN -I binary:numchannels=2:samplerate=10000000 -P i2c:scl=0:sda=1:address_format=shifted -A i2c=start:repeat-start:stop:ack:nack:address-read:address-write:data-read:data-write --protocol-decoder-samplenum",
+  "errors": "sigrok-cli -i IN -I binary:numchannels=2:samplerate=10000000 -P i2c:scl=0:sda=1:address_format=shifted -A i2c=warnings --protocol-decoder-samplenum",
+  "full": "sigrok-cli -i IN -I binary:numchannels=2:samplerate=10000000 -P i2c:scl=0:sda=1:address_format=shifted -A i2c --protocol-decoder-samplenum"
+ },
+ "region": "ACK",
+ "sub": "ACK",
+ "group": 1,
+ "cls": "no change",
+ "vanished": false,
+ "labels": {
+  "register_same": true
+ },
+ "runs": {
+  "clean": {
+   "capture": "clean",
+   "span": [
+    0,
+    2328
+   ],
+   "input_sha256": "217d0d1f7906d28a10f03a053b3259c64b6705ffe2d98207f41c9d75b7f4a680",
+   "calls": {
+    "content": {
+     "exit": 0,
+     "stderr": "",
+     "lines": [
+      "197-197 i2c-1: Start",
+      "345-364 i2c-1: Write",
+      "212-345 i2c-1: Address write: 2A",
+      "364-383 i2c-1: ACK",
+      "414-566 i2c-1: Data write: 5A",
+      "566-585 i2c-1: ACK",
+      "622-774 i2c-1: Data write: A5",
+      "774-793 i2c-1: ACK",
+      "807-807 i2c-1: Stop"
+     ],
+     "timed_out": false
+    },
+    "errors": {
+     "exit": 0,
+     "stderr": "",
+     "lines": [],
+     "timed_out": false
+    },
+    "full": {
+     "exit": 0,
+     "stderr": "",
+     "lines": [
+      "197-197 i2c-1: Start",
+      "345-364 i2c-1: 0",
+      "326-345 i2c-1: 0",
+      "307-326 i2c-1: 1",
+      "288-307 i2c-1: 0",
+      "269-288 i2c-1: 1",
+      "250-269 i2c-1: 0",
+      "231-250 i2c-1: 1",
+      "212-231 i2c-1: 0",
+      "345-364 i2c-1: Write",
+      "212-345 i2c-1: Address write: 2A",
+      "364-383 i2c-1: ACK",
+      "547-566 i2c-1: 0",
+      "528-547 i2c-1: 1",
+      "509-528 i2c-1: 0",
+      "490-509 i2c-1: 1",
+      "471-490 i2c-1: 1",
+      "452-471 i2c-1: 0",
+      "433-452 i2c-1: 1",
+      "414-433 i2c-1: 0",
+      "414-566 i2c-1: Data write: 5A",
+      "566-585 i2c-1: ACK",
+      "755-774 i2c-1: 1",
+      "736-755 i2c-1: 0",
+      "717-736 i2c-1: 1",
+      "698-717 i2c-1: 0",
+      "679-698 i2c-1: 0",
+      "660-679 i2c-1: 1",
+      "641-660 i2c-1: 0",
+      "622-641 i2c-1: 1",
+      "622-774 i2c-1: Data write: A5",
+      "774-793 i2c-1: ACK",
+      "807-807 i2c-1: Stop"
+     ],
+     "timed_out": false
+    }
+   },
+   "cls": "no change",
+   "vanished": false,
+   "content": [
+    "Start",
+    "Write",
+    "Address write: 2A",
+    "ACK",
+    "Data write: 5A",
+    "ACK",
+    "Data write: A5",
+    "ACK",
+    "Stop"
+   ],
+   "repeat_identical": true,
+   "repeat_sha256": "86151cb3b18ecec87377c9cc7df02484a6c737ef45ab9090993fd0cbe43ed21f"
+  },
+  "armed": {
+   "capture": "armed",
+   "span": [
+    0,
+    2328
+   ],
+   "input_sha256": "6af70b750be7df719b785142d4e30bff2b476daf6e0a5a7716c8c1fe2603b22e",
+   "calls": {
+    "content": {
+     "exit": 0,
+     "stderr": "",
+     "lines": [
+      "197-197 i2c-1: Start",
+      "345-364 i2c-1: Write",
+      "212-345 i2c-1: Address write: 2A",
+      "364-383 i2c-1: ACK",
+      "414-566 i2c-1: Data write: 5A",
+      "566-585 i2c-1: ACK",
+      "622-774 i2c-1: Data write: A5",
+      "774-793 i2c-1: ACK",
+      "807-807 i2c-1: Stop"
+     ],
+     "timed_out": false
+    },
+    "errors": {
+     "exit": 0,
+     "stderr": "",
+     "lines": [],
+     "timed_out": false
+    },
+    "full": {
+     "exit": 0,
+     "stderr": "",
+     "lines": [
+      "197-197 i2c-1: Start",
+      "345-364 i2c-1: 0",
+      "326-345 i2c-1: 0",
+      "307-326 i2c-1: 1",
+      "288-307 i2c-1: 0",
+      "269-288 i2c-1: 1",
+      "250-269 i2c-1: 0",
+      "231-250 i2c-1: 1",
+      "212-231 i2c-1: 0",
+      "345-364 i2c-1: Write",
+      "212-345 i2c-1: Address write: 2A",
+      "364-383 i2c-1: ACK",
+      "547-566 i2c-1: 0",
+      "528-547 i2c-1: 1",
+      "509-528 i2c-1: 0",
+      "490-509 i2c-1: 1",
+      "471-490 i2c-1: 1",
+      "452-471 i2c-1: 0",
+      "433-452 i2c-1: 1",
+      "414-433 i2c-1: 0",
+      "414-566 i2c-1: Data write: 5A",
+      "566-585 i2c-1: ACK",
+      "755-774 i2c-1: 1",
+      "736-755 i2c-1: 0",
+      "717-736 i2c-1: 1",
+      "698-717 i2c-1: 0",
+      "679-698 i2c-1: 0",
+      "660-679 i2c-1: 1",
+      "641-660 i2c-1: 0",
+      "622-641 i2c-1: 1",
+      "622-774 i2c-1: Data write: A5",
+      "774-793 i2c-1: ACK",
+      "807-807 i2c-1: Stop"
+     ],
+     "timed_out": false
+    }
+   },
+   "cls": "no change",
+   "vanished": false,
+   "content": [
+    "Start",
+    "Write",
+    "Address write: 2A",
+    "ACK",
+    "Data write: 5A",
+    "ACK",
+    "Data write: A5",
+    "ACK",
+    "Stop"
+   ],
+   "repeat_identical": true,
+   "repeat_sha256": "86151cb3b18ecec87377c9cc7df02484a6c737ef45ab9090993fd0cbe43ed21f"
+  },
+  "followup": {
+   "capture": "followup",
+   "span": [
+    0,
+    2328
+   ],
+   "input_sha256": "217d0d1f7906d28a10f03a053b3259c64b6705ffe2d98207f41c9d75b7f4a680",
+   "calls": {
+    "content": {
+     "exit": 0,
+     "stderr": "",
+     "lines": [
+      "197-197 i2c-1: Start",
+      "345-364 i2c-1: Write",
+      "212-345 i2c-1: Address write: 2A",
+      "364-383 i2c-1: ACK",
+      "414-566 i2c-1: Data write: 5A",
+      "566-585 i2c-1: ACK",
+      "622-774 i2c-1: Data write: A5",
+      "774-793 i2c-1: ACK",
+      "807-807 i2c-1: Stop"
+     ],
+     "timed_out": false
+    },
+    "errors": {
+     "exit": 0,
+     "stderr": "",
+     "lines": [],
+     "timed_out": false
+    },
+    "full": {
+     "exit": 0,
+     "stderr": "",
+     "lines": [
+      "197-197 i2c-1: Start",
+      "345-364 i2c-1: 0",
+      "326-345 i2c-1: 0",
+      "307-326 i2c-1: 1",
+      "288-307 i2c-1: 0",
+      "269-288 i2c-1: 1",
+      "250-269 i2c-1: 0",
+      "231-250 i2c-1: 1",
+      "212-231 i2c-1: 0",
+      "345-364 i2c-1: Write",
+      "212-345 i2c-1: Address write: 2A",
+      "364-383 i2c-1: ACK",
+      "547-566 i2c-1: 0",
+      "528-547 i2c-1: 1",
+      "509-528 i2c-1: 0",
+      "490-509 i2c-1: 1",
+      "471-490 i2c-1: 1",
+      "452-471 i2c-1: 0",
+      "433-452 i2c-1: 1",
+      "414-433 i2c-1: 0",
+      "414-566 i2c-1: Data write: 5A",
+      "566-585 i2c-1: ACK",
+      "755-774 i2c-1: 1",
+      "736-755 i2c-1: 0",
+      "717-736 i2c-1: 1",
+      "698-717 i2c-1: 0",
+      "679-698 i2c-1: 0",
+      "660-679 i2c-1: 1",
+      "641-660 i2c-1: 0",
+      "622-641 i2c-1: 1",
+      "622-774 i2c-1: Data write: A5",
+      "774-793 i2c-1: ACK",
+      "807-807 i2c-1: Stop"
+     ],
+     "timed_out": false
+    }
+   },
+   "cls": "no change",
+   "vanished": false,
+   "content": [
+    "Start",
+    "Write",
+    "Address write: 2A",
+    "ACK",
+    "Data write: 5A",
+    "ACK",
+    "Data write: A5",
+    "ACK",
+    "Stop"
+   ],
+   "repeat_identical": true,
+   "repeat_sha256": "86151cb3b18ecec87377c9cc7df02484a6c737ef45ab9090993fd0cbe43ed21f"
+  }
+ },
+ "exam": null
+}

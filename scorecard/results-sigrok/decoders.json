@@ -1,0 +1,11 @@
+{
+  "libsigrokdecode": "0.5.3_2",
+  "sha256": {
+    "can/pd.py": "4cd5b39d4e9c4bbafa0c77d79025a5ce6d99d14306362bf94930be41a074e9ff",
+    "uart/pd.py": "51a29d0e51f9af21a60bcee2d2fb66410c90e348010ab3ab44898bdc1e97da62",
+    "i2c/pd.py": "bd28a545d42d61b2c82688d8a3c056d09af3c968890312159fbc01dc807ea6ba",
+    "usb_signalling/pd.py": "91c38c1de1fb3bedaac5c22d380ce8ecdce88d0accba4a1abf19e33207b9f4a9",
+    "usb_packet/pd.py": "0768f95149c6d6a0dbf36ca254bfb5c4f9800cccb0602a558d43bbff7cbbf72f"
+  },
+  "note": "Paths are under share/libsigrokdecode/decoders/ of the Homebrew libsigrokdecode install. They match the pre-registration."
+}
