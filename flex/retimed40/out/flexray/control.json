@@ -1,0 +1,21 @@
+{
+  "simulator": "76253ff8f6080d2622583fae5f5c9a9c913f861c5c2eea34939054739da59d43",
+  "images": {
+    "flexray.s": {
+      "length": 64,
+      "source": "7c52d6aa59113ddfa1ed06e9856c1069cbc84f0e772b008caa5c232ee835561b",
+      "image": "e380ab3d9d236217d31911abc64aead8fb7e64b31111afa7e833f75030938912"
+    }
+  },
+  "args": "0a943710f442b7fef9a99120e59316abab44d9f60ed63e29c11c8fed8a38132e",
+  "runs": [
+    {
+      "seed": 1,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "control.log"
+    }
+  ],
+  "result": "pass"
+}

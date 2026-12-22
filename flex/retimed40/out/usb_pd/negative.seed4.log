@@ -1,0 +1,23 @@
+argv=["$PYTHON", "accept.py", "$WORK/tmp/$RUN/kits/usb_pd", "4"]
+exit_status=1
+last_line=ACCEPT FAIL
+--- stderr ---
+
+--- stdout ---
+case 0 (the sheet's example: 2 packets, 300.0,300.0 kbit/s, 8 words): PASS
+case 1 (each SOP* kind: 5 packets, 322.2,271.9,289.6,285.5,288.9 kbit/s, 47 words): FAIL: rx: word 0 is 0x0001, wanted 0x0000; rx: 30 words pushed, wanted 47
+case 2 (270 kbit/s, edges 150 ns off, 25 us gaps: 3 packets, 270.0,270.0,270.0 kbit/s, 27 words): PASS
+case 3 (330 kbit/s, edges 150 ns off, 25 us gaps: 3 packets, 330.0,330.0,330.0 kbit/s, 25 words): FAIL: rx: 0 words pushed, wanted 25
+case 4 (the rate drifting 0.24 % within a packet: 2 packets, 270.0,330.0 kbit/s, 32 words): FAIL: rx: 17 words pushed, wanted 32
+case 5 (damaged packets between good ones: 5 packets, 290.2,329.2,316.1,285.1,317.0 kbit/s, 25 words): FAIL: rx: word 5 is 0x0002, wanted 0x0000; rx: 12 words pushed, wanted 25
+case 6 (rates changing from packet to packet: 4 packets, 330.0,270.0,300.0,330.0 kbit/s, 30 words): FAIL: rx: word 0 is 0x0000, wanted 0x0002; rx: 18 words pushed, wanted 30
+case 7 (random 0: 2 packets, 324.1,290.6 kbit/s, 6 words): FAIL: rx: word 0 is 0x0000, wanted 0x0002; rx: 3 words pushed, wanted 6
+case 8 (random 1: 6 packets, 314.9,308.2,302.8,298.0,281.8,320.3 kbit/s, 54 words): FAIL: rx: word 51 is 0xd47b, wanted 0xa2db; rx: 53 words pushed, wanted 54
+case 9 (random 2: 2 packets, 277.6,317.0 kbit/s, 34 words): FAIL: rx: 17 words pushed, wanted 34
+case 10 (random 3: 1 packets, 296.2 kbit/s, 3 words): PASS
+case 11 (random 4: 3 packets, 306.7,285.9,282.5 kbit/s, 23 words): FAIL: rx: word 0 is 0x0003, wanted 0x0001; rx: 18 words pushed, wanted 23
+case 12 (random 5: 1 packets, 271.9 kbit/s, 7 words): PASS
+case 13 (random 6: 5 packets, 320.3,313.0,307.8,324.3,323.8 kbit/s, 61 words): FAIL: rx: word 0 is 0x0000, wanted 0x0002; rx: 22 words pushed, wanted 61
+case 14 (random 7: 2 packets, 315.1,273.8 kbit/s, 28 words): FAIL: rx: word 0 is 0x0001, wanted 0x0004; rx: 17 words pushed, wanted 28
+RATE bytes=10 cycles=33838
+ACCEPT FAIL

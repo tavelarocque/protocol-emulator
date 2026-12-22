@@ -1,0 +1,1 @@
+-config sideset_base=0,sideset_count=1,set_base=1,set_count=1,out_base=2,out_count=2,in_msb_first=1,out_msb_first=1,autopull=1,threshold=16,crc_poly=2,crc_init=0,crc_invert=1 -mode 0=pp -mode 1=pp -mode 2=pp -mode 3=pp

@@ -1,0 +1,24 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -48,10 +48,10 @@
+ sys.dont_write_bytecode = True
+ 
+ NAME = "usb_pd"
+-CLOCK_HZ = 50_000_000        # core clock: one cycle = 20 ns
++CLOCK_HZ = 40_000_000
+ US = CLOCK_HZ // 1_000_000   # 50 cycles a microsecond
+ RATE_MIN, RATE_MAX = 270_000, 330_000   # fBitRate, bit/s
+-JITTER = 7                   # integer jitter added to a rounded ideal place:
++JITTER = 5
+                              # every edge is within 7.5 cycles (150 ns) of it
+ DRIFT = 0.0024               # largest change of the bit rate within a packet
+ GAP_MIN = 25 * US            # tInterFrameGap
+@@ -303,7 +303,7 @@
+ 
+ def write_vcd(path, changes, end):
+     with open(path, "w") as f:
+-        f.write("$timescale 20 ns $end\n")             # one sample per cycle
++        f.write("$timescale 25 ns $end\n")             # one sample per cycle
+         f.write("$scope module pins $end\n$var wire 1 ! CC1 $end\n$upscope $end\n")
+         f.write("$enddefinitions $end\n")
+         for cycle, level in changes:

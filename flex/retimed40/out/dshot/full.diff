@@ -1,0 +1,38 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -51,17 +51,17 @@
+ 
+ DECODERS = os.environ.get(
+     "DSHOT_DECODERS",
+-    "$OLD/scratchpad/flexB/decoders_extra")
+-CLOCK_HZ = 48_000_000        # core clock: one cycle = 1/48 us
+-BIT = 80                     # cycles a bit period (600 kbit/s)
+-HIGH = {0: 30, 1: 60}        # cycles high for a 0 (625 ns) and a 1 (1250 ns)
++    "$WORK/extra_decoders")
++CLOCK_HZ = 40_000_000
++BIT = 200 / 3
++HIGH = {0: 25, 1: 50}
+ FRAME = 16 * BIT             # 1280 cycles a frame
+-TOL = 2                      # cycles an edge may be from its ideal place
+-GAP_MIN = 240                # pause after a frame's last bit period, at least
+-GAP_MAX = 4800               # and at most
++TOL = 5 / 3
++GAP_MIN = 200
++GAP_MAX = 4000
+ LOW_BY = 100                 # P0 must be driven low by this cycle
+-START_MIN = 480              # the first frame's first rise, not before this cycle
+-START_MAX = 4800             # and not after this one
++START_MIN = 400
++START_MAX = 4000
+ MAX_FRAMES = 8               # frames in one run
+ TELEMETRY = 1 << 15          # bit 15 of a TX word
+ SIM_FLAGS = ("config", "cycles", "inputs", "mode", "stimulus", "tx", "help")  # pe_sim run's
+@@ -285,7 +285,7 @@
+ 
+ def run_cycles(frames):
+     """As the task sheet says: 4800, plus 6080 for each frame."""
+-    return START_MAX + len(frames) * (FRAME + GAP_MAX)
++    return __import__("math").ceil(START_MAX + len(frames) * (FRAME + GAP_MAX))
+ 
+ 
+ def run_case(run_dir, args, frames):

@@ -1,0 +1,25 @@
+{
+  "simulator": "76253ff8f6080d2622583fae5f5c9a9c913f861c5c2eea34939054739da59d43",
+  "images": {
+    "dshot.s": {
+      "length": 56,
+      "source": "03db6109503b3357478fde8fd951c7f842321c43bb8e5514b41baab01cfa7fda",
+      "image": "57b38acdf52691b05cc8b8635b4d2bb143bdb6cb8151b1031d715696735dbc73"
+    }
+  },
+  "args": "467d71fde0de9d403b28da172f2399dfb0f925d0ab7a3d7b1b9557aee1c0600f",
+  "runs": [
+    {
+      "seed": 1,
+      "result": "fail",
+      "last_line": "ACCEPT FAIL",
+      "exit_status": 1,
+      "log": "negative.log"
+    }
+  ],
+  "result": "fail",
+  "fault": [
+    "nop [8]",
+    "nop [5]"
+  ]
+}

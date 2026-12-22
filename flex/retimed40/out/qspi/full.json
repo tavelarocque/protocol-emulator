@@ -1,0 +1,21 @@
+{
+  "simulator": "76253ff8f6080d2622583fae5f5c9a9c913f861c5c2eea34939054739da59d43",
+  "images": {
+    "qspi.s": {
+      "length": 35,
+      "source": "9bb8228a47d6cf701f221c9f4a53cc9a2c2446d71820f86ea4b470d0681bad93",
+      "image": "33f3a5f1d247ac09596bd21d383437f4c4a72beb742ad34d9906f90848a9abc6"
+    }
+  },
+  "args": "a38ee079309660ef9166712379ab82401ea1e9a79a65d2a399eaa2e85481238f",
+  "runs": [
+    {
+      "seed": 1,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "full.log"
+    }
+  ],
+  "result": "pass"
+}

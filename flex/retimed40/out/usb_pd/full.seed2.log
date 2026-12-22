@@ -1,0 +1,23 @@
+argv=["$PYTHON", "accept.py", "$WORK/tmp/$RUN/kits/usb_pd", "2"]
+exit_status=0
+last_line=ACCEPT PASS
+--- stderr ---
+
+--- stdout ---
+case 0 (the sheet's example: 2 packets, 300.0,300.0 kbit/s, 8 words): PASS
+case 1 (each SOP* kind: 5 packets, 322.2,271.9,289.6,285.5,288.9 kbit/s, 47 words): PASS
+case 2 (270 kbit/s, edges 150 ns off, 25 us gaps: 3 packets, 270.0,270.0,270.0 kbit/s, 27 words): PASS
+case 3 (330 kbit/s, edges 150 ns off, 25 us gaps: 3 packets, 330.0,330.0,330.0 kbit/s, 25 words): PASS
+case 4 (the rate drifting 0.24 % within a packet: 2 packets, 270.0,330.0 kbit/s, 32 words): PASS
+case 5 (damaged packets between good ones: 5 packets, 290.2,329.2,316.1,285.1,317.0 kbit/s, 25 words): PASS
+case 6 (rates changing from packet to packet: 4 packets, 330.0,270.0,300.0,330.0 kbit/s, 30 words): PASS
+case 7 (random 0: 1 packets, 280.2 kbit/s, 15 words): PASS
+case 8 (random 1: 3 packets, 290.6,317.1,292.4 kbit/s, 29 words): PASS
+case 9 (random 2: 6 packets, 286.9,317.7,310.3,327.1,319.0,311.4 kbit/s, 42 words): PASS
+case 10 (random 3: 3 packets, 300.6,314.7,314.7 kbit/s, 41 words): PASS
+case 11 (random 4: 2 packets, 271.4,320.0 kbit/s, 16 words): PASS
+case 12 (random 5: 5 packets, 284.7,292.9,301.9,303.9,287.7 kbit/s, 79 words): PASS
+case 13 (random 6: 4 packets, 324.5,301.0,328.8,321.5 kbit/s, 38 words): PASS
+case 14 (random 7: 6 packets, 289.4,278.5,300.9,299.2,311.3,307.2 kbit/s, 54 words): PASS
+RATE bytes=84 cycles=273753
+ACCEPT PASS

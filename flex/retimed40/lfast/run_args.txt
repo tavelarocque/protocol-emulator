@@ -1,0 +1,1 @@
+-config out_msb_first=1,threshold=16,crc_poly=0x8408,crc_init=0xFFFF,start=59,timeout_vector=0,timeout=300 -mode 0=pp
