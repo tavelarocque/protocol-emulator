@@ -348,3 +348,178 @@ is still a useful way to read frames.
    seen. The first `versions.json` recorded OCaml as null because the opam
    environment was not loaded. It was written again with it loaded. No
    decoder or outcome is affected.
+5. **2026-12-21, batch 2: round 2's SPI and i2cSlave captures.** Written
+   and committed alone, before any decoder read a faulted round 2 capture.
+   It fixes batch 2's rules, as the pre-registration requires. Batch 2 is
+   reported in its own section and never added to batch 1's counts.
+
+   *Condition.* Round 2's review has passed and its corrections are
+   committed (branch `v29-scorecard2-claude` at `527ea0b`). That branch
+   was merged here for its records, `scorecard/results2/`.
+
+   *What goes in.* Only the SPI slave's captures (`spi`) and the
+   i2cSlave's (`i2cslave`). Left out:
+
+   - `u16550`: round 1's SBUS stream with the same faults, already judged
+     by sigrok's `uart` and `sbus_futaba` decoders in round 1.
+   - `ueuart` and `fpgacan`: the same frames, positions and faults as
+     round 1's UART and CAN captures in batch 1. Checked with Python, no
+     decoder: the plans and settings are identical, and the chip's pad
+     (bit 8), aligned at its first edge, is identical in the clean, armed
+     and follow-up captures of all 420 `ueuart` points and of 163 of the
+     164 `fpgacan` points. The one that differs is CAN flip 12 (RTR). In
+     round 1 the chip stopped at bit 43, after the OpenCores receiver's
+     error flag. FPGA-CAN sends no error flags, so in round 2 the chip sent
+     the whole frame with the flipped bit. That run is still left out.
+   - LIN and DMX512: already judged by sigrok's decoders in round 2.
+
+   *Points.* Counted points are reachable, and have an edge for holds.
+
+   | Protocol | Flips | Holds | Nulls | All points | Not counted in round 2 |
+   |---|---:|---:|---:|---:|---|
+   | SPI | 31 | 19 | 31 | 81 | position 0 unreachable (K = 0); 13 holds with no edge |
+   | i2cSlave | 38 | 21 | 38 | 97 | 17 holds with no edge |
+
+   Every capture's wire record starts at clock 0 and ends inside the
+   capture. The clean captures are the 10 gate frames and the step-2 clean
+   frame of each point (SPI 91, i2cSlave 107). The follow-ups (81, 97) are
+   clean controls too.
+
+   *Input conversion.* As batch 1: one byte per chip clock, channel i in
+   bit i, the whole capture, 10 MHz, `-I binary`.
+
+   | Protocol | N | Channel 0 | Channel 1 | Channel 2 |
+   |---|---:|---|---|---|
+   | SPI | 3 | SCK (bit 1) | MOSI, the chip's pad (bit 8) | CS# (bit 2) |
+   | i2cSlave | 2 | SCL (bit 1) | the chip's SDA pad (bit 8, 1 = released) | |
+
+   The SPI record has both lines the decoder needs: the clock and chip
+   select. MOSI on the line (bit 0) equals the pad in every SPI capture.
+   MISO is not recorded and not judged. SCL is the chip's alone; the
+   i2cSlave core has no SCL output.
+
+   On i2cSlave, the bus SDA (bit 0) is the pad AND NOT the slave's pull
+   (bit 2) in every capture but one: flip 8's armed capture, where R/W
+   flipped makes the slave send read data. There, at 17 saved changes from
+   clock 550 to 836, the pad is 0 and the bus bit reads high with the
+   slave's pull bit 0. The pad is still the chip's own output: in
+   open-drain mode its output enable is the inverse of the pad
+   (`src/protocol_emulator.v`, `uio_oe` from `inj_pads` and
+   `cfg_pin_modes`), and the chip's register matches the clean capture.
+   The slave's register file has no reset and register 2 is never written
+   (`registerInterface.v`, 87-109), so its read data can be undefined in
+   simulation. The bench records an undefined SDA as high and the pull bit
+   as 0 (`scorecard.v`: `sda === 1'b0`, `sdaOut === 1'b0`). That fits the
+   record; it was not checked by a new simulation. The primary view uses
+   the pad, as batch 1 does.
+
+   Left out of the input: SPI's line copy of MOSI (bit 0, equal to the
+   pad); i2cSlave's bus SDA (bit 0) and the slave's pull (bit 2), which
+   carry the slave's ACK and read data. The bus SDA is used only in a
+   secondary view, `i2cslave-bus` (SCL bit 1, SDA bit 0), reported in its
+   own table and not in the counts or the predictions, as in batch 1.
+
+   *The receiver's answers.* Checked with Python, no decoder: in every SPI
+   and i2cSlave run the chip's register (bit 9) and its clock lines (SCK
+   and CS#; SCL) match the clean capture, aligned at the origin round 2's
+   `verify.py` uses (SPI: half an SCK period before the first SCK rise;
+   i2cSlave: the first register edge). No run is receiver-influenced.
+
+   *Decoders and command lines.* Stock decoders in libsigrokdecode 0.5.3,
+   as batch 1. `spi/pd.py` has SHA-256
+   `57d988e806614821d8aff561eca2f723f8a789e3b334755e8e97471e47bb212d`;
+   `i2c/pd.py` is batch 1's. The runner checks both and stops if either
+   differs. Each run makes the same three calls as batch 1:
+
+   ```sh
+   sigrok-cli -i IN -I binary:numchannels=N:samplerate=10000000 -P STACK -A CLASSES --protocol-decoder-samplenum
+   ```
+
+   | Protocol | STACK | Content `-A` | Error `-A` | Full `-A` |
+   |---|---|---|---|---|
+   | SPI | `spi:clk=0:mosi=1:cs=2:cs_polarity=active-low:cpol=0:cpha=0:bitorder=msb-first:wordsize=8` | `spi=mosi-data:mosi-transfer` | `spi=warnings` | `spi` |
+   | i2cSlave | `i2c:scl=0:sda=1:address_format=shifted` | as batch 1's I2C | `i2c=warnings` | `i2c` |
+
+   SPI mode 0 and the 8-bit words follow round 2's configuration.
+
+   *Error classes.* SPI: `warnings` (class 4, declared at line 110). Its
+   only text is "CS# was deasserted during this data word!" (265-266). It
+   needs `cs_was_deasserted`, which is set at a word's first bit (212-213);
+   with CS# given, bits are taken only while CS# is asserted (295-296), so
+   this class cannot occur here. A CS# change drops a partial word without
+   a warning (292). I2C: `warnings`, which 0.5.3 never emits, as in batch 1.
+
+   *Classes, content and vanished frames.* The same four classes in the
+   same order. Decoded content is the ordered list of texts from the
+   content call. The clean content, the same in all clean captures decoded
+   before this entry (SPI 91 of 91, i2cSlave 107 of 107 in each view):
+
+   | Protocol | Clean content |
+   |---|---|
+   | SPI | `5A`, `A5`, `3C`, `C3`, `5A A5 3C C3` |
+   | i2cSlave | `Start`, `Write`, `Address write: 3C`, `NACK`, `Data write: 00`, `NACK`, `Data write: 5A`, `NACK`, `Data write: A5`, `NACK`, `Stop` |
+   | i2cSlave, bus view | the same with `ACK` for each `NACK` |
+
+   A frame has vanished when there is no error line and the content call
+   prints no data word (SPI: no two-digit text) or no `Address` text
+   (i2cSlave).
+
+   *Regions and checks.* Line numbers are in the 0.5.3 sources.
+
+   | Protocol | Region (positions) | Check in the protocol | The decoder claims to verify it | Group |
+   |---|---|---|---|---|
+   | SPI | data bits of the 4 bytes (0 to 31) | none | not applicable; it samples MOSI on each SCK rise (304) and checks nothing | 1 |
+   | i2cSlave | START (0), address and R/W (1 to 8), ACK (9, 18, 27, 36), data (10 to 17, 19 to 26, 28 to 35), STOP (37) | none | not applicable; no warning is ever emitted (93, 98) | 1 |
+
+   Every batch 2 region is group 1, so a group 3 examination is not
+   expected. If one is needed, it is batch 1's.
+
+   *Timing, from the clean records (no decoder).* SPI: MOSI is set at the
+   bit's start and SCK rises 20 clocks later, high for 20. A hold (24
+   clocks) moves the MOSI edge to 4 clocks after that rise. i2cSlave: SDA
+   is set 14 clocks before SCL rises; SCL is high for 20 clocks (22 at the
+   ACKs). A hold (22 clocks) moves the SDA edge to 8 clocks into SCL high.
+   START: SDA falls at clock 198 with SCL high, SCL falls at 212 and rises
+   at 228. A START flip (36 clocks) moves the fall to 234, 6 clocks into
+   that first SCL high; a START hold moves it to 220, with SCL low. An ACK
+   flip ends on the clock where SCL falls. A data flip ends 2 clocks after
+   SCL falls. STOP: SCL rises at 1566 and SDA rises at 1586. Holds delay
+   rising edges at SPI 1, 3, 6, 8, 10, 13, 15, 18, 24, 30 and falling
+   edges at 2, 5, 7, 9, 11, 14, 16, 22, 26; at i2cSlave rising 2, 9, 18,
+   20, 22, 25, 27, 30, 33, 35, 37 and falling 0, 6, 10, 19, 21, 24, 26, 29,
+   31, 34.
+
+   *Predictions.* Not pass marks. No crash is predicted.
+
+   | Decoder | Region | Flip | Hold |
+   |---|---|---|---|
+   | SPI | data (31 flips, 19 holds) | Silent misdecode in all 31, group 1: one bit of one byte changes, in its data word and in the transfer. | Silent misdecode in all 19, group 1: the decoder reads MOSI at the SCK rise, 4 clocks before the late edge, so it reads the old level. One bit of one byte changes. |
+   | SPI | all | No error annotation; the decoder cannot print one here. | Same. |
+   | i2cSlave | START (0) | Silent misdecode: START is seen 36 clocks late, after the first SCL rise, so the address byte loses its first bit (`Read`, `Address read: 78`). | Silent misdecode (vanished): SDA falls after SCL has fallen, so no START is seen. |
+   | i2cSlave | address, R/W (1 to 8) | Silent misdecode in all 8. | Silent misdecode in both (2, 6): the wrong bit only, since the decoder does not watch for START or STOP while reading an address (259-261). |
+   | i2cSlave | ACK (9, 18, 27, 36) | Silent misdecode in all 4 (`ACK` for `NACK`), with no STOP, since the flip ends as SCL falls. | Silent misdecode in all 3 (9, 18, 27): `ACK`, then a STOP 8 clocks into SCL high, and the later bytes vanish. |
+   | i2cSlave | data (24 flips, 14 holds) | Silent misdecode in all 24: one wrong bit. | Silent misdecode in all 14. The 12 that are not the last bit of a byte add a repeated START (falling edges: 10, 19, 21, 24, 29, 31, 34) or a STOP (rising: 20, 22, 25, 30, 33) in mid-byte. Holds 26 and 35, the last bit of a byte, give the wrong bit only: the decoder is then reading the ACK and does not watch for START or STOP (276-278). |
+   | i2cSlave | STOP (37) | No change (STOP 36 clocks later). | No change (STOP 22 clocks later). |
+   | i2cSlave | all | No error annotation; all silent misdecodes in group 1. | Same. |
+
+   *Controls.* As batch 1. Clean: every gate, step-2 and follow-up capture
+   must exit 0 with empty stderr, no error line and the clean content.
+   Null: every null run must give "no change" with empty stderr. Repeat:
+   the whole batch 2 replay runs twice and must match byte for byte. A
+   failed control is handled as the pre-registration says.
+
+   *Records.* `scorecard/results-sigrok/spi/`, `i2cslave/` and
+   `i2cslave-bus/`, laid out as batch 1's. The decoder hashes go in
+   `decoders.json` (now six files) and the tool versions in
+   `versions-batch2.json`. The runner is batch 1's
+   `scorecard/sigrok_replay.py`, run with `--batch 2`.
+
+   *Run before this entry.* Python over round 2's records, with no
+   decoder: the point counts, the wire bounds, the line relations above
+   and the one exception, the timing, the register and clock comparison,
+   the hold edges, and the `ueuart` and `fpgacan` comparison with round 1.
+   sigrok-cli on clean captures only: the 10 gate frames and the step-2
+   clean frame of every SPI and i2cSlave point, in the primary and bus
+   views, with the three calls above. Reading `spi/pd.py` and its hash,
+   and `registerInterface.v`, `serialInterface.v`, `scorecard/scorecard.v`
+   and `src/protocol_emulator.v` for the SDA question.
