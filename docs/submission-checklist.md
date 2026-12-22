@@ -21,7 +21,7 @@ on commit dcf95f7.
 | RTL | [`hw/`](../hw) (Hardcaml) and the Verilog it generates, [`src/protocol_emulator.v`](../src/protocol_emulator.v); CI fails if the two differ | Met |
 | Tests | [`test/test.py`](../test/test.py), 168 chip-level tests; [`sim/`](../sim), the OCaml tests and proofs | Met; all pass in CI on dcf95f7 |
 | A passing GDS from the Tiny Tapeout flow | the `gds` job of the run above | Met |
-| A passing precheck | the `precheck` job: ten checks, all passing, KLayout DRC among them | Met, and with the rules in force on 22 December (note 1) |
+| A passing precheck | the `precheck` job: ten checks, all passing, KLayout DRC among them | Met, and passed again on 22 December with that day's tools and PDK (note 1) |
 | Architecture documentation | [`architecture.md`](architecture.md), [`design-and-verification.md`](design-and-verification.md) | Met |
 | Instruction-set documentation | [`isa.md`](isa.md), v2.6 | Met |
 | An assembler or toolchain | [`model/asm.ml`](../model/asm.ml), used through [`pe_sim`](../bin/pe_sim.ml), and the [playground](https://tavelarocque.github.io/protocol-emulator/playground.html) with nothing to install | Met |
@@ -94,15 +94,12 @@ change to 8x4 that would mean re-hardening, and that it will help the
 winners re-harden for a newer flow. The pin is therefore safe for the
 layout.
 
-It does not hold the precheck back either. The action fetches the precheck
-itself from the newest `tt-support-tools`, and the run above used
-[a329b99](https://github.com/TinyTapeout/tt-support-tools/commit/a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd),
-which was still the newest on 22 December. The one input that differs is the
-PDK. Between 89d42ee and e73adb4 the KLayout rule folder is unchanged, and so
-is the file of default rule values; the process's own values file gains 14
-lines, all default sizes for a MOS capacitor's drawing script. So the same
-checks with the same rules have passed on this GDS. That is a comparison of
-the files: the newer action itself was not run on this GDS.
+It does not hold the precheck back either. On 22 December the finished
+layout from the run above was put through the tag's own precheck, with
+PDK e73adb4 and the newest `tt-support-tools`
+([a329b99](https://github.com/TinyTapeout/tt-support-tools/commit/a329b99ef7e38e8c7953c06e2a02fb94bf67dbdd)):
+all ten checks pass
+([run 51148327157](https://github.com/tavelarocque/protocol-emulator/actions/runs/51148327157)).
 
 **2. Versions.** These do not touch the layout. The checks pass with the
 versions here.
@@ -148,15 +145,33 @@ With each worked around:
 gate-level simulation, which are too heavy for that machine. All but
 `./reproduce.sh` itself pass in CI on commit dcf95f7.
 
-**Fixed in the text on 22 December:** the clone command, the missing
-packages, the Python version, sigrok-cli and the added decoders, where the
-netlist and the Liberty file come from, the times, how to run one test, and
-the emulated board's numbers. The corrected instructions have not been
-followed again from a fresh clone.
+Then fixed: the clone command, the missing packages, the Python version,
+sigrok-cli and the added decoders, where the netlist and the Liberty file
+come from, the times, how to run one test, the emulated board's numbers, and
+in code the board emulation's build on a Mac and its limit on the length of
+the path.
 
-**Left, because the fix is code and not text:**
+**A second fresh session** followed the corrected instructions the same day,
+from a new clone of commit 9daf706 on the same Mac:
 
-- The board emulation's Makefile builds on Linux only, and its SPI flash
-  model holds a path of at most 128 characters. Both are now stated.
-- A test whose outside decoder is missing passes, and some do not say so.
-  `REQUIRE_SIGROK=1`, which CI sets, makes it fail.
+| Check | Result | Time |
+|---|---|---|
+| Clone, opam switch and packages | works as written | about 3 minutes |
+| `dune build`, and the example tests in place of the whole suite | works as written | 9 s |
+| The Python environment and two chip-level tests by name | 2 of 2 pass | 17 s |
+| The added decoders, then `test_cjtag`, which needs one | passes | 49 s |
+| The netlist proof, from the download on | proved, and all five planted bugs caught | 3 minutes |
+| The emulated board: every protocol, then USB | 8 of 8, from a path over 128 characters; USB with CI's numbers | 80 s |
+| The two injector tests on the RTL, the injector example, the CAN reproduction | pass | 30 s |
+| `docs/summary.py`, `docs/figures.py` and `flex/counts.py`, each with `--check`; the SPI mode 2 check | pass | seconds |
+| The assembler and simulator, as in [`examples/README.md`](../examples/README.md#try-one) | output as printed there | seconds |
+
+Three steps still tripped over the text: the netlist was unpacked into a
+folder that then stopped `dune build`, `brew install node@22` puts no `node`
+on the path, and one command was written for another folder. These were fixed
+afterwards. The netlist section and the example were then run again as they
+now stand, with `dune build` after them, in a checkout that was already set
+up; the whole page has not been followed a third time.
+
+**Left as it is:** a test whose outside decoder is missing passes, and some
+do not say so. `REQUIRE_SIGROK=1`, which CI sets, makes it fail.
