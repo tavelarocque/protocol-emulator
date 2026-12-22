@@ -307,7 +307,10 @@ connector, the host's 15 kohm pull-downs on D+ and D-, and 5 V for the
 device. Ethernet needs a 10BASE-T transformer (or a jack with magnetics)
 and series resistors between P0, P1 and the transmit pair, and for
 receive a differential line receiver or comparator with a 100 ohm
-termination between the receive pair and P2. 1-Wire needs a pull-up on P0 (4.7 kohm to 3.3 V); I2C, SWD and the
+termination between the receive pair and P2. The standard also asks for a
+clock within 100 ppm: the demo board's is only as good as its crystal
+(Tiny Tapeout measured one board at +92 ppm), so for Ethernet drive the
+clock pin from an oscillator. 1-Wire needs a pull-up on P0 (4.7 kohm to 3.3 V); I2C, SWD and the
 other open-drain buses need one per line. A PS/2 device runs from 5 V: put
 a bidirectional level shifter on DATA and CLK, with pull-ups on its 5 V
 side. CAN needs a 3.3 V transceiver (an SN65HVD230, for one) and a
