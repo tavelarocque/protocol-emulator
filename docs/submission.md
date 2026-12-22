@@ -492,6 +492,13 @@ replayed it with its own code and wrote
 the corrections. An earlier attempt with GPT-6.3 Astra was stopped by its
 provider's content filter before it committed anything.
 
+Two smaller pieces came with them. GPT-6.3 Astra put the injector into the
+playground and rewrote the 13 census programs that miss their task's wire
+rate at 40 MHz ([`RETIMED40.md`](../flex/RETIMED40.md)). Those were written
+with full access to the project, not blind, and are not in the census
+counts. Claude replayed them, read every change to a judge, checked the
+playground's traces against the native model, and corrected one sentence.
+
 Nothing reached `main` without my explicit approval, given for each push
 on its own.
 
