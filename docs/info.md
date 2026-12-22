@@ -37,6 +37,19 @@ pin's input passes through a two-flip-flop synchroniser (two cycles of
 delay) unless its SYNC_BYPASS bit is set; the side-set SPI controller needs
 it set on MISO.
 
+Four parts work beside the programs, set up through registers:
+
+- a **CRC register** in each thread, any polynomial up to 32 bits, that
+  follows the bits as they are shifted;
+- a **packet buffer** of 1024 words that plays into a thread's TX FIFO,
+  records from its RX FIFO, or records the pins themselves;
+- a **bit sampler** that watches one pin on both clock edges and hands the
+  threads the recovered bits and a pulse for each;
+- an **output injector** that shows, on one pin and for a set number of clock
+  cycles, the opposite of what the program wrote, once. The program does not
+  change, so a frame goes out with one wrong bit and the check that was
+  right for the data it meant.
+
 | Address | Register |
 |---|---|
 | 0x00-0x3F | program memory (write): word 0-63 of the page, in the memories, that LOAD names |
@@ -137,6 +150,15 @@ START 15, IN base 1, THRESHOLD 9, TIMEOUT 0, TIMEOUT_VECTOR 28). Push
 `divisor - 4` to each thread, then `divisor/2 - 1` to thread 1; bytes pushed
 to 0x48 go out on P0, bytes received on P1 come back from 0x59 with bit 8 set
 for a good stop bit.
+
+One wrong bit, on purpose: with the CAN node below running at 10 MHz and
+62.5 kbit/s, write INJ_TIME 0x00A0 (160 cycles, one bit, from the edge
+itself) and then INJ_CTRL 0x0831 (P1, falling edges, the eighth, armed), and
+send identifier 0x123 with data 01 02 03. The frame goes out with 06 for the
+02 and the CRC of the 02, so the other node does not acknowledge it, and the
+next frame is clean again. INJ_STATUS then reads fired. The driver's
+`inject_arm(pin, edge, count, offset, length)` makes the two writes, and
+`examples/glitch/glitch.py` works out the edge to count to.
 
 The I2C-to-SPI bridge: `test/bridge.hex` holds the I2C controller at 0 and
 the side-set SPI controller at 30. Thread 0 runs I2C on P0 (SDA) and P1

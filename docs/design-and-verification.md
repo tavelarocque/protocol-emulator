@@ -782,11 +782,10 @@ make -C test/board_emu && cd test/board_emu && node run_board.mjs && node run_us
                 # the driver in MicroPython on an emulated demo board
 ```
 
-The setup is in the [README](../README.md). In the GitHub Actions run
-for the v2.4 layout, the OCaml job took about 63 minutes, about 40 of
-them the proof of the packet buffer's memory, and the cocotb suite about
-52. The `census_rtl` job, then 48 programs, took about 7 minutes, and `board` about 12.
-The layout itself took about 44 minutes; the gate-level rerun of the
-cocotb suite took about 3 hours 18 minutes, and the 3-corner `gl_sdf`
-cell-delay job about 1 hour 45 minutes. The RTL-to-netlist proof with its
-five planted bugs took about 3 minutes.
+The setup is in [`running.md`](running.md). In the GitHub Actions runs on
+commit dcf95f7 (v2.6), the OCaml job took 2 hours 14 minutes, the cocotb
+suite 68 minutes, `census_rtl`, with 63 programs, 12, and `board` 24. The
+layout took 79 minutes. After it, the gate-level rerun of the cocotb suite
+took between 2 hours 26 minutes and 4 hours 20 minutes in each of its six
+parallel parts, the 3-corner `gl_sdf` cell-delay job 3 hours 11 minutes, and
+the RTL-to-netlist proof with its five planted bugs 8 minutes.

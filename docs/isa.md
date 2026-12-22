@@ -341,7 +341,8 @@ each edge up to 6 ns off, at 50 MHz up to 10 ns.
 A fault on demand, for testing what is at the other end of the wire. The
 host names one pin, an edge on it to count to, and a window of clock cycles
 after that edge; during the window the pin's pad shows the opposite of what
-the program wrote. The program does not change and cannot tell.
+the program wrote. The program does not change, and on a push-pull pin it
+cannot tell (an open-drain pin is read back from the line).
 
 The thread's pin writes go to the pin register, as ever. The pads are driven
 from a second register, loaded on the same clock edge with the same value,

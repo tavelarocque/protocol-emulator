@@ -1,47 +1,45 @@
-# Sample testbench for a Tiny Tapeout project
+# The chip-level tests
 
-This is a sample testbench for a Tiny Tapeout project. It uses [cocotb](https://docs.cocotb.org/en/stable/) to drive the DUT and check the outputs.
-See below to get started or for more information, check the [website](https://tinytapeout.com/hdl/testing/).
+[`test.py`](test.py) drives the whole chip through its SPI port and its
+pins, with [cocotb](https://docs.cocotb.org) on Icarus Verilog. For the setup
+of everything else, see [`docs/running.md`](../docs/running.md).
 
-## Setting up
+## What you need
 
-1. Edit [Makefile](Makefile) and modify `PROJECT_SOURCES` to point to your Verilog files.
-2. Edit [tb.v](tb.v) and replace `tt_um_example` with your module name.
+- Icarus Verilog (`iverilog`) and Python 3.11 or later.
+- `pip install -r requirements.txt`, in a virtual environment.
+- For the outside decoders: `sigrok-cli`, then `bash extra_decoders.sh`,
+  which fetches the decoders sigrok does not ship, each at a fixed commit
+  (one, the IRMP infrared library, is C and is compiled: on Ubuntu it needs
+  `libglib2.0-dev` and `python3-dev`).
+  Without them the tests still run, and the decoder's part is skipped. Set
+  `REQUIRE_SIGROK=1`, as CI does, to fail instead of skipping.
 
-## How to run
-
-To run the RTL simulation:
-
-```sh
-make -B
-```
-
-To run gatelevel simulation, first harden your project and copy `../runs/wokwi/results/final/verilog/gl/{your_module_name}.v` to `gate_level_netlist.v`.
-
-Then run:
+## Running them
 
 ```sh
-make -B GATES=yes
+make                                            # every test
+make COCOTB_TESTCASE=test_uart_tx,test_can      # only these
+make COCOTB_TEST_MODULES=test_bringup           # the bring-up kit, on the RTL
 ```
 
-If you wish to save the waveform in VCD format instead of FST format, edit tb.v to use `$dumpfile("tb.vcd");` and then run:
+`python3 -m cocotb_tools.check_results results.xml` exits non-zero if a test
+failed. The waveform is `tb.fst` (GTKWave or Surfer; `tb.gtkw` lays it out).
 
-```sh
-make -B FST=
-```
+## On the gate netlist
 
-This will generate `tb.vcd` instead of `tb.fst`.
+CI does this after every layout (`gl_test` and `gl_sdf` in
+[`gds.yaml`](../.github/workflows/gds.yaml), which has the exact commands). By
+hand it needs the netlist from a layout run's `tt_submission` artifact, copied
+to `gate_level_netlist.v`, IHP's cell models under `PDK_ROOT`, and the two
+patches `gds.yaml` makes to them; then `make GATES=yes`, or
+`make GATES=yes SDF=<file>` with the cells' delays.
 
-## How to view the waveform file
+## What else is here
 
-Using GTKWave
-
-```sh
-gtkwave tb.fst tb.gtkw
-```
-
-Using Surfer
-
-```sh
-surfer tb.fst
-```
+- `*.hex`: the firmware images, written by `dune build`.
+- `sram_model/`: IHP's behavioural models of the SRAM macros.
+- `sigrok.py`: hands recorded pins to sigrok's decoders.
+- `board_emu/`: the host driver in MicroPython on an emulated demo board.
+- `third_party/` and `usbhostslave/`: device models and cores by other
+  people, used only in tests.

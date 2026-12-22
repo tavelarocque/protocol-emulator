@@ -510,6 +510,7 @@ run 50513893061) and the layout's `metrics.json`:
 | Reported power (OpenSTA `report_power` after routing: typical corner, 1.20 V, 25 C, 25 ns clock, extracted wiring, the tool's default switching activity, SRAM macros included) | 6.55 mW | 6.37 mW |
 | Slew, capacitance and antenna violations; LVS and routing DRC errors | 0 | 0 |
 | Tiny Tapeout precheck | passes | passes |
+| Power grid (the flow's IR-drop report after routing, typical corner) | every shape on VPWR and on VGND connected; worst drop 0.10 mV and 0.09 mV (run 50935898563, dcf95f7, whose layout is this one again) | not recorded here |
 | Netlist proven equal to the RTL (`gl_equiv`) | 2,772 signals | 2,713 signals |
 | cocotb suite on the gate-level netlist (`gl_test`) | 168 of 168 (run 50585162473, a51d77c, whose layout is this one again) | 161 of 161 |
 | Netlist with the layout's cell delays (`gl_sdf`) | 12 of 12 at each of the three corners (36 of 36) | 11 of 11 (33 of 33) |
