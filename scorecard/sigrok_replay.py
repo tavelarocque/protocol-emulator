@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""Replay round 1's saved captures through sigrok's stock decoders.
+"""Replay the scorecard's saved captures through sigrok's stock decoders.
 
-The rules are in docs/scorecard-sigrok-prereg.md. This file follows them.
+The rules are in docs/scorecard-sigrok-prereg.md and, for batch 2 (round 2's
+SPI and i2cSlave captures), the batch 2 entry of the deviation log in
+docs/scorecard-sigrok.md. This file follows them.
 
-    python sigrok_replay.py --jobs 6             # run both passes, write records
+    python sigrok_replay.py --jobs 6             # batch 1: both passes, write records
+    python sigrok_replay.py --batch 2 --jobs 6   # batch 2
     python sigrok_replay.py --audit              # re-audit saved records offline
     python sigrok_replay.py --audit --summary    # and print the report's tables
 
-Run from scorecard/. It reads results/<receiver>/ and never writes there.
-Records go in results-sigrok/<view>/. The run needs sigrok-cli; the audit
-needs only Python.
+Run from scorecard/. It reads results/<receiver>/ (round 1) and
+results2/<receiver>/ (round 2) and never writes there. Records go in
+results-sigrok/<view>/. The run needs sigrok-cli; the audit needs only Python.
 """
 import argparse
 import hashlib
@@ -25,19 +28,21 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 RESULTS = HERE / "results"
+RESULTS2 = HERE / "results2"
 OUT = HERE / "results-sigrok"
 TIMEOUT = 60
 
 # ---------------------------------------------------------------- decoders
 
 DECODER_FILES = ["can/pd.py", "uart/pd.py", "i2c/pd.py",
-                 "usb_signalling/pd.py", "usb_packet/pd.py"]
+                 "usb_signalling/pd.py", "usb_packet/pd.py", "spi/pd.py"]
 DECODER_SHA256 = {
     "can/pd.py": "4cd5b39d4e9c4bbafa0c77d79025a5ce6d99d14306362bf94930be41a074e9ff",
     "uart/pd.py": "51a29d0e51f9af21a60bcee2d2fb66410c90e348010ab3ab44898bdc1e97da62",
     "i2c/pd.py": "bd28a545d42d61b2c82688d8a3c056d09af3c968890312159fbc01dc807ea6ba",
     "usb_signalling/pd.py": "91c38c1de1fb3bedaac5c22d380ce8ecdce88d0accba4a1abf19e33207b9f4a9",
     "usb_packet/pd.py": "0768f95149c6d6a0dbf36ca254bfb5c4f9800cccb0602a558d43bbff7cbbf72f",
+    "spi/pd.py": "57d988e806614821d8aff561eca2f723f8a789e3b334755e8e97471e47bb212d",
 }
 
 # ------------------------------------------------------------------ views
@@ -61,6 +66,9 @@ STACKS = {
             "packet-err:packet-split:packet-ping:packet-reserved",
             "usb_signalling=error,usb_packet=sync-err:crc5-err:crc16-err:packet-invalid",
             "usb_signalling,usb_packet"),
+    "spi": ("spi:clk=0:mosi=1:cs=2:cs_polarity=active-low:cpol=0:cpha=0:"
+            "bitorder=msb-first:wordsize=8",
+            "spi=mosi-data:mosi-transfer", "spi=warnings", "spi"),
 }
 
 CAN_CLEAN = ["Start of frame", "Identifier: 291 (0x123)",
@@ -75,13 +83,17 @@ USB_CLEAN = (["SYNC: 00000001", "PID: DATA0"]
              + ["Databyte: %s" % b for b in "80 06 00 01 00 00 12 00".split()]
              + ["CRC16: 0xF4E0", "DATA0 [ 80 06 00 01 00 00 12 00 ]"])
 UART_CLEAN = "54 68 65 20 71 75 69 63 6B 20 62 72 6F 77 6E 20".split()
+SPI_CLEAN = ["5A", "A5", "3C", "C3", "5A A5 3C C3"]
+I2CS_CLEAN = ["Start", "Write", "Address write: 3C", "NACK", "Data write: 00", "NACK",
+              "Data write: 5A", "NACK", "Data write: A5", "NACK", "Stop"]
 
 
 def bus(lines):
     return [t.replace("NACK", "ACK") for t in lines]
 
 
-# view: receiver, protocol stack, sample rate, packed bits for channels 0.., clean content
+# view: receiver, protocol stack, sample rate, packed bits for channels 0.., clean
+# content. A tuple of bits is their OR. Batch 2 views read round 2's records.
 VIEWS = {
     "can": dict(rx="can", stack="can", rate=10_000_000, bits=[8], clean=CAN_CLEAN),
     "uart": dict(rx="uart", stack="uart", rate=10_000_000, bits=[0], clean=UART_CLEAN),
@@ -89,9 +101,30 @@ VIEWS = {
     "usb": dict(rx="usb", stack="usb", rate=12_000_000, bits=[0, 1], clean=USB_CLEAN),
     "can-bus": dict(rx="can", stack="can", rate=10_000_000, bits=[0], clean=bus(CAN_CLEAN)),
     "i2c-bus": dict(rx="i2c", stack="i2c", rate=10_000_000, bits=[1, 0], clean=bus(I2C_CLEAN)),
+    "spi": dict(rx="spi", stack="spi", rate=10_000_000, bits=[1, 8, 2], clean=SPI_CLEAN,
+                src="results2", family="spi"),
+    "i2cslave": dict(rx="i2cslave", stack="i2c", rate=10_000_000, bits=[1, 8],
+                     clean=I2CS_CLEAN, src="results2", family="i2c"),
+    "i2cslave-bus": dict(rx="i2cslave", stack="i2c", rate=10_000_000, bits=[1, 0],
+                         clean=bus(I2CS_CLEAN), src="results2", family="i2c"),
 }
 PRIMARY = ["can", "uart", "i2c", "usb"]
 SECONDARY = ["can-bus", "i2c-bus"]
+BATCH2 = ["spi", "i2cslave", "i2cslave-bus"]
+
+
+def family(view):
+    return VIEWS[view].get("family", VIEWS[view]["rx"])
+
+
+def src(view):
+    return HERE / VIEWS[view].get("src", "results") / VIEWS[view]["rx"]
+
+
+def channel(value, spec):
+    if isinstance(spec, tuple):
+        return max((value >> b) & 1 for b in spec)
+    return (value >> spec) & 1
 CLASSES = ["crash or exception", "error annotation", "silent misdecode", "no change"]
 
 
@@ -130,7 +163,7 @@ def convert(view, frame):
     j, cur = 0, 0
     for k in range(start, end):
         while j < len(wire) and wire[j][0] <= k:
-            cur = sum(((wire[j][1] >> b) & 1) << i for i, b in enumerate(bits))
+            cur = sum(channel(wire[j][1], b) << i for i, b in enumerate(bits))
             j += 1
         out[k - start] = cur
     return bytes(out), (start, end)
@@ -205,6 +238,8 @@ def vanished_frame(rx, content):
         return not content
     if rx == "i2c":
         return not any(t.startswith("Address") for t in content)
+    if rx == "spi":  # no data word (two hex digits)
+        return not any(len(t) == 2 for t in content)
     if rx == "usb":  # packet texts are the content lines that are not field texts
         return not any(not t.startswith(USB_FIELDS) for t in content)
     raise ValueError(rx)
@@ -218,7 +253,7 @@ def classify(view, run):
     if calls["errors"]["lines"]:
         return "error annotation", False
     if content != VIEWS[view]["clean"]:
-        return "silent misdecode", vanished_frame(VIEWS[view]["rx"], content)
+        return "silent misdecode", vanished_frame(family(view), content)
     return "no change", False
 
 
@@ -267,6 +302,12 @@ def region(rx, pos):
         sub = (["START"] + ["address"] * 7 + ["R/W", "ACK"] + ["data"] * 8 + ["ACK"]
                + ["data"] * 8 + ["ACK", "STOP"])[pos]
         return sub if sub != "R/W" else "address", sub, 1
+    if rx == "spi":
+        return "data", "byte %d" % (pos // 8), 1
+    if rx == "i2cslave":
+        sub = (["START"] + ["address"] * 7 + ["R/W", "ACK"]
+               + (["data"] * 8 + ["ACK"]) * 3 + ["STOP"])[pos]
+        return sub if sub != "R/W" else "address", sub, 1
     if rx == "usb":
         if pos < 8:
             return "SYNC", "SYNC", 3
@@ -278,8 +319,10 @@ def region(rx, pos):
     raise ValueError(rx)
 
 
-def origin(rx, frame):
+def origin(rx, frame, bit=None):
     wire = frame["wire"]
+    if rx == "spi":  # as round 2's verify.py: half an SCK period before the first rise
+        return edges(wire, 2, True)[0] - bit // 2
     return edges(wire, 4, True)[1] if rx == "usb" else edges(wire, 512)[0]
 
 
@@ -297,7 +340,7 @@ def labels(rx, record, rows):
     pos = record["position"]
     off = rows[pos]["start"] - rows[0]["start"]
     clean, armed = record["clean"], record["armed"]
-    co, ao = origin(rx, clean), origin(rx, armed)
+    co, ao = origin(rx, clean, record["bit"]), origin(rx, armed, record["bit"])
     t = co + off
     out = {}
     if record["fault"] == "hold":
@@ -442,7 +485,7 @@ def examine(view, record, run, data, clean_run):
         clean_starts = {parse(l)[0] + 20 for l in clean_run["calls"]["full"]["lines"]
                         if l.endswith(": Start bit")}
         # clean and armed spans both start at clock 0; align the clean starts
-        shift = origin(rx, record["armed"]) - origin(rx, record["clean"])
+        shift = origin(rx, record["armed"], record["bit"]) - origin(rx, record["clean"], record["bit"])
         checks = exam_uart(lines, data, {s + shift for s in clean_starts})
     elif rx == "usb":
         checks = exam_usb(lines)
@@ -459,21 +502,20 @@ def examine(view, record, run, data, clean_run):
 
 # ---------------------------------------------------------------- records
 
-def gate_file(rx):
-    return next((RESULTS / rx).glob("gate-*.json"))
+def gate_file(view):
+    return next(src(view).glob("gate-*.json"))
 
 
-def points(rx):
-    return sorted(p for p in (RESULTS / rx).glob("*-*.json")
+def points(view):
+    return sorted(p for p in src(view).glob("*-*.json")
                   if p.name.split("-")[0] in ("flip", "hold", "null"))
 
 
 def jobs_for(view):
-    rx = VIEWS[view]["rx"]
-    gate = json.loads(gate_file(rx).read_text())
+    gate = json.loads(gate_file(view).read_text())
     for i, fr in enumerate(gate["frames"]):
         yield ("gate-%02d" % i, "frame", fr)
-    for path in points(rx):
+    for path in points(view):
         rec = json.loads(path.read_text())
         for which in ("clean", "armed", "followup"):
             yield (path.stem, which, rec[which])
@@ -486,8 +528,8 @@ def digest(run):
 def build_records(view, pass1, pass2):
     """Assemble the record of every gate frame and point of one view."""
     rx = VIEWS[view]["rx"]
-    rows = json.loads((RESULTS / rx / "plan.json").read_text())
-    gate = json.loads(gate_file(rx).read_text())
+    rows = json.loads((src(view) / "plan.json").read_text())
+    gate = json.loads(gate_file(view).read_text())
     meta = {k: v for k, v in common(view).items() if k not in ("view", "receiver",
                                                                  "clean_content")}
     recs = {}
@@ -506,7 +548,7 @@ def build_records(view, pass1, pass2):
         name = "gate-%02d" % i
         recs[name] = dict(view=view, receiver=rx, name=name, kind="gate", index=i,
                           **meta, run=run_entry((name, "frame"), "frame", fr))
-    for path in points(rx):
+    for path in points(view):
         rec = json.loads(path.read_text())
         name = path.stem
         reg, sub, grp = region(rx, rec["position"])
@@ -526,7 +568,9 @@ def build_records(view, pass1, pass2):
 def common(view):
     v = VIEWS[view]
     return dict(view=view, receiver=v["rx"], samplerate=v["rate"],
-                channels={"channel %d" % i: "packed bit %d" % b for i, b in enumerate(v["bits"])},
+                channels={"channel %d" % i: ("packed bit %d" % b if isinstance(b, int) else
+                                             "packed bits %s, ORed" % " and ".join(map(str, b)))
+                          for i, b in enumerate(v["bits"])},
                 commands={k: " ".join(c) for k, c in commands(view).items()},
                 clean_content=v["clean"])
 
@@ -550,14 +594,15 @@ def decoder_dir():
 
 
 def check_decoders():
-    d, version = decoder_dir()
+    d, version = decoder_dir()  # all six files, batch 1's five and spi/pd.py
     got = {f: hashlib.sha256((d / f).read_bytes()).hexdigest() for f in DECODER_FILES}
     bad = {f: h for f, h in got.items() if h != DECODER_SHA256[f]}
     if bad:
         sys.exit("decoder source differs from the pre-registration: %s" % bad)
     return dict(libsigrokdecode=version, sha256=got,
                 note="Paths are under share/libsigrokdecode/decoders/ of the Homebrew "
-                     "libsigrokdecode install. They match the pre-registration.")
+                     "libsigrokdecode install. They match the pre-registration and, for "
+                     "spi/pd.py, the batch 2 entry of the deviation log.")
 
 
 # -------------------------------------------------------------------- run
@@ -566,8 +611,9 @@ def run(args):
     dec = check_decoders()
     OUT.mkdir(exist_ok=True)
     (OUT / "decoders.json").write_text(json.dumps(dec, indent=2) + "\n")
+    name = "versions-batch2.json" if args.batch == 2 else "versions.json"
     subprocess.run([sys.executable, str(ROOT / "test" / "tool_versions.py"),
-                    str(OUT / "versions.json")], check=True)
+                    str(OUT / name)], check=True)
     views = args.views
     work = [(view,) + j for view in views for j in jobs_for(view)]
     tmp = tempfile.mkdtemp(prefix="sigrok-replay-")
@@ -599,12 +645,12 @@ def audit_view(view, check_inputs=True):
     """Re-derive every class, label and control from the saved outputs."""
     rx = VIEWS[view]["rx"]
     recs = load(view)
-    rows = json.loads((RESULTS / rx / "plan.json").read_text())
-    gate = json.loads(gate_file(rx).read_text())
+    rows = json.loads((src(view) / "plan.json").read_text())
+    gate = json.loads(gate_file(view).read_text())
     saved = json.loads((OUT / view / "view.json").read_text())
     assert saved == common(view), view
     problems = []
-    expected = {"gate-%02d" % i for i in range(len(gate["frames"]))} | {p.stem for p in points(rx)}
+    expected = {"gate-%02d" % i for i in range(len(gate["frames"]))} | {p.stem for p in points(view)}
     assert set(recs) == expected, (view, set(recs) ^ expected)
 
     def check_run(name, e, frame):
@@ -623,7 +669,7 @@ def audit_view(view, check_inputs=True):
 
     for i, fr in enumerate(gate["frames"]):
         check_run("gate-%02d" % i, recs["gate-%02d" % i]["run"], fr)
-    for path in points(rx):
+    for path in points(view):
         rec = json.loads(path.read_text())
         r = recs[path.stem]
         for w in ("clean", "armed", "followup"):
@@ -732,7 +778,7 @@ def summary(view, recs):
 
 def audit(args):
     dec = json.loads((OUT / "decoders.json").read_text())
-    assert dec["sha256"] == DECODER_SHA256, "decoders.json differs from the pre-registration"
+    assert all(DECODER_SHA256[f] == h for f, h in dec["sha256"].items()), "decoders.json differs"
     bad = False
     for view in args.views:
         recs, problems = audit_view(view, check_inputs=not args.fast)
@@ -758,14 +804,18 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--jobs", type=int, default=6)
-    ap.add_argument("--views", nargs="+", default=PRIMARY + SECONDARY,
-                    choices=list(VIEWS))
+    ap.add_argument("--batch", type=int, choices=(1, 2), default=1)
+    ap.add_argument("--views", nargs="+", choices=list(VIEWS))
     ap.add_argument("--audit", action="store_true", help="re-audit saved records offline")
     ap.add_argument("--fast", action="store_true", help="audit without re-converting inputs")
     ap.add_argument("--summary", action="store_true", help="with --audit, print tables")
     args = ap.parse_args()
     if args.jobs > 6:
         sys.exit("at most 6 workers")
+    if not args.views:
+        args.views = BATCH2 if args.batch == 2 else PRIMARY + SECONDARY
+    if args.batch == 1 and set(args.views) & set(BATCH2) and not args.audit:
+        sys.exit("batch 2 views need --batch 2")
     audit(args) if args.audit else run(args)
 
 
