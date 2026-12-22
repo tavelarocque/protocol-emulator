@@ -1,0 +1,25 @@
+argv=["$PYTHON", "accept.py", "$WORK/tmp/$RUN/kits/spdif", "5"]
+exit_status=1
+last_line=ACCEPT FAIL
+--- stderr ---
+
+--- stdout ---
+case 0 (silence: every sample 0: 24 subframes, 48 words): FAIL: rx: word 7 (subframe 3, word 2) is 0x1600, wanted 0x1300
+case 1 (full scale: 0xFFFFFF 0x800000 0x7FFFFF 0x000001 0xAAAAAA 0x555555: 24 subframes, 48 words): FAIL: rx: word 3 (subframe 1, word 2) is 0x1500, wanted 0x1280
+case 2 (1000 ppm slow, edges 1 cycle early and late in turn: 48 subframes, 96 words): PASS
+case 3 (1000 ppm fast, edges 1 cycle early and late in turn: 48 subframes, 96 words): FAIL: rx: word 3 (subframe 1, word 2) is 0x1c8c, wanted 0x1246
+case 4 (997 Hz sine, both channels, every V set: 80 subframes, 160 words): PASS
+case 5 (parity damaged in 5 subframes: 32 subframes, 64 words): FAIL: rx: word 39 (subframe 19, word 2) is 0x19ee, wanted 0x10f7
+case 6 (joined 190 frames before the block start: 12 subframes, 24 words): PASS
+case 7 (across a block boundary: 197 frames, two B preambles: 394 subframes, 788 words): FAIL: rx: word 3 (subframe 1, word 2) is 0x1592, wanted 0x12c9
+case 8 (joined in the first slot of a frame, no jitter: 16 subframes, 32 words): FAIL: rx: word 3 (subframe 1, word 2) is 0x1db8, wanted 0x12dc
+case 9 (random 0: 38 subframes, 76 words): FAIL: rx: word 3 (subframe 1, word 2) is 0x1830, wanted 0x1018
+case 10 (random 1: 36 subframes, 72 words): FAIL: rx: word 3 (subframe 1, word 2) is 0x19a2, wanted 0x10d1
+case 11 (random 2: 54 subframes, 108 words): PASS
+case 12 (random 3: 40 subframes, 80 words): FAIL: rx: word 3 (subframe 1, word 2) is 0x1c52, wanted 0x1229
+case 13 (random 4: 6 subframes, 12 words): FAIL: rx: word 7 (subframe 3, word 2) is 0x1988, wanted 0x10c4
+case 14 (random 5: 74 subframes, 148 words): PASS
+case 15 (random 6: 30 subframes, 60 words): FAIL: rx: word 3 (subframe 1, word 2) is 0x1d3c, wanted 0x129e
+case 16 (random 7: 26 subframes, 52 words): FAIL: rx: word 3 (subframe 1, word 2) is 0x1dcc, wanted 0x12e6
+RATE bytes=222 cycles=30805
+ACCEPT FAIL

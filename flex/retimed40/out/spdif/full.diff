@@ -1,0 +1,23 @@
+--- a/hidden/accept.py
++++ b/hidden/accept.py
+@@ -50,16 +50,16 @@
+ 
+ sys.dont_write_bytecode = True
+ 
+-CLOCK_HZ = 50_000_000            # core clock: one cycle = 20 ns
++CLOCK_HZ = 40_000_000
+ FS = 48_000                      # sample rate: frames a second
+ UI = CLOCK_HZ / (FS * 128)       # one unit interval (half a time slot): 8.138 cycles
+ PPM = 1000                       # the stream may be this far fast or slow
+ JITTER = 1.0                     # cycles an edge may move from its exact place (before rounding)
+ CLEAN = 1100                     # edges before this cycle carry no jitter (see README)
+-DEADLINE = 600                   # cycles after a subframe's end edge its words are due by
++DEADLINE = 480
+ TAIL = 4000                      # cycles the run goes on after the stream's last edge
+-VCD_NS = 10                      # VCD timescale: two samples a cycle (20 ns is no VCD unit)
+-SAMPLES_PER_CYCLE = 20 // VCD_NS
++VCD_NS = 5
++SAMPLES_PER_CYCLE = 25 // VCD_NS
+ PIN = 0                          # P0
+ # Preambles as IEC 60958 draws them after a 0: eight UI (four time slots) each.
+ PREAMBLE = {"B": (1, 1, 1, 0, 1, 0, 0, 0),

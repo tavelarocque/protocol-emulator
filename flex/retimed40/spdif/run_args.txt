@@ -1,0 +1,1 @@
+-config start=128,threshold=16,autopush=1,timeout=13,timeout_vector=137,crc_in=1,crc_poly=1

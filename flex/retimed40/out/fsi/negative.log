@@ -1,0 +1,21 @@
+argv=["$PYTHON", "accept.py", "$WORK/tmp/$RUN/kits/fsi"]
+exit_status=1
+last_line=ACCEPT FAIL
+--- stderr ---
+
+--- stdout ---
+case 0 (the task sheet's example: 2 transactions): FAIL: waveform: FSI_CLK has 378 edges, the run needs 380 (every clock to rising edge 189, cycle 3132); waveform: the chip pulls DATA low at cycle 1524, outside its own command
+case 1 (4-byte read of all ones at the top, slowest answer: 1 transaction): FAIL: waveform: FSI_CLK has 352 edges, the run needs 354 (every clock to rising edge 176, cycle 2924)
+case 2 (all zeros: 2 transactions): FAIL: waveform: FSI_CLK has 350 edges, the run needs 352 (every clock to rising edge 175, cycle 2908); waveform: the chip pulls DATA low at cycle 1524, outside its own command
+case 3 (every size both ways, every slave ID: 6 transactions): FAIL: waveform: FSI_CLK has 1474 edges, the run needs 1476 (every clock to rising edge 737, cycle 11900); waveform: the chip pulls DATA low at cycle 1732, outside its own command
+case 4 (error answers: 4 transactions): FAIL: waveform: FSI_CLK has 884 edges, the run needs 886 (every clock to rising edge 442, cycle 7180); waveform: the chip pulls DATA low at cycle 1524, outside its own command
+case 5 (eight transactions: 8 transactions): FAIL: waveform: FSI_CLK has 2030 edges, the run needs 2032 (every clock to rising edge 1015, cycle 16348); waveform: the chip pulls DATA low at cycle 1524, outside its own command
+case 6 (random 0: 1 transaction): FAIL: waveform: FSI_CLK has 346 edges, the run needs 348 (every clock to rising edge 173, cycle 2876)
+case 7 (random 1: 7 transactions): FAIL: waveform: FSI_CLK has 1682 edges, the run needs 1684 (every clock to rising edge 841, cycle 13564); waveform: the chip pulls DATA low at cycle 1524, outside its own command
+case 8 (random 2: 2 transactions): FAIL: waveform: FSI_CLK has 614 edges, the run needs 616 (every clock to rising edge 307, cycle 5020); waveform: the chip pulls DATA low at cycle 2708, outside its own command
+case 9 (random 3: 3 transactions): FAIL: waveform: FSI_CLK has 860 edges, the run needs 862 (every clock to rising edge 430, cycle 6988); waveform: the chip pulls DATA low at cycle 2212, outside its own command
+case 10 (random 4: 2 transactions): FAIL: waveform: FSI_CLK has 500 edges, the run needs 502 (every clock to rising edge 250, cycle 4108); waveform: the chip pulls DATA low at cycle 2244, outside its own command
+case 11 (random 5: 3 transactions): FAIL: waveform: FSI_CLK has 646 edges, the run needs 648 (every clock to rising edge 323, cycle 5276); waveform: the chip pulls DATA low at cycle 1556, outside its own command
+case 12 (random 6: 3 transactions): FAIL: waveform: FSI_CLK has 636 edges, the run needs 638 (every clock to rising edge 318, cycle 5196); waveform: the chip pulls DATA low at cycle 1876, outside its own command
+case 13 (random 7: 7 transactions): FAIL: waveform: FSI_CLK has 1666 edges, the run needs 1668 (every clock to rising edge 833, cycle 13436); waveform: the chip pulls DATA low at cycle 2436, outside its own command
+ACCEPT FAIL

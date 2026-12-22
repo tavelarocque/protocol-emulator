@@ -1,0 +1,22 @@
+argv=["$PYTHON", "accept.py", "$WORK/tmp/$RUN/kits/fsi"]
+exit_status=0
+last_line=ACCEPT PASS
+--- stderr ---
+
+--- stdout ---
+case 0 (the task sheet's example: 2 transactions): PASS
+case 1 (4-byte read of all ones at the top, slowest answer: 1 transaction): PASS
+case 2 (all zeros: 2 transactions): PASS
+case 3 (every size both ways, every slave ID: 6 transactions): PASS
+case 4 (error answers: 4 transactions): PASS
+case 5 (eight transactions: 8 transactions): PASS
+case 6 (random 0: 1 transaction): PASS
+case 7 (random 1: 7 transactions): PASS
+case 8 (random 2: 2 transactions): PASS
+case 9 (random 3: 3 transactions): PASS
+case 10 (random 4: 2 transactions): PASS
+case 11 (random 5: 3 transactions): PASS
+case 12 (random 6: 3 transactions): PASS
+case 13 (random 7: 7 transactions): PASS
+RATE bytes=17 cycles=13336
+ACCEPT PASS

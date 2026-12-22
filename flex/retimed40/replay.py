@@ -37,6 +37,8 @@ SCHEDULE = {
 }
 # Replace the first occurrence in executable source, never a judge.
 FAULT = {
+    "fsi": ("set x, 23 ", "set x, 22 "),
+    "spdif": ("set y, 26", "set y, 25"),
     "can_fd": ("jmp W [8]", "jmp W [7]"),
     "cjtag": ("set x, 12", "set x, 13"),
     "mipi_rffe": ("set x, 8 ", "set x, 7 "),
