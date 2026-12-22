@@ -31,7 +31,12 @@ def verdict(rx, frame, expected):
     elif rx == "fpgacan":
         # The core's only signal: it acknowledges a frame or it does not.
         error = not frame["acked"]
-    elif rx in ("lin", "dmx"):
+    elif rx == "lin":
+        # The pre-registered list: UART frame errors, identifier parity,
+        # checksum and the decoder's Error state. "Sync is not 0x55" is
+        # recorded but is not on that list (docs/scorecard2.md, deviation 11).
+        error = any(e != "Sync is not 0x55" for _, _, e in frame["errors"])
+    elif rx == "dmx":
         error = bool(frame["errors"])
     else:
         raise ValueError(rx)
