@@ -220,8 +220,10 @@ into one argument, the real bugs they found and what they cannot catch:
   separate description, and the proof is only as strong as it is.
 - **The injector is digital.** One pin, one window of at most 255 clock
   cycles at a time, in whole cycles; no voltages and no edge rates.
-- **USB is low speed and host only**, and the CAN node sends no error
-  frames.
+- **USB is low speed and host only.** The chip sends and receives the
+  packets' line states and recovers the clock; the host computer does the
+  CRCs, the bit stuffing and the NRZI line code.
+- **The CAN node sends no error frames.**
 
 The full list is section 7 of
 [`docs/design-and-verification.md`](docs/design-and-verification.md).
