@@ -37,6 +37,9 @@ SCHEDULE = {
 }
 # Replace the first occurrence in executable source, never a judge.
 FAULT = {
+    "spacewire": ("set pins, 2 [3]", "set pins, 2 [2]"),
+    "flexray": ("set pins, 1 [7]", "set pins, 1 [6]"),
+    "ac97": ("set x, 28", "set x, 27"),
     "qspi": ("set x, 17", "set x, 21"),
     "usb_pd": ("set x, 22", "set x, 28"),
     "lfast": ("set pins, 1 [7]", "set pins, 1 [6]"),

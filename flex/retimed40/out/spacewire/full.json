@@ -1,0 +1,21 @@
+{
+  "simulator": "76253ff8f6080d2622583fae5f5c9a9c913f861c5c2eea34939054739da59d43",
+  "images": {
+    "spacewire.s": {
+      "length": 124,
+      "source": "621fc758eee44e840ce4c41c862f8e842f1764084ade4571f8e59aa1572a811f",
+      "image": "570751d4f5d6427d077b85b6500f6d86fa485c239cf7cb1372fa201bd14ee773"
+    }
+  },
+  "args": "4b3c6c9e6ef9b07de99c5511a3ffc6ebebfcfe0a47220941e880bb2f1c56eace",
+  "runs": [
+    {
+      "seed": 1,
+      "result": "pass",
+      "last_line": "ACCEPT PASS",
+      "exit_status": 0,
+      "log": "full.log"
+    }
+  ],
+  "result": "pass"
+}

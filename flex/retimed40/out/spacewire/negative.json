@@ -1,0 +1,25 @@
+{
+  "simulator": "76253ff8f6080d2622583fae5f5c9a9c913f861c5c2eea34939054739da59d43",
+  "images": {
+    "spacewire.s": {
+      "length": 124,
+      "source": "483cc67aa5262f8f510ebae76778066b837986552835bb7cba05ce7697cec63d",
+      "image": "eb777e740ce7959bdfe01d917cf37739f3fe570590948b9a7e027d095edb7b4b"
+    }
+  },
+  "args": "4b3c6c9e6ef9b07de99c5511a3ffc6ebebfcfe0a47220941e880bb2f1c56eace",
+  "runs": [
+    {
+      "seed": 1,
+      "result": "fail",
+      "last_line": "ACCEPT FAIL",
+      "exit_status": 1,
+      "log": "negative.log"
+    }
+  ],
+  "result": "fail",
+  "fault": [
+    "set pins, 2 [3]",
+    "set pins, 2 [2]"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "simulator": "76253ff8f6080d2622583fae5f5c9a9c913f861c5c2eea34939054739da59d43",
+  "images": {
+    "flexray.s": {
+      "length": 94,
+      "source": "c9a9bb07dc62348053c809c18fc635b36b36c083f3936dd24a9f7005196718be",
+      "image": "02afd5880ad34e955f7ec53d6f925cfa1ea23b85a9c18644673b76eef67e1561"
+    }
+  },
+  "args": "cfd601bc2ee3d77f6d4453f52f3bc64716fc74cafd3442db05140a7d5323893f",
+  "runs": [
+    {
+      "seed": 1,
+      "result": "fail",
+      "last_line": "ACCEPT FAIL",
+      "exit_status": 1,
+      "log": "negative.log"
+    }
+  ],
+  "result": "fail",
+  "fault": [
+    "set pins, 1 [7]",
+    "set pins, 1 [6]"
+  ]
+}
